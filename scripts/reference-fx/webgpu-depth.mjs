@@ -17,12 +17,14 @@ import {loadSourceSpell} from './src/view/vfx/sourceSpellRuntime';
 import {ClarityGovernor} from './src/view/clarity';
 import {defaultSettings} from './src/meta/profile';
 import {checkHandDetails} from './scripts/reference-fx/hand-details.js';
+import {checkValeFoliage} from './scripts/scene-bake/check-vale-foliage.js';
 installContent();
 const {openNativeFrame}=await import('/hd/fx-native/frame.mjs');
 const frame=await openNativeFrame(document.querySelector('canvas'));
 frame.renderer.setSize(256,160);
 frame.bind(.12);
 window.handDetails=()=>checkHandDetails(frame);
+window.valeFoliage=()=>checkValeFoliage(frame);
 const scene=new T.Scene(),camera=new T.PerspectiveCamera(46,1.6,.1,120);
 scene.background=new T.Color(0);
 camera.position.set(12,8,18);camera.lookAt(0,1,3);camera.updateMatrixWorld();
@@ -195,7 +197,8 @@ try {
   await page.goto(`http://127.0.0.1:${server.address().port}`);
   await page.waitForFunction(()=>window.check);
   const vale=process.argv.includes('--vale-floor');
-  const selected=process.argv.slice(2).filter(arg=>arg!=='--msaa'&&arg!=='--vale-floor');
+  const flora=process.argv.includes('--vale-flora');
+  const selected=process.argv.slice(2).filter(arg=>!['--msaa','--vale-floor','--vale-flora'].includes(arg));
   const families=selected.length ? selected : Object.keys(casts);
   const tests=[];
   for(const family of families)for(const [key,id,placement] of casts[family]){
@@ -212,7 +215,12 @@ try {
     assert.equal(report.submerged,0);
     assert.ok(report.reflection>0 && report.fall>0 && report.spray>0);
   }
-  for(const test of vale&&!selected.length?[]:tests){
+  if(flora){
+    const report=await page.evaluate(()=>window.valeFoliage());
+    console.log(report);
+    for(const key of ['near','wind','wood','mid','far','grass'])assert.ok(report[key]>0,key);
+  }
+  for(const test of (vale||flora)&&!selected.length?[]:tests){
     const result=await page.evaluate(args=>window.check(...args),test);
     console.log(result);
     assert.equal(result.source,test[1]+'/'+test[2]);
@@ -221,7 +229,7 @@ try {
     assert.deepEqual(result.missing,[]);
     assert.equal(result.livePipelines,0,'cold spell pipeline: '+test[0]);
   }
-  if(families.includes('hand')&&(!vale||selected.length)){
+  if(families.includes('hand')&&(!(vale||flora)||selected.length)){
     const detail=await page.evaluate(()=>window.handDetails());
     console.log(detail);
     for(const result of Object.values(detail))assert.ok(result.before>0 && result.after>0 && result.changed>3);

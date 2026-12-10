@@ -1,4 +1,4 @@
-import{c as T_,d as g_}from"./shared-mirmjg6g.mjs";import{$ as m_,Da as u_,Eb as S_,Wa as Ne,Xa as or,Ya as Nr,gb as i_,hb as c_,ib as Br,ob as Be,ub as x_}from"./shared-5bmmmlgm.mjs";import{c as dr,m as fr,s as s_,w as p_}from"./shared-4g7vakoo.mjs";import{a as v_}from"./shared-tes7yp3q.mjs";import{$ as $r,Aa as pe,Ad as U,C as Cr,Ca as X,Cc as Qr,Ed as Q,Fc as e_,Fe as Oe,Gd as t_,Ia as te,Ic as r_,Ja as he,Jd as me,Ke as ar,Ld as _r,Mg as f_,Ra as rr,Sd as a_,Ua as ae,Ud as n_,Wa as Me,Wd as ue,Wg as o_,Yd as tr,dc as Jr,fe as k,hf as nr,ie as l_,ig as De,kd as je,ke as Ze,ld as I,lg as Re,nd as C,ne as d_,o as jr,od as __,pa as ne,qa as Xr,sa as $,td as H,tg as lr,u as Yr,ud as Ye,vd as le,vf as ee,w as Zr,xa as K,xd as Dr}from"./shared-4hymw6e2.mjs";var $e={AO_BAKE:{uniforms:[{name:"uSize",type:"float"},{name:"uRadius",type:"float"}],textures:[{name:"uH",type:"sampler2D"}],inputs:[{name:"vUv",type:"vec2"}],outputs:[],wgsl:`fn dr_valeAO_BAKE_frag(arg_uSize: f32, arg_uRadius: f32, drTex0: texture_2d<f32>, drSampler0: sampler, in_vUv: vec2f) -> vec4f {
+import{c as ca,d as Sa}from"./shared-mirmjg6g.mjs";import{$ as pa,Da as ma,Eb as ia,Wa as dr,Xa as Ur,Ya as F_,gb as sa,hb as xa,ib as w_,ob as fr,ub as ua}from"./shared-5bmmmlgm.mjs";import{c as Hr,m as Pr,s as va,w as oa}from"./shared-4g7vakoo.mjs";import{a as fa}from"./shared-tes7yp3q.mjs";import{$ as Y_,Aa as Ae,Ad as te,Bd as Q_,C as tr,Ca as xe,Cc as $_,Ed as Q,Fc as Z_,Fe as Qe,Gd as ea,Ia as ge,Ic as Je,Ja as Ue,Jd as be,Ke as Br,Ld as lr,Mg as na,Nd as ke,Ra as Tr,Sd as ra,Ua as he,Ud as _a,Wa as Xe,Wd as H,Wg as da,Xd as Rr,Yd as Me,dc as j_,ef as la,fe as P,hf as Ir,ie as aa,ig as nr,kd as gr,ke as ee,ld as j,le as b_,lg as Ke,md as X_,nd as z,ne as ta,o as ce,od as J_,pa as Ee,qa as y_,sa as ue,td as $,tg as pe,u as Dr,ud as hr,vd as ye,vf as k,w as Cr,xa as fe,xd as Wr}from"./shared-4hymw6e2.mjs";var Er={AO_BAKE:{uniforms:[{name:"uSize",type:"float"},{name:"uRadius",type:"float"}],textures:[{name:"uH",type:"sampler2D"}],inputs:[{name:"vUv",type:"vec2"}],outputs:[],wgsl:`fn dr_valeAO_BAKE_frag(arg_uSize: f32, arg_uRadius: f32, drTex0: texture_2d<f32>, drSampler0: sampler, in_vUv: vec2f) -> vec4f {
 dr_valeAO_BAKE_frag_global = dr_valeAO_BAKE_frag_DrInputs(arg_uSize, arg_uRadius);
 let drResult = dr_valeAO_BAKE_frag_main(drTex0, drSampler0, in_vUv);
 return drResult.dr_valeAO_BAKE_frag_drColor;
@@ -2059,6 +2059,744 @@ fn dr_valeATMO_BAKE_frag_main(vUv: vec2<f32>) -> dr_valeATMO_BAKE_frag_FragmentO
     dr_valeATMO_BAKE_frag_main_1();
     let _e39 = dr_valeATMO_BAKE_frag_drColor;
     return dr_valeATMO_BAKE_frag_FragmentOutput(_e39);
+}
+`},BANNER_FRAG:{uniforms:[{name:"uSH",type:"vec3",count:9},{name:"uSunDir",type:"vec3"},{name:"uSunColor",type:"vec3"},{name:"uBounce",type:"float"},{name:"uCloudShadow",type:"vec4"},{name:"cameraPosition",type:"vec3"}],textures:[{name:"uSkyEnv",type:"sampler2D"},{name:"uHCore",type:"sampler2D"},{name:"uHRegion",type:"sampler2D"},{name:"uSCore",type:"sampler2D"},{name:"uSRegion",type:"sampler2D"},{name:"uWeatherTex",type:"sampler2D"}],inputs:[{name:"vWorld",type:"vec3"},{name:"vNormal",type:"vec3"},{name:"vUv",type:"vec2"}],outputs:[],wgsl:`fn dr_valeBANNER_FRAG_frag(arg_uSH_0: vec3f, arg_uSH_1: vec3f, arg_uSH_2: vec3f, arg_uSH_3: vec3f, arg_uSH_4: vec3f, arg_uSH_5: vec3f, arg_uSH_6: vec3f, arg_uSH_7: vec3f, arg_uSH_8: vec3f, arg_uSunDir: vec3f, arg_uSunColor: vec3f, arg_uBounce: f32, arg_uCloudShadow: vec4f, arg_cameraPosition: vec3f, drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, drTex5: texture_2d<f32>, drSampler5: sampler, in_vWorld: vec3f, in_vNormal: vec3f, in_vUv: vec2f) -> vec4f {
+dr_valeBANNER_FRAG_frag_global = dr_valeBANNER_FRAG_frag_DrInputs(array<vec3f,9>(arg_uSH_0, arg_uSH_1, arg_uSH_2, arg_uSH_3, arg_uSH_4, arg_uSH_5, arg_uSH_6, arg_uSH_7, arg_uSH_8), arg_uSunDir, arg_uSunColor, arg_uBounce, arg_uCloudShadow, arg_cameraPosition);
+let drResult = dr_valeBANNER_FRAG_frag_main(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, in_vWorld, in_vNormal, in_vUv);
+return drResult.dr_valeBANNER_FRAG_frag_drColor;
+}
+struct dr_valeBANNER_FRAG_frag_DrInputs {
+    uSH: array<vec3<f32>, 9>,
+    uSunDir: vec3<f32>,
+    uSunColor: vec3<f32>,
+    uBounce: f32,
+    uCloudShadow: vec4<f32>,
+    cameraPosition: vec3<f32>,
+}
+
+struct dr_valeBANNER_FRAG_frag_FragmentOutput {
+    dr_valeBANNER_FRAG_frag_drColor: vec4<f32>,
+}
+
+const dr_valeBANNER_FRAG_frag_SKY_POW: f32 = 1.7f;
+const dr_valeBANNER_FRAG_frag_CLOUD_POW: f32 = 1.7f;
+const dr_valeBANNER_FRAG_frag_CORE_SIZE: f32 = 2048f;
+const dr_valeBANNER_FRAG_frag_REGION_SIZE: f32 = 16384f;
+
+var<private> dr_valeBANNER_FRAG_frag_vWorld_1: vec3<f32>;
+var<private> dr_valeBANNER_FRAG_frag_vNormal_1: vec3<f32>;
+var<private> dr_valeBANNER_FRAG_frag_vUv_1: vec2<f32>;
+var<private> dr_valeBANNER_FRAG_frag_drColor: vec4<f32>;
+var<private> dr_valeBANNER_FRAG_frag_global: dr_valeBANNER_FRAG_frag_DrInputs;
+
+
+
+
+
+
+
+
+
+
+
+
+
+fn dr_valeBANNER_FRAG_frag_sq(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, drTex5: texture_2d<f32>, drSampler5: sampler, x: f32) -> f32 {
+    var x_1: f32;
+
+    x_1 = x;
+    let _e30 = x_1;
+    let _e31 = x_1;
+    return (_e30 * _e31);
+}
+
+fn dr_valeBANNER_FRAG_frag_dirToSky(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, drTex5: texture_2d<f32>, drSampler5: sampler, d: vec3<f32>) -> vec2<f32> {
+    var d_1: vec3<f32>;
+    var e: f32;
+    var t: f32;
+
+    d_1 = d;
+    let _e31 = d_1;
+    e = (asin(clamp(_e31.y, -1f, 1f)) / 1.5707963f);
+    let _e41 = e;
+    let _e43 = e;
+    t = (sign(_e41) * pow(abs(_e43), 0.58823526f));
+    let _e51 = d_1;
+    let _e53 = d_1;
+    let _e60 = t;
+    return vec2<f32>(((atan2(_e51.z, _e53.x) * 0.15915494f) + 0.5f), ((_e60 * 0.5f) + 0.5f));
+}
+
+fn dr_valeBANNER_FRAG_frag_sampleEnv(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, drTex5: texture_2d<f32>, drSampler5: sampler, d_2: vec3<f32>, lod: f32) -> vec3<f32> {
+    var d_3: vec3<f32>;
+    var lod_1: f32;
+
+    d_3 = d_2;
+    lod_1 = lod;
+    let _e34 = d_3;
+    let _e35 = dr_valeBANNER_FRAG_frag_dirToSky(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, _e34);
+    let _e36 = lod_1;
+    let _e37 = textureSampleLevel(drTex0, drSampler0, _e35, _e36);
+    return _e37.xyz;
+}
+
+fn dr_valeBANNER_FRAG_frag_shIrradiance(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, drTex5: texture_2d<f32>, drSampler5: sampler, n: vec3<f32>) -> vec3<f32> {
+    var n_1: vec3<f32>;
+
+    n_1 = n;
+    let _e34 = dr_valeBANNER_FRAG_frag_global.uSH[0];
+    let _e39 = dr_valeBANNER_FRAG_frag_global.uSH[1];
+    let _e41 = n_1;
+    let _e48 = dr_valeBANNER_FRAG_frag_global.uSH[2];
+    let _e50 = n_1;
+    let _e57 = dr_valeBANNER_FRAG_frag_global.uSH[3];
+    let _e59 = n_1;
+    let _e66 = dr_valeBANNER_FRAG_frag_global.uSH[4];
+    let _e68 = n_1;
+    let _e71 = n_1;
+    let _e78 = dr_valeBANNER_FRAG_frag_global.uSH[5];
+    let _e80 = n_1;
+    let _e83 = n_1;
+    let _e90 = dr_valeBANNER_FRAG_frag_global.uSH[6];
+    let _e93 = n_1;
+    let _e96 = n_1;
+    let _e106 = dr_valeBANNER_FRAG_frag_global.uSH[7];
+    let _e108 = n_1;
+    let _e111 = n_1;
+    let _e118 = dr_valeBANNER_FRAG_frag_global.uSH[8];
+    let _e120 = n_1;
+    let _e122 = n_1;
+    let _e125 = n_1;
+    let _e127 = n_1;
+    return max((((((((((_e34 * 0.282095f) + (_e39 * (0.488603f * _e41.y))) + (_e48 * (0.488603f * _e50.z))) + (_e57 * (0.488603f * _e59.x))) + (_e66 * ((1.092548f * _e68.x) * _e71.y))) + (_e78 * ((1.092548f * _e80.y) * _e83.z))) + (_e90 * (0.315392f * (((3f * _e93.z) * _e96.z) - 1f)))) + (_e106 * ((1.092548f * _e108.x) * _e111.z))) + (_e118 * (0.546274f * ((_e120.x * _e122.x) - (_e125.y * _e127.y))))), vec3(0f));
+}
+
+fn dr_valeBANNER_FRAG_frag_coreWeight(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, drTex5: texture_2d<f32>, drSampler5: sampler, xz: vec2<f32>) -> f32 {
+    var xz_1: vec2<f32>;
+    var e_1: vec2<f32>;
+
+    xz_1 = xz;
+    let _e34 = xz_1;
+    e_1 = (abs(_e34) / vec2(1024f));
+    let _e45 = e_1;
+    let _e47 = e_1;
+    return (1f - smoothstep(0.9f, 0.985f, max(_e45.x, _e47.y)));
+}
+
+fn dr_valeBANNER_FRAG_frag_terrainSunVis(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, drTex5: texture_2d<f32>, drSampler5: sampler, p: vec3<f32>) -> f32 {
+    var p_1: vec3<f32>;
+    var w: f32;
+    var s: vec2<f32>;
+    var g: f32;
+    var pen: f32;
+
+    p_1 = p;
+    let _e34 = p_1;
+    let _e36 = dr_valeBANNER_FRAG_frag_coreWeight(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, _e34.xz);
+    w = _e36;
+    let _e38 = p_1;
+    let _e47 = textureSampleLevel(drTex4, drSampler4, ((_e38.xz / vec2(16384f)) + vec2(0.5f)), 0f);
+    s = _e47.xy;
+    let _e50 = p_1;
+    let _e59 = textureSampleLevel(drTex2, drSampler2, ((_e50.xz / vec2(16384f)) + vec2(0.5f)), 0f);
+    g = _e59.x;
+    let _e62 = w;
+    if (_e62 > 0f) {
+        {
+            let _e65 = s;
+            let _e66 = p_1;
+            let _e75 = textureSampleLevel(drTex3, drSampler3, ((_e66.xz / vec2(2048f)) + vec2(0.5f)), 0f);
+            let _e77 = w;
+            s = mix(_e65, _e75.xy, vec2(_e77));
+            let _e80 = g;
+            let _e81 = p_1;
+            let _e90 = textureSampleLevel(drTex1, drSampler1, ((_e81.xz / vec2(2048f)) + vec2(0.5f)), 0f);
+            let _e92 = w;
+            g = mix(_e80, _e90.x, _e92);
+        }
+    }
+    let _e95 = s;
+    pen = (0.35f + (_e95.y * 0.012f));
+    let _e101 = pen;
+    let _e103 = pen;
+    let _e104 = p_1;
+    let _e106 = g;
+    let _e107 = s;
+    return smoothstep(-(_e101), _e103, (_e104.y - (_e106 + _e107.x)));
+}
+
+fn dr_valeBANNER_FRAG_frag_objectShadow(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, drTex5: texture_2d<f32>, drSampler5: sampler, p_2: vec3<f32>) -> f32 {
+    var p_3: vec3<f32>;
+
+    p_3 = p_2;
+    return 1f;
+}
+
+fn dr_valeBANNER_FRAG_frag_cloudShadow(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, drTex5: texture_2d<f32>, drSampler5: sampler, p_4: vec3<f32>) -> f32 {
+    var p_5: vec3<f32>;
+    var q: vec2<f32>;
+    var w_1: f32;
+
+    p_5 = p_4;
+    let _e34 = p_5;
+    let _e36 = dr_valeBANNER_FRAG_frag_global.uSunDir;
+    let _e39 = p_5;
+    let _e42 = dr_valeBANNER_FRAG_frag_global.uSunDir;
+    let _e49 = dr_valeBANNER_FRAG_frag_global.uCloudShadow;
+    q = ((_e34.xz + (_e36.xz * ((4300f - _e39.y) / max(_e42.y, 0.08f)))) + _e49.xy);
+    let _e53 = q;
+    let _e58 = textureSampleLevel(drTex5, drSampler5, (_e53 / vec2(9000f)), 0f);
+    w_1 = _e58.x;
+    let _e62 = dr_valeBANNER_FRAG_frag_global.uCloudShadow;
+    let _e64 = dr_valeBANNER_FRAG_frag_global.uCloudShadow;
+    let _e66 = dr_valeBANNER_FRAG_frag_global.uCloudShadow;
+    let _e70 = w_1;
+    return (1f - (_e62.w * smoothstep(_e64.z, (_e66.z + 0.2f), _e70)));
+}
+
+fn dr_valeBANNER_FRAG_frag_sunVisibility(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, drTex5: texture_2d<f32>, drSampler5: sampler, p_6: vec3<f32>) -> f32 {
+    var p_7: vec3<f32>;
+
+    p_7 = p_6;
+    let _e34 = p_7;
+    let _e35 = dr_valeBANNER_FRAG_frag_terrainSunVis(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, _e34);
+    let _e36 = p_7;
+    let _e37 = dr_valeBANNER_FRAG_frag_objectShadow(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, _e36);
+    let _e39 = p_7;
+    let _e40 = dr_valeBANNER_FRAG_frag_cloudShadow(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, _e39);
+    return ((_e35 * _e37) * _e40);
+}
+
+fn dr_valeBANNER_FRAG_frag_bounceLight(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, drTex5: texture_2d<f32>, drSampler5: sampler, N: vec3<f32>) -> vec3<f32> {
+    var N_1: vec3<f32>;
+    var lh: vec2<f32>;
+    var away: f32;
+
+    N_1 = N;
+    let _e34 = dr_valeBANNER_FRAG_frag_global.uSunDir;
+    lh = normalize(_e34.xz);
+    let _e40 = N_1;
+    let _e42 = lh;
+    away = clamp((0.4f - (0.6f * dot(_e40.xz, _e42))), 0f, 1f);
+    let _e50 = dr_valeBANNER_FRAG_frag_global.uSunColor;
+    let _e51 = dr_valeBANNER_FRAG_frag_global.uBounce;
+    let _e52 = away;
+    let _e56 = N_1;
+    return (_e50 * ((_e51 * _e52) * (1f - (0.35f * clamp(_e56.y, 0f, 1f)))));
+}
+
+fn dr_valeBANNER_FRAG_frag_envBRDF(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, drTex5: texture_2d<f32>, drSampler5: sampler, F0_: vec3<f32>, rough: f32, ndv: f32) -> vec3<f32> {
+    var F0_1: vec3<f32>;
+    var rough_1: f32;
+    var ndv_1: f32;
+    var r: vec4<f32>;
+    var a004_: f32;
+    var ab: vec2<f32>;
+
+    F0_1 = F0_;
+    rough_1 = rough;
+    ndv_1 = ndv;
+    let _e38 = rough_1;
+    r = ((_e38 * vec4<f32>(-1f, -0.0275f, -0.572f, 0.022f)) + vec4<f32>(1f, 0.0425f, 1.04f, -0.04f));
+    let _e56 = r;
+    let _e58 = r;
+    let _e63 = ndv_1;
+    let _e67 = r;
+    let _e70 = r;
+    a004_ = ((min((_e56.x * _e58.x), exp2((-9.28f * _e63))) * _e67.x) + _e70.y);
+    let _e78 = a004_;
+    let _e80 = r;
+    ab = ((vec2<f32>(-1.04f, 1.04f) * _e78) + _e80.zw);
+    let _e84 = F0_1;
+    let _e85 = ab;
+    let _e88 = ab;
+    return ((_e84 * _e85.x) + vec3(_e88.y));
+}
+
+fn dr_valeBANNER_FRAG_frag_shadeSurface(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, drTex5: texture_2d<f32>, drSampler5: sampler, albedo: vec3<f32>, rough_2: f32, metal: f32, N_2: vec3<f32>, V: vec3<f32>, sunVis: f32, ao: f32, translucency: f32) -> vec3<f32> {
+    var albedo_1: vec3<f32>;
+    var rough_3: f32;
+    var metal_1: f32;
+    var N_3: vec3<f32>;
+    var V_1: vec3<f32>;
+    var sunVis_1: f32;
+    var ao_1: f32;
+    var translucency_1: f32;
+    var L: vec3<f32>;
+    var H: vec3<f32>;
+    var ndl: f32;
+    var ndv_2: f32;
+    var ndh: f32;
+    var vdh: f32;
+    var F0_2: vec3<f32>;
+    var a: f32;
+    var a2_: f32;
+    var D: f32;
+    var k: f32;
+    var G: f32;
+    var F: vec3<f32>;
+    var spec: vec3<f32>;
+    var kd: vec3<f32>;
+    var col: vec3<f32>;
+    var back: f32;
+    var R: vec3<f32>;
+    var envS: vec3<f32>;
+
+    albedo_1 = albedo;
+    rough_3 = rough_2;
+    metal_1 = metal;
+    N_3 = N_2;
+    V_1 = V;
+    sunVis_1 = sunVis;
+    ao_1 = ao;
+    translucency_1 = translucency;
+    let _e48 = dr_valeBANNER_FRAG_frag_global.uSunDir;
+    L = _e48;
+    let _e50 = V_1;
+    let _e51 = L;
+    H = normalize((_e50 + _e51));
+    let _e55 = N_3;
+    let _e56 = L;
+    ndl = clamp(dot(_e55, _e56), 0f, 1f);
+    let _e62 = N_3;
+    let _e63 = V_1;
+    ndv_2 = max(dot(_e62, _e63), 0.001f);
+    let _e68 = N_3;
+    let _e69 = H;
+    ndh = clamp(dot(_e68, _e69), 0f, 1f);
+    let _e75 = V_1;
+    let _e76 = H;
+    vdh = clamp(dot(_e75, _e76), 0f, 1f);
+    let _e84 = albedo_1;
+    let _e85 = metal_1;
+    F0_2 = mix(vec3(0.04f), _e84, vec3(_e85));
+    let _e89 = rough_3;
+    let _e90 = rough_3;
+    a = (_e89 * _e90);
+    let _e93 = a;
+    let _e94 = a;
+    a2_ = (_e93 * _e94);
+    let _e97 = a2_;
+    let _e99 = ndh;
+    let _e100 = ndh;
+    let _e102 = a2_;
+    let _e108 = dr_valeBANNER_FRAG_frag_sq(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, (((_e99 * _e100) * (_e102 - 1f)) + 1f));
+    D = (_e97 / (3.1415927f * _e108));
+    let _e112 = rough_3;
+    let _e115 = dr_valeBANNER_FRAG_frag_sq(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, (_e112 + 1f));
+    k = (_e115 * 0.125f);
+    let _e119 = ndl;
+    let _e120 = ndl;
+    let _e122 = k;
+    let _e125 = k;
+    let _e128 = ndv_2;
+    let _e129 = ndv_2;
+    let _e131 = k;
+    let _e134 = k;
+    G = ((_e119 / ((_e120 * (1f - _e122)) + _e125)) * (_e128 / ((_e129 * (1f - _e131)) + _e134)));
+    let _e139 = F0_2;
+    let _e141 = F0_2;
+    let _e145 = vdh;
+    F = (_e139 + ((vec3(1f) - _e141) * pow((1f - _e145), 5f)));
+    let _e152 = D;
+    let _e153 = G;
+    let _e156 = ndl;
+    let _e158 = ndv_2;
+    let _e165 = F;
+    spec = (min(((_e152 * _e153) / max(((4f * _e156) * _e158), 0.001f)), 60f) * _e165);
+    let _e169 = F;
+    let _e173 = metal_1;
+    kd = ((vec3(1f) - _e169) * (1f - _e173));
+    let _e177 = kd;
+    let _e178 = albedo_1;
+    let _e182 = spec;
+    let _e184 = dr_valeBANNER_FRAG_frag_global.uSunColor;
+    let _e186 = ndl;
+    let _e188 = sunVis_1;
+    col = ((((((_e177 * _e178) * 0.3183f) + _e182) * _e184) * _e186) * _e188);
+    let _e191 = translucency_1;
+    if (_e191 > 0f) {
+        {
+            let _e194 = N_3;
+            let _e196 = L;
+            let _e203 = V_1;
+            let _e205 = L;
+            back = ((clamp(dot(-(_e194), _e196), 0f, 1f) * 0.6f) + (pow(clamp(dot(-(_e203), _e205), 0f, 1f), 4f) * 0.8f));
+            let _e216 = col;
+            let _e217 = albedo_1;
+            let _e218 = dr_valeBANNER_FRAG_frag_global.uSunColor;
+            let _e222 = back;
+            let _e224 = translucency_1;
+            let _e226 = sunVis_1;
+            col = (_e216 + (((((_e217 * _e218) * 0.3183f) * _e222) * _e224) * _e226));
+        }
+    }
+    let _e229 = V_1;
+    let _e231 = N_3;
+    R = reflect(-(_e229), _e231);
+    let _e234 = R;
+    let _e235 = rough_3;
+    let _e238 = dr_valeBANNER_FRAG_frag_sampleEnv(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, _e234, (_e235 * 6f));
+    let _e239 = F0_2;
+    let _e240 = rough_3;
+    let _e241 = ndv_2;
+    let _e242 = dr_valeBANNER_FRAG_frag_envBRDF(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, _e239, _e240, _e241);
+    let _e245 = R;
+    let _e246 = N_3;
+    envS = ((_e238 * _e242) * clamp((1f + dot(_e245, _e246)), 0f, 1f));
+    let _e254 = col;
+    let _e255 = kd;
+    let _e256 = albedo_1;
+    let _e258 = N_3;
+    let _e259 = dr_valeBANNER_FRAG_frag_shIrradiance(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, _e258);
+    let _e260 = N_3;
+    let _e261 = dr_valeBANNER_FRAG_frag_bounceLight(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, _e260);
+    let _e264 = envS;
+    let _e266 = ao_1;
+    let _e271 = ao_1;
+    col = (_e254 + ((((_e255 * _e256) * (_e259 + _e261)) + (_e264 * mix(1f, _e266, 0.7f))) * _e271));
+    let _e274 = col;
+    return _e274;
+}
+
+fn dr_valeBANNER_FRAG_frag_main_1(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, drTex5: texture_2d<f32>, drSampler5: sampler) {
+    var N_4: vec3<f32>;
+    var V_2: vec3<f32>;
+    var tail: f32;
+    var q_1: vec2<f32>;
+    var ring: f32;
+    var ray: f32;
+    var border: f32;
+    var gold: f32;
+    var weave: f32;
+    var alb: vec3<f32>;
+    var vis: f32;
+    var col_1: vec3<f32>;
+
+    let _e32 = dr_valeBANNER_FRAG_frag_vNormal_1;
+    N_4 = normalize(_e32);
+    let _e35 = dr_valeBANNER_FRAG_frag_global.cameraPosition;
+    let _e36 = dr_valeBANNER_FRAG_frag_vWorld_1;
+    V_2 = normalize((_e35 - _e36));
+    let _e40 = N_4;
+    let _e41 = V_2;
+    if (dot(_e40, _e41) < 0f) {
+        let _e45 = N_4;
+        N_4 = -(_e45);
+    }
+    let _e48 = dr_valeBANNER_FRAG_frag_vUv_1;
+    tail = (1f - _e48.y);
+    let _e52 = tail;
+    let _e55 = dr_valeBANNER_FRAG_frag_vUv_1;
+    if (_e52 < (0.1f * (1f - (abs((_e55.x - 0.5f)) * 2f)))) {
+        discard;
+    }
+    let _e65 = dr_valeBANNER_FRAG_frag_vUv_1;
+    q_1 = (_e65 - vec2<f32>(0.5f, 0.62f));
+    let _e72 = q_1;
+    q_1.y = (_e72.y * 4f);
+    let _e78 = q_1;
+    let _e86 = q_1;
+    ring = (smoothstep(0.03f, 0f, abs((length(_e78) - 0.3f))) + smoothstep(0.02f, 0f, abs((length(_e86) - 0.16f))));
+    let _e96 = q_1;
+    let _e100 = q_1;
+    let _e108 = q_1;
+    let _e112 = q_1;
+    ray = ((smoothstep(0.012f, 0f, abs(_e96.x)) * step(abs(_e100.y), 0.62f)) + (smoothstep(0.05f, 0f, abs(_e108.y)) * step(abs(_e112.x), 0.3f)));
+    let _e120 = dr_valeBANNER_FRAG_frag_vUv_1;
+    let _e128 = dr_valeBANNER_FRAG_frag_vUv_1;
+    let _e139 = dr_valeBANNER_FRAG_frag_vUv_1;
+    border = ((step(abs((_e120.x - 0.5f)), 0.5f) * (1f - step(abs((_e128.x - 0.5f)), 0.42f))) + (1f - step(0.03f, _e139.y)));
+    let _e145 = ring;
+    let _e146 = ray;
+    let _e150 = border;
+    gold = clamp(max(max(_e145, (_e146 * 0.9f)), _e150), 0f, 1f);
+    let _e158 = dr_valeBANNER_FRAG_frag_vUv_1;
+    let _e164 = dr_valeBANNER_FRAG_frag_vUv_1;
+    weave = (0.9f + ((0.1f * sin((_e158.x * 240f))) * sin((_e164.y * 900f))));
+    let _e176 = weave;
+    let _e182 = gold;
+    alb = mix((vec3<f32>(0.3f, 0.022f, 0.035f) * _e176), vec3<f32>(0.95f, 0.7f, 0.3f), vec3(_e182));
+    let _e186 = dr_valeBANNER_FRAG_frag_vWorld_1;
+    let _e187 = dr_valeBANNER_FRAG_frag_global.uSunDir;
+    let _e191 = dr_valeBANNER_FRAG_frag_sunVisibility(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, (_e186 + (_e187 * 0.2f)));
+    vis = _e191;
+    let _e193 = alb;
+    let _e196 = gold;
+    let _e198 = gold;
+    let _e199 = N_4;
+    let _e200 = V_2;
+    let _e201 = vis;
+    let _e204 = dr_valeBANNER_FRAG_frag_shadeSurface(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, _e193, mix(0.85f, 0.35f, _e196), _e198, _e199, _e200, _e201, 1f, 0f);
+    col_1 = _e204;
+    let _e206 = col_1;
+    let _e207 = alb;
+    let _e208 = dr_valeBANNER_FRAG_frag_global.uSunColor;
+    let _e212 = N_4;
+    let _e214 = dr_valeBANNER_FRAG_frag_global.uSunDir;
+    let _e222 = vis;
+    let _e225 = gold;
+    col_1 = (_e206 + ((((((_e207 * _e208) * 0.3183f) * clamp(dot(-(_e212), _e214), 0f, 1f)) * 0.55f) * _e222) * (1f - _e225)));
+    let _e229 = col_1;
+    dr_valeBANNER_FRAG_frag_drColor = vec4<f32>(_e229.x, _e229.y, _e229.z, 1f);
+    return;
+}
+
+fn dr_valeBANNER_FRAG_frag_main(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, drTex5: texture_2d<f32>, drSampler5: sampler, vWorld: vec3<f32>, vNormal: vec3<f32>, vUv: vec2<f32>) -> dr_valeBANNER_FRAG_frag_FragmentOutput {
+    dr_valeBANNER_FRAG_frag_vWorld_1 = vWorld;
+    dr_valeBANNER_FRAG_frag_vNormal_1 = vNormal;
+    dr_valeBANNER_FRAG_frag_vUv_1 = vUv;
+    dr_valeBANNER_FRAG_frag_main_1(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5);
+    let _e59 = dr_valeBANNER_FRAG_frag_drColor;
+    return dr_valeBANNER_FRAG_frag_FragmentOutput(_e59);
+}
+`},BANNER_VERT:{uniforms:[{name:"uTime",type:"float"},{name:"uWind",type:"vec3"},{name:"viewMatrix",type:"mat4"},{name:"projectionMatrix",type:"mat4"}],textures:[],inputs:[{name:"aInfo",type:"vec3"},{name:"position",type:"vec3"},{name:"normal",type:"vec3"},{name:"uv",type:"vec2"}],outputs:[{name:"vWorld",type:"vec3",read:"dr_valeBANNER_VERT_vertResult.dr_valeBANNER_VERT_vert_vWorld"},{name:"vNormal",type:"vec3",read:"dr_valeBANNER_VERT_vertResult.dr_valeBANNER_VERT_vert_vNormal"},{name:"vUv",type:"vec2",read:"dr_valeBANNER_VERT_vertResult.dr_valeBANNER_VERT_vert_vUv"}],wgsl:`fn dr_valeBANNER_VERT_vert(arg_uTime: f32, arg_uWind: vec3f, arg_viewMatrix: mat4x4f, arg_projectionMatrix: mat4x4f, in_aInfo: vec3f, in_position: vec3f, in_normal: vec3f, in_uv: vec2f) -> vec4f {
+dr_valeBANNER_VERT_vert_global = dr_valeBANNER_VERT_vert_DrInputs(arg_uTime, arg_uWind, arg_viewMatrix, arg_projectionMatrix);
+dr_valeBANNER_VERT_vertResult = dr_valeBANNER_VERT_vert_main(in_aInfo, in_position, in_normal, in_uv);
+return dr_valeBANNER_VERT_vertResult.dr_valeBANNER_VERT_vert_gl_Position;
+}
+var<private> dr_valeBANNER_VERT_vertResult: dr_valeBANNER_VERT_vert_VertexOutput;
+struct dr_valeBANNER_VERT_vert_DrInputs {
+    uTime: f32,
+    uWind: vec3<f32>,
+    viewMatrix: mat4x4<f32>,
+    projectionMatrix: mat4x4<f32>,
+}
+
+struct dr_valeBANNER_VERT_vert_VertexOutput {
+    dr_valeBANNER_VERT_vert_vWorld: vec3<f32>,
+    dr_valeBANNER_VERT_vert_vNormal: vec3<f32>,
+    dr_valeBANNER_VERT_vert_vUv: vec2<f32>,
+    dr_valeBANNER_VERT_vert_gl_Position: vec4<f32>,
+}
+
+var<private> dr_valeBANNER_VERT_vert_aInfo_1: vec3<f32>;
+var<private> dr_valeBANNER_VERT_vert_position_1: vec3<f32>;
+var<private> dr_valeBANNER_VERT_vert_normal_1: vec3<f32>;
+var<private> dr_valeBANNER_VERT_vert_uv_1: vec2<f32>;
+var<private> dr_valeBANNER_VERT_vert_vWorld: vec3<f32>;
+var<private> dr_valeBANNER_VERT_vert_vNormal: vec3<f32>;
+var<private> dr_valeBANNER_VERT_vert_vUv: vec2<f32>;
+var<private> dr_valeBANNER_VERT_vert_global: dr_valeBANNER_VERT_vert_DrInputs;
+var<private> dr_valeBANNER_VERT_vert_gl_Position: vec4<f32>;
+
+fn dr_valeBANNER_VERT_vert_sway(p: vec3<f32>, hang: f32, ph: f32) -> vec3<f32> {
+    var p_1: vec3<f32>;
+    var hang_1: f32;
+    var ph_1: f32;
+    var w: f32;
+    var a: f32;
+
+    p_1 = p;
+    hang_1 = hang;
+    ph_1 = ph;
+    let _e21 = hang_1;
+    let _e22 = hang_1;
+    w = (_e21 * _e22);
+    let _e25 = dr_valeBANNER_VERT_vert_global.uTime;
+    let _e28 = ph_1;
+    let _e30 = hang_1;
+    a = (((_e25 * 1.6f) + _e28) + (_e30 * 2.6f));
+    let _e35 = p_1;
+    let _e36 = dr_valeBANNER_VERT_vert_global.uWind;
+    let _e39 = dr_valeBANNER_VERT_vert_global.uWind;
+    let _e42 = w;
+    let _e46 = a;
+    let _e52 = a;
+    let _e55 = p_1;
+    let _e62 = a;
+    let _e69 = w;
+    return ((_e35 + ((vec3<f32>(_e36.x, 0f, _e39.z) * _e42) * (0.22f + (0.16f * sin(_e46))))) + (vec3<f32>((sin(((_e52 * 1.3f) + _e55.y)) * 0.05f), 0f, (cos((_e62 * 0.9f)) * 0.06f)) * _e69));
+}
+
+fn dr_valeBANNER_VERT_vert_main_1() {
+    var p_2: vec3<f32>;
+    var px: vec3<f32>;
+    var py: vec3<f32>;
+
+    let _e15 = dr_valeBANNER_VERT_vert_position_1;
+    let _e16 = dr_valeBANNER_VERT_vert_aInfo_1;
+    let _e18 = dr_valeBANNER_VERT_vert_aInfo_1;
+    let _e20 = dr_valeBANNER_VERT_vert_sway(_e15, _e16.y, _e18.x);
+    p_2 = _e20;
+    let _e22 = dr_valeBANNER_VERT_vert_position_1;
+    let _e23 = dr_valeBANNER_VERT_vert_normal_1;
+    let _e32 = dr_valeBANNER_VERT_vert_aInfo_1;
+    let _e34 = dr_valeBANNER_VERT_vert_aInfo_1;
+    let _e36 = dr_valeBANNER_VERT_vert_sway((_e22 + (_e23.zyx * vec3<f32>(0.05f, 0f, -0.05f))), _e32.y, _e34.x);
+    px = _e36;
+    let _e38 = dr_valeBANNER_VERT_vert_position_1;
+    let _e45 = dr_valeBANNER_VERT_vert_aInfo_1;
+    let _e50 = dr_valeBANNER_VERT_vert_aInfo_1;
+    let _e52 = dr_valeBANNER_VERT_vert_sway((_e38 - vec3<f32>(0f, 0.05f, 0f)), min(1f, (_e45.y + 0.0125f)), _e50.x);
+    py = _e52;
+    let _e54 = py;
+    let _e55 = p_2;
+    let _e57 = px;
+    let _e58 = p_2;
+    dr_valeBANNER_VERT_vert_vNormal = normalize(cross((_e54 - _e55), (_e57 - _e58)));
+    let _e62 = p_2;
+    dr_valeBANNER_VERT_vert_vWorld = _e62;
+    let _e63 = dr_valeBANNER_VERT_vert_uv_1;
+    dr_valeBANNER_VERT_vert_vUv = _e63;
+    let _e65 = dr_valeBANNER_VERT_vert_global.projectionMatrix;
+    let _e66 = dr_valeBANNER_VERT_vert_global.viewMatrix;
+    let _e68 = p_2;
+    dr_valeBANNER_VERT_vert_gl_Position = ((_e65 * _e66) * vec4<f32>(_e68.x, _e68.y, _e68.z, 1f));
+    return;
+}
+
+fn dr_valeBANNER_VERT_vert_main(aInfo: vec3<f32>, position: vec3<f32>, normal: vec3<f32>, uv: vec2<f32>) -> dr_valeBANNER_VERT_vert_VertexOutput {
+    dr_valeBANNER_VERT_vert_aInfo_1 = aInfo;
+    dr_valeBANNER_VERT_vert_position_1 = position;
+    dr_valeBANNER_VERT_vert_normal_1 = normal;
+    dr_valeBANNER_VERT_vert_uv_1 = uv;
+    dr_valeBANNER_VERT_vert_main_1();
+    let _e31 = dr_valeBANNER_VERT_vert_vWorld;
+    let _e33 = dr_valeBANNER_VERT_vert_vNormal;
+    let _e35 = dr_valeBANNER_VERT_vert_vUv;
+    let _e37 = dr_valeBANNER_VERT_vert_gl_Position;
+    return dr_valeBANNER_VERT_vert_VertexOutput(_e31, _e33, _e35, _e37);
+}
+`},BIRD_FRAG:{uniforms:[],textures:[],inputs:[{name:"vShade",type:"float"}],outputs:[],wgsl:`fn dr_valeBIRD_FRAG_frag(in_vShade: f32) -> vec4f {
+let drResult = dr_valeBIRD_FRAG_frag_main(in_vShade);
+return drResult.dr_valeBIRD_FRAG_frag_drColor;
+}
+struct dr_valeBIRD_FRAG_frag_FragmentOutput {
+    dr_valeBIRD_FRAG_frag_drColor: vec4<f32>,
+}
+
+var<private> dr_valeBIRD_FRAG_frag_vShade_1: f32;
+var<private> dr_valeBIRD_FRAG_frag_drColor: vec4<f32>;
+
+fn dr_valeBIRD_FRAG_frag_main_1() {
+    let _e8 = dr_valeBIRD_FRAG_frag_vShade_1;
+    let _e11 = (vec3<f32>(0.035f, 0.035f, 0.045f) * (0.7f + (0.5f * _e8)));
+    dr_valeBIRD_FRAG_frag_drColor = vec4<f32>(_e11.x, _e11.y, _e11.z, 1f);
+    return;
+}
+
+fn dr_valeBIRD_FRAG_frag_main(vShade: f32) -> dr_valeBIRD_FRAG_frag_FragmentOutput {
+    dr_valeBIRD_FRAG_frag_vShade_1 = vShade;
+    dr_valeBIRD_FRAG_frag_main_1();
+    let _e7 = dr_valeBIRD_FRAG_frag_drColor;
+    return dr_valeBIRD_FRAG_frag_FragmentOutput(_e7);
+}
+`},BIRD_VERT:{uniforms:[{name:"uTime",type:"float"},{name:"viewMatrix",type:"mat4"},{name:"projectionMatrix",type:"mat4"}],textures:[],inputs:[{name:"iBird",type:"vec4"},{name:"position",type:"vec3"}],outputs:[{name:"vShade",type:"float",read:"dr_valeBIRD_VERT_vertResult.dr_valeBIRD_VERT_vert_vShade"}],wgsl:`fn dr_valeBIRD_VERT_vert(arg_uTime: f32, arg_viewMatrix: mat4x4f, arg_projectionMatrix: mat4x4f, in_iBird: vec4f, in_position: vec3f) -> vec4f {
+dr_valeBIRD_VERT_vert_global = dr_valeBIRD_VERT_vert_DrInputs(arg_uTime, arg_viewMatrix, arg_projectionMatrix);
+dr_valeBIRD_VERT_vertResult = dr_valeBIRD_VERT_vert_main(in_iBird, in_position);
+return dr_valeBIRD_VERT_vertResult.dr_valeBIRD_VERT_vert_gl_Position;
+}
+var<private> dr_valeBIRD_VERT_vertResult: dr_valeBIRD_VERT_vert_VertexOutput;
+struct dr_valeBIRD_VERT_vert_DrInputs {
+    uTime: f32,
+    viewMatrix: mat4x4<f32>,
+    projectionMatrix: mat4x4<f32>,
+}
+
+struct dr_valeBIRD_VERT_vert_VertexOutput {
+    dr_valeBIRD_VERT_vert_vShade: f32,
+    dr_valeBIRD_VERT_vert_gl_Position: vec4<f32>,
+}
+
+var<private> dr_valeBIRD_VERT_vert_iBird_1: vec4<f32>;
+var<private> dr_valeBIRD_VERT_vert_position_1: vec3<f32>;
+var<private> dr_valeBIRD_VERT_vert_vShade: f32;
+var<private> dr_valeBIRD_VERT_vert_global: dr_valeBIRD_VERT_vert_DrInputs;
+var<private> dr_valeBIRD_VERT_vert_gl_Position: vec4<f32>;
+
+fn dr_valeBIRD_VERT_vert_main_1() {
+    var f: f32;
+    var t: f32;
+    var centre: vec3<f32>;
+    var R: f32;
+    var c: vec3<f32>;
+    var fwd: vec3<f32>;
+    var right: vec3<f32>;
+    var k: f32;
+    var side: f32;
+    var row: f32;
+    var flap: f32;
+    var p: vec3<f32>;
+    var wp: vec3<f32>;
+
+    let _e9 = dr_valeBIRD_VERT_vert_iBird_1;
+    f = _e9.x;
+    let _e12 = dr_valeBIRD_VERT_vert_global.uTime;
+    let _e15 = f;
+    let _e19 = f;
+    t = ((_e12 * (0.045f + (0.012f * _e15))) + (_e19 * 2.1f));
+    let _e26 = f;
+    let _e34 = f;
+    let _e38 = t;
+    let _e47 = f;
+    centre = vec3<f32>((60f + (260f * sin((_e26 * 1.7f)))), ((150f + (46f * _e34)) + (14f * sin((_e38 * 2f)))), (-30f + (150f * cos((_e47 * 2.3f)))));
+    let _e57 = f;
+    R = (230f + (90f * _e57));
+    let _e61 = centre;
+    let _e62 = t;
+    let _e64 = R;
+    let _e67 = t;
+    let _e69 = R;
+    c = (_e61 + vec3<f32>((cos(_e62) * _e64), 0f, ((sin(_e67) * _e69) * 0.7f)));
+    let _e76 = t;
+    let _e79 = R;
+    let _e82 = t;
+    let _e84 = R;
+    fwd = normalize(vec3<f32>((-(sin(_e76)) * _e79), 0f, ((cos(_e82) * _e84) * 0.7f)));
+    let _e91 = fwd;
+    let _e95 = fwd;
+    right = vec3<f32>(-(_e91.z), 0f, _e95.x);
+    let _e99 = dr_valeBIRD_VERT_vert_iBird_1;
+    k = _e99.y;
+    let _e102 = k;
+    side = (((_e102 - (floor((_e102 / 2f)) * 2f)) * 2f) - 1f);
+    let _e113 = k;
+    row = floor(((_e113 + 1f) * 0.5f));
+    let _e120 = c;
+    let _e121 = fwd;
+    let _e123 = row;
+    let _e127 = right;
+    let _e128 = side;
+    let _e130 = row;
+    let _e136 = dr_valeBIRD_VERT_vert_global.uTime;
+    let _e139 = dr_valeBIRD_VERT_vert_iBird_1;
+    c = (_e120 + ((((-(_e121) * _e123) * 5f) + (((_e127 * _e128) * _e130) * 3.6f)) + vec3<f32>(0f, (sin(((_e136 * 0.6f) + _e139.z)) * 1.6f), 0f)));
+    let _e149 = dr_valeBIRD_VERT_vert_global.uTime;
+    let _e151 = dr_valeBIRD_VERT_vert_iBird_1;
+    let _e155 = dr_valeBIRD_VERT_vert_iBird_1;
+    flap = sin(((_e149 * (5.5f + _e151.z)) + (_e155.z * 6f)));
+    let _e162 = dr_valeBIRD_VERT_vert_position_1;
+    let _e163 = dr_valeBIRD_VERT_vert_iBird_1;
+    p = (_e162 * _e163.w);
+    let _e168 = p;
+    let _e170 = dr_valeBIRD_VERT_vert_position_1;
+    let _e173 = flap;
+    let _e177 = dr_valeBIRD_VERT_vert_iBird_1;
+    p.y = (_e168.y + (((abs(_e170.x) * _e173) * 0.55f) * _e177.w));
+    let _e181 = c;
+    let _e182 = right;
+    let _e183 = p;
+    let _e188 = p;
+    let _e193 = fwd;
+    let _e194 = p;
+    wp = (((_e181 + (_e182 * _e183.x)) + vec3<f32>(0f, _e188.y, 0f)) + (_e193 * _e194.z));
+    let _e201 = flap;
+    dr_valeBIRD_VERT_vert_vShade = (0.5f + (0.5f * _e201));
+    let _e205 = dr_valeBIRD_VERT_vert_global.projectionMatrix;
+    let _e206 = dr_valeBIRD_VERT_vert_global.viewMatrix;
+    let _e208 = wp;
+    dr_valeBIRD_VERT_vert_gl_Position = ((_e205 * _e206) * vec4<f32>(_e208.x, _e208.y, _e208.z, 1f));
+    return;
+}
+
+fn dr_valeBIRD_VERT_vert_main(iBird: vec4<f32>, position: vec3<f32>) -> dr_valeBIRD_VERT_vert_VertexOutput {
+    dr_valeBIRD_VERT_vert_iBird_1 = iBird;
+    dr_valeBIRD_VERT_vert_position_1 = position;
+    dr_valeBIRD_VERT_vert_main_1();
+    let _e17 = dr_valeBIRD_VERT_vert_vShade;
+    let _e19 = dr_valeBIRD_VERT_vert_gl_Position;
+    return dr_valeBIRD_VERT_vert_VertexOutput(_e17, _e19);
 }
 `},BLOOM_DOWN:{uniforms:[{name:"uTexel",type:"vec2"},{name:"uFirst",type:"float"}],textures:[{name:"uTex",type:"sampler2D"}],inputs:[{name:"vUv",type:"vec2"}],outputs:[],wgsl:`fn dr_valeBLOOM_DOWN_frag(arg_uTexel: vec2f, arg_uFirst: f32, drTex0: texture_2d<f32>, drSampler0: sampler, in_vUv: vec2f) -> vec4f {
 dr_valeBLOOM_DOWN_frag_global = dr_valeBLOOM_DOWN_frag_DrInputs(arg_uTexel, arg_uFirst);
@@ -4135,6 +4873,929 @@ fn dr_valeFALL_VERT_vert_main(aInfo: vec3<f32>, position: vec3<f32>) -> dr_valeF
     let _e21 = dr_valeFALL_VERT_vert_gl_Position;
     return dr_valeFALL_VERT_vert_VertexOutput(_e17, _e19, _e21);
 }
+`},FLOWER_FRAG:{uniforms:[{name:"uSunColor",type:"vec3"}],textures:[{name:"uLeaves",type:"sampler2DArray"}],inputs:[{name:"vLight",type:"vec3"},{name:"vTint",type:"vec3"},{name:"vUvl",type:"vec3"},{name:"vBack",type:"float"}],outputs:[],wgsl:`fn dr_valeFLOWER_FRAG_frag(arg_uSunColor: vec3f, drTex0: texture_2d_array<f32>, drSampler0: sampler, in_vLight: vec3f, in_vTint: vec3f, in_vUvl: vec3f, in_vBack: f32) -> vec4f {
+dr_valeFLOWER_FRAG_frag_global = dr_valeFLOWER_FRAG_frag_DrInputs(arg_uSunColor);
+let drResult = dr_valeFLOWER_FRAG_frag_main(drTex0, drSampler0, in_vLight, in_vTint, in_vUvl, in_vBack);
+return drResult.dr_valeFLOWER_FRAG_frag_drColor;
+}
+struct dr_valeFLOWER_FRAG_frag_DrInputs {
+    uSunColor: vec3<f32>,
+}
+
+struct dr_valeFLOWER_FRAG_frag_FragmentOutput {
+    dr_valeFLOWER_FRAG_frag_drColor: vec4<f32>,
+}
+
+var<private> dr_valeFLOWER_FRAG_frag_vLight_1: vec3<f32>;
+var<private> dr_valeFLOWER_FRAG_frag_vTint_1: vec3<f32>;
+var<private> dr_valeFLOWER_FRAG_frag_vUvl_1: vec3<f32>;
+var<private> dr_valeFLOWER_FRAG_frag_vBack_1: f32;
+var<private> dr_valeFLOWER_FRAG_frag_drColor: vec4<f32>;
+var<private> dr_valeFLOWER_FRAG_frag_global: dr_valeFLOWER_FRAG_frag_DrInputs;
+
+
+
+fn dr_valeFLOWER_FRAG_frag_main_1(drTex0: texture_2d_array<f32>, drSampler0: sampler) {
+    var t: vec4<f32>;
+    var alb: vec3<f32>;
+
+    let _e9 = dr_valeFLOWER_FRAG_frag_vUvl_1;
+    let _e13 = textureSample(drTex0, drSampler0, _e9.xy, i32(_e9.z));
+    t = _e13;
+    let _e15 = t;
+    if (_e15.w < 0.42f) {
+        discard;
+    }
+    let _e19 = t;
+    let _e21 = dr_valeFLOWER_FRAG_frag_vTint_1;
+    alb = (_e19.xyz * _e21);
+    let _e24 = alb;
+    let _e25 = dr_valeFLOWER_FRAG_frag_vLight_1;
+    let _e26 = dr_valeFLOWER_FRAG_frag_global.uSunColor;
+    let _e29 = dr_valeFLOWER_FRAG_frag_vBack_1;
+    let _e34 = (_e24 * (_e25 + (((_e26 * 0.3183f) * _e29) * 0.7f)));
+    dr_valeFLOWER_FRAG_frag_drColor = vec4<f32>(_e34.x, _e34.y, _e34.z, 1f);
+    return;
+}
+
+fn dr_valeFLOWER_FRAG_frag_main(drTex0: texture_2d_array<f32>, drSampler0: sampler, vLight: vec3<f32>, vTint: vec3<f32>, vUvl: vec3<f32>, vBack: f32) -> dr_valeFLOWER_FRAG_frag_FragmentOutput {
+    dr_valeFLOWER_FRAG_frag_vLight_1 = vLight;
+    dr_valeFLOWER_FRAG_frag_vTint_1 = vTint;
+    dr_valeFLOWER_FRAG_frag_vUvl_1 = vUvl;
+    dr_valeFLOWER_FRAG_frag_vBack_1 = vBack;
+    dr_valeFLOWER_FRAG_frag_main_1(drTex0, drSampler0);
+    let _e25 = dr_valeFLOWER_FRAG_frag_drColor;
+    return dr_valeFLOWER_FRAG_frag_FragmentOutput(_e25);
+}
+`},FLOWER_VERT:{uniforms:[{name:"uSH",type:"vec3",count:9},{name:"uSunDir",type:"vec3"},{name:"uSunColor",type:"vec3"},{name:"uCloudShadow",type:"vec4"},{name:"uWind",type:"vec3"},{name:"uTime",type:"float"},{name:"uFadeDist",type:"float"},{name:"uPools",type:"vec4",count:7},{name:"modelMatrix",type:"mat4"},{name:"viewMatrix",type:"mat4"},{name:"projectionMatrix",type:"mat4"},{name:"cameraPosition",type:"vec3"}],textures:[{name:"uHCore",type:"sampler2D"},{name:"uHRegion",type:"sampler2D"},{name:"uSCore",type:"sampler2D"},{name:"uSRegion",type:"sampler2D"},{name:"uWeatherTex",type:"sampler2D"},{name:"uNCore",type:"sampler2D"},{name:"uNoise",type:"sampler2D"},{name:"uPathTex",type:"sampler2D"}],inputs:[{name:"iBlade",type:"vec4"},{name:"position",type:"vec3"}],outputs:[{name:"vLight",type:"vec3",read:"dr_valeFLOWER_VERT_vertResult.dr_valeFLOWER_VERT_vert_vLight"},{name:"vTint",type:"vec3",read:"dr_valeFLOWER_VERT_vertResult.dr_valeFLOWER_VERT_vert_vTint"},{name:"vUvl",type:"vec3",read:"dr_valeFLOWER_VERT_vertResult.dr_valeFLOWER_VERT_vert_vUvl"},{name:"vBack",type:"float",read:"dr_valeFLOWER_VERT_vertResult.dr_valeFLOWER_VERT_vert_vBack"}],wgsl:`fn dr_valeFLOWER_VERT_vert(arg_uSH_0: vec3f, arg_uSH_1: vec3f, arg_uSH_2: vec3f, arg_uSH_3: vec3f, arg_uSH_4: vec3f, arg_uSH_5: vec3f, arg_uSH_6: vec3f, arg_uSH_7: vec3f, arg_uSH_8: vec3f, arg_uSunDir: vec3f, arg_uSunColor: vec3f, arg_uCloudShadow: vec4f, arg_uWind: vec3f, arg_uTime: f32, arg_uFadeDist: f32, arg_uPools_0: vec4f, arg_uPools_1: vec4f, arg_uPools_2: vec4f, arg_uPools_3: vec4f, arg_uPools_4: vec4f, arg_uPools_5: vec4f, arg_uPools_6: vec4f, arg_modelMatrix: mat4x4f, arg_viewMatrix: mat4x4f, arg_projectionMatrix: mat4x4f, arg_cameraPosition: vec3f, drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, drTex5: texture_2d<f32>, drSampler5: sampler, drTex6: texture_2d<f32>, drSampler6: sampler, drTex7: texture_2d<f32>, drSampler7: sampler, in_iBlade: vec4f, in_position: vec3f) -> vec4f {
+dr_valeFLOWER_VERT_vert_global = dr_valeFLOWER_VERT_vert_DrInputs(array<vec3f,9>(arg_uSH_0, arg_uSH_1, arg_uSH_2, arg_uSH_3, arg_uSH_4, arg_uSH_5, arg_uSH_6, arg_uSH_7, arg_uSH_8), arg_uSunDir, arg_uSunColor, arg_uCloudShadow, arg_uWind, arg_uTime, arg_uFadeDist, array<vec4f,7>(arg_uPools_0, arg_uPools_1, arg_uPools_2, arg_uPools_3, arg_uPools_4, arg_uPools_5, arg_uPools_6), arg_modelMatrix, arg_viewMatrix, arg_projectionMatrix, arg_cameraPosition);
+dr_valeFLOWER_VERT_vertResult = dr_valeFLOWER_VERT_vert_main(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, drTex6, drSampler6, drTex7, drSampler7, in_iBlade, in_position);
+return dr_valeFLOWER_VERT_vertResult.dr_valeFLOWER_VERT_vert_gl_Position;
+}
+var<private> dr_valeFLOWER_VERT_vertResult: dr_valeFLOWER_VERT_vert_VertexOutput;
+struct dr_valeFLOWER_VERT_vert_DrInputs {
+    uSH: array<vec3<f32>, 9>,
+    uSunDir: vec3<f32>,
+    uSunColor: vec3<f32>,
+    uCloudShadow: vec4<f32>,
+    uWind: vec3<f32>,
+    uTime: f32,
+    uFadeDist: f32,
+    uPools: array<vec4<f32>, 7>,
+    modelMatrix: mat4x4<f32>,
+    viewMatrix: mat4x4<f32>,
+    projectionMatrix: mat4x4<f32>,
+    cameraPosition: vec3<f32>,
+}
+
+struct dr_valeFLOWER_VERT_vert_VertexOutput {
+    dr_valeFLOWER_VERT_vert_vLight: vec3<f32>,
+    dr_valeFLOWER_VERT_vert_vTint: vec3<f32>,
+    dr_valeFLOWER_VERT_vert_vUvl: vec3<f32>,
+    dr_valeFLOWER_VERT_vert_vBack: f32,
+    dr_valeFLOWER_VERT_vert_gl_Position: vec4<f32>,
+}
+
+const dr_valeFLOWER_VERT_vert_SKY_POW: f32 = 1.7f;
+const dr_valeFLOWER_VERT_vert_CLOUD_POW: f32 = 1.7f;
+const dr_valeFLOWER_VERT_vert_CORE_SIZE: f32 = 2048f;
+const dr_valeFLOWER_VERT_vert_REGION_SIZE: f32 = 16384f;
+
+var<private> dr_valeFLOWER_VERT_vert_iBlade_1: vec4<f32>;
+var<private> dr_valeFLOWER_VERT_vert_position_1: vec3<f32>;
+var<private> dr_valeFLOWER_VERT_vert_vLight: vec3<f32>;
+var<private> dr_valeFLOWER_VERT_vert_vTint: vec3<f32>;
+var<private> dr_valeFLOWER_VERT_vert_vUvl: vec3<f32>;
+var<private> dr_valeFLOWER_VERT_vert_vBack: f32;
+var<private> dr_valeFLOWER_VERT_vert_global: dr_valeFLOWER_VERT_vert_DrInputs;
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+var<private> dr_valeFLOWER_VERT_vert_gClover: f32;
+var<private> dr_valeFLOWER_VERT_vert_gShade: vec3<f32>;
+var<private> dr_valeFLOWER_VERT_vert_gl_Position: vec4<f32>;
+
+fn dr_valeFLOWER_VERT_vert_hash32_(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, drTex5: texture_2d<f32>, drSampler5: sampler, drTex6: texture_2d<f32>, drSampler6: sampler, drTex7: texture_2d<f32>, drSampler7: sampler, p: vec2<f32>) -> vec3<f32> {
+    var p_1: vec2<f32>;
+    var p3_: vec3<f32>;
+
+    p_1 = p;
+    let _e48 = p_1;
+    p3_ = fract((vec3<f32>(_e48.xyx) * vec3<f32>(0.1031f, 0.103f, 0.0973f)));
+    let _e58 = p3_;
+    let _e59 = p3_;
+    let _e60 = p3_;
+    p3_ = (_e58 + vec3(dot(_e59, (_e60.yxz + vec3(33.33f)))));
+    let _e68 = p3_;
+    let _e70 = p3_;
+    let _e73 = p3_;
+    return fract(((_e68.xxy + _e70.yzz) * _e73.zyx));
+}
+
+fn dr_valeFLOWER_VERT_vert_shIrradiance(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, drTex5: texture_2d<f32>, drSampler5: sampler, drTex6: texture_2d<f32>, drSampler6: sampler, drTex7: texture_2d<f32>, drSampler7: sampler, n: vec3<f32>) -> vec3<f32> {
+    var n_1: vec3<f32>;
+
+    n_1 = n;
+    let _e52 = dr_valeFLOWER_VERT_vert_global.uSH[0];
+    let _e57 = dr_valeFLOWER_VERT_vert_global.uSH[1];
+    let _e59 = n_1;
+    let _e66 = dr_valeFLOWER_VERT_vert_global.uSH[2];
+    let _e68 = n_1;
+    let _e75 = dr_valeFLOWER_VERT_vert_global.uSH[3];
+    let _e77 = n_1;
+    let _e84 = dr_valeFLOWER_VERT_vert_global.uSH[4];
+    let _e86 = n_1;
+    let _e89 = n_1;
+    let _e96 = dr_valeFLOWER_VERT_vert_global.uSH[5];
+    let _e98 = n_1;
+    let _e101 = n_1;
+    let _e108 = dr_valeFLOWER_VERT_vert_global.uSH[6];
+    let _e111 = n_1;
+    let _e114 = n_1;
+    let _e124 = dr_valeFLOWER_VERT_vert_global.uSH[7];
+    let _e126 = n_1;
+    let _e129 = n_1;
+    let _e136 = dr_valeFLOWER_VERT_vert_global.uSH[8];
+    let _e138 = n_1;
+    let _e140 = n_1;
+    let _e143 = n_1;
+    let _e145 = n_1;
+    return max((((((((((_e52 * 0.282095f) + (_e57 * (0.488603f * _e59.y))) + (_e66 * (0.488603f * _e68.z))) + (_e75 * (0.488603f * _e77.x))) + (_e84 * ((1.092548f * _e86.x) * _e89.y))) + (_e96 * ((1.092548f * _e98.y) * _e101.z))) + (_e108 * (0.315392f * (((3f * _e111.z) * _e114.z) - 1f)))) + (_e124 * ((1.092548f * _e126.x) * _e129.z))) + (_e136 * (0.546274f * ((_e138.x * _e140.x) - (_e143.y * _e145.y))))), vec3(0f));
+}
+
+fn dr_valeFLOWER_VERT_vert_coreWeight(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, drTex5: texture_2d<f32>, drSampler5: sampler, drTex6: texture_2d<f32>, drSampler6: sampler, drTex7: texture_2d<f32>, drSampler7: sampler, xz: vec2<f32>) -> f32 {
+    var xz_1: vec2<f32>;
+    var e: vec2<f32>;
+
+    xz_1 = xz;
+    let _e52 = xz_1;
+    e = (abs(_e52) / vec2(1024f));
+    let _e63 = e;
+    let _e65 = e;
+    return (1f - smoothstep(0.9f, 0.985f, max(_e63.x, _e65.y)));
+}
+
+fn dr_valeFLOWER_VERT_vert_terrainHeight(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, drTex5: texture_2d<f32>, drSampler5: sampler, drTex6: texture_2d<f32>, drSampler6: sampler, drTex7: texture_2d<f32>, drSampler7: sampler, xz_2: vec2<f32>) -> f32 {
+    var xz_3: vec2<f32>;
+    var h: f32;
+    var w: f32;
+
+    xz_3 = xz_2;
+    let _e52 = xz_3;
+    let _e60 = textureSampleLevel(drTex1, drSampler1, ((_e52 / vec2(16384f)) + vec2(0.5f)), 0f);
+    h = _e60.x;
+    let _e63 = xz_3;
+    let _e64 = dr_valeFLOWER_VERT_vert_coreWeight(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, drTex6, drSampler6, drTex7, drSampler7, _e63);
+    w = _e64;
+    let _e66 = w;
+    if (_e66 > 0f) {
+        let _e69 = h;
+        let _e70 = xz_3;
+        let _e78 = textureSampleLevel(drTex0, drSampler0, ((_e70 / vec2(2048f)) + vec2(0.5f)), 0f);
+        let _e80 = w;
+        h = mix(_e69, _e78.x, _e80);
+    }
+    let _e82 = h;
+    return _e82;
+}
+
+fn dr_valeFLOWER_VERT_vert_terrainSunVis(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, drTex5: texture_2d<f32>, drSampler5: sampler, drTex6: texture_2d<f32>, drSampler6: sampler, drTex7: texture_2d<f32>, drSampler7: sampler, p_2: vec3<f32>) -> f32 {
+    var p_3: vec3<f32>;
+    var w_1: f32;
+    var s: vec2<f32>;
+    var g: f32;
+    var pen: f32;
+
+    p_3 = p_2;
+    let _e52 = p_3;
+    let _e54 = dr_valeFLOWER_VERT_vert_coreWeight(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, drTex6, drSampler6, drTex7, drSampler7, _e52.xz);
+    w_1 = _e54;
+    let _e56 = p_3;
+    let _e65 = textureSampleLevel(drTex3, drSampler3, ((_e56.xz / vec2(16384f)) + vec2(0.5f)), 0f);
+    s = _e65.xy;
+    let _e68 = p_3;
+    let _e77 = textureSampleLevel(drTex1, drSampler1, ((_e68.xz / vec2(16384f)) + vec2(0.5f)), 0f);
+    g = _e77.x;
+    let _e80 = w_1;
+    if (_e80 > 0f) {
+        {
+            let _e83 = s;
+            let _e84 = p_3;
+            let _e93 = textureSampleLevel(drTex2, drSampler2, ((_e84.xz / vec2(2048f)) + vec2(0.5f)), 0f);
+            let _e95 = w_1;
+            s = mix(_e83, _e93.xy, vec2(_e95));
+            let _e98 = g;
+            let _e99 = p_3;
+            let _e108 = textureSampleLevel(drTex0, drSampler0, ((_e99.xz / vec2(2048f)) + vec2(0.5f)), 0f);
+            let _e110 = w_1;
+            g = mix(_e98, _e108.x, _e110);
+        }
+    }
+    let _e113 = s;
+    pen = (0.35f + (_e113.y * 0.012f));
+    let _e119 = pen;
+    let _e121 = pen;
+    let _e122 = p_3;
+    let _e124 = g;
+    let _e125 = s;
+    return smoothstep(-(_e119), _e121, (_e122.y - (_e124 + _e125.x)));
+}
+
+fn dr_valeFLOWER_VERT_vert_cloudShadow(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, drTex5: texture_2d<f32>, drSampler5: sampler, drTex6: texture_2d<f32>, drSampler6: sampler, drTex7: texture_2d<f32>, drSampler7: sampler, p_4: vec3<f32>) -> f32 {
+    var p_5: vec3<f32>;
+    var q: vec2<f32>;
+    var w_2: f32;
+
+    p_5 = p_4;
+    let _e52 = p_5;
+    let _e54 = dr_valeFLOWER_VERT_vert_global.uSunDir;
+    let _e57 = p_5;
+    let _e60 = dr_valeFLOWER_VERT_vert_global.uSunDir;
+    let _e67 = dr_valeFLOWER_VERT_vert_global.uCloudShadow;
+    q = ((_e52.xz + (_e54.xz * ((4300f - _e57.y) / max(_e60.y, 0.08f)))) + _e67.xy);
+    let _e71 = q;
+    let _e76 = textureSampleLevel(drTex4, drSampler4, (_e71 / vec2(9000f)), 0f);
+    w_2 = _e76.x;
+    let _e80 = dr_valeFLOWER_VERT_vert_global.uCloudShadow;
+    let _e82 = dr_valeFLOWER_VERT_vert_global.uCloudShadow;
+    let _e84 = dr_valeFLOWER_VERT_vert_global.uCloudShadow;
+    let _e88 = w_2;
+    return (1f - (_e80.w * smoothstep(_e82.z, (_e84.z + 0.2f), _e88)));
+}
+
+fn dr_valeFLOWER_VERT_vert_meadowFamily(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, drTex5: texture_2d<f32>, drSampler5: sampler, drTex6: texture_2d<f32>, drSampler6: sampler, drTex7: texture_2d<f32>, drSampler7: sampler, n1_: vec4<f32>, n2_: vec4<f32>, patchNoise: f32) -> f32 {
+    var n1_1: vec4<f32>;
+    var n2_1: vec4<f32>;
+    var patchNoise_1: f32;
+
+    n1_1 = n1_;
+    n2_1 = n2_;
+    patchNoise_1 = patchNoise;
+    let _e57 = n1_1;
+    let _e64 = n2_1;
+    let _e71 = patchNoise_1;
+    return clamp((((0.5f + ((_e57.w - 0.5f) * 1.5f)) + ((_e64.w - 0.5f) * 1.2f)) + ((_e71 - 0.5f) * 1.3f)), 0f, 1f);
+}
+
+fn dr_valeFLOWER_VERT_vert_meadowClover(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, drTex5: texture_2d<f32>, drSampler5: sampler, drTex6: texture_2d<f32>, drSampler6: sampler, drTex7: texture_2d<f32>, drSampler7: sampler, patchNoise_2: f32) -> f32 {
+    var patchNoise_3: f32;
+
+    patchNoise_3 = patchNoise_2;
+    let _e54 = patchNoise_3;
+    return smoothstep(0.6f, 0.7f, _e54);
+}
+
+fn dr_valeFLOWER_VERT_vert_meadowShade(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, drTex5: texture_2d<f32>, drSampler5: sampler, drTex6: texture_2d<f32>, drSampler6: sampler, drTex7: texture_2d<f32>, drSampler7: sampler, a: f32, b: f32) -> vec3<f32> {
+    var a_1: f32;
+    var b_1: f32;
+
+    a_1 = a;
+    b_1 = b;
+    let _e64 = a_1;
+    let _e67 = b_1;
+    return mix(vec3<f32>(0.7f, 0.84f, 0.8f), vec3<f32>(1.32f, 1.2f, 0.86f), vec3(smoothstep(0.34f, 0.66f, ((_e64 * 0.55f) + (_e67 * 0.45f)))));
+}
+
+fn dr_valeFLOWER_VERT_vert_groundInfo(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, drTex5: texture_2d<f32>, drSampler5: sampler, drTex6: texture_2d<f32>, drSampler6: sampler, drTex7: texture_2d<f32>, drSampler7: sampler, xz_4: vec2<f32>) -> vec4<f32> {
+    var xz_5: vec2<f32>;
+    var h_1: f32;
+    var nm: vec4<f32>;
+    var n1_2: vec4<f32>;
+    var n2_2: vec4<f32>;
+    var cliff: f32;
+    var soil: f32;
+    var grow: f32;
+    var i: i32 = 0i;
+    var pn: vec4<f32>;
+
+    xz_5 = xz_4;
+    let _e54 = xz_5;
+    let _e55 = dr_valeFLOWER_VERT_vert_terrainHeight(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, drTex6, drSampler6, drTex7, drSampler7, _e54);
+    h_1 = _e55;
+    let _e57 = xz_5;
+    let _e65 = textureSampleLevel(drTex5, drSampler5, ((_e57 / vec2(2048f)) + vec2(0.5f)), 0f);
+    nm = _e65;
+    let _e67 = xz_5;
+    let _e72 = textureSampleLevel(drTex6, drSampler6, (_e67 / vec2(410f)), 0f);
+    n1_2 = _e72;
+    let _e74 = xz_5;
+    let _e82 = textureSampleLevel(drTex6, drSampler6, ((_e74 / vec2(57f)) + vec2(0.31f)), 0f);
+    n2_2 = _e82;
+    let _e86 = nm;
+    let _e88 = n2_2;
+    cliff = smoothstep(0.3f, 0.7f, (_e86.w + ((_e88.x - 0.5f) * 0.35f)));
+    let _e99 = n2_2;
+    soil = smoothstep(0.66f, 0.8f, _e99.x);
+    let _e106 = cliff;
+    let _e111 = h_1;
+    let _e115 = soil;
+    grow = (((1f - smoothstep(0.02f, 0.2f, _e106)) * smoothstep(0.7f, 1.5f, _e111)) * (1f - (_e115 * 0.85f)));
+    loop {
+        let _e123 = i;
+        if !((_e123 < 7i)) {
+            break;
+        }
+        {
+            let _e130 = h_1;
+            let _e131 = i;
+            let _e133 = dr_valeFLOWER_VERT_vert_global.uPools[_e131];
+            let _e138 = xz_5;
+            let _e139 = i;
+            let _e141 = dr_valeFLOWER_VERT_vert_global.uPools[_e139];
+            let _e144 = i;
+            let _e146 = dr_valeFLOWER_VERT_vert_global.uPools[_e144];
+            if ((_e130 < (_e133.w + 0.25f)) && (distance(_e138, _e141.xy) < (_e146.z + 8f))) {
+                grow = 0f;
+            }
+        }
+        continuing {
+            let _e127 = i;
+            i = (_e127 + 1i);
+        }
+    }
+    let _e153 = grow;
+    let _e154 = xz_5;
+    let _e157 = xz_5;
+    grow = (_e153 * step(max(abs(_e154.x), abs(_e157.y)), 921.6f));
+    let _e166 = grow;
+    let _e170 = xz_5;
+    let _e178 = textureSampleLevel(drTex7, drSampler7, ((_e170 / vec2(2048f)) + vec2(0.5f)), 0f);
+    grow = (_e166 * (1f - smoothstep(0.25f, 0.7f, _e178.x)));
+    let _e183 = xz_5;
+    let _e191 = textureSampleLevel(drTex6, drSampler6, ((_e183 / vec2(13f)) + vec2(0.7f)), 0f);
+    pn = _e191;
+    let _e193 = pn;
+    let _e195 = dr_valeFLOWER_VERT_vert_meadowClover(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, drTex6, drSampler6, drTex7, drSampler7, _e193.y);
+    dr_valeFLOWER_VERT_vert_gClover = _e195;
+    let _e196 = pn;
+    let _e198 = n2_2;
+    let _e200 = dr_valeFLOWER_VERT_vert_meadowShade(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, drTex6, drSampler6, drTex7, drSampler7, _e196.z, _e198.y);
+    dr_valeFLOWER_VERT_vert_gShade = _e200;
+    let _e201 = h_1;
+    let _e202 = grow;
+    let _e203 = n1_2;
+    let _e205 = n1_2;
+    let _e206 = n2_2;
+    let _e207 = pn;
+    let _e209 = dr_valeFLOWER_VERT_vert_meadowFamily(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, drTex6, drSampler6, drTex7, drSampler7, _e205, _e206, _e207.x);
+    return vec4<f32>(_e201, _e202, _e203.x, _e209);
+}
+
+fn dr_valeFLOWER_VERT_vert_coverShadow(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, drTex5: texture_2d<f32>, drSampler5: sampler, drTex6: texture_2d<f32>, drSampler6: sampler, drTex7: texture_2d<f32>, drSampler7: sampler, p_6: vec3<f32>) -> f32 {
+    var p_7: vec3<f32>;
+
+    p_7 = p_6;
+    let _e54 = p_7;
+    let _e55 = dr_valeFLOWER_VERT_vert_terrainSunVis(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, drTex6, drSampler6, drTex7, drSampler7, _e54);
+    let _e56 = p_7;
+    let _e57 = dr_valeFLOWER_VERT_vert_cloudShadow(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, drTex6, drSampler6, drTex7, drSampler7, _e56);
+    return (_e55 * _e57);
+}
+
+fn dr_valeFLOWER_VERT_vert_windBend(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, drTex5: texture_2d<f32>, drSampler5: sampler, drTex6: texture_2d<f32>, drSampler6: sampler, drTex7: texture_2d<f32>, drSampler7: sampler, xz_6: vec2<f32>, stiff: f32) -> vec2<f32> {
+    var xz_7: vec2<f32>;
+    var stiff_1: f32;
+    var wd: vec2<f32>;
+    var wave: f32;
+
+    xz_7 = xz_6;
+    stiff_1 = stiff;
+    let _e56 = dr_valeFLOWER_VERT_vert_global.uWind;
+    wd = _e56.xz;
+    let _e59 = dr_valeFLOWER_VERT_vert_global.uTime;
+    let _e62 = xz_7;
+    let _e63 = wd;
+    let _e71 = dr_valeFLOWER_VERT_vert_global.uTime;
+    let _e74 = xz_7;
+    wave = ((sin(((_e59 * 1.1f) - (dot(_e62, _e63) * 0.22f))) * 0.5f) + (sin(((_e71 * 2.3f) + dot(_e74, vec2<f32>(0.31f, 0.17f)))) * 0.25f));
+    let _e85 = wd;
+    let _e88 = wave;
+    let _e92 = stiff_1;
+    let _e94 = dr_valeFLOWER_VERT_vert_global.uTime;
+    let _e97 = xz_7;
+    let _e103 = dr_valeFLOWER_VERT_vert_global.uTime;
+    let _e106 = xz_7;
+    return (((_e85 * (0.22f + (0.3f * _e88))) * _e92) + (vec2<f32>(sin(((_e94 * 3.1f) + (_e97.x * 1.7f))), cos(((_e103 * 2.7f) + (_e106.y * 1.9f)))) * 0.04f));
+}
+
+fn dr_valeFLOWER_VERT_vert_main_1(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, drTex5: texture_2d<f32>, drSampler5: sampler, drTex6: texture_2d<f32>, drSampler6: sampler, drTex7: texture_2d<f32>, drSampler7: sampler) {
+    var origin: vec3<f32>;
+    var xz_8: vec2<f32>;
+    var gi: vec4<f32>;
+    var rr: vec3<f32>;
+    var drift: f32;
+    var want: f32;
+    var dist: f32;
+    var fade: f32;
+    var fam: f32;
+    var local: f32;
+    var local_1: f32;
+    var local_2: f32;
+    var layer: f32;
+    var local_3: f32;
+    var size: f32;
+    var yaw: f32;
+    var dir: vec2<f32>;
+    var t: f32;
+    var bend: vec2<f32>;
+    var p_8: vec3<f32>;
+    var base: vec3<f32>;
+    var V: vec3<f32>;
+    var vis: f32;
+
+    let _e54 = dr_valeFLOWER_VERT_vert_global.modelMatrix[3];
+    origin = _e54.xyz;
+    let _e57 = origin;
+    let _e59 = dr_valeFLOWER_VERT_vert_iBlade_1;
+    xz_8 = (_e57.xz + _e59.xy);
+    let _e63 = xz_8;
+    let _e64 = dr_valeFLOWER_VERT_vert_groundInfo(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, drTex6, drSampler6, drTex7, drSampler7, _e63);
+    gi = _e64;
+    let _e66 = xz_8;
+    let _e69 = dr_valeFLOWER_VERT_vert_hash32_(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, drTex6, drSampler6, drTex7, drSampler7, (_e66 * 2.31f));
+    rr = _e69;
+    let _e73 = xz_8;
+    let _e81 = textureSampleLevel(drTex6, drSampler6, ((_e73 / vec2(73f)) + vec2(0.6f)), 0f);
+    drift = smoothstep(0.5f, 0.68f, _e81.z);
+    let _e85 = drift;
+    want = max(_e85, 0.06f);
+    let _e89 = xz_8;
+    let _e91 = gi;
+    let _e93 = xz_8;
+    let _e96 = dr_valeFLOWER_VERT_vert_global.cameraPosition;
+    dist = distance(vec3<f32>(_e89.x, _e91.x, _e93.y), _e96);
+    let _e100 = dr_valeFLOWER_VERT_vert_global.uFadeDist;
+    let _e103 = dr_valeFLOWER_VERT_vert_global.uFadeDist;
+    let _e104 = dist;
+    fade = (1f - smoothstep((_e100 * 0.75f), _e103, _e104));
+    let _e108 = gi;
+    let _e112 = dr_valeFLOWER_VERT_vert_iBlade_1;
+    let _e114 = want;
+    let _e117 = fade;
+    if (((_e108.y < 0.5f) || (_e112.z > _e114)) || (_e117 < 0.02f)) {
+        {
+            dr_valeFLOWER_VERT_vert_gl_Position = vec4<f32>(2f, 2f, 2f, 1f);
+            return;
+        }
+    }
+    let _e127 = xz_8;
+    let _e135 = textureSampleLevel(drTex6, drSampler6, ((_e127 / vec2(131f)) + vec2(0.2f)), 0f);
+    let _e139 = rr;
+    fam = fract(((_e135.y * 3.7f) + (_e139.z * 0.25f)));
+    let _e146 = fam;
+    if (_e146 < 0.34f) {
+        local_2 = 5f;
+    } else {
+        let _e150 = fam;
+        if (_e150 < 0.6f) {
+            local_1 = 7f;
+        } else {
+            let _e154 = fam;
+            if (_e154 < 0.82f) {
+                local = 6f;
+            } else {
+                local = 8f;
+            }
+            let _e160 = local;
+            local_1 = _e160;
+        }
+        let _e162 = local_1;
+        local_2 = _e162;
+    }
+    let _e164 = local_2;
+    layer = _e164;
+    let _e166 = layer;
+    if (_e166 == 5f) {
+        let _e171 = rr;
+        local_3 = (0.62f + (0.4f * _e171.x));
+    } else {
+        let _e177 = rr;
+        local_3 = (0.38f + (0.3f * _e177.x));
+    }
+    let _e182 = local_3;
+    let _e183 = fade;
+    size = (_e182 * _e183);
+    let _e186 = rr;
+    let _e190 = dr_valeFLOWER_VERT_vert_position_1;
+    yaw = ((_e186.y * 6.2831855f) + (_e190.z * 1.5708f));
+    let _e196 = yaw;
+    let _e198 = yaw;
+    dir = vec2<f32>(cos(_e196), sin(_e198));
+    let _e202 = dr_valeFLOWER_VERT_vert_position_1;
+    t = _e202.y;
+    let _e205 = xz_8;
+    let _e207 = dr_valeFLOWER_VERT_vert_windBend(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, drTex6, drSampler6, drTex7, drSampler7, _e205, 0.6f);
+    let _e208 = t;
+    let _e210 = t;
+    bend = (((_e207 * _e208) * _e210) * 0.5f);
+    let _e215 = xz_8;
+    let _e217 = gi;
+    let _e221 = xz_8;
+    let _e224 = dir;
+    let _e226 = dr_valeFLOWER_VERT_vert_position_1;
+    let _e231 = t;
+    let _e232 = dir;
+    let _e234 = dr_valeFLOWER_VERT_vert_position_1;
+    let _e240 = size;
+    let _e243 = bend;
+    let _e246 = bend;
+    p_8 = ((vec3<f32>(_e215.x, (_e217.x - 0.03f), _e221.y) + (vec3<f32>(((_e224.x * _e226.x) * 0.5f), _e231, ((_e232.y * _e234.x) * 0.5f)) * _e240)) + vec3<f32>(_e243.x, 0f, _e246.y));
+    let _e253 = rr;
+    dr_valeFLOWER_VERT_vert_vTint = vec3((0.9f + (0.2f * _e253.z)));
+    let _e258 = dr_valeFLOWER_VERT_vert_position_1;
+    let _e264 = t;
+    let _e265 = layer;
+    dr_valeFLOWER_VERT_vert_vUvl = vec3<f32>(((_e258.x * 0.5f) + 0.5f), _e264, _e265);
+    let _e267 = xz_8;
+    let _e269 = gi;
+    let _e273 = xz_8;
+    base = vec3<f32>(_e267.x, (_e269.x + 0.2f), _e273.y);
+    let _e277 = dr_valeFLOWER_VERT_vert_global.cameraPosition;
+    let _e278 = p_8;
+    V = normalize((_e277 - _e278));
+    let _e282 = base;
+    let _e283 = dr_valeFLOWER_VERT_vert_global.uSunDir;
+    let _e287 = dr_valeFLOWER_VERT_vert_coverShadow(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, drTex6, drSampler6, drTex7, drSampler7, (_e282 + (_e283 * 0.3f)));
+    vis = _e287;
+    let _e289 = dr_valeFLOWER_VERT_vert_global.uSunColor;
+    let _e292 = vis;
+    let _e300 = dr_valeFLOWER_VERT_vert_shIrradiance(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, drTex6, drSampler6, drTex7, drSampler7, vec3<f32>(0f, 1f, 0f));
+    let _e303 = t;
+    dr_valeFLOWER_VERT_vert_vLight = ((((_e289 * 0.3183f) * _e292) * 0.75f) + (_e300 * mix(0.45f, 1f, _e303)));
+    let _e307 = V;
+    let _e309 = dr_valeFLOWER_VERT_vert_global.uSunDir;
+    let _e316 = vis;
+    dr_valeFLOWER_VERT_vert_vBack = (pow(clamp(dot(-(_e307), _e309), 0f, 1f), 2f) * _e316);
+    let _e318 = dr_valeFLOWER_VERT_vert_global.projectionMatrix;
+    let _e319 = dr_valeFLOWER_VERT_vert_global.viewMatrix;
+    let _e321 = p_8;
+    dr_valeFLOWER_VERT_vert_gl_Position = ((_e318 * _e319) * vec4<f32>(_e321.x, _e321.y, _e321.z, 1f));
+    return;
+}
+
+fn dr_valeFLOWER_VERT_vert_main(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, drTex5: texture_2d<f32>, drSampler5: sampler, drTex6: texture_2d<f32>, drSampler6: sampler, drTex7: texture_2d<f32>, drSampler7: sampler, iBlade: vec4<f32>, position: vec3<f32>) -> dr_valeFLOWER_VERT_vert_VertexOutput {
+    dr_valeFLOWER_VERT_vert_iBlade_1 = iBlade;
+    dr_valeFLOWER_VERT_vert_position_1 = position;
+    dr_valeFLOWER_VERT_vert_main_1(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, drTex6, drSampler6, drTex7, drSampler7);
+    let _e85 = dr_valeFLOWER_VERT_vert_vLight;
+    let _e87 = dr_valeFLOWER_VERT_vert_vTint;
+    let _e89 = dr_valeFLOWER_VERT_vert_vUvl;
+    let _e91 = dr_valeFLOWER_VERT_vert_vBack;
+    let _e93 = dr_valeFLOWER_VERT_vert_gl_Position;
+    return dr_valeFLOWER_VERT_vert_VertexOutput(_e85, _e87, _e89, _e91, _e93);
+}
+`},FLY_FRAG:{uniforms:[],textures:[],inputs:[{name:"vUv",type:"vec2"},{name:"vLight",type:"vec3"},{name:"vKind",type:"float"}],outputs:[],wgsl:`fn dr_valeFLY_FRAG_frag(in_vUv: vec2f, in_vLight: vec3f, in_vKind: f32) -> vec4f {
+let drResult = dr_valeFLY_FRAG_frag_main(in_vUv, in_vLight, in_vKind);
+return drResult.dr_valeFLY_FRAG_frag_drColor;
+}
+struct dr_valeFLY_FRAG_frag_FragmentOutput {
+    dr_valeFLY_FRAG_frag_drColor: vec4<f32>,
+}
+
+var<private> dr_valeFLY_FRAG_frag_vUv_1: vec2<f32>;
+var<private> dr_valeFLY_FRAG_frag_vLight_1: vec3<f32>;
+var<private> dr_valeFLY_FRAG_frag_vKind_1: f32;
+var<private> dr_valeFLY_FRAG_frag_drColor: vec4<f32>;
+
+fn dr_valeFLY_FRAG_frag_main_1() {
+    var p: vec2<f32>;
+    var d: f32;
+    var local: vec3<f32>;
+    var local_1: vec3<f32>;
+    var local_2: vec3<f32>;
+    var alb: vec3<f32>;
+
+    let _e4 = dr_valeFLY_FRAG_frag_vUv_1;
+    let _e7 = dr_valeFLY_FRAG_frag_vUv_1;
+    p = vec2<f32>(abs(_e4.x), _e7.y);
+    let _e11 = p;
+    d = length(((_e11 - vec2<f32>(0.48f, 0.08f)) * vec2<f32>(1f, 0.85f)));
+    let _e22 = d;
+    let _e25 = p;
+    if ((_e22 > 0.52f) || (_e25.x < 0.03f)) {
+        discard;
+    }
+    let _e30 = dr_valeFLY_FRAG_frag_vKind_1;
+    if (_e30 < 0.34f) {
+        local_2 = vec3<f32>(0.9f, 0.9f, 0.82f);
+    } else {
+        let _e37 = dr_valeFLY_FRAG_frag_vKind_1;
+        if (_e37 < 0.6f) {
+            local_1 = vec3<f32>(0.95f, 0.72f, 0.16f);
+        } else {
+            let _e44 = dr_valeFLY_FRAG_frag_vKind_1;
+            if (_e44 < 0.82f) {
+                local = vec3<f32>(0.22f, 0.4f, 0.9f);
+            } else {
+                local = vec3<f32>(0.9f, 0.36f, 0.1f);
+            }
+            let _e56 = local;
+            local_1 = _e56;
+        }
+        let _e58 = local_1;
+        local_2 = _e58;
+    }
+    let _e60 = local_2;
+    alb = _e60;
+    let _e62 = alb;
+    let _e67 = d;
+    alb = (_e62 * mix(1f, 0.25f, smoothstep(0.36f, 0.5f, _e67)));
+    let _e71 = alb;
+    let _e72 = dr_valeFLY_FRAG_frag_vLight_1;
+    let _e73 = (_e71 * _e72);
+    dr_valeFLY_FRAG_frag_drColor = vec4<f32>(_e73.x, _e73.y, _e73.z, 1f);
+    return;
+}
+
+fn dr_valeFLY_FRAG_frag_main(vUv: vec2<f32>, vLight: vec3<f32>, vKind: f32) -> dr_valeFLY_FRAG_frag_FragmentOutput {
+    dr_valeFLY_FRAG_frag_vUv_1 = vUv;
+    dr_valeFLY_FRAG_frag_vLight_1 = vLight;
+    dr_valeFLY_FRAG_frag_vKind_1 = vKind;
+    dr_valeFLY_FRAG_frag_main_1();
+    let _e15 = dr_valeFLY_FRAG_frag_drColor;
+    return dr_valeFLY_FRAG_frag_FragmentOutput(_e15);
+}
+`},FLY_VERT:{uniforms:[{name:"uTime",type:"float"},{name:"uCenter",type:"vec3"},{name:"uBox",type:"float"},{name:"uSH",type:"vec3",count:9},{name:"uSunColor",type:"vec3"},{name:"viewMatrix",type:"mat4"},{name:"projectionMatrix",type:"mat4"}],textures:[{name:"uHCore",type:"sampler2D"},{name:"uHRegion",type:"sampler2D"},{name:"uSCore",type:"sampler2D"},{name:"uSRegion",type:"sampler2D"}],inputs:[{name:"iSeed",type:"vec4"},{name:"position",type:"vec3"}],outputs:[{name:"vUv",type:"vec2",read:"dr_valeFLY_VERT_vertResult.dr_valeFLY_VERT_vert_vUv"},{name:"vLight",type:"vec3",read:"dr_valeFLY_VERT_vertResult.dr_valeFLY_VERT_vert_vLight"},{name:"vKind",type:"float",read:"dr_valeFLY_VERT_vertResult.dr_valeFLY_VERT_vert_vKind"}],wgsl:`fn dr_valeFLY_VERT_vert(arg_uTime: f32, arg_uCenter: vec3f, arg_uBox: f32, arg_uSH_0: vec3f, arg_uSH_1: vec3f, arg_uSH_2: vec3f, arg_uSH_3: vec3f, arg_uSH_4: vec3f, arg_uSH_5: vec3f, arg_uSH_6: vec3f, arg_uSH_7: vec3f, arg_uSH_8: vec3f, arg_uSunColor: vec3f, arg_viewMatrix: mat4x4f, arg_projectionMatrix: mat4x4f, drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, in_iSeed: vec4f, in_position: vec3f) -> vec4f {
+dr_valeFLY_VERT_vert_global = dr_valeFLY_VERT_vert_DrInputs(arg_uTime, arg_uCenter, arg_uBox, array<vec3f,9>(arg_uSH_0, arg_uSH_1, arg_uSH_2, arg_uSH_3, arg_uSH_4, arg_uSH_5, arg_uSH_6, arg_uSH_7, arg_uSH_8), arg_uSunColor, arg_viewMatrix, arg_projectionMatrix);
+dr_valeFLY_VERT_vertResult = dr_valeFLY_VERT_vert_main(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, in_iSeed, in_position);
+return dr_valeFLY_VERT_vertResult.dr_valeFLY_VERT_vert_gl_Position;
+}
+var<private> dr_valeFLY_VERT_vertResult: dr_valeFLY_VERT_vert_VertexOutput;
+struct dr_valeFLY_VERT_vert_DrInputs {
+    uTime: f32,
+    uCenter: vec3<f32>,
+    uBox: f32,
+    uSH: array<vec3<f32>, 9>,
+    uSunColor: vec3<f32>,
+    viewMatrix: mat4x4<f32>,
+    projectionMatrix: mat4x4<f32>,
+}
+
+struct dr_valeFLY_VERT_vert_VertexOutput {
+    dr_valeFLY_VERT_vert_vUv: vec2<f32>,
+    dr_valeFLY_VERT_vert_vLight: vec3<f32>,
+    dr_valeFLY_VERT_vert_vKind: f32,
+    dr_valeFLY_VERT_vert_gl_Position: vec4<f32>,
+}
+
+const dr_valeFLY_VERT_vert_CORE_SIZE: f32 = 2048f;
+const dr_valeFLY_VERT_vert_REGION_SIZE: f32 = 16384f;
+
+var<private> dr_valeFLY_VERT_vert_iSeed_1: vec4<f32>;
+var<private> dr_valeFLY_VERT_vert_position_1: vec3<f32>;
+var<private> dr_valeFLY_VERT_vert_vUv: vec2<f32>;
+var<private> dr_valeFLY_VERT_vert_vLight: vec3<f32>;
+var<private> dr_valeFLY_VERT_vert_vKind: f32;
+var<private> dr_valeFLY_VERT_vert_global: dr_valeFLY_VERT_vert_DrInputs;
+
+
+
+
+
+
+
+
+var<private> dr_valeFLY_VERT_vert_gl_Position: vec4<f32>;
+
+fn dr_valeFLY_VERT_vert_shIrradiance(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, n: vec3<f32>) -> vec3<f32> {
+    var n_1: vec3<f32>;
+
+    n_1 = n;
+    let _e31 = dr_valeFLY_VERT_vert_global.uSH[0];
+    let _e36 = dr_valeFLY_VERT_vert_global.uSH[1];
+    let _e38 = n_1;
+    let _e45 = dr_valeFLY_VERT_vert_global.uSH[2];
+    let _e47 = n_1;
+    let _e54 = dr_valeFLY_VERT_vert_global.uSH[3];
+    let _e56 = n_1;
+    let _e63 = dr_valeFLY_VERT_vert_global.uSH[4];
+    let _e65 = n_1;
+    let _e68 = n_1;
+    let _e75 = dr_valeFLY_VERT_vert_global.uSH[5];
+    let _e77 = n_1;
+    let _e80 = n_1;
+    let _e87 = dr_valeFLY_VERT_vert_global.uSH[6];
+    let _e90 = n_1;
+    let _e93 = n_1;
+    let _e103 = dr_valeFLY_VERT_vert_global.uSH[7];
+    let _e105 = n_1;
+    let _e108 = n_1;
+    let _e115 = dr_valeFLY_VERT_vert_global.uSH[8];
+    let _e117 = n_1;
+    let _e119 = n_1;
+    let _e122 = n_1;
+    let _e124 = n_1;
+    return max((((((((((_e31 * 0.282095f) + (_e36 * (0.488603f * _e38.y))) + (_e45 * (0.488603f * _e47.z))) + (_e54 * (0.488603f * _e56.x))) + (_e63 * ((1.092548f * _e65.x) * _e68.y))) + (_e75 * ((1.092548f * _e77.y) * _e80.z))) + (_e87 * (0.315392f * (((3f * _e90.z) * _e93.z) - 1f)))) + (_e103 * ((1.092548f * _e105.x) * _e108.z))) + (_e115 * (0.546274f * ((_e117.x * _e119.x) - (_e122.y * _e124.y))))), vec3(0f));
+}
+
+fn dr_valeFLY_VERT_vert_coreWeight(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, xz: vec2<f32>) -> f32 {
+    var xz_1: vec2<f32>;
+    var e: vec2<f32>;
+
+    xz_1 = xz;
+    let _e31 = xz_1;
+    e = (abs(_e31) / vec2(1024f));
+    let _e42 = e;
+    let _e44 = e;
+    return (1f - smoothstep(0.9f, 0.985f, max(_e42.x, _e44.y)));
+}
+
+fn dr_valeFLY_VERT_vert_terrainHeight(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, xz_2: vec2<f32>) -> f32 {
+    var xz_3: vec2<f32>;
+    var h: f32;
+    var w: f32;
+
+    xz_3 = xz_2;
+    let _e31 = xz_3;
+    let _e39 = textureSampleLevel(drTex1, drSampler1, ((_e31 / vec2(16384f)) + vec2(0.5f)), 0f);
+    h = _e39.x;
+    let _e42 = xz_3;
+    let _e43 = dr_valeFLY_VERT_vert_coreWeight(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, _e42);
+    w = _e43;
+    let _e45 = w;
+    if (_e45 > 0f) {
+        let _e48 = h;
+        let _e49 = xz_3;
+        let _e57 = textureSampleLevel(drTex0, drSampler0, ((_e49 / vec2(2048f)) + vec2(0.5f)), 0f);
+        let _e59 = w;
+        h = mix(_e48, _e57.x, _e59);
+    }
+    let _e61 = h;
+    return _e61;
+}
+
+fn dr_valeFLY_VERT_vert_terrainSunVis(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, p: vec3<f32>) -> f32 {
+    var p_1: vec3<f32>;
+    var w_1: f32;
+    var s: vec2<f32>;
+    var g: f32;
+    var pen: f32;
+
+    p_1 = p;
+    let _e31 = p_1;
+    let _e33 = dr_valeFLY_VERT_vert_coreWeight(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, _e31.xz);
+    w_1 = _e33;
+    let _e35 = p_1;
+    let _e44 = textureSampleLevel(drTex3, drSampler3, ((_e35.xz / vec2(16384f)) + vec2(0.5f)), 0f);
+    s = _e44.xy;
+    let _e47 = p_1;
+    let _e56 = textureSampleLevel(drTex1, drSampler1, ((_e47.xz / vec2(16384f)) + vec2(0.5f)), 0f);
+    g = _e56.x;
+    let _e59 = w_1;
+    if (_e59 > 0f) {
+        {
+            let _e62 = s;
+            let _e63 = p_1;
+            let _e72 = textureSampleLevel(drTex2, drSampler2, ((_e63.xz / vec2(2048f)) + vec2(0.5f)), 0f);
+            let _e74 = w_1;
+            s = mix(_e62, _e72.xy, vec2(_e74));
+            let _e77 = g;
+            let _e78 = p_1;
+            let _e87 = textureSampleLevel(drTex0, drSampler0, ((_e78.xz / vec2(2048f)) + vec2(0.5f)), 0f);
+            let _e89 = w_1;
+            g = mix(_e77, _e87.x, _e89);
+        }
+    }
+    let _e92 = s;
+    pen = (0.35f + (_e92.y * 0.012f));
+    let _e98 = pen;
+    let _e100 = pen;
+    let _e101 = p_1;
+    let _e103 = g;
+    let _e104 = s;
+    return smoothstep(-(_e98), _e100, (_e101.y - (_e103 + _e104.x)));
+}
+
+fn dr_valeFLY_VERT_vert_main_1(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler) {
+    var t: f32;
+    var s_1: f32;
+    var ang: f32;
+    var base: vec2<f32>;
+    var c: vec2<f32>;
+    var ground: f32;
+    var y: f32;
+    var fade: f32;
+    var fw: vec2<f32>;
+    var F: vec3<f32>;
+    var R: vec3<f32>;
+    var flap: f32;
+    var size: f32;
+    var wing: vec3<f32>;
+    var wp: vec3<f32>;
+
+    let _e29 = dr_valeFLY_VERT_vert_global.uTime;
+    t = _e29;
+    let _e31 = dr_valeFLY_VERT_vert_iSeed_1;
+    s_1 = _e31.w;
+    let _e34 = t;
+    let _e37 = s_1;
+    let _e41 = s_1;
+    ang = ((_e34 * (0.2f + (0.22f * _e37))) + (_e41 * 40f));
+    let _e46 = dr_valeFLY_VERT_vert_iSeed_1;
+    let _e51 = dr_valeFLY_VERT_vert_global.uBox;
+    let _e53 = ang;
+    let _e55 = ang;
+    let _e58 = s_1;
+    let _e67 = t;
+    let _e70 = s_1;
+    let _e75 = t;
+    let _e78 = s_1;
+    base = ((((_e46.xz - vec2(0.5f)) * _e51) + (vec2<f32>(sin(_e53), cos(((_e55 * 0.83f) + (_e58 * 9f)))) * 3.4f)) + (vec2<f32>(sin(((_e67 * 1.3f) + (_e70 * 9f))), cos(((_e75 * 1.7f) + (_e78 * 5f)))) * 0.45f));
+    let _e88 = dr_valeFLY_VERT_vert_global.uCenter;
+    let _e90 = base;
+    let _e91 = dr_valeFLY_VERT_vert_global.uCenter;
+    let _e94 = dr_valeFLY_VERT_vert_global.uBox;
+    let _e98 = ((_e90 - _e91.xz) + vec2((_e94 * 0.5f)));
+    let _e99 = dr_valeFLY_VERT_vert_global.uBox;
+    let _e100 = vec2(_e99);
+    let _e106 = dr_valeFLY_VERT_vert_global.uBox;
+    c = ((_e88.xz + (_e98 - (floor((_e98 / _e100)) * _e100))) - vec2((_e106 * 0.5f)));
+    let _e112 = c;
+    let _e113 = dr_valeFLY_VERT_vert_terrainHeight(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, _e112);
+    ground = _e113;
+    let _e115 = ground;
+    let _e119 = dr_valeFLY_VERT_vert_iSeed_1;
+    let _e124 = t;
+    let _e127 = s_1;
+    y = (((_e115 + 0.6f) + (1.5f * _e119.y)) + (0.3f * sin(((_e124 * 2.3f) + (_e127 * 30f)))));
+    let _e138 = c;
+    let _e139 = dr_valeFLY_VERT_vert_global.uCenter;
+    let _e143 = dr_valeFLY_VERT_vert_global.uBox;
+    let _e148 = ground;
+    fade = ((1f - smoothstep(0.4f, 0.5f, (length((_e138 - _e139.xz)) / _e143))) * step(60f, _e148));
+    let _e152 = ang;
+    let _e156 = ang;
+    let _e159 = s_1;
+    fw = normalize((vec2<f32>(cos(_e152), (-0.83f * sin(((_e156 * 0.83f) + (_e159 * 9f))))) + vec2(0.001f)));
+    let _e171 = fw;
+    let _e174 = fw;
+    F = vec3<f32>(_e171.x, 0f, _e174.y);
+    let _e178 = F;
+    let _e182 = F;
+    R = vec3<f32>(-(_e178.z), 0f, _e182.x);
+    let _e186 = t;
+    let _e189 = s_1;
+    let _e193 = s_1;
+    flap = sin(((_e186 * (15f + (9f * _e189))) + (_e193 * 50f)));
+    let _e201 = s_1;
+    let _e207 = fade;
+    size = ((0.06f + (0.035f * fract((_e201 * 3.1f)))) * _e207);
+    let _e210 = R;
+    let _e211 = dr_valeFLY_VERT_vert_position_1;
+    let _e216 = flap;
+    let _e222 = dr_valeFLY_VERT_vert_position_1;
+    let _e225 = flap;
+    let _e232 = F;
+    let _e233 = dr_valeFLY_VERT_vert_position_1;
+    wing = ((((_e210 * _e211.x) * (1f - (0.5f * abs(_e216)))) + vec3<f32>(0f, ((abs(_e222.x) * _e225) * 0.8f), 0f)) + (_e232 * _e233.y));
+    let _e238 = c;
+    let _e240 = y;
+    let _e241 = c;
+    let _e244 = wing;
+    let _e245 = size;
+    wp = (vec3<f32>(_e238.x, _e240, _e241.y) + (_e244 * _e245));
+    let _e249 = dr_valeFLY_VERT_vert_position_1;
+    dr_valeFLY_VERT_vert_vUv = _e249.xy;
+    let _e251 = s_1;
+    dr_valeFLY_VERT_vert_vKind = fract((_e251 * 5.7f));
+    let _e255 = dr_valeFLY_VERT_vert_global.uSunColor;
+    let _e258 = c;
+    let _e260 = y;
+    let _e261 = c;
+    let _e264 = dr_valeFLY_VERT_vert_terrainSunVis(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, vec3<f32>(_e258.x, _e260, _e261.y));
+    let _e268 = flap;
+    let _e276 = dr_valeFLY_VERT_vert_shIrradiance(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, vec3<f32>(0f, 1f, 0f));
+    dr_valeFLY_VERT_vert_vLight = ((((_e255 * 0.3183f) * _e264) * (0.75f + (0.25f * _e268))) + _e276);
+    let _e279 = dr_valeFLY_VERT_vert_global.projectionMatrix;
+    let _e280 = dr_valeFLY_VERT_vert_global.viewMatrix;
+    let _e282 = wp;
+    dr_valeFLY_VERT_vert_gl_Position = ((_e279 * _e280) * vec4<f32>(_e282.x, _e282.y, _e282.z, 1f));
+    return;
+}
+
+fn dr_valeFLY_VERT_vert_main(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, iSeed: vec4<f32>, position: vec3<f32>) -> dr_valeFLY_VERT_vert_VertexOutput {
+    dr_valeFLY_VERT_vert_iSeed_1 = iSeed;
+    dr_valeFLY_VERT_vert_position_1 = position;
+    dr_valeFLY_VERT_vert_main_1(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3);
+    let _e49 = dr_valeFLY_VERT_vert_vUv;
+    let _e51 = dr_valeFLY_VERT_vert_vLight;
+    let _e53 = dr_valeFLY_VERT_vert_vKind;
+    let _e55 = dr_valeFLY_VERT_vert_gl_Position;
+    return dr_valeFLY_VERT_vert_VertexOutput(_e49, _e51, _e53, _e55);
+}
 `},GLOSS_FRAG:{uniforms:[{name:"uProjJ",type:"mat4"},{name:"uResolution",type:"vec2"},{name:"uFrame",type:"float"},{name:"uPlazas",type:"vec4",count:12},{name:"viewMatrix",type:"mat4"},{name:"cameraPosition",type:"vec3"}],textures:[{name:"uSkyEnv",type:"sampler2D"},{name:"uOpaque",type:"sampler2D"},{name:"uLinDepth",type:"sampler2D",loadOnly:!0}],inputs:[{name:"drWindowXY",type:"vec2"},{name:"vWorld",type:"vec3"}],outputs:[],wgsl:`fn dr_valeGLOSS_FRAG_frag(arg_uProjJ: mat4x4f, arg_uResolution: vec2f, arg_uFrame: f32, arg_uPlazas_0: vec4f, arg_uPlazas_1: vec4f, arg_uPlazas_2: vec4f, arg_uPlazas_3: vec4f, arg_uPlazas_4: vec4f, arg_uPlazas_5: vec4f, arg_uPlazas_6: vec4f, arg_uPlazas_7: vec4f, arg_uPlazas_8: vec4f, arg_uPlazas_9: vec4f, arg_uPlazas_10: vec4f, arg_uPlazas_11: vec4f, arg_viewMatrix: mat4x4f, arg_cameraPosition: vec3f, drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, in_drWindowXY: vec2f, in_vWorld: vec3f) -> vec4f {
 dr_valeGLOSS_FRAG_frag_global = dr_valeGLOSS_FRAG_frag_DrInputs(arg_uProjJ, arg_uResolution, arg_uFrame, array<vec4f,12>(arg_uPlazas_0, arg_uPlazas_1, arg_uPlazas_2, arg_uPlazas_3, arg_uPlazas_4, arg_uPlazas_5, arg_uPlazas_6, arg_uPlazas_7, arg_uPlazas_8, arg_uPlazas_9, arg_uPlazas_10, arg_uPlazas_11), arg_viewMatrix, arg_cameraPosition);
 let drResult = dr_valeGLOSS_FRAG_frag_main(drTex0, drSampler0, drTex1, drSampler1, drTex2, in_drWindowXY, in_vWorld);
@@ -4527,6 +6188,2113 @@ fn dr_valeGLOSS_VERT_vert_main(position: vec3<f32>) -> dr_valeGLOSS_VERT_vert_Ve
     let _e15 = dr_valeGLOSS_VERT_vert_gl_Position;
     return dr_valeGLOSS_VERT_vert_VertexOutput(_e13, _e15);
 }
+`},GRASS_FRAG:{uniforms:[],textures:[],inputs:[{name:"vColor",type:"vec3"}],outputs:[],wgsl:`fn dr_valeGRASS_FRAG_frag(in_vColor: vec3f) -> vec4f {
+let drResult = dr_valeGRASS_FRAG_frag_main(in_vColor);
+return drResult.dr_valeGRASS_FRAG_frag_drColor;
+}
+struct dr_valeGRASS_FRAG_frag_FragmentOutput {
+    dr_valeGRASS_FRAG_frag_drColor: vec4<f32>,
+}
+
+var<private> dr_valeGRASS_FRAG_frag_vColor_1: vec3<f32>;
+var<private> dr_valeGRASS_FRAG_frag_drColor: vec4<f32>;
+
+fn dr_valeGRASS_FRAG_frag_main_1() {
+    let _e2 = dr_valeGRASS_FRAG_frag_vColor_1;
+    dr_valeGRASS_FRAG_frag_drColor = vec4<f32>(_e2.x, _e2.y, _e2.z, 1f);
+    return;
+}
+
+fn dr_valeGRASS_FRAG_frag_main(vColor: vec3<f32>) -> dr_valeGRASS_FRAG_frag_FragmentOutput {
+    dr_valeGRASS_FRAG_frag_vColor_1 = vColor;
+    dr_valeGRASS_FRAG_frag_main_1();
+    let _e7 = dr_valeGRASS_FRAG_frag_drColor;
+    return dr_valeGRASS_FRAG_frag_FragmentOutput(_e7);
+}
+`},GRASS_VERT:{uniforms:[{name:"uSH",type:"vec3",count:9},{name:"uSunDir",type:"vec3"},{name:"uSunColor",type:"vec3"},{name:"uBounce",type:"float"},{name:"uCloudShadow",type:"vec4"},{name:"uLamps",type:"vec4",count:8},{name:"uWind",type:"vec3"},{name:"uTime",type:"float"},{name:"uFadeDist",type:"float"},{name:"uPools",type:"vec4",count:7},{name:"modelMatrix",type:"mat4"},{name:"viewMatrix",type:"mat4"},{name:"projectionMatrix",type:"mat4"},{name:"cameraPosition",type:"vec3"}],textures:[{name:"uHCore",type:"sampler2D"},{name:"uHRegion",type:"sampler2D"},{name:"uSCore",type:"sampler2D"},{name:"uSRegion",type:"sampler2D"},{name:"uWeatherTex",type:"sampler2D"},{name:"uNCore",type:"sampler2D"},{name:"uNoise",type:"sampler2D"},{name:"uPathTex",type:"sampler2D"}],inputs:[{name:"iBlade",type:"vec4"},{name:"position",type:"vec3"}],outputs:[{name:"vColor",type:"vec3",read:"dr_valeGRASS_VERT_vertResult.dr_valeGRASS_VERT_vert_vColor"}],wgsl:`fn dr_valeGRASS_VERT_vert(arg_uSH_0: vec3f, arg_uSH_1: vec3f, arg_uSH_2: vec3f, arg_uSH_3: vec3f, arg_uSH_4: vec3f, arg_uSH_5: vec3f, arg_uSH_6: vec3f, arg_uSH_7: vec3f, arg_uSH_8: vec3f, arg_uSunDir: vec3f, arg_uSunColor: vec3f, arg_uBounce: f32, arg_uCloudShadow: vec4f, arg_uLamps_0: vec4f, arg_uLamps_1: vec4f, arg_uLamps_2: vec4f, arg_uLamps_3: vec4f, arg_uLamps_4: vec4f, arg_uLamps_5: vec4f, arg_uLamps_6: vec4f, arg_uLamps_7: vec4f, arg_uWind: vec3f, arg_uTime: f32, arg_uFadeDist: f32, arg_uPools_0: vec4f, arg_uPools_1: vec4f, arg_uPools_2: vec4f, arg_uPools_3: vec4f, arg_uPools_4: vec4f, arg_uPools_5: vec4f, arg_uPools_6: vec4f, arg_modelMatrix: mat4x4f, arg_viewMatrix: mat4x4f, arg_projectionMatrix: mat4x4f, arg_cameraPosition: vec3f, drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, drTex5: texture_2d<f32>, drSampler5: sampler, drTex6: texture_2d<f32>, drSampler6: sampler, drTex7: texture_2d<f32>, drSampler7: sampler, in_iBlade: vec4f, in_position: vec3f) -> vec4f {
+dr_valeGRASS_VERT_vert_global = dr_valeGRASS_VERT_vert_DrInputs(array<vec3f,9>(arg_uSH_0, arg_uSH_1, arg_uSH_2, arg_uSH_3, arg_uSH_4, arg_uSH_5, arg_uSH_6, arg_uSH_7, arg_uSH_8), arg_uSunDir, arg_uSunColor, arg_uBounce, arg_uCloudShadow, array<vec4f,8>(arg_uLamps_0, arg_uLamps_1, arg_uLamps_2, arg_uLamps_3, arg_uLamps_4, arg_uLamps_5, arg_uLamps_6, arg_uLamps_7), arg_uWind, arg_uTime, arg_uFadeDist, array<vec4f,7>(arg_uPools_0, arg_uPools_1, arg_uPools_2, arg_uPools_3, arg_uPools_4, arg_uPools_5, arg_uPools_6), arg_modelMatrix, arg_viewMatrix, arg_projectionMatrix, arg_cameraPosition);
+dr_valeGRASS_VERT_vertResult = dr_valeGRASS_VERT_vert_main(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, drTex6, drSampler6, drTex7, drSampler7, in_iBlade, in_position);
+return dr_valeGRASS_VERT_vertResult.dr_valeGRASS_VERT_vert_gl_Position;
+}
+var<private> dr_valeGRASS_VERT_vertResult: dr_valeGRASS_VERT_vert_VertexOutput;
+struct dr_valeGRASS_VERT_vert_DrInputs {
+    uSH: array<vec3<f32>, 9>,
+    uSunDir: vec3<f32>,
+    uSunColor: vec3<f32>,
+    uBounce: f32,
+    uCloudShadow: vec4<f32>,
+    uLamps: array<vec4<f32>, 8>,
+    uWind: vec3<f32>,
+    uTime: f32,
+    uFadeDist: f32,
+    uPools: array<vec4<f32>, 7>,
+    modelMatrix: mat4x4<f32>,
+    viewMatrix: mat4x4<f32>,
+    projectionMatrix: mat4x4<f32>,
+    cameraPosition: vec3<f32>,
+}
+
+struct dr_valeGRASS_VERT_vert_VertexOutput {
+    dr_valeGRASS_VERT_vert_vColor: vec3<f32>,
+    dr_valeGRASS_VERT_vert_gl_Position: vec4<f32>,
+}
+
+const dr_valeGRASS_VERT_vert_SKY_POW: f32 = 1.7f;
+const dr_valeGRASS_VERT_vert_CLOUD_POW: f32 = 1.7f;
+const dr_valeGRASS_VERT_vert_CORE_SIZE: f32 = 2048f;
+const dr_valeGRASS_VERT_vert_REGION_SIZE: f32 = 16384f;
+
+var<private> dr_valeGRASS_VERT_vert_iBlade_1: vec4<f32>;
+var<private> dr_valeGRASS_VERT_vert_position_1: vec3<f32>;
+var<private> dr_valeGRASS_VERT_vert_vColor: vec3<f32>;
+var<private> dr_valeGRASS_VERT_vert_global: dr_valeGRASS_VERT_vert_DrInputs;
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+var<private> dr_valeGRASS_VERT_vert_gClover: f32;
+var<private> dr_valeGRASS_VERT_vert_gShade: vec3<f32>;
+var<private> dr_valeGRASS_VERT_vert_gl_Position: vec4<f32>;
+
+fn dr_valeGRASS_VERT_vert_sq(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, drTex5: texture_2d<f32>, drSampler5: sampler, drTex6: texture_2d<f32>, drSampler6: sampler, drTex7: texture_2d<f32>, drSampler7: sampler, x: f32) -> f32 {
+    var x_1: f32;
+
+    x_1 = x;
+    let _e49 = x_1;
+    let _e50 = x_1;
+    return (_e49 * _e50);
+}
+
+fn dr_valeGRASS_VERT_vert_hash22_(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, drTex5: texture_2d<f32>, drSampler5: sampler, drTex6: texture_2d<f32>, drSampler6: sampler, drTex7: texture_2d<f32>, drSampler7: sampler, p: vec2<f32>) -> vec2<f32> {
+    var p_1: vec2<f32>;
+    var p3_: vec3<f32>;
+
+    p_1 = p;
+    let _e49 = p_1;
+    p3_ = fract((vec3<f32>(_e49.xyx) * vec3<f32>(0.1031f, 0.103f, 0.0973f)));
+    let _e59 = p3_;
+    let _e60 = p3_;
+    let _e61 = p3_;
+    p3_ = (_e59 + vec3(dot(_e60, (_e61.yzx + vec3(33.33f)))));
+    let _e69 = p3_;
+    let _e71 = p3_;
+    let _e74 = p3_;
+    return fract(((_e69.xx + _e71.yz) * _e74.zy));
+}
+
+fn dr_valeGRASS_VERT_vert_shIrradiance(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, drTex5: texture_2d<f32>, drSampler5: sampler, drTex6: texture_2d<f32>, drSampler6: sampler, drTex7: texture_2d<f32>, drSampler7: sampler, n: vec3<f32>) -> vec3<f32> {
+    var n_1: vec3<f32>;
+
+    n_1 = n;
+    let _e53 = dr_valeGRASS_VERT_vert_global.uSH[0];
+    let _e58 = dr_valeGRASS_VERT_vert_global.uSH[1];
+    let _e60 = n_1;
+    let _e67 = dr_valeGRASS_VERT_vert_global.uSH[2];
+    let _e69 = n_1;
+    let _e76 = dr_valeGRASS_VERT_vert_global.uSH[3];
+    let _e78 = n_1;
+    let _e85 = dr_valeGRASS_VERT_vert_global.uSH[4];
+    let _e87 = n_1;
+    let _e90 = n_1;
+    let _e97 = dr_valeGRASS_VERT_vert_global.uSH[5];
+    let _e99 = n_1;
+    let _e102 = n_1;
+    let _e109 = dr_valeGRASS_VERT_vert_global.uSH[6];
+    let _e112 = n_1;
+    let _e115 = n_1;
+    let _e125 = dr_valeGRASS_VERT_vert_global.uSH[7];
+    let _e127 = n_1;
+    let _e130 = n_1;
+    let _e137 = dr_valeGRASS_VERT_vert_global.uSH[8];
+    let _e139 = n_1;
+    let _e141 = n_1;
+    let _e144 = n_1;
+    let _e146 = n_1;
+    return max((((((((((_e53 * 0.282095f) + (_e58 * (0.488603f * _e60.y))) + (_e67 * (0.488603f * _e69.z))) + (_e76 * (0.488603f * _e78.x))) + (_e85 * ((1.092548f * _e87.x) * _e90.y))) + (_e97 * ((1.092548f * _e99.y) * _e102.z))) + (_e109 * (0.315392f * (((3f * _e112.z) * _e115.z) - 1f)))) + (_e125 * ((1.092548f * _e127.x) * _e130.z))) + (_e137 * (0.546274f * ((_e139.x * _e141.x) - (_e144.y * _e146.y))))), vec3(0f));
+}
+
+fn dr_valeGRASS_VERT_vert_coreWeight(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, drTex5: texture_2d<f32>, drSampler5: sampler, drTex6: texture_2d<f32>, drSampler6: sampler, drTex7: texture_2d<f32>, drSampler7: sampler, xz: vec2<f32>) -> f32 {
+    var xz_1: vec2<f32>;
+    var e: vec2<f32>;
+
+    xz_1 = xz;
+    let _e53 = xz_1;
+    e = (abs(_e53) / vec2(1024f));
+    let _e64 = e;
+    let _e66 = e;
+    return (1f - smoothstep(0.9f, 0.985f, max(_e64.x, _e66.y)));
+}
+
+fn dr_valeGRASS_VERT_vert_terrainHeight(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, drTex5: texture_2d<f32>, drSampler5: sampler, drTex6: texture_2d<f32>, drSampler6: sampler, drTex7: texture_2d<f32>, drSampler7: sampler, xz_2: vec2<f32>) -> f32 {
+    var xz_3: vec2<f32>;
+    var h: f32;
+    var w: f32;
+
+    xz_3 = xz_2;
+    let _e53 = xz_3;
+    let _e61 = textureSampleLevel(drTex1, drSampler1, ((_e53 / vec2(16384f)) + vec2(0.5f)), 0f);
+    h = _e61.x;
+    let _e64 = xz_3;
+    let _e65 = dr_valeGRASS_VERT_vert_coreWeight(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, drTex6, drSampler6, drTex7, drSampler7, _e64);
+    w = _e65;
+    let _e67 = w;
+    if (_e67 > 0f) {
+        let _e70 = h;
+        let _e71 = xz_3;
+        let _e79 = textureSampleLevel(drTex0, drSampler0, ((_e71 / vec2(2048f)) + vec2(0.5f)), 0f);
+        let _e81 = w;
+        h = mix(_e70, _e79.x, _e81);
+    }
+    let _e83 = h;
+    return _e83;
+}
+
+fn dr_valeGRASS_VERT_vert_terrainSunVis(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, drTex5: texture_2d<f32>, drSampler5: sampler, drTex6: texture_2d<f32>, drSampler6: sampler, drTex7: texture_2d<f32>, drSampler7: sampler, p_2: vec3<f32>) -> f32 {
+    var p_3: vec3<f32>;
+    var w_1: f32;
+    var s: vec2<f32>;
+    var g: f32;
+    var pen: f32;
+
+    p_3 = p_2;
+    let _e53 = p_3;
+    let _e55 = dr_valeGRASS_VERT_vert_coreWeight(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, drTex6, drSampler6, drTex7, drSampler7, _e53.xz);
+    w_1 = _e55;
+    let _e57 = p_3;
+    let _e66 = textureSampleLevel(drTex3, drSampler3, ((_e57.xz / vec2(16384f)) + vec2(0.5f)), 0f);
+    s = _e66.xy;
+    let _e69 = p_3;
+    let _e78 = textureSampleLevel(drTex1, drSampler1, ((_e69.xz / vec2(16384f)) + vec2(0.5f)), 0f);
+    g = _e78.x;
+    let _e81 = w_1;
+    if (_e81 > 0f) {
+        {
+            let _e84 = s;
+            let _e85 = p_3;
+            let _e94 = textureSampleLevel(drTex2, drSampler2, ((_e85.xz / vec2(2048f)) + vec2(0.5f)), 0f);
+            let _e96 = w_1;
+            s = mix(_e84, _e94.xy, vec2(_e96));
+            let _e99 = g;
+            let _e100 = p_3;
+            let _e109 = textureSampleLevel(drTex0, drSampler0, ((_e100.xz / vec2(2048f)) + vec2(0.5f)), 0f);
+            let _e111 = w_1;
+            g = mix(_e99, _e109.x, _e111);
+        }
+    }
+    let _e114 = s;
+    pen = (0.35f + (_e114.y * 0.012f));
+    let _e120 = pen;
+    let _e122 = pen;
+    let _e123 = p_3;
+    let _e125 = g;
+    let _e126 = s;
+    return smoothstep(-(_e120), _e122, (_e123.y - (_e125 + _e126.x)));
+}
+
+fn dr_valeGRASS_VERT_vert_cloudShadow(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, drTex5: texture_2d<f32>, drSampler5: sampler, drTex6: texture_2d<f32>, drSampler6: sampler, drTex7: texture_2d<f32>, drSampler7: sampler, p_4: vec3<f32>) -> f32 {
+    var p_5: vec3<f32>;
+    var q: vec2<f32>;
+    var w_2: f32;
+
+    p_5 = p_4;
+    let _e53 = p_5;
+    let _e55 = dr_valeGRASS_VERT_vert_global.uSunDir;
+    let _e58 = p_5;
+    let _e61 = dr_valeGRASS_VERT_vert_global.uSunDir;
+    let _e68 = dr_valeGRASS_VERT_vert_global.uCloudShadow;
+    q = ((_e53.xz + (_e55.xz * ((4300f - _e58.y) / max(_e61.y, 0.08f)))) + _e68.xy);
+    let _e72 = q;
+    let _e77 = textureSampleLevel(drTex4, drSampler4, (_e72 / vec2(9000f)), 0f);
+    w_2 = _e77.x;
+    let _e81 = dr_valeGRASS_VERT_vert_global.uCloudShadow;
+    let _e83 = dr_valeGRASS_VERT_vert_global.uCloudShadow;
+    let _e85 = dr_valeGRASS_VERT_vert_global.uCloudShadow;
+    let _e89 = w_2;
+    return (1f - (_e81.w * smoothstep(_e83.z, (_e85.z + 0.2f), _e89)));
+}
+
+fn dr_valeGRASS_VERT_vert_bounceLight(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, drTex5: texture_2d<f32>, drSampler5: sampler, drTex6: texture_2d<f32>, drSampler6: sampler, drTex7: texture_2d<f32>, drSampler7: sampler, N: vec3<f32>) -> vec3<f32> {
+    var N_1: vec3<f32>;
+    var lh: vec2<f32>;
+    var away: f32;
+
+    N_1 = N;
+    let _e53 = dr_valeGRASS_VERT_vert_global.uSunDir;
+    lh = normalize(_e53.xz);
+    let _e59 = N_1;
+    let _e61 = lh;
+    away = clamp((0.4f - (0.6f * dot(_e59.xz, _e61))), 0f, 1f);
+    let _e69 = dr_valeGRASS_VERT_vert_global.uSunColor;
+    let _e70 = dr_valeGRASS_VERT_vert_global.uBounce;
+    let _e71 = away;
+    let _e75 = N_1;
+    return (_e69 * ((_e70 * _e71) * (1f - (0.35f * clamp(_e75.y, 0f, 1f)))));
+}
+
+fn dr_valeGRASS_VERT_vert_lampLight(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, drTex5: texture_2d<f32>, drSampler5: sampler, drTex6: texture_2d<f32>, drSampler6: sampler, drTex7: texture_2d<f32>, drSampler7: sampler, P: vec3<f32>, N_2: vec3<f32>) -> vec3<f32> {
+    var P_1: vec3<f32>;
+    var N_3: vec3<f32>;
+    var sum: f32 = 0f;
+    var i: i32 = 0i;
+    var d: vec3<f32>;
+    var r2_: f32;
+    var fall: f32;
+
+    P_1 = P;
+    N_3 = N_2;
+    loop {
+        let _e59 = i;
+        if !((_e59 < 8i)) {
+            break;
+        }
+        {
+            let _e66 = i;
+            let _e68 = dr_valeGRASS_VERT_vert_global.uLamps[_e66];
+            let _e70 = P_1;
+            d = (_e68.xyz - _e70);
+            let _e73 = d;
+            let _e74 = d;
+            r2_ = dot(_e73, _e74);
+            let _e77 = i;
+            let _e79 = dr_valeGRASS_VERT_vert_global.uLamps[_e77];
+            let _e83 = r2_;
+            if ((_e79.w <= 0f) || (_e83 > 256f)) {
+                continue;
+            }
+            let _e88 = r2_;
+            let _e91 = dr_valeGRASS_VERT_vert_sq(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, drTex6, drSampler6, drTex7, drSampler7, (_e88 / 256f));
+            let _e93 = dr_valeGRASS_VERT_vert_sq(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, drTex6, drSampler6, drTex7, drSampler7, (1f - _e91));
+            let _e95 = r2_;
+            fall = (_e93 / (1f + (_e95 * 0.35f)));
+            let _e101 = sum;
+            let _e102 = i;
+            let _e104 = dr_valeGRASS_VERT_vert_global.uLamps[_e102];
+            let _e106 = fall;
+            let _e108 = N_3;
+            let _e109 = d;
+            let _e111 = r2_;
+            sum = (_e101 + ((_e104.w * _e106) * clamp((((dot(_e108, _e109) * inverseSqrt(_e111)) * 0.8f) + 0.2f), 0f, 1f)));
+        }
+        continuing {
+            let _e63 = i;
+            i = (_e63 + 1i);
+        }
+    }
+    let _e127 = sum;
+    return (vec3<f32>(1f, 0.6f, 0.27f) * _e127);
+}
+
+fn dr_valeGRASS_VERT_vert_meadowFamily(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, drTex5: texture_2d<f32>, drSampler5: sampler, drTex6: texture_2d<f32>, drSampler6: sampler, drTex7: texture_2d<f32>, drSampler7: sampler, n1_: vec4<f32>, n2_: vec4<f32>, patchNoise: f32) -> f32 {
+    var n1_1: vec4<f32>;
+    var n2_1: vec4<f32>;
+    var patchNoise_1: f32;
+
+    n1_1 = n1_;
+    n2_1 = n2_;
+    patchNoise_1 = patchNoise;
+    let _e58 = n1_1;
+    let _e65 = n2_1;
+    let _e72 = patchNoise_1;
+    return clamp((((0.5f + ((_e58.w - 0.5f) * 1.5f)) + ((_e65.w - 0.5f) * 1.2f)) + ((_e72 - 0.5f) * 1.3f)), 0f, 1f);
+}
+
+fn dr_valeGRASS_VERT_vert_meadowClover(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, drTex5: texture_2d<f32>, drSampler5: sampler, drTex6: texture_2d<f32>, drSampler6: sampler, drTex7: texture_2d<f32>, drSampler7: sampler, patchNoise_2: f32) -> f32 {
+    var patchNoise_3: f32;
+
+    patchNoise_3 = patchNoise_2;
+    let _e55 = patchNoise_3;
+    return smoothstep(0.6f, 0.7f, _e55);
+}
+
+fn dr_valeGRASS_VERT_vert_meadowShade(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, drTex5: texture_2d<f32>, drSampler5: sampler, drTex6: texture_2d<f32>, drSampler6: sampler, drTex7: texture_2d<f32>, drSampler7: sampler, a: f32, b: f32) -> vec3<f32> {
+    var a_1: f32;
+    var b_1: f32;
+
+    a_1 = a;
+    b_1 = b;
+    let _e65 = a_1;
+    let _e68 = b_1;
+    return mix(vec3<f32>(0.7f, 0.84f, 0.8f), vec3<f32>(1.32f, 1.2f, 0.86f), vec3(smoothstep(0.34f, 0.66f, ((_e65 * 0.55f) + (_e68 * 0.45f)))));
+}
+
+fn dr_valeGRASS_VERT_vert_meadowTip(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, drTex5: texture_2d<f32>, drSampler5: sampler, drTex6: texture_2d<f32>, drSampler6: sampler, drTex7: texture_2d<f32>, drSampler7: sampler, fam: f32, r: vec2<f32>) -> vec3<f32> {
+    var fam_1: f32;
+    var r_1: vec2<f32>;
+    var lush: vec3<f32> = vec3<f32>(0.07f, 0.19f, 0.028f);
+    var olive: vec3<f32> = vec3<f32>(0.15f, 0.2f, 0.045f);
+    var gold: vec3<f32> = vec3<f32>(0.3f, 0.26f, 0.075f);
+    var c: vec3<f32>;
+
+    fam_1 = fam;
+    r_1 = r;
+    let _e70 = lush;
+    let _e71 = olive;
+    let _e74 = fam_1;
+    let _e75 = r_1;
+    c = mix(_e70, _e71, vec3(smoothstep(0.3f, 0.56f, (_e74 + ((_e75.x - 0.5f) * 0.34f)))));
+    let _e86 = c;
+    let _e87 = gold;
+    let _e90 = fam_1;
+    let _e91 = r_1;
+    return mix(_e86, _e87, vec3((smoothstep(0.6f, 0.86f, (_e90 + ((_e91.y - 0.5f) * 0.4f))) * 0.8f)));
+}
+
+fn dr_valeGRASS_VERT_vert_groundInfo(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, drTex5: texture_2d<f32>, drSampler5: sampler, drTex6: texture_2d<f32>, drSampler6: sampler, drTex7: texture_2d<f32>, drSampler7: sampler, xz_4: vec2<f32>) -> vec4<f32> {
+    var xz_5: vec2<f32>;
+    var h_1: f32;
+    var nm: vec4<f32>;
+    var n1_2: vec4<f32>;
+    var n2_2: vec4<f32>;
+    var cliff: f32;
+    var soil: f32;
+    var grow: f32;
+    var i_1: i32 = 0i;
+    var pn: vec4<f32>;
+
+    xz_5 = xz_4;
+    let _e55 = xz_5;
+    let _e56 = dr_valeGRASS_VERT_vert_terrainHeight(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, drTex6, drSampler6, drTex7, drSampler7, _e55);
+    h_1 = _e56;
+    let _e58 = xz_5;
+    let _e66 = textureSampleLevel(drTex5, drSampler5, ((_e58 / vec2(2048f)) + vec2(0.5f)), 0f);
+    nm = _e66;
+    let _e68 = xz_5;
+    let _e73 = textureSampleLevel(drTex6, drSampler6, (_e68 / vec2(410f)), 0f);
+    n1_2 = _e73;
+    let _e75 = xz_5;
+    let _e83 = textureSampleLevel(drTex6, drSampler6, ((_e75 / vec2(57f)) + vec2(0.31f)), 0f);
+    n2_2 = _e83;
+    let _e87 = nm;
+    let _e89 = n2_2;
+    cliff = smoothstep(0.3f, 0.7f, (_e87.w + ((_e89.x - 0.5f) * 0.35f)));
+    let _e100 = n2_2;
+    soil = smoothstep(0.66f, 0.8f, _e100.x);
+    let _e107 = cliff;
+    let _e112 = h_1;
+    let _e116 = soil;
+    grow = (((1f - smoothstep(0.02f, 0.2f, _e107)) * smoothstep(0.7f, 1.5f, _e112)) * (1f - (_e116 * 0.85f)));
+    loop {
+        let _e124 = i_1;
+        if !((_e124 < 7i)) {
+            break;
+        }
+        {
+            let _e131 = h_1;
+            let _e132 = i_1;
+            let _e134 = dr_valeGRASS_VERT_vert_global.uPools[_e132];
+            let _e139 = xz_5;
+            let _e140 = i_1;
+            let _e142 = dr_valeGRASS_VERT_vert_global.uPools[_e140];
+            let _e145 = i_1;
+            let _e147 = dr_valeGRASS_VERT_vert_global.uPools[_e145];
+            if ((_e131 < (_e134.w + 0.25f)) && (distance(_e139, _e142.xy) < (_e147.z + 8f))) {
+                grow = 0f;
+            }
+        }
+        continuing {
+            let _e128 = i_1;
+            i_1 = (_e128 + 1i);
+        }
+    }
+    let _e154 = grow;
+    let _e155 = xz_5;
+    let _e158 = xz_5;
+    grow = (_e154 * step(max(abs(_e155.x), abs(_e158.y)), 921.6f));
+    let _e167 = grow;
+    let _e171 = xz_5;
+    let _e179 = textureSampleLevel(drTex7, drSampler7, ((_e171 / vec2(2048f)) + vec2(0.5f)), 0f);
+    grow = (_e167 * (1f - smoothstep(0.25f, 0.7f, _e179.x)));
+    let _e184 = xz_5;
+    let _e192 = textureSampleLevel(drTex6, drSampler6, ((_e184 / vec2(13f)) + vec2(0.7f)), 0f);
+    pn = _e192;
+    let _e194 = pn;
+    let _e196 = dr_valeGRASS_VERT_vert_meadowClover(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, drTex6, drSampler6, drTex7, drSampler7, _e194.y);
+    dr_valeGRASS_VERT_vert_gClover = _e196;
+    let _e197 = pn;
+    let _e199 = n2_2;
+    let _e201 = dr_valeGRASS_VERT_vert_meadowShade(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, drTex6, drSampler6, drTex7, drSampler7, _e197.z, _e199.y);
+    dr_valeGRASS_VERT_vert_gShade = _e201;
+    let _e202 = h_1;
+    let _e203 = grow;
+    let _e204 = n1_2;
+    let _e206 = n1_2;
+    let _e207 = n2_2;
+    let _e208 = pn;
+    let _e210 = dr_valeGRASS_VERT_vert_meadowFamily(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, drTex6, drSampler6, drTex7, drSampler7, _e206, _e207, _e208.x);
+    return vec4<f32>(_e202, _e203, _e204.x, _e210);
+}
+
+fn dr_valeGRASS_VERT_vert_coverShadow(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, drTex5: texture_2d<f32>, drSampler5: sampler, drTex6: texture_2d<f32>, drSampler6: sampler, drTex7: texture_2d<f32>, drSampler7: sampler, p_6: vec3<f32>) -> f32 {
+    var p_7: vec3<f32>;
+
+    p_7 = p_6;
+    let _e55 = p_7;
+    let _e56 = dr_valeGRASS_VERT_vert_terrainSunVis(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, drTex6, drSampler6, drTex7, drSampler7, _e55);
+    let _e57 = p_7;
+    let _e58 = dr_valeGRASS_VERT_vert_cloudShadow(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, drTex6, drSampler6, drTex7, drSampler7, _e57);
+    return (_e56 * _e58);
+}
+
+fn dr_valeGRASS_VERT_vert_windBend(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, drTex5: texture_2d<f32>, drSampler5: sampler, drTex6: texture_2d<f32>, drSampler6: sampler, drTex7: texture_2d<f32>, drSampler7: sampler, xz_6: vec2<f32>, stiff: f32) -> vec2<f32> {
+    var xz_7: vec2<f32>;
+    var stiff_1: f32;
+    var wd: vec2<f32>;
+    var wave: f32;
+
+    xz_7 = xz_6;
+    stiff_1 = stiff;
+    let _e57 = dr_valeGRASS_VERT_vert_global.uWind;
+    wd = _e57.xz;
+    let _e60 = dr_valeGRASS_VERT_vert_global.uTime;
+    let _e63 = xz_7;
+    let _e64 = wd;
+    let _e72 = dr_valeGRASS_VERT_vert_global.uTime;
+    let _e75 = xz_7;
+    wave = ((sin(((_e60 * 1.1f) - (dot(_e63, _e64) * 0.22f))) * 0.5f) + (sin(((_e72 * 2.3f) + dot(_e75, vec2<f32>(0.31f, 0.17f)))) * 0.25f));
+    let _e86 = wd;
+    let _e89 = wave;
+    let _e93 = stiff_1;
+    let _e95 = dr_valeGRASS_VERT_vert_global.uTime;
+    let _e98 = xz_7;
+    let _e104 = dr_valeGRASS_VERT_vert_global.uTime;
+    let _e107 = xz_7;
+    return (((_e86 * (0.22f + (0.3f * _e89))) * _e93) + (vec2<f32>(sin(((_e95 * 3.1f) + (_e98.x * 1.7f))), cos(((_e104 * 2.7f) + (_e107.y * 1.9f)))) * 0.04f));
+}
+
+fn dr_valeGRASS_VERT_vert_main_1(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, drTex5: texture_2d<f32>, drSampler5: sampler, drTex6: texture_2d<f32>, drSampler6: sampler, drTex7: texture_2d<f32>, drSampler7: sampler) {
+    var origin: vec3<f32>;
+    var xz_8: vec2<f32>;
+    var bi: f32;
+    var rr: vec2<f32>;
+    var gi: vec4<f32>;
+    var dist: f32;
+    var fade: f32;
+    var scale: f32;
+    var t: f32;
+    var height: f32;
+    var width: f32;
+    var yaw: f32;
+    var dir: vec2<f32>;
+    var bend: vec2<f32>;
+    var droop: f32;
+    var p_8: vec3<f32>;
+    var base: vec3<f32>;
+    var V: vec3<f32>;
+    var vis: f32;
+    var tip: vec3<f32>;
+    var root: vec3<f32>;
+    var alb: vec3<f32>;
+    var N_4: vec3<f32>;
+    var ndl: f32;
+    var back: f32;
+    var col: vec3<f32>;
+
+    let _e55 = dr_valeGRASS_VERT_vert_global.modelMatrix[3];
+    origin = _e55.xyz;
+    let _e58 = origin;
+    let _e60 = dr_valeGRASS_VERT_vert_iBlade_1;
+    xz_8 = (_e58.xz + _e60.xy);
+    let _e64 = dr_valeGRASS_VERT_vert_position_1;
+    bi = _e64.z;
+    let _e67 = xz_8;
+    let _e70 = bi;
+    let _e75 = dr_valeGRASS_VERT_vert_hash22_(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, drTex6, drSampler6, drTex7, drSampler7, ((_e67 * 3.17f) + vec2((_e70 * 7.1f))));
+    rr = _e75;
+    let _e77 = xz_8;
+    let _e78 = xz_8;
+    let _e79 = bi;
+    let _e84 = dr_valeGRASS_VERT_vert_hash22_(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, drTex6, drSampler6, drTex7, drSampler7, (_e78 + vec2((_e79 * 1.9f))));
+    xz_8 = (_e77 + ((_e84 - vec2(0.5f)) * 0.5f));
+    let _e91 = xz_8;
+    let _e92 = dr_valeGRASS_VERT_vert_groundInfo(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, drTex6, drSampler6, drTex7, drSampler7, _e91);
+    gi = _e92;
+    let _e94 = xz_8;
+    let _e96 = gi;
+    let _e98 = xz_8;
+    let _e101 = dr_valeGRASS_VERT_vert_global.cameraPosition;
+    dist = distance(vec3<f32>(_e94.x, _e96.x, _e98.y), _e101);
+    let _e105 = dr_valeGRASS_VERT_vert_global.uFadeDist;
+    let _e108 = dr_valeGRASS_VERT_vert_global.uFadeDist;
+    let _e109 = dist;
+    fade = (1f - smoothstep((_e105 * 0.72f), _e108, _e109));
+    let _e113 = gi;
+    let _e115 = fade;
+    let _e117 = dr_valeGRASS_VERT_vert_iBlade_1;
+    let _e119 = gi;
+    scale = ((_e113.y * _e115) * step(_e117.z, (_e119.y + 0.15f)));
+    let _e126 = scale;
+    if (_e126 < 0.02f) {
+        {
+            dr_valeGRASS_VERT_vert_gl_Position = vec4<f32>(2f, 2f, 2f, 1f);
+            dr_valeGRASS_VERT_vert_vColor = vec3(0f);
+            return;
+        }
+    }
+    let _e137 = dr_valeGRASS_VERT_vert_position_1;
+    t = _e137.y;
+    let _e142 = gi;
+    let _e149 = gi;
+    let _e155 = rr;
+    let _e158 = rr;
+    let _e161 = rr;
+    let _e167 = scale;
+    let _e173 = dr_valeGRASS_VERT_vert_gClover;
+    height = (((((0.13f + (0.2f * _e142.z)) + (0.2f * smoothstep(0.35f, 0.8f, _e149.w))) + (((0.3f * _e155.x) * _e158.x) * _e161.x)) * (0.55f + (0.45f * _e167))) * mix(1f, 0.6f, _e173));
+    let _e179 = dist;
+    let _e186 = dr_valeGRASS_VERT_vert_gClover;
+    width = ((0.019f * (1f + (_e179 * 0.11f))) * mix(1f, 1.6f, _e186));
+    let _e190 = rr;
+    yaw = (_e190.y * 6.2831855f);
+    let _e195 = yaw;
+    let _e197 = yaw;
+    dir = vec2<f32>(cos(_e195), sin(_e197));
+    let _e201 = dir;
+    let _e204 = rr;
+    let _e209 = xz_8;
+    let _e211 = dr_valeGRASS_VERT_vert_windBend(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, drTex6, drSampler6, drTex7, drSampler7, _e209, 1f);
+    let _e213 = t;
+    let _e215 = t;
+    bend = ((((_e201 * (0.28f + (0.6f * _e204.x))) + _e211) * _e213) * _e215);
+    let _e220 = bend;
+    let _e221 = bend;
+    droop = (1f - (0.3f * min(dot(_e220, _e221), 1.6f)));
+    let _e228 = xz_8;
+    let _e230 = gi;
+    let _e232 = xz_8;
+    let _e235 = bend;
+    let _e237 = t;
+    let _e238 = droop;
+    let _e240 = bend;
+    let _e243 = height;
+    p_8 = (vec3<f32>(_e228.x, _e230.x, _e232.y) + (vec3<f32>(_e235.x, (_e237 * _e238), _e240.y) * _e243));
+    let _e247 = p_8;
+    let _e248 = dir;
+    let _e252 = dir;
+    let _e255 = dr_valeGRASS_VERT_vert_position_1;
+    let _e258 = width;
+    let _e261 = t;
+    let _e262 = t;
+    p_8 = (_e247 + (((vec3<f32>(-(_e248.y), 0f, _e252.x) * _e255.x) * _e258) * (1f - ((_e261 * _e262) * 0.9f))));
+    let _e269 = xz_8;
+    let _e271 = gi;
+    let _e275 = xz_8;
+    base = vec3<f32>(_e269.x, (_e271.x + 0.15f), _e275.y);
+    let _e279 = dr_valeGRASS_VERT_vert_global.cameraPosition;
+    let _e280 = p_8;
+    V = normalize((_e279 - _e280));
+    let _e284 = base;
+    let _e285 = dr_valeGRASS_VERT_vert_global.uSunDir;
+    let _e289 = dr_valeGRASS_VERT_vert_coverShadow(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, drTex6, drSampler6, drTex7, drSampler7, (_e284 + (_e285 * 0.3f)));
+    vis = _e289;
+    let _e291 = gi;
+    let _e293 = rr;
+    let _e294 = dr_valeGRASS_VERT_vert_meadowTip(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, drTex6, drSampler6, drTex7, drSampler7, _e291.w, _e293);
+    tip = _e294;
+    let _e296 = tip;
+    let _e302 = rr;
+    tip = mix(_e296, vec3<f32>(0.36f, 0.31f, 0.14f), vec3((step(0.94f, _e302.x) * 0.8f)));
+    let _e309 = tip;
+    let _e310 = tip;
+    let _e316 = dr_valeGRASS_VERT_vert_gClover;
+    let _e319 = dr_valeGRASS_VERT_vert_gShade;
+    tip = (mix(_e309, (_e310 * vec3<f32>(0.62f, 0.92f, 0.78f)), vec3(_e316)) * _e319);
+    let _e321 = tip;
+    root = (_e321 * vec3<f32>(0.58f, 0.66f, 0.6f));
+    let _e328 = root;
+    let _e329 = tip;
+    let _e330 = t;
+    let _e341 = gi;
+    alb = (mix(_e328, _e329, vec3(_e330)) * mix(vec3<f32>(0.82f, 0.9f, 0.8f), vec3<f32>(1.16f, 1.08f, 0.94f), vec3(_e341.z)));
+    let _e347 = bend;
+    let _e352 = bend;
+    N_4 = normalize(vec3<f32>((_e347.x * 0.6f), 1f, (_e352.y * 0.6f)));
+    let _e359 = N_4;
+    let _e360 = dr_valeGRASS_VERT_vert_global.uSunDir;
+    ndl = ((clamp(dot(_e359, _e360), 0f, 1f) * 0.55f) + 0.25f);
+    let _e370 = V;
+    let _e372 = dr_valeGRASS_VERT_vert_global.uSunDir;
+    let _e379 = t;
+    back = (pow(clamp(dot(-(_e370), _e372), 0f, 1f), 2f) * _e379);
+    let _e382 = alb;
+    let _e383 = dr_valeGRASS_VERT_vert_global.uSunColor;
+    let _e387 = vis;
+    let _e389 = ndl;
+    let _e390 = back;
+    col = ((((_e382 * _e383) * 0.3183f) * _e387) * (_e389 + (_e390 * 1.3f)));
+    let _e396 = col;
+    let _e397 = alb;
+    let _e402 = dr_valeGRASS_VERT_vert_shIrradiance(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, drTex6, drSampler6, drTex7, drSampler7, vec3<f32>(0f, 1f, 0f));
+    let _e407 = dr_valeGRASS_VERT_vert_bounceLight(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, drTex6, drSampler6, drTex7, drSampler7, vec3<f32>(0f, 1f, 0f));
+    let _e412 = t;
+    col = (_e396 + ((_e397 * (_e402 + _e407)) * mix(0.74f, 1f, _e412)));
+    let _e416 = col;
+    let _e417 = alb;
+    let _e418 = p_8;
+    let _e423 = dr_valeGRASS_VERT_vert_lampLight(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, drTex6, drSampler6, drTex7, drSampler7, _e418, vec3<f32>(0f, 1f, 0f));
+    col = (_e416 + (_e417 * _e423));
+    let _e426 = col;
+    dr_valeGRASS_VERT_vert_vColor = _e426;
+    let _e427 = dr_valeGRASS_VERT_vert_global.projectionMatrix;
+    let _e428 = dr_valeGRASS_VERT_vert_global.viewMatrix;
+    let _e430 = p_8;
+    dr_valeGRASS_VERT_vert_gl_Position = ((_e427 * _e428) * vec4<f32>(_e430.x, _e430.y, _e430.z, 1f));
+    return;
+}
+
+fn dr_valeGRASS_VERT_vert_main(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, drTex5: texture_2d<f32>, drSampler5: sampler, drTex6: texture_2d<f32>, drSampler6: sampler, drTex7: texture_2d<f32>, drSampler7: sampler, iBlade: vec4<f32>, position: vec3<f32>) -> dr_valeGRASS_VERT_vert_VertexOutput {
+    dr_valeGRASS_VERT_vert_iBlade_1 = iBlade;
+    dr_valeGRASS_VERT_vert_position_1 = position;
+    dr_valeGRASS_VERT_vert_main_1(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, drTex6, drSampler6, drTex7, drSampler7);
+    let _e83 = dr_valeGRASS_VERT_vert_vColor;
+    let _e85 = dr_valeGRASS_VERT_vert_gl_Position;
+    return dr_valeGRASS_VERT_vert_VertexOutput(_e83, _e85);
+}
+`},IMP_FRAG:{uniforms:[{name:"uSH",type:"vec3",count:9},{name:"uSunDir",type:"vec3"},{name:"uSunColor",type:"vec3"},{name:"uBounce",type:"float"},{name:"uCloudShadow",type:"vec4"},{name:"uRows",type:"float"},{name:"uFrame",type:"float"},{name:"cameraPosition",type:"vec3"}],textures:[{name:"uSkyEnv",type:"sampler2D"},{name:"uHCore",type:"sampler2D"},{name:"uHRegion",type:"sampler2D"},{name:"uSCore",type:"sampler2D"},{name:"uSRegion",type:"sampler2D"},{name:"uWeatherTex",type:"sampler2D"},{name:"uImpA",type:"sampler2D"},{name:"uImpB",type:"sampler2D"}],inputs:[{name:"drWindowXY",type:"vec2"},{name:"vUv",type:"vec2"},{name:"vWorld",type:"vec3"},{name:"vInfo",type:"vec4"},{name:"vTreeDist",type:"float"}],outputs:[],wgsl:`fn dr_valeIMP_FRAG_frag(arg_uSH_0: vec3f, arg_uSH_1: vec3f, arg_uSH_2: vec3f, arg_uSH_3: vec3f, arg_uSH_4: vec3f, arg_uSH_5: vec3f, arg_uSH_6: vec3f, arg_uSH_7: vec3f, arg_uSH_8: vec3f, arg_uSunDir: vec3f, arg_uSunColor: vec3f, arg_uBounce: f32, arg_uCloudShadow: vec4f, arg_uRows: f32, arg_uFrame: f32, arg_cameraPosition: vec3f, drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, drTex5: texture_2d<f32>, drSampler5: sampler, drTex6: texture_2d<f32>, drSampler6: sampler, drTex7: texture_2d<f32>, drSampler7: sampler, in_drWindowXY: vec2f, in_vUv: vec2f, in_vWorld: vec3f, in_vInfo: vec4f, in_vTreeDist: f32) -> vec4f {
+dr_valeIMP_FRAG_frag_global = dr_valeIMP_FRAG_frag_DrInputs(array<vec3f,9>(arg_uSH_0, arg_uSH_1, arg_uSH_2, arg_uSH_3, arg_uSH_4, arg_uSH_5, arg_uSH_6, arg_uSH_7, arg_uSH_8), arg_uSunDir, arg_uSunColor, arg_uBounce, arg_uCloudShadow, arg_uRows, arg_uFrame, arg_cameraPosition);
+let drResult = dr_valeIMP_FRAG_frag_main(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, drTex6, drSampler6, drTex7, drSampler7, in_drWindowXY, in_vUv, in_vWorld, in_vInfo, in_vTreeDist);
+return drResult.dr_valeIMP_FRAG_frag_drColor;
+}
+struct dr_valeIMP_FRAG_frag_DrInputs {
+    uSH: array<vec3<f32>, 9>,
+    uSunDir: vec3<f32>,
+    uSunColor: vec3<f32>,
+    uBounce: f32,
+    uCloudShadow: vec4<f32>,
+    uRows: f32,
+    uFrame: f32,
+    cameraPosition: vec3<f32>,
+}
+
+struct dr_valeIMP_FRAG_frag_FragmentOutput {
+    dr_valeIMP_FRAG_frag_drColor: vec4<f32>,
+}
+
+const dr_valeIMP_FRAG_frag_SKY_POW: f32 = 1.7f;
+const dr_valeIMP_FRAG_frag_CLOUD_POW: f32 = 1.7f;
+const dr_valeIMP_FRAG_frag_CORE_SIZE: f32 = 2048f;
+const dr_valeIMP_FRAG_frag_REGION_SIZE: f32 = 16384f;
+
+var<private> dr_valeIMP_FRAG_frag_drWindowXY_1: vec2<f32>;
+var<private> dr_valeIMP_FRAG_frag_vUv_1: vec2<f32>;
+var<private> dr_valeIMP_FRAG_frag_vWorld_1: vec3<f32>;
+var<private> dr_valeIMP_FRAG_frag_vInfo_1: vec4<f32>;
+var<private> dr_valeIMP_FRAG_frag_vTreeDist_1: f32;
+var<private> dr_valeIMP_FRAG_frag_drColor: vec4<f32>;
+var<private> dr_valeIMP_FRAG_frag_global: dr_valeIMP_FRAG_frag_DrInputs;
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+fn dr_valeIMP_FRAG_frag_sq(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, drTex5: texture_2d<f32>, drSampler5: sampler, drTex6: texture_2d<f32>, drSampler6: sampler, drTex7: texture_2d<f32>, drSampler7: sampler, x: f32) -> f32 {
+    var x_1: f32;
+
+    x_1 = x;
+    let _e40 = x_1;
+    let _e41 = x_1;
+    return (_e40 * _e41);
+}
+
+fn dr_valeIMP_FRAG_frag_ign(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, drTex5: texture_2d<f32>, drSampler5: sampler, drTex6: texture_2d<f32>, drSampler6: sampler, drTex7: texture_2d<f32>, drSampler7: sampler, px: vec2<f32>) -> f32 {
+    var px_1: vec2<f32>;
+
+    px_1 = px;
+    let _e41 = px_1;
+    return fract((52.982918f * fract(dot(_e41, vec2<f32>(0.06711056f, 0.00583715f)))));
+}
+
+fn dr_valeIMP_FRAG_frag_dirToSky(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, drTex5: texture_2d<f32>, drSampler5: sampler, drTex6: texture_2d<f32>, drSampler6: sampler, drTex7: texture_2d<f32>, drSampler7: sampler, d: vec3<f32>) -> vec2<f32> {
+    var d_1: vec3<f32>;
+    var e: f32;
+    var t: f32;
+
+    d_1 = d;
+    let _e41 = d_1;
+    e = (asin(clamp(_e41.y, -1f, 1f)) / 1.5707963f);
+    let _e51 = e;
+    let _e53 = e;
+    t = (sign(_e51) * pow(abs(_e53), 0.58823526f));
+    let _e61 = d_1;
+    let _e63 = d_1;
+    let _e70 = t;
+    return vec2<f32>(((atan2(_e61.z, _e63.x) * 0.15915494f) + 0.5f), ((_e70 * 0.5f) + 0.5f));
+}
+
+fn dr_valeIMP_FRAG_frag_sampleEnv(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, drTex5: texture_2d<f32>, drSampler5: sampler, drTex6: texture_2d<f32>, drSampler6: sampler, drTex7: texture_2d<f32>, drSampler7: sampler, d_2: vec3<f32>, lod: f32) -> vec3<f32> {
+    var d_3: vec3<f32>;
+    var lod_1: f32;
+
+    d_3 = d_2;
+    lod_1 = lod;
+    let _e44 = d_3;
+    let _e45 = dr_valeIMP_FRAG_frag_dirToSky(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, drTex6, drSampler6, drTex7, drSampler7, _e44);
+    let _e46 = lod_1;
+    let _e47 = textureSampleLevel(drTex0, drSampler0, _e45, _e46);
+    return _e47.xyz;
+}
+
+fn dr_valeIMP_FRAG_frag_shIrradiance(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, drTex5: texture_2d<f32>, drSampler5: sampler, drTex6: texture_2d<f32>, drSampler6: sampler, drTex7: texture_2d<f32>, drSampler7: sampler, n: vec3<f32>) -> vec3<f32> {
+    var n_1: vec3<f32>;
+
+    n_1 = n;
+    let _e44 = dr_valeIMP_FRAG_frag_global.uSH[0];
+    let _e49 = dr_valeIMP_FRAG_frag_global.uSH[1];
+    let _e51 = n_1;
+    let _e58 = dr_valeIMP_FRAG_frag_global.uSH[2];
+    let _e60 = n_1;
+    let _e67 = dr_valeIMP_FRAG_frag_global.uSH[3];
+    let _e69 = n_1;
+    let _e76 = dr_valeIMP_FRAG_frag_global.uSH[4];
+    let _e78 = n_1;
+    let _e81 = n_1;
+    let _e88 = dr_valeIMP_FRAG_frag_global.uSH[5];
+    let _e90 = n_1;
+    let _e93 = n_1;
+    let _e100 = dr_valeIMP_FRAG_frag_global.uSH[6];
+    let _e103 = n_1;
+    let _e106 = n_1;
+    let _e116 = dr_valeIMP_FRAG_frag_global.uSH[7];
+    let _e118 = n_1;
+    let _e121 = n_1;
+    let _e128 = dr_valeIMP_FRAG_frag_global.uSH[8];
+    let _e130 = n_1;
+    let _e132 = n_1;
+    let _e135 = n_1;
+    let _e137 = n_1;
+    return max((((((((((_e44 * 0.282095f) + (_e49 * (0.488603f * _e51.y))) + (_e58 * (0.488603f * _e60.z))) + (_e67 * (0.488603f * _e69.x))) + (_e76 * ((1.092548f * _e78.x) * _e81.y))) + (_e88 * ((1.092548f * _e90.y) * _e93.z))) + (_e100 * (0.315392f * (((3f * _e103.z) * _e106.z) - 1f)))) + (_e116 * ((1.092548f * _e118.x) * _e121.z))) + (_e128 * (0.546274f * ((_e130.x * _e132.x) - (_e135.y * _e137.y))))), vec3(0f));
+}
+
+fn dr_valeIMP_FRAG_frag_coreWeight(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, drTex5: texture_2d<f32>, drSampler5: sampler, drTex6: texture_2d<f32>, drSampler6: sampler, drTex7: texture_2d<f32>, drSampler7: sampler, xz: vec2<f32>) -> f32 {
+    var xz_1: vec2<f32>;
+    var e_1: vec2<f32>;
+
+    xz_1 = xz;
+    let _e44 = xz_1;
+    e_1 = (abs(_e44) / vec2(1024f));
+    let _e55 = e_1;
+    let _e57 = e_1;
+    return (1f - smoothstep(0.9f, 0.985f, max(_e55.x, _e57.y)));
+}
+
+fn dr_valeIMP_FRAG_frag_terrainSunVis(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, drTex5: texture_2d<f32>, drSampler5: sampler, drTex6: texture_2d<f32>, drSampler6: sampler, drTex7: texture_2d<f32>, drSampler7: sampler, p: vec3<f32>) -> f32 {
+    var p_1: vec3<f32>;
+    var w: f32;
+    var s: vec2<f32>;
+    var g: f32;
+    var pen: f32;
+
+    p_1 = p;
+    let _e44 = p_1;
+    let _e46 = dr_valeIMP_FRAG_frag_coreWeight(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, drTex6, drSampler6, drTex7, drSampler7, _e44.xz);
+    w = _e46;
+    let _e48 = p_1;
+    let _e57 = textureSampleLevel(drTex4, drSampler4, ((_e48.xz / vec2(16384f)) + vec2(0.5f)), 0f);
+    s = _e57.xy;
+    let _e60 = p_1;
+    let _e69 = textureSampleLevel(drTex2, drSampler2, ((_e60.xz / vec2(16384f)) + vec2(0.5f)), 0f);
+    g = _e69.x;
+    let _e72 = w;
+    if (_e72 > 0f) {
+        {
+            let _e75 = s;
+            let _e76 = p_1;
+            let _e85 = textureSampleLevel(drTex3, drSampler3, ((_e76.xz / vec2(2048f)) + vec2(0.5f)), 0f);
+            let _e87 = w;
+            s = mix(_e75, _e85.xy, vec2(_e87));
+            let _e90 = g;
+            let _e91 = p_1;
+            let _e100 = textureSampleLevel(drTex1, drSampler1, ((_e91.xz / vec2(2048f)) + vec2(0.5f)), 0f);
+            let _e102 = w;
+            g = mix(_e90, _e100.x, _e102);
+        }
+    }
+    let _e105 = s;
+    pen = (0.35f + (_e105.y * 0.012f));
+    let _e111 = pen;
+    let _e113 = pen;
+    let _e114 = p_1;
+    let _e116 = g;
+    let _e117 = s;
+    return smoothstep(-(_e111), _e113, (_e114.y - (_e116 + _e117.x)));
+}
+
+fn dr_valeIMP_FRAG_frag_objectShadow(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, drTex5: texture_2d<f32>, drSampler5: sampler, drTex6: texture_2d<f32>, drSampler6: sampler, drTex7: texture_2d<f32>, drSampler7: sampler, p_2: vec3<f32>) -> f32 {
+    var p_3: vec3<f32>;
+
+    p_3 = p_2;
+    return 1f;
+}
+
+fn dr_valeIMP_FRAG_frag_cloudShadow(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, drTex5: texture_2d<f32>, drSampler5: sampler, drTex6: texture_2d<f32>, drSampler6: sampler, drTex7: texture_2d<f32>, drSampler7: sampler, p_4: vec3<f32>) -> f32 {
+    var p_5: vec3<f32>;
+    var q: vec2<f32>;
+    var w_1: f32;
+
+    p_5 = p_4;
+    let _e44 = p_5;
+    let _e46 = dr_valeIMP_FRAG_frag_global.uSunDir;
+    let _e49 = p_5;
+    let _e52 = dr_valeIMP_FRAG_frag_global.uSunDir;
+    let _e59 = dr_valeIMP_FRAG_frag_global.uCloudShadow;
+    q = ((_e44.xz + (_e46.xz * ((4300f - _e49.y) / max(_e52.y, 0.08f)))) + _e59.xy);
+    let _e63 = q;
+    let _e68 = textureSampleLevel(drTex5, drSampler5, (_e63 / vec2(9000f)), 0f);
+    w_1 = _e68.x;
+    let _e72 = dr_valeIMP_FRAG_frag_global.uCloudShadow;
+    let _e74 = dr_valeIMP_FRAG_frag_global.uCloudShadow;
+    let _e76 = dr_valeIMP_FRAG_frag_global.uCloudShadow;
+    let _e80 = w_1;
+    return (1f - (_e72.w * smoothstep(_e74.z, (_e76.z + 0.2f), _e80)));
+}
+
+fn dr_valeIMP_FRAG_frag_sunVisibility(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, drTex5: texture_2d<f32>, drSampler5: sampler, drTex6: texture_2d<f32>, drSampler6: sampler, drTex7: texture_2d<f32>, drSampler7: sampler, p_6: vec3<f32>) -> f32 {
+    var p_7: vec3<f32>;
+
+    p_7 = p_6;
+    let _e44 = p_7;
+    let _e45 = dr_valeIMP_FRAG_frag_terrainSunVis(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, drTex6, drSampler6, drTex7, drSampler7, _e44);
+    let _e46 = p_7;
+    let _e47 = dr_valeIMP_FRAG_frag_objectShadow(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, drTex6, drSampler6, drTex7, drSampler7, _e46);
+    let _e49 = p_7;
+    let _e50 = dr_valeIMP_FRAG_frag_cloudShadow(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, drTex6, drSampler6, drTex7, drSampler7, _e49);
+    return ((_e45 * _e47) * _e50);
+}
+
+fn dr_valeIMP_FRAG_frag_bounceLight(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, drTex5: texture_2d<f32>, drSampler5: sampler, drTex6: texture_2d<f32>, drSampler6: sampler, drTex7: texture_2d<f32>, drSampler7: sampler, N: vec3<f32>) -> vec3<f32> {
+    var N_1: vec3<f32>;
+    var lh: vec2<f32>;
+    var away: f32;
+
+    N_1 = N;
+    let _e44 = dr_valeIMP_FRAG_frag_global.uSunDir;
+    lh = normalize(_e44.xz);
+    let _e50 = N_1;
+    let _e52 = lh;
+    away = clamp((0.4f - (0.6f * dot(_e50.xz, _e52))), 0f, 1f);
+    let _e60 = dr_valeIMP_FRAG_frag_global.uSunColor;
+    let _e61 = dr_valeIMP_FRAG_frag_global.uBounce;
+    let _e62 = away;
+    let _e66 = N_1;
+    return (_e60 * ((_e61 * _e62) * (1f - (0.35f * clamp(_e66.y, 0f, 1f)))));
+}
+
+fn dr_valeIMP_FRAG_frag_envBRDF(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, drTex5: texture_2d<f32>, drSampler5: sampler, drTex6: texture_2d<f32>, drSampler6: sampler, drTex7: texture_2d<f32>, drSampler7: sampler, F0_: vec3<f32>, rough: f32, ndv: f32) -> vec3<f32> {
+    var F0_1: vec3<f32>;
+    var rough_1: f32;
+    var ndv_1: f32;
+    var r: vec4<f32>;
+    var a004_: f32;
+    var ab: vec2<f32>;
+
+    F0_1 = F0_;
+    rough_1 = rough;
+    ndv_1 = ndv;
+    let _e48 = rough_1;
+    r = ((_e48 * vec4<f32>(-1f, -0.0275f, -0.572f, 0.022f)) + vec4<f32>(1f, 0.0425f, 1.04f, -0.04f));
+    let _e66 = r;
+    let _e68 = r;
+    let _e73 = ndv_1;
+    let _e77 = r;
+    let _e80 = r;
+    a004_ = ((min((_e66.x * _e68.x), exp2((-9.28f * _e73))) * _e77.x) + _e80.y);
+    let _e88 = a004_;
+    let _e90 = r;
+    ab = ((vec2<f32>(-1.04f, 1.04f) * _e88) + _e90.zw);
+    let _e94 = F0_1;
+    let _e95 = ab;
+    let _e98 = ab;
+    return ((_e94 * _e95.x) + vec3(_e98.y));
+}
+
+fn dr_valeIMP_FRAG_frag_shadeSurface(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, drTex5: texture_2d<f32>, drSampler5: sampler, drTex6: texture_2d<f32>, drSampler6: sampler, drTex7: texture_2d<f32>, drSampler7: sampler, albedo: vec3<f32>, rough_2: f32, metal: f32, N_2: vec3<f32>, V: vec3<f32>, sunVis: f32, ao: f32, translucency: f32) -> vec3<f32> {
+    var albedo_1: vec3<f32>;
+    var rough_3: f32;
+    var metal_1: f32;
+    var N_3: vec3<f32>;
+    var V_1: vec3<f32>;
+    var sunVis_1: f32;
+    var ao_1: f32;
+    var translucency_1: f32;
+    var L: vec3<f32>;
+    var H: vec3<f32>;
+    var ndl: f32;
+    var ndv_2: f32;
+    var ndh: f32;
+    var vdh: f32;
+    var F0_2: vec3<f32>;
+    var a: f32;
+    var a2_: f32;
+    var D: f32;
+    var k: f32;
+    var G: f32;
+    var F: vec3<f32>;
+    var spec: vec3<f32>;
+    var kd: vec3<f32>;
+    var col: vec3<f32>;
+    var back: f32;
+    var R: vec3<f32>;
+    var envS: vec3<f32>;
+
+    albedo_1 = albedo;
+    rough_3 = rough_2;
+    metal_1 = metal;
+    N_3 = N_2;
+    V_1 = V;
+    sunVis_1 = sunVis;
+    ao_1 = ao;
+    translucency_1 = translucency;
+    let _e58 = dr_valeIMP_FRAG_frag_global.uSunDir;
+    L = _e58;
+    let _e60 = V_1;
+    let _e61 = L;
+    H = normalize((_e60 + _e61));
+    let _e65 = N_3;
+    let _e66 = L;
+    ndl = clamp(dot(_e65, _e66), 0f, 1f);
+    let _e72 = N_3;
+    let _e73 = V_1;
+    ndv_2 = max(dot(_e72, _e73), 0.001f);
+    let _e78 = N_3;
+    let _e79 = H;
+    ndh = clamp(dot(_e78, _e79), 0f, 1f);
+    let _e85 = V_1;
+    let _e86 = H;
+    vdh = clamp(dot(_e85, _e86), 0f, 1f);
+    let _e94 = albedo_1;
+    let _e95 = metal_1;
+    F0_2 = mix(vec3(0.04f), _e94, vec3(_e95));
+    let _e99 = rough_3;
+    let _e100 = rough_3;
+    a = (_e99 * _e100);
+    let _e103 = a;
+    let _e104 = a;
+    a2_ = (_e103 * _e104);
+    let _e107 = a2_;
+    let _e109 = ndh;
+    let _e110 = ndh;
+    let _e112 = a2_;
+    let _e118 = dr_valeIMP_FRAG_frag_sq(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, drTex6, drSampler6, drTex7, drSampler7, (((_e109 * _e110) * (_e112 - 1f)) + 1f));
+    D = (_e107 / (3.1415927f * _e118));
+    let _e122 = rough_3;
+    let _e125 = dr_valeIMP_FRAG_frag_sq(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, drTex6, drSampler6, drTex7, drSampler7, (_e122 + 1f));
+    k = (_e125 * 0.125f);
+    let _e129 = ndl;
+    let _e130 = ndl;
+    let _e132 = k;
+    let _e135 = k;
+    let _e138 = ndv_2;
+    let _e139 = ndv_2;
+    let _e141 = k;
+    let _e144 = k;
+    G = ((_e129 / ((_e130 * (1f - _e132)) + _e135)) * (_e138 / ((_e139 * (1f - _e141)) + _e144)));
+    let _e149 = F0_2;
+    let _e151 = F0_2;
+    let _e155 = vdh;
+    F = (_e149 + ((vec3(1f) - _e151) * pow((1f - _e155), 5f)));
+    let _e162 = D;
+    let _e163 = G;
+    let _e166 = ndl;
+    let _e168 = ndv_2;
+    let _e175 = F;
+    spec = (min(((_e162 * _e163) / max(((4f * _e166) * _e168), 0.001f)), 60f) * _e175);
+    let _e179 = F;
+    let _e183 = metal_1;
+    kd = ((vec3(1f) - _e179) * (1f - _e183));
+    let _e187 = kd;
+    let _e188 = albedo_1;
+    let _e192 = spec;
+    let _e194 = dr_valeIMP_FRAG_frag_global.uSunColor;
+    let _e196 = ndl;
+    let _e198 = sunVis_1;
+    col = ((((((_e187 * _e188) * 0.3183f) + _e192) * _e194) * _e196) * _e198);
+    let _e201 = translucency_1;
+    if (_e201 > 0f) {
+        {
+            let _e204 = N_3;
+            let _e206 = L;
+            let _e213 = V_1;
+            let _e215 = L;
+            back = ((clamp(dot(-(_e204), _e206), 0f, 1f) * 0.6f) + (pow(clamp(dot(-(_e213), _e215), 0f, 1f), 4f) * 0.8f));
+            let _e226 = col;
+            let _e227 = albedo_1;
+            let _e228 = dr_valeIMP_FRAG_frag_global.uSunColor;
+            let _e232 = back;
+            let _e234 = translucency_1;
+            let _e236 = sunVis_1;
+            col = (_e226 + (((((_e227 * _e228) * 0.3183f) * _e232) * _e234) * _e236));
+        }
+    }
+    let _e239 = V_1;
+    let _e241 = N_3;
+    R = reflect(-(_e239), _e241);
+    let _e244 = R;
+    let _e245 = rough_3;
+    let _e248 = dr_valeIMP_FRAG_frag_sampleEnv(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, drTex6, drSampler6, drTex7, drSampler7, _e244, (_e245 * 6f));
+    let _e249 = F0_2;
+    let _e250 = rough_3;
+    let _e251 = ndv_2;
+    let _e252 = dr_valeIMP_FRAG_frag_envBRDF(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, drTex6, drSampler6, drTex7, drSampler7, _e249, _e250, _e251);
+    let _e255 = R;
+    let _e256 = N_3;
+    envS = ((_e248 * _e252) * clamp((1f + dot(_e255, _e256)), 0f, 1f));
+    let _e264 = col;
+    let _e265 = kd;
+    let _e266 = albedo_1;
+    let _e268 = N_3;
+    let _e269 = dr_valeIMP_FRAG_frag_shIrradiance(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, drTex6, drSampler6, drTex7, drSampler7, _e268);
+    let _e270 = N_3;
+    let _e271 = dr_valeIMP_FRAG_frag_bounceLight(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, drTex6, drSampler6, drTex7, drSampler7, _e270);
+    let _e274 = envS;
+    let _e276 = ao_1;
+    let _e281 = ao_1;
+    col = (_e264 + ((((_e265 * _e266) * (_e269 + _e271)) + (_e274 * mix(1f, _e276, 0.7f))) * _e281));
+    let _e284 = col;
+    return _e284;
+}
+
+fn dr_valeIMP_FRAG_frag_shadeLeaves(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, drTex5: texture_2d<f32>, drSampler5: sampler, drTex6: texture_2d<f32>, drSampler6: sampler, drTex7: texture_2d<f32>, drSampler7: sampler, alb: vec3<f32>, Nc: vec3<f32>, N_4: vec3<f32>, V_2: vec3<f32>, wp: vec3<f32>, inner: f32, thin: f32) -> vec3<f32> {
+    var alb_1: vec3<f32>;
+    var Nc_1: vec3<f32>;
+    var N_5: vec3<f32>;
+    var V_3: vec3<f32>;
+    var wp_1: vec3<f32>;
+    var inner_1: f32;
+    var thin_1: f32;
+    var ao_2: f32;
+    var tv: f32;
+    var self_: f32;
+    var vis: f32;
+    var col_1: vec3<f32>;
+    var back_1: f32;
+    var through: vec3<f32>;
+
+    alb_1 = alb;
+    Nc_1 = Nc;
+    N_5 = N_4;
+    V_3 = V_2;
+    wp_1 = wp;
+    inner_1 = inner;
+    thin_1 = thin;
+    let _e58 = inner_1;
+    ao_2 = mix(1f, 0.24f, _e58);
+    let _e61 = wp_1;
+    let _e62 = dr_valeIMP_FRAG_frag_global.uSunDir;
+    let _e66 = dr_valeIMP_FRAG_frag_sunVisibility(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, drTex6, drSampler6, drTex7, drSampler7, (_e61 + (_e62 * 0.7f)));
+    tv = _e66;
+    let _e71 = Nc_1;
+    let _e72 = dr_valeIMP_FRAG_frag_global.uSunDir;
+    self_ = smoothstep(-0.55f, 0.45f, dot(_e71, _e72));
+    let _e76 = tv;
+    let _e78 = self_;
+    let _e84 = inner_1;
+    vis = ((_e76 * mix(1f, _e78, 0.85f)) * mix(1f, 0.3f, _e84));
+    let _e88 = alb_1;
+    let _e91 = N_5;
+    let _e92 = V_3;
+    let _e93 = vis;
+    let _e94 = ao_2;
+    let _e96 = dr_valeIMP_FRAG_frag_shadeSurface(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, drTex6, drSampler6, drTex7, drSampler7, _e88, 0.52f, 0f, _e91, _e92, _e93, _e94, 0f);
+    col_1 = _e96;
+    let _e98 = V_3;
+    let _e100 = dr_valeIMP_FRAG_frag_global.uSunDir;
+    let _e109 = N_5;
+    let _e111 = dr_valeIMP_FRAG_frag_global.uSunDir;
+    back_1 = ((pow(clamp(dot(-(_e98), _e100), 0f, 1f), 3f) * 0.9f) + (clamp(dot(-(_e109), _e111), 0f, 1f) * 0.4f));
+    let _e120 = alb_1;
+    let _e121 = alb_1;
+    through = (mix(_e120, (sqrt(_e121) * 0.5f), vec3(0.5f)) * vec3<f32>(1.1f, 1f, 0.7f));
+    let _e134 = col_1;
+    let _e135 = through;
+    let _e136 = dr_valeIMP_FRAG_frag_global.uSunColor;
+    let _e140 = back_1;
+    let _e142 = tv;
+    let _e145 = inner_1;
+    let _e152 = thin_1;
+    col_1 = (_e134 + (((((((_e135 * _e136) * 0.3183f) * _e140) * _e142) * (1f - (_e145 * 0.85f))) * 0.6f) * _e152));
+    let _e155 = col_1;
+    return _e155;
+}
+
+fn dr_valeIMP_FRAG_frag_main_1(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, drTex5: texture_2d<f32>, drSampler5: sampler, drTex6: texture_2d<f32>, drSampler6: sampler, drTex7: texture_2d<f32>, drSampler7: sampler) {
+    var uv: vec2<f32>;
+    var a_1: vec4<f32>;
+    var b: vec4<f32>;
+    var n_2: vec3<f32>;
+    var c: f32;
+    var s_1: f32;
+    var N_6: vec3<f32>;
+    var V_4: vec3<f32>;
+    var alb_2: vec3<f32>;
+
+    let _e42 = dr_valeIMP_FRAG_frag_vUv_1;
+    let _e44 = dr_valeIMP_FRAG_frag_vInfo_1;
+    let _e46 = dr_valeIMP_FRAG_frag_vUv_1;
+    let _e52 = dr_valeIMP_FRAG_frag_global.uRows;
+    uv = vec2<f32>(_e42.x, ((_e44.z + clamp(_e46.y, 0.004f, 0.996f)) / _e52));
+    let _e56 = uv;
+    let _e57 = textureSample(drTex6, drSampler6, _e56);
+    a_1 = _e57;
+    let _e59 = a_1;
+    if (_e59.w < 0.5f) {
+        discard;
+    }
+    let _e63 = dr_valeIMP_FRAG_frag_drWindowXY_1;
+    let _e64 = dr_valeIMP_FRAG_frag_global.uFrame;
+    let _e69 = dr_valeIMP_FRAG_frag_ign(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, drTex6, drSampler6, drTex7, drSampler7, (_e63 + vec2((_e64 * 5.588f))));
+    let _e70 = dr_valeIMP_FRAG_frag_vTreeDist_1;
+    if (_e69 > ((_e70 - 150f) / 10f)) {
+        discard;
+    }
+    let _e76 = uv;
+    let _e77 = textureSample(drTex7, drSampler7, _e76);
+    b = _e77;
+    let _e79 = b;
+    n_2 = normalize(((_e79.xyz * 2f) - vec3(1f)));
+    let _e88 = dr_valeIMP_FRAG_frag_vInfo_1;
+    c = cos(_e88.x);
+    let _e92 = dr_valeIMP_FRAG_frag_vInfo_1;
+    s_1 = sin(_e92.x);
+    let _e96 = c;
+    let _e97 = n_2;
+    let _e100 = s_1;
+    let _e101 = n_2;
+    let _e105 = n_2;
+    let _e107 = s_1;
+    let _e109 = n_2;
+    let _e112 = c;
+    let _e113 = n_2;
+    N_6 = vec3<f32>(((_e96 * _e97.x) + (_e100 * _e101.z)), _e105.y, ((-(_e107) * _e109.x) + (_e112 * _e113.z)));
+    let _e119 = dr_valeIMP_FRAG_frag_global.cameraPosition;
+    let _e120 = dr_valeIMP_FRAG_frag_vWorld_1;
+    V_4 = normalize((_e119 - _e120));
+    let _e124 = a_1;
+    let _e134 = dr_valeIMP_FRAG_frag_vInfo_1;
+    alb_2 = (_e124.xyz * mix(vec3<f32>(0.78f, 0.84f, 0.92f), vec3<f32>(1.2f, 1.08f, 0.94f), vec3(_e134.y)));
+    let _e140 = alb_2;
+    let _e141 = N_6;
+    let _e142 = N_6;
+    let _e143 = V_4;
+    let _e144 = dr_valeIMP_FRAG_frag_vWorld_1;
+    let _e146 = b;
+    let _e150 = dr_valeIMP_FRAG_frag_shadeLeaves(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, drTex6, drSampler6, drTex7, drSampler7, _e140, _e141, _e142, _e143, _e144, (1f - _e146.w), 0.8f);
+    dr_valeIMP_FRAG_frag_drColor = vec4<f32>(_e150.x, _e150.y, _e150.z, 1f);
+    return;
+}
+
+fn dr_valeIMP_FRAG_frag_main(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, drTex5: texture_2d<f32>, drSampler5: sampler, drTex6: texture_2d<f32>, drSampler6: sampler, drTex7: texture_2d<f32>, drSampler7: sampler, drWindowXY: vec2<f32>, vUv: vec2<f32>, vWorld: vec3<f32>, vInfo: vec4<f32>, vTreeDist: f32) -> dr_valeIMP_FRAG_frag_FragmentOutput {
+    dr_valeIMP_FRAG_frag_drWindowXY_1 = drWindowXY;
+    dr_valeIMP_FRAG_frag_vUv_1 = vUv;
+    dr_valeIMP_FRAG_frag_vWorld_1 = vWorld;
+    dr_valeIMP_FRAG_frag_vInfo_1 = vInfo;
+    dr_valeIMP_FRAG_frag_vTreeDist_1 = vTreeDist;
+    dr_valeIMP_FRAG_frag_main_1(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, drTex6, drSampler6, drTex7, drSampler7);
+    let _e79 = dr_valeIMP_FRAG_frag_drColor;
+    return dr_valeIMP_FRAG_frag_FragmentOutput(_e79);
+}
+`},IMP_VERT:{uniforms:[{name:"viewMatrix",type:"mat4"},{name:"projectionMatrix",type:"mat4"},{name:"cameraPosition",type:"vec3"}],textures:[],inputs:[{name:"iTree",type:"vec4"},{name:"iParam",type:"vec4"},{name:"position",type:"vec3"}],outputs:[{name:"vUv",type:"vec2",read:"dr_valeIMP_VERT_vertResult.dr_valeIMP_VERT_vert_vUv"},{name:"vWorld",type:"vec3",read:"dr_valeIMP_VERT_vertResult.dr_valeIMP_VERT_vert_vWorld"},{name:"vInfo",type:"vec4",read:"dr_valeIMP_VERT_vertResult.dr_valeIMP_VERT_vert_vInfo"},{name:"vTreeDist",type:"float",read:"dr_valeIMP_VERT_vertResult.dr_valeIMP_VERT_vert_vTreeDist"}],wgsl:`fn dr_valeIMP_VERT_vert(arg_viewMatrix: mat4x4f, arg_projectionMatrix: mat4x4f, arg_cameraPosition: vec3f, in_iTree: vec4f, in_iParam: vec4f, in_position: vec3f) -> vec4f {
+dr_valeIMP_VERT_vert_global = dr_valeIMP_VERT_vert_DrInputs(arg_viewMatrix, arg_projectionMatrix, arg_cameraPosition);
+dr_valeIMP_VERT_vertResult = dr_valeIMP_VERT_vert_main(in_iTree, in_iParam, in_position);
+return dr_valeIMP_VERT_vertResult.dr_valeIMP_VERT_vert_gl_Position;
+}
+var<private> dr_valeIMP_VERT_vertResult: dr_valeIMP_VERT_vert_VertexOutput;
+struct dr_valeIMP_VERT_vert_DrInputs {
+    viewMatrix: mat4x4<f32>,
+    projectionMatrix: mat4x4<f32>,
+    cameraPosition: vec3<f32>,
+}
+
+struct dr_valeIMP_VERT_vert_VertexOutput {
+    dr_valeIMP_VERT_vert_vUv: vec2<f32>,
+    dr_valeIMP_VERT_vert_vWorld: vec3<f32>,
+    dr_valeIMP_VERT_vert_vInfo: vec4<f32>,
+    dr_valeIMP_VERT_vert_vTreeDist: f32,
+    dr_valeIMP_VERT_vert_gl_Position: vec4<f32>,
+}
+
+var<private> dr_valeIMP_VERT_vert_iTree_1: vec4<f32>;
+var<private> dr_valeIMP_VERT_vert_iParam_1: vec4<f32>;
+var<private> dr_valeIMP_VERT_vert_position_1: vec3<f32>;
+var<private> dr_valeIMP_VERT_vert_vUv: vec2<f32>;
+var<private> dr_valeIMP_VERT_vert_vWorld: vec3<f32>;
+var<private> dr_valeIMP_VERT_vert_vInfo: vec4<f32>;
+var<private> dr_valeIMP_VERT_vert_vTreeDist: f32;
+var<private> dr_valeIMP_VERT_vert_global: dr_valeIMP_VERT_vert_DrInputs;
+var<private> dr_valeIMP_VERT_vert_gl_Position: vec4<f32>;
+
+fn dr_valeIMP_VERT_vert_main_1() {
+    var toCam: vec3<f32>;
+    var dir: vec2<f32>;
+    var right: vec3<f32>;
+    var size: f32;
+    var wp: vec3<f32>;
+    var phi: f32;
+    var frame: f32;
+
+    let _e13 = dr_valeIMP_VERT_vert_global.cameraPosition;
+    let _e14 = dr_valeIMP_VERT_vert_iTree_1;
+    toCam = (_e13 - _e14.xyz);
+    let _e18 = toCam;
+    dr_valeIMP_VERT_vert_vTreeDist = length(_e18);
+    let _e20 = toCam;
+    dir = normalize(_e20.xz);
+    let _e24 = dir;
+    let _e27 = dir;
+    right = vec3<f32>(_e24.y, 0f, -(_e27.x));
+    let _e32 = dr_valeIMP_VERT_vert_iParam_1;
+    let _e34 = dr_valeIMP_VERT_vert_iTree_1;
+    size = (_e32.w * _e34.w);
+    let _e38 = dr_valeIMP_VERT_vert_iTree_1;
+    let _e40 = right;
+    let _e41 = dr_valeIMP_VERT_vert_position_1;
+    let _e44 = size;
+    let _e50 = dr_valeIMP_VERT_vert_position_1;
+    let _e52 = size;
+    wp = ((_e38.xyz + (((_e40 * _e41.x) * _e44) * 0.5f)) + vec3<f32>(0f, (_e50.y * _e52), 0f));
+    let _e58 = dir;
+    let _e60 = dir;
+    let _e63 = dr_valeIMP_VERT_vert_iParam_1;
+    phi = (atan2(_e58.y, _e60.x) + _e63.x);
+    let _e67 = phi;
+    let _e74 = floor((((_e67 / 6.2831855f) * 8f) + 0.5f));
+    frame = (_e74 - (floor((_e74 / 8f)) * 8f));
+    let _e81 = frame;
+    let _e82 = dr_valeIMP_VERT_vert_position_1;
+    let _e91 = dr_valeIMP_VERT_vert_position_1;
+    dr_valeIMP_VERT_vert_vUv = vec2<f32>((((_e81 + (_e82.x * 0.5f)) + 0.5f) / 8f), _e91.y);
+    let _e94 = wp;
+    dr_valeIMP_VERT_vert_vWorld = _e94;
+    let _e95 = dr_valeIMP_VERT_vert_iParam_1;
+    let _e97 = dr_valeIMP_VERT_vert_iParam_1;
+    let _e99 = dr_valeIMP_VERT_vert_iParam_1;
+    let _e101 = frame;
+    dr_valeIMP_VERT_vert_vInfo = vec4<f32>(_e95.x, _e97.y, _e99.z, _e101);
+    let _e104 = dr_valeIMP_VERT_vert_global.projectionMatrix;
+    let _e105 = dr_valeIMP_VERT_vert_global.viewMatrix;
+    let _e107 = wp;
+    dr_valeIMP_VERT_vert_gl_Position = ((_e104 * _e105) * vec4<f32>(_e107.x, _e107.y, _e107.z, 1f));
+    return;
+}
+
+fn dr_valeIMP_VERT_vert_main(iTree: vec4<f32>, iParam: vec4<f32>, position: vec3<f32>) -> dr_valeIMP_VERT_vert_VertexOutput {
+    dr_valeIMP_VERT_vert_iTree_1 = iTree;
+    dr_valeIMP_VERT_vert_iParam_1 = iParam;
+    dr_valeIMP_VERT_vert_position_1 = position;
+    dr_valeIMP_VERT_vert_main_1();
+    let _e27 = dr_valeIMP_VERT_vert_vUv;
+    let _e29 = dr_valeIMP_VERT_vert_vWorld;
+    let _e31 = dr_valeIMP_VERT_vert_vInfo;
+    let _e33 = dr_valeIMP_VERT_vert_vTreeDist;
+    let _e35 = dr_valeIMP_VERT_vert_gl_Position;
+    return dr_valeIMP_VERT_vert_VertexOutput(_e27, _e29, _e31, _e33, _e35);
+}
+`},LEAF_FRAG:{uniforms:[{name:"uSH",type:"vec3",count:9},{name:"uSunDir",type:"vec3"},{name:"uSunColor",type:"vec3"},{name:"uBounce",type:"float"},{name:"uCloudShadow",type:"vec4"},{name:"uFade",type:"vec2"},{name:"uFrame",type:"float"},{name:"uLeafLayer",type:"float"},{name:"uLeafTile",type:"float"},{name:"cameraPosition",type:"vec3"}],textures:[{name:"uSkyEnv",type:"sampler2D"},{name:"uHCore",type:"sampler2D"},{name:"uHRegion",type:"sampler2D"},{name:"uSCore",type:"sampler2D"},{name:"uSRegion",type:"sampler2D"},{name:"uWeatherTex",type:"sampler2D"},{name:"uLeaves",type:"sampler2DArray"},{name:"uLeavesB",type:"sampler2DArray"}],inputs:[{name:"drWindowXY",type:"vec2"},{name:"vTreeDist",type:"float"},{name:"vWorld",type:"vec3"},{name:"vNormal",type:"vec3"},{name:"vUv",type:"vec2"},{name:"vLeaf",type:"vec3"}],outputs:[],wgsl:`fn dr_valeLEAF_FRAG_frag(arg_uSH_0: vec3f, arg_uSH_1: vec3f, arg_uSH_2: vec3f, arg_uSH_3: vec3f, arg_uSH_4: vec3f, arg_uSH_5: vec3f, arg_uSH_6: vec3f, arg_uSH_7: vec3f, arg_uSH_8: vec3f, arg_uSunDir: vec3f, arg_uSunColor: vec3f, arg_uBounce: f32, arg_uCloudShadow: vec4f, arg_uFade: vec2f, arg_uFrame: f32, arg_uLeafLayer: f32, arg_uLeafTile: f32, arg_cameraPosition: vec3f, drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, drTex5: texture_2d<f32>, drSampler5: sampler, drTex6: texture_2d_array<f32>, drSampler6: sampler, drTex7: texture_2d_array<f32>, drSampler7: sampler, in_drWindowXY: vec2f, in_vTreeDist: f32, in_vWorld: vec3f, in_vNormal: vec3f, in_vUv: vec2f, in_vLeaf: vec3f) -> vec4f {
+dr_valeLEAF_FRAG_frag_global = dr_valeLEAF_FRAG_frag_DrInputs(array<vec3f,9>(arg_uSH_0, arg_uSH_1, arg_uSH_2, arg_uSH_3, arg_uSH_4, arg_uSH_5, arg_uSH_6, arg_uSH_7, arg_uSH_8), arg_uSunDir, arg_uSunColor, arg_uBounce, arg_uCloudShadow, arg_uFade, arg_uFrame, arg_uLeafLayer, arg_uLeafTile, arg_cameraPosition);
+let drResult = dr_valeLEAF_FRAG_frag_main(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, drTex6, drSampler6, drTex7, drSampler7, in_drWindowXY, in_vTreeDist, in_vWorld, in_vNormal, in_vUv, in_vLeaf);
+return drResult.dr_valeLEAF_FRAG_frag_drColor;
+}
+struct dr_valeLEAF_FRAG_frag_DrInputs {
+    uSH: array<vec3<f32>, 9>,
+    uSunDir: vec3<f32>,
+    uSunColor: vec3<f32>,
+    uBounce: f32,
+    uCloudShadow: vec4<f32>,
+    uFade: vec2<f32>,
+    uFrame: f32,
+    uLeafLayer: f32,
+    uLeafTile: f32,
+    cameraPosition: vec3<f32>,
+}
+
+struct dr_valeLEAF_FRAG_frag_FragmentOutput {
+    dr_valeLEAF_FRAG_frag_drColor: vec4<f32>,
+}
+
+const dr_valeLEAF_FRAG_frag_SKY_POW: f32 = 1.7f;
+const dr_valeLEAF_FRAG_frag_CLOUD_POW: f32 = 1.7f;
+const dr_valeLEAF_FRAG_frag_CORE_SIZE: f32 = 2048f;
+const dr_valeLEAF_FRAG_frag_REGION_SIZE: f32 = 16384f;
+
+var<private> dr_valeLEAF_FRAG_frag_drWindowXY_1: vec2<f32>;
+var<private> dr_valeLEAF_FRAG_frag_vTreeDist_1: f32;
+var<private> dr_valeLEAF_FRAG_frag_vWorld_1: vec3<f32>;
+var<private> dr_valeLEAF_FRAG_frag_vNormal_1: vec3<f32>;
+var<private> dr_valeLEAF_FRAG_frag_vUv_1: vec2<f32>;
+var<private> dr_valeLEAF_FRAG_frag_vLeaf_1: vec3<f32>;
+var<private> dr_valeLEAF_FRAG_frag_drColor: vec4<f32>;
+var<private> dr_valeLEAF_FRAG_frag_global: dr_valeLEAF_FRAG_frag_DrInputs;
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+fn dr_valeLEAF_FRAG_frag_sq(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, drTex5: texture_2d<f32>, drSampler5: sampler, drTex6: texture_2d_array<f32>, drSampler6: sampler, drTex7: texture_2d_array<f32>, drSampler7: sampler, x: f32) -> f32 {
+    var x_1: f32;
+
+    x_1 = x;
+    let _e45 = x_1;
+    let _e46 = x_1;
+    return (_e45 * _e46);
+}
+
+fn dr_valeLEAF_FRAG_frag_ign(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, drTex5: texture_2d<f32>, drSampler5: sampler, drTex6: texture_2d_array<f32>, drSampler6: sampler, drTex7: texture_2d_array<f32>, drSampler7: sampler, px: vec2<f32>) -> f32 {
+    var px_1: vec2<f32>;
+
+    px_1 = px;
+    let _e46 = px_1;
+    return fract((52.982918f * fract(dot(_e46, vec2<f32>(0.06711056f, 0.00583715f)))));
+}
+
+fn dr_valeLEAF_FRAG_frag_dirToSky(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, drTex5: texture_2d<f32>, drSampler5: sampler, drTex6: texture_2d_array<f32>, drSampler6: sampler, drTex7: texture_2d_array<f32>, drSampler7: sampler, d: vec3<f32>) -> vec2<f32> {
+    var d_1: vec3<f32>;
+    var e: f32;
+    var t: f32;
+
+    d_1 = d;
+    let _e46 = d_1;
+    e = (asin(clamp(_e46.y, -1f, 1f)) / 1.5707963f);
+    let _e56 = e;
+    let _e58 = e;
+    t = (sign(_e56) * pow(abs(_e58), 0.58823526f));
+    let _e66 = d_1;
+    let _e68 = d_1;
+    let _e75 = t;
+    return vec2<f32>(((atan2(_e66.z, _e68.x) * 0.15915494f) + 0.5f), ((_e75 * 0.5f) + 0.5f));
+}
+
+fn dr_valeLEAF_FRAG_frag_sampleEnv(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, drTex5: texture_2d<f32>, drSampler5: sampler, drTex6: texture_2d_array<f32>, drSampler6: sampler, drTex7: texture_2d_array<f32>, drSampler7: sampler, d_2: vec3<f32>, lod: f32) -> vec3<f32> {
+    var d_3: vec3<f32>;
+    var lod_1: f32;
+
+    d_3 = d_2;
+    lod_1 = lod;
+    let _e49 = d_3;
+    let _e50 = dr_valeLEAF_FRAG_frag_dirToSky(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, drTex6, drSampler6, drTex7, drSampler7, _e49);
+    let _e51 = lod_1;
+    let _e52 = textureSampleLevel(drTex0, drSampler0, _e50, _e51);
+    return _e52.xyz;
+}
+
+fn dr_valeLEAF_FRAG_frag_shIrradiance(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, drTex5: texture_2d<f32>, drSampler5: sampler, drTex6: texture_2d_array<f32>, drSampler6: sampler, drTex7: texture_2d_array<f32>, drSampler7: sampler, n: vec3<f32>) -> vec3<f32> {
+    var n_1: vec3<f32>;
+
+    n_1 = n;
+    let _e49 = dr_valeLEAF_FRAG_frag_global.uSH[0];
+    let _e54 = dr_valeLEAF_FRAG_frag_global.uSH[1];
+    let _e56 = n_1;
+    let _e63 = dr_valeLEAF_FRAG_frag_global.uSH[2];
+    let _e65 = n_1;
+    let _e72 = dr_valeLEAF_FRAG_frag_global.uSH[3];
+    let _e74 = n_1;
+    let _e81 = dr_valeLEAF_FRAG_frag_global.uSH[4];
+    let _e83 = n_1;
+    let _e86 = n_1;
+    let _e93 = dr_valeLEAF_FRAG_frag_global.uSH[5];
+    let _e95 = n_1;
+    let _e98 = n_1;
+    let _e105 = dr_valeLEAF_FRAG_frag_global.uSH[6];
+    let _e108 = n_1;
+    let _e111 = n_1;
+    let _e121 = dr_valeLEAF_FRAG_frag_global.uSH[7];
+    let _e123 = n_1;
+    let _e126 = n_1;
+    let _e133 = dr_valeLEAF_FRAG_frag_global.uSH[8];
+    let _e135 = n_1;
+    let _e137 = n_1;
+    let _e140 = n_1;
+    let _e142 = n_1;
+    return max((((((((((_e49 * 0.282095f) + (_e54 * (0.488603f * _e56.y))) + (_e63 * (0.488603f * _e65.z))) + (_e72 * (0.488603f * _e74.x))) + (_e81 * ((1.092548f * _e83.x) * _e86.y))) + (_e93 * ((1.092548f * _e95.y) * _e98.z))) + (_e105 * (0.315392f * (((3f * _e108.z) * _e111.z) - 1f)))) + (_e121 * ((1.092548f * _e123.x) * _e126.z))) + (_e133 * (0.546274f * ((_e135.x * _e137.x) - (_e140.y * _e142.y))))), vec3(0f));
+}
+
+fn dr_valeLEAF_FRAG_frag_coreWeight(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, drTex5: texture_2d<f32>, drSampler5: sampler, drTex6: texture_2d_array<f32>, drSampler6: sampler, drTex7: texture_2d_array<f32>, drSampler7: sampler, xz: vec2<f32>) -> f32 {
+    var xz_1: vec2<f32>;
+    var e_1: vec2<f32>;
+
+    xz_1 = xz;
+    let _e49 = xz_1;
+    e_1 = (abs(_e49) / vec2(1024f));
+    let _e60 = e_1;
+    let _e62 = e_1;
+    return (1f - smoothstep(0.9f, 0.985f, max(_e60.x, _e62.y)));
+}
+
+fn dr_valeLEAF_FRAG_frag_terrainSunVis(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, drTex5: texture_2d<f32>, drSampler5: sampler, drTex6: texture_2d_array<f32>, drSampler6: sampler, drTex7: texture_2d_array<f32>, drSampler7: sampler, p: vec3<f32>) -> f32 {
+    var p_1: vec3<f32>;
+    var w: f32;
+    var s: vec2<f32>;
+    var g: f32;
+    var pen: f32;
+
+    p_1 = p;
+    let _e49 = p_1;
+    let _e51 = dr_valeLEAF_FRAG_frag_coreWeight(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, drTex6, drSampler6, drTex7, drSampler7, _e49.xz);
+    w = _e51;
+    let _e53 = p_1;
+    let _e62 = textureSampleLevel(drTex4, drSampler4, ((_e53.xz / vec2(16384f)) + vec2(0.5f)), 0f);
+    s = _e62.xy;
+    let _e65 = p_1;
+    let _e74 = textureSampleLevel(drTex2, drSampler2, ((_e65.xz / vec2(16384f)) + vec2(0.5f)), 0f);
+    g = _e74.x;
+    let _e77 = w;
+    if (_e77 > 0f) {
+        {
+            let _e80 = s;
+            let _e81 = p_1;
+            let _e90 = textureSampleLevel(drTex3, drSampler3, ((_e81.xz / vec2(2048f)) + vec2(0.5f)), 0f);
+            let _e92 = w;
+            s = mix(_e80, _e90.xy, vec2(_e92));
+            let _e95 = g;
+            let _e96 = p_1;
+            let _e105 = textureSampleLevel(drTex1, drSampler1, ((_e96.xz / vec2(2048f)) + vec2(0.5f)), 0f);
+            let _e107 = w;
+            g = mix(_e95, _e105.x, _e107);
+        }
+    }
+    let _e110 = s;
+    pen = (0.35f + (_e110.y * 0.012f));
+    let _e116 = pen;
+    let _e118 = pen;
+    let _e119 = p_1;
+    let _e121 = g;
+    let _e122 = s;
+    return smoothstep(-(_e116), _e118, (_e119.y - (_e121 + _e122.x)));
+}
+
+fn dr_valeLEAF_FRAG_frag_objectShadow(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, drTex5: texture_2d<f32>, drSampler5: sampler, drTex6: texture_2d_array<f32>, drSampler6: sampler, drTex7: texture_2d_array<f32>, drSampler7: sampler, p_2: vec3<f32>) -> f32 {
+    var p_3: vec3<f32>;
+
+    p_3 = p_2;
+    return 1f;
+}
+
+fn dr_valeLEAF_FRAG_frag_cloudShadow(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, drTex5: texture_2d<f32>, drSampler5: sampler, drTex6: texture_2d_array<f32>, drSampler6: sampler, drTex7: texture_2d_array<f32>, drSampler7: sampler, p_4: vec3<f32>) -> f32 {
+    var p_5: vec3<f32>;
+    var q: vec2<f32>;
+    var w_1: f32;
+
+    p_5 = p_4;
+    let _e49 = p_5;
+    let _e51 = dr_valeLEAF_FRAG_frag_global.uSunDir;
+    let _e54 = p_5;
+    let _e57 = dr_valeLEAF_FRAG_frag_global.uSunDir;
+    let _e64 = dr_valeLEAF_FRAG_frag_global.uCloudShadow;
+    q = ((_e49.xz + (_e51.xz * ((4300f - _e54.y) / max(_e57.y, 0.08f)))) + _e64.xy);
+    let _e68 = q;
+    let _e73 = textureSampleLevel(drTex5, drSampler5, (_e68 / vec2(9000f)), 0f);
+    w_1 = _e73.x;
+    let _e77 = dr_valeLEAF_FRAG_frag_global.uCloudShadow;
+    let _e79 = dr_valeLEAF_FRAG_frag_global.uCloudShadow;
+    let _e81 = dr_valeLEAF_FRAG_frag_global.uCloudShadow;
+    let _e85 = w_1;
+    return (1f - (_e77.w * smoothstep(_e79.z, (_e81.z + 0.2f), _e85)));
+}
+
+fn dr_valeLEAF_FRAG_frag_sunVisibility(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, drTex5: texture_2d<f32>, drSampler5: sampler, drTex6: texture_2d_array<f32>, drSampler6: sampler, drTex7: texture_2d_array<f32>, drSampler7: sampler, p_6: vec3<f32>) -> f32 {
+    var p_7: vec3<f32>;
+
+    p_7 = p_6;
+    let _e49 = p_7;
+    let _e50 = dr_valeLEAF_FRAG_frag_terrainSunVis(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, drTex6, drSampler6, drTex7, drSampler7, _e49);
+    let _e51 = p_7;
+    let _e52 = dr_valeLEAF_FRAG_frag_objectShadow(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, drTex6, drSampler6, drTex7, drSampler7, _e51);
+    let _e54 = p_7;
+    let _e55 = dr_valeLEAF_FRAG_frag_cloudShadow(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, drTex6, drSampler6, drTex7, drSampler7, _e54);
+    return ((_e50 * _e52) * _e55);
+}
+
+fn dr_valeLEAF_FRAG_frag_bounceLight(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, drTex5: texture_2d<f32>, drSampler5: sampler, drTex6: texture_2d_array<f32>, drSampler6: sampler, drTex7: texture_2d_array<f32>, drSampler7: sampler, N: vec3<f32>) -> vec3<f32> {
+    var N_1: vec3<f32>;
+    var lh: vec2<f32>;
+    var away: f32;
+
+    N_1 = N;
+    let _e49 = dr_valeLEAF_FRAG_frag_global.uSunDir;
+    lh = normalize(_e49.xz);
+    let _e55 = N_1;
+    let _e57 = lh;
+    away = clamp((0.4f - (0.6f * dot(_e55.xz, _e57))), 0f, 1f);
+    let _e65 = dr_valeLEAF_FRAG_frag_global.uSunColor;
+    let _e66 = dr_valeLEAF_FRAG_frag_global.uBounce;
+    let _e67 = away;
+    let _e71 = N_1;
+    return (_e65 * ((_e66 * _e67) * (1f - (0.35f * clamp(_e71.y, 0f, 1f)))));
+}
+
+fn dr_valeLEAF_FRAG_frag_envBRDF(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, drTex5: texture_2d<f32>, drSampler5: sampler, drTex6: texture_2d_array<f32>, drSampler6: sampler, drTex7: texture_2d_array<f32>, drSampler7: sampler, F0_: vec3<f32>, rough: f32, ndv: f32) -> vec3<f32> {
+    var F0_1: vec3<f32>;
+    var rough_1: f32;
+    var ndv_1: f32;
+    var r: vec4<f32>;
+    var a004_: f32;
+    var ab: vec2<f32>;
+
+    F0_1 = F0_;
+    rough_1 = rough;
+    ndv_1 = ndv;
+    let _e53 = rough_1;
+    r = ((_e53 * vec4<f32>(-1f, -0.0275f, -0.572f, 0.022f)) + vec4<f32>(1f, 0.0425f, 1.04f, -0.04f));
+    let _e71 = r;
+    let _e73 = r;
+    let _e78 = ndv_1;
+    let _e82 = r;
+    let _e85 = r;
+    a004_ = ((min((_e71.x * _e73.x), exp2((-9.28f * _e78))) * _e82.x) + _e85.y);
+    let _e93 = a004_;
+    let _e95 = r;
+    ab = ((vec2<f32>(-1.04f, 1.04f) * _e93) + _e95.zw);
+    let _e99 = F0_1;
+    let _e100 = ab;
+    let _e103 = ab;
+    return ((_e99 * _e100.x) + vec3(_e103.y));
+}
+
+fn dr_valeLEAF_FRAG_frag_shadeSurface(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, drTex5: texture_2d<f32>, drSampler5: sampler, drTex6: texture_2d_array<f32>, drSampler6: sampler, drTex7: texture_2d_array<f32>, drSampler7: sampler, albedo: vec3<f32>, rough_2: f32, metal: f32, N_2: vec3<f32>, V: vec3<f32>, sunVis: f32, ao: f32, translucency: f32) -> vec3<f32> {
+    var albedo_1: vec3<f32>;
+    var rough_3: f32;
+    var metal_1: f32;
+    var N_3: vec3<f32>;
+    var V_1: vec3<f32>;
+    var sunVis_1: f32;
+    var ao_1: f32;
+    var translucency_1: f32;
+    var L: vec3<f32>;
+    var H: vec3<f32>;
+    var ndl: f32;
+    var ndv_2: f32;
+    var ndh: f32;
+    var vdh: f32;
+    var F0_2: vec3<f32>;
+    var a: f32;
+    var a2_: f32;
+    var D: f32;
+    var k: f32;
+    var G: f32;
+    var F: vec3<f32>;
+    var spec: vec3<f32>;
+    var kd: vec3<f32>;
+    var col: vec3<f32>;
+    var back: f32;
+    var R: vec3<f32>;
+    var envS: vec3<f32>;
+
+    albedo_1 = albedo;
+    rough_3 = rough_2;
+    metal_1 = metal;
+    N_3 = N_2;
+    V_1 = V;
+    sunVis_1 = sunVis;
+    ao_1 = ao;
+    translucency_1 = translucency;
+    let _e63 = dr_valeLEAF_FRAG_frag_global.uSunDir;
+    L = _e63;
+    let _e65 = V_1;
+    let _e66 = L;
+    H = normalize((_e65 + _e66));
+    let _e70 = N_3;
+    let _e71 = L;
+    ndl = clamp(dot(_e70, _e71), 0f, 1f);
+    let _e77 = N_3;
+    let _e78 = V_1;
+    ndv_2 = max(dot(_e77, _e78), 0.001f);
+    let _e83 = N_3;
+    let _e84 = H;
+    ndh = clamp(dot(_e83, _e84), 0f, 1f);
+    let _e90 = V_1;
+    let _e91 = H;
+    vdh = clamp(dot(_e90, _e91), 0f, 1f);
+    let _e99 = albedo_1;
+    let _e100 = metal_1;
+    F0_2 = mix(vec3(0.04f), _e99, vec3(_e100));
+    let _e104 = rough_3;
+    let _e105 = rough_3;
+    a = (_e104 * _e105);
+    let _e108 = a;
+    let _e109 = a;
+    a2_ = (_e108 * _e109);
+    let _e112 = a2_;
+    let _e114 = ndh;
+    let _e115 = ndh;
+    let _e117 = a2_;
+    let _e123 = dr_valeLEAF_FRAG_frag_sq(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, drTex6, drSampler6, drTex7, drSampler7, (((_e114 * _e115) * (_e117 - 1f)) + 1f));
+    D = (_e112 / (3.1415927f * _e123));
+    let _e127 = rough_3;
+    let _e130 = dr_valeLEAF_FRAG_frag_sq(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, drTex6, drSampler6, drTex7, drSampler7, (_e127 + 1f));
+    k = (_e130 * 0.125f);
+    let _e134 = ndl;
+    let _e135 = ndl;
+    let _e137 = k;
+    let _e140 = k;
+    let _e143 = ndv_2;
+    let _e144 = ndv_2;
+    let _e146 = k;
+    let _e149 = k;
+    G = ((_e134 / ((_e135 * (1f - _e137)) + _e140)) * (_e143 / ((_e144 * (1f - _e146)) + _e149)));
+    let _e154 = F0_2;
+    let _e156 = F0_2;
+    let _e160 = vdh;
+    F = (_e154 + ((vec3(1f) - _e156) * pow((1f - _e160), 5f)));
+    let _e167 = D;
+    let _e168 = G;
+    let _e171 = ndl;
+    let _e173 = ndv_2;
+    let _e180 = F;
+    spec = (min(((_e167 * _e168) / max(((4f * _e171) * _e173), 0.001f)), 60f) * _e180);
+    let _e184 = F;
+    let _e188 = metal_1;
+    kd = ((vec3(1f) - _e184) * (1f - _e188));
+    let _e192 = kd;
+    let _e193 = albedo_1;
+    let _e197 = spec;
+    let _e199 = dr_valeLEAF_FRAG_frag_global.uSunColor;
+    let _e201 = ndl;
+    let _e203 = sunVis_1;
+    col = ((((((_e192 * _e193) * 0.3183f) + _e197) * _e199) * _e201) * _e203);
+    let _e206 = translucency_1;
+    if (_e206 > 0f) {
+        {
+            let _e209 = N_3;
+            let _e211 = L;
+            let _e218 = V_1;
+            let _e220 = L;
+            back = ((clamp(dot(-(_e209), _e211), 0f, 1f) * 0.6f) + (pow(clamp(dot(-(_e218), _e220), 0f, 1f), 4f) * 0.8f));
+            let _e231 = col;
+            let _e232 = albedo_1;
+            let _e233 = dr_valeLEAF_FRAG_frag_global.uSunColor;
+            let _e237 = back;
+            let _e239 = translucency_1;
+            let _e241 = sunVis_1;
+            col = (_e231 + (((((_e232 * _e233) * 0.3183f) * _e237) * _e239) * _e241));
+        }
+    }
+    let _e244 = V_1;
+    let _e246 = N_3;
+    R = reflect(-(_e244), _e246);
+    let _e249 = R;
+    let _e250 = rough_3;
+    let _e253 = dr_valeLEAF_FRAG_frag_sampleEnv(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, drTex6, drSampler6, drTex7, drSampler7, _e249, (_e250 * 6f));
+    let _e254 = F0_2;
+    let _e255 = rough_3;
+    let _e256 = ndv_2;
+    let _e257 = dr_valeLEAF_FRAG_frag_envBRDF(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, drTex6, drSampler6, drTex7, drSampler7, _e254, _e255, _e256);
+    let _e260 = R;
+    let _e261 = N_3;
+    envS = ((_e253 * _e257) * clamp((1f + dot(_e260, _e261)), 0f, 1f));
+    let _e269 = col;
+    let _e270 = kd;
+    let _e271 = albedo_1;
+    let _e273 = N_3;
+    let _e274 = dr_valeLEAF_FRAG_frag_shIrradiance(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, drTex6, drSampler6, drTex7, drSampler7, _e273);
+    let _e275 = N_3;
+    let _e276 = dr_valeLEAF_FRAG_frag_bounceLight(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, drTex6, drSampler6, drTex7, drSampler7, _e275);
+    let _e279 = envS;
+    let _e281 = ao_1;
+    let _e286 = ao_1;
+    col = (_e269 + ((((_e270 * _e271) * (_e274 + _e276)) + (_e279 * mix(1f, _e281, 0.7f))) * _e286));
+    let _e289 = col;
+    return _e289;
+}
+
+fn dr_valeLEAF_FRAG_frag_lodFade(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, drTex5: texture_2d<f32>, drSampler5: sampler, drTex6: texture_2d_array<f32>, drSampler6: sampler, drTex7: texture_2d_array<f32>, drSampler7: sampler) {
+    var dist: f32;
+    var n_2: f32;
+
+    let _e47 = dr_valeLEAF_FRAG_frag_vTreeDist_1;
+    dist = _e47;
+    let _e49 = dr_valeLEAF_FRAG_frag_drWindowXY_1;
+    let _e50 = dr_valeLEAF_FRAG_frag_global.uFrame;
+    let _e55 = dr_valeLEAF_FRAG_frag_ign(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, drTex6, drSampler6, drTex7, drSampler7, (_e49 + vec2((_e50 * 5.588f))));
+    n_2 = _e55;
+    let _e57 = dr_valeLEAF_FRAG_frag_global.uFade;
+    let _e61 = n_2;
+    let _e62 = dist;
+    let _e63 = dr_valeLEAF_FRAG_frag_global.uFade;
+    if ((_e57.x > 0f) && (_e61 > (((_e62 - _e63.x) + 10f) / 10f))) {
+        discard;
+    }
+    let _e72 = dr_valeLEAF_FRAG_frag_global.uFade;
+    let _e76 = n_2;
+    let _e77 = dist;
+    let _e78 = dr_valeLEAF_FRAG_frag_global.uFade;
+    if ((_e72.y > 0f) && (_e76 <= ((_e77 - _e78.y) / 10f))) {
+        discard;
+    } else {
+        return;
+    }
+}
+
+fn dr_valeLEAF_FRAG_frag_shadeLeaves(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, drTex5: texture_2d<f32>, drSampler5: sampler, drTex6: texture_2d_array<f32>, drSampler6: sampler, drTex7: texture_2d_array<f32>, drSampler7: sampler, alb: vec3<f32>, Nc: vec3<f32>, N_4: vec3<f32>, V_2: vec3<f32>, wp: vec3<f32>, inner: f32, thin: f32) -> vec3<f32> {
+    var alb_1: vec3<f32>;
+    var Nc_1: vec3<f32>;
+    var N_5: vec3<f32>;
+    var V_3: vec3<f32>;
+    var wp_1: vec3<f32>;
+    var inner_1: f32;
+    var thin_1: f32;
+    var ao_2: f32;
+    var tv: f32;
+    var self_: f32;
+    var vis: f32;
+    var col_1: vec3<f32>;
+    var back_1: f32;
+    var through: vec3<f32>;
+
+    alb_1 = alb;
+    Nc_1 = Nc;
+    N_5 = N_4;
+    V_3 = V_2;
+    wp_1 = wp;
+    inner_1 = inner;
+    thin_1 = thin;
+    let _e63 = inner_1;
+    ao_2 = mix(1f, 0.24f, _e63);
+    let _e66 = wp_1;
+    let _e67 = dr_valeLEAF_FRAG_frag_global.uSunDir;
+    let _e71 = dr_valeLEAF_FRAG_frag_sunVisibility(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, drTex6, drSampler6, drTex7, drSampler7, (_e66 + (_e67 * 0.7f)));
+    tv = _e71;
+    let _e76 = Nc_1;
+    let _e77 = dr_valeLEAF_FRAG_frag_global.uSunDir;
+    self_ = smoothstep(-0.55f, 0.45f, dot(_e76, _e77));
+    let _e81 = tv;
+    let _e83 = self_;
+    let _e89 = inner_1;
+    vis = ((_e81 * mix(1f, _e83, 0.85f)) * mix(1f, 0.3f, _e89));
+    let _e93 = alb_1;
+    let _e96 = N_5;
+    let _e97 = V_3;
+    let _e98 = vis;
+    let _e99 = ao_2;
+    let _e101 = dr_valeLEAF_FRAG_frag_shadeSurface(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, drTex6, drSampler6, drTex7, drSampler7, _e93, 0.52f, 0f, _e96, _e97, _e98, _e99, 0f);
+    col_1 = _e101;
+    let _e103 = V_3;
+    let _e105 = dr_valeLEAF_FRAG_frag_global.uSunDir;
+    let _e114 = N_5;
+    let _e116 = dr_valeLEAF_FRAG_frag_global.uSunDir;
+    back_1 = ((pow(clamp(dot(-(_e103), _e105), 0f, 1f), 3f) * 0.9f) + (clamp(dot(-(_e114), _e116), 0f, 1f) * 0.4f));
+    let _e125 = alb_1;
+    let _e126 = alb_1;
+    through = (mix(_e125, (sqrt(_e126) * 0.5f), vec3(0.5f)) * vec3<f32>(1.1f, 1f, 0.7f));
+    let _e139 = col_1;
+    let _e140 = through;
+    let _e141 = dr_valeLEAF_FRAG_frag_global.uSunColor;
+    let _e145 = back_1;
+    let _e147 = tv;
+    let _e150 = inner_1;
+    let _e157 = thin_1;
+    col_1 = (_e139 + (((((((_e140 * _e141) * 0.3183f) * _e145) * _e147) * (1f - (_e150 * 0.85f))) * 0.6f) * _e157));
+    let _e160 = col_1;
+    return _e160;
+}
+
+fn dr_valeLEAF_FRAG_frag_main_1(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, drTex5: texture_2d<f32>, drSampler5: sampler, drTex6: texture_2d_array<f32>, drSampler6: sampler, drTex7: texture_2d_array<f32>, drSampler7: sampler) {
+    var uvt: vec2<f32>;
+    var dux: vec2<f32>;
+    var duy: vec2<f32>;
+    var t_1: vec4<f32>;
+    var tb: vec4<f32>;
+    var dpx: vec3<f32>;
+    var dpy: vec3<f32>;
+    var alb_2: vec3<f32>;
+    var Nc_2: vec3<f32>;
+    var det: f32;
+    var T: vec3<f32>;
+    var Bt: vec3<f32>;
+    var tl: vec2<f32>;
+    var N_6: vec3<f32>;
+    var V_4: vec3<f32>;
+
+    let _e47 = dr_valeLEAF_FRAG_frag_vUv_1;
+    let _e48 = dr_valeLEAF_FRAG_frag_global.uLeafTile;
+    uvt = (_e47 * _e48);
+    let _e51 = uvt;
+    let _e52 = dpdx(_e51);
+    dux = _e52;
+    let _e54 = uvt;
+    let _e55 = dpdy(_e54);
+    duy = _e55;
+    let _e57 = uvt;
+    let _e58 = fract(_e57);
+    let _e59 = dr_valeLEAF_FRAG_frag_global.uLeafLayer;
+    let _e62 = vec3<f32>(_e58.x, _e58.y, _e59);
+    let _e63 = dux;
+    let _e64 = duy;
+    let _e68 = textureSampleGrad(drTex6, drSampler6, _e62.xy, i32(_e62.z), _e63, _e64);
+    t_1 = _e68;
+    let _e70 = uvt;
+    let _e71 = fract(_e70);
+    let _e72 = dr_valeLEAF_FRAG_frag_global.uLeafLayer;
+    let _e75 = vec3<f32>(_e71.x, _e71.y, _e72);
+    let _e76 = dux;
+    let _e77 = duy;
+    let _e81 = textureSampleGrad(drTex7, drSampler7, _e75.xy, i32(_e75.z), _e76, _e77);
+    tb = _e81;
+    let _e83 = dr_valeLEAF_FRAG_frag_vWorld_1;
+    let _e84 = dpdx(_e83);
+    dpx = _e84;
+    let _e86 = dr_valeLEAF_FRAG_frag_vWorld_1;
+    let _e87 = dpdy(_e86);
+    dpy = _e87;
+    let _e89 = t_1;
+    let _e93 = dr_valeLEAF_FRAG_frag_vTreeDist_1;
+    if (_e89.w < mix(0.4f, 0.2f, clamp((_e93 / 110f), 0f, 1f))) {
+        discard;
+    }
+    dr_valeLEAF_FRAG_frag_lodFade(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, drTex6, drSampler6, drTex7, drSampler7);
+    let _e101 = t_1;
+    let _e111 = dr_valeLEAF_FRAG_frag_vLeaf_1;
+    let _e118 = dr_valeLEAF_FRAG_frag_vLeaf_1;
+    alb_2 = ((_e101.xyz * mix(vec3<f32>(0.8f, 0.86f, 0.92f), vec3<f32>(1.18f, 1.07f, 0.94f), vec3(_e111.z))) * (0.84f + (0.3f * _e118.y)));
+    let _e125 = alb_2;
+    let _e128 = alb_2;
+    let _e131 = alb_2;
+    let _e133 = alb_2;
+    let _e141 = dr_valeLEAF_FRAG_frag_vLeaf_1;
+    let _e145 = dr_valeLEAF_FRAG_frag_vLeaf_1;
+    alb_2.y = (_e125.y + (((0.3f * _e128.x) * step(_e131.y, (_e133.x * 0.62f))) * smoothstep(0.58f, 0.95f, fract(((_e141.y * 7.31f) + _e145.z)))));
+    let _e152 = dr_valeLEAF_FRAG_frag_vNormal_1;
+    Nc_2 = normalize(_e152);
+    let _e155 = dux;
+    let _e157 = duy;
+    let _e160 = duy;
+    let _e162 = dux;
+    det = ((_e155.x * _e157.y) - (_e160.x * _e162.y));
+    let _e167 = dpx;
+    let _e168 = duy;
+    let _e171 = dpy;
+    let _e172 = dux;
+    let _e176 = det;
+    T = (((_e167 * _e168.y) - (_e171 * _e172.y)) * sign(_e176));
+    let _e180 = dpy;
+    let _e181 = dux;
+    let _e184 = dpx;
+    let _e185 = duy;
+    let _e189 = det;
+    Bt = (((_e180 * _e181.x) - (_e184 * _e185.x)) * sign(_e189));
+    let _e193 = tb;
+    tl = ((_e193.xy - vec2(0.5f)) * 2f);
+    let _e201 = Nc_2;
+    let _e202 = T;
+    let _e207 = tl;
+    let _e210 = Bt;
+    let _e215 = tl;
+    N_6 = normalize((_e201 + (((normalize((_e202 + vec3(0.000000001f))) * _e207.x) + (normalize((_e210 + vec3(0.000000001f))) * _e215.y)) * 0.85f)));
+    let _e224 = dr_valeLEAF_FRAG_frag_global.cameraPosition;
+    let _e225 = dr_valeLEAF_FRAG_frag_vWorld_1;
+    V_4 = normalize((_e224 - _e225));
+    let _e229 = alb_2;
+    let _e230 = Nc_2;
+    let _e231 = N_6;
+    let _e232 = V_4;
+    let _e233 = dr_valeLEAF_FRAG_frag_vWorld_1;
+    let _e234 = dr_valeLEAF_FRAG_frag_vLeaf_1;
+    let _e236 = tb;
+    let _e238 = dr_valeLEAF_FRAG_frag_shadeLeaves(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, drTex6, drSampler6, drTex7, drSampler7, _e229, _e230, _e231, _e232, _e233, _e234.x, _e236.z);
+    dr_valeLEAF_FRAG_frag_drColor = vec4<f32>(_e238.x, _e238.y, _e238.z, 1f);
+    return;
+}
+
+fn dr_valeLEAF_FRAG_frag_main(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, drTex5: texture_2d<f32>, drSampler5: sampler, drTex6: texture_2d_array<f32>, drSampler6: sampler, drTex7: texture_2d_array<f32>, drSampler7: sampler, drWindowXY: vec2<f32>, vTreeDist: f32, vWorld: vec3<f32>, vNormal: vec3<f32>, vUv: vec2<f32>, vLeaf: vec3<f32>) -> dr_valeLEAF_FRAG_frag_FragmentOutput {
+    dr_valeLEAF_FRAG_frag_drWindowXY_1 = drWindowXY;
+    dr_valeLEAF_FRAG_frag_vTreeDist_1 = vTreeDist;
+    dr_valeLEAF_FRAG_frag_vWorld_1 = vWorld;
+    dr_valeLEAF_FRAG_frag_vNormal_1 = vNormal;
+    dr_valeLEAF_FRAG_frag_vUv_1 = vUv;
+    dr_valeLEAF_FRAG_frag_vLeaf_1 = vLeaf;
+    dr_valeLEAF_FRAG_frag_main_1(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, drTex6, drSampler6, drTex7, drSampler7);
+    let _e87 = dr_valeLEAF_FRAG_frag_drColor;
+    return dr_valeLEAF_FRAG_frag_FragmentOutput(_e87);
+}
+`},LEAF_VERT:{uniforms:[{name:"uTime",type:"float"},{name:"uWind",type:"vec3"},{name:"viewMatrix",type:"mat4"},{name:"projectionMatrix",type:"mat4"},{name:"cameraPosition",type:"vec3"}],textures:[],inputs:[{name:"iTree",type:"vec4"},{name:"iParam",type:"vec4"},{name:"aWind",type:"vec3"},{name:"aLeaf",type:"vec2"},{name:"position",type:"vec3"},{name:"normal",type:"vec3"},{name:"uv",type:"vec2"}],outputs:[{name:"vWorld",type:"vec3",read:"dr_valeLEAF_VERT_vertResult.dr_valeLEAF_VERT_vert_vWorld"},{name:"vNormal",type:"vec3",read:"dr_valeLEAF_VERT_vertResult.dr_valeLEAF_VERT_vert_vNormal"},{name:"vUv",type:"vec2",read:"dr_valeLEAF_VERT_vertResult.dr_valeLEAF_VERT_vert_vUv"},{name:"vLeaf",type:"vec3",read:"dr_valeLEAF_VERT_vertResult.dr_valeLEAF_VERT_vert_vLeaf"},{name:"vTreeDist",type:"float",read:"dr_valeLEAF_VERT_vertResult.dr_valeLEAF_VERT_vert_vTreeDist"}],wgsl:`fn dr_valeLEAF_VERT_vert(arg_uTime: f32, arg_uWind: vec3f, arg_viewMatrix: mat4x4f, arg_projectionMatrix: mat4x4f, arg_cameraPosition: vec3f, in_iTree: vec4f, in_iParam: vec4f, in_aWind: vec3f, in_aLeaf: vec2f, in_position: vec3f, in_normal: vec3f, in_uv: vec2f) -> vec4f {
+dr_valeLEAF_VERT_vert_global = dr_valeLEAF_VERT_vert_DrInputs(arg_uTime, arg_uWind, arg_viewMatrix, arg_projectionMatrix, arg_cameraPosition);
+dr_valeLEAF_VERT_vertResult = dr_valeLEAF_VERT_vert_main(in_iTree, in_iParam, in_aWind, in_aLeaf, in_position, in_normal, in_uv);
+return dr_valeLEAF_VERT_vertResult.dr_valeLEAF_VERT_vert_gl_Position;
+}
+var<private> dr_valeLEAF_VERT_vertResult: dr_valeLEAF_VERT_vert_VertexOutput;
+struct dr_valeLEAF_VERT_vert_DrInputs {
+    uTime: f32,
+    uWind: vec3<f32>,
+    viewMatrix: mat4x4<f32>,
+    projectionMatrix: mat4x4<f32>,
+    cameraPosition: vec3<f32>,
+}
+
+struct dr_valeLEAF_VERT_vert_VertexOutput {
+    dr_valeLEAF_VERT_vert_vWorld: vec3<f32>,
+    dr_valeLEAF_VERT_vert_vNormal: vec3<f32>,
+    dr_valeLEAF_VERT_vert_vUv: vec2<f32>,
+    dr_valeLEAF_VERT_vert_vLeaf: vec3<f32>,
+    dr_valeLEAF_VERT_vert_vTreeDist: f32,
+    dr_valeLEAF_VERT_vert_gl_Position: vec4<f32>,
+}
+
+var<private> dr_valeLEAF_VERT_vert_iTree_1: vec4<f32>;
+var<private> dr_valeLEAF_VERT_vert_iParam_1: vec4<f32>;
+var<private> dr_valeLEAF_VERT_vert_aWind_1: vec3<f32>;
+var<private> dr_valeLEAF_VERT_vert_aLeaf_1: vec2<f32>;
+var<private> dr_valeLEAF_VERT_vert_position_1: vec3<f32>;
+var<private> dr_valeLEAF_VERT_vert_normal_1: vec3<f32>;
+var<private> dr_valeLEAF_VERT_vert_uv_1: vec2<f32>;
+var<private> dr_valeLEAF_VERT_vert_vWorld: vec3<f32>;
+var<private> dr_valeLEAF_VERT_vert_vNormal: vec3<f32>;
+var<private> dr_valeLEAF_VERT_vert_vUv: vec2<f32>;
+var<private> dr_valeLEAF_VERT_vert_vLeaf: vec3<f32>;
+var<private> dr_valeLEAF_VERT_vert_vTreeDist: f32;
+var<private> dr_valeLEAF_VERT_vert_global: dr_valeLEAF_VERT_vert_DrInputs;
+var<private> dr_valeLEAF_VERT_vert_gl_Position: vec4<f32>;
+
+fn dr_valeLEAF_VERT_vert_treeRotate(p: vec3<f32>) -> vec3<f32> {
+    var p_1: vec3<f32>;
+    var c: f32;
+    var s: f32;
+
+    p_1 = p;
+    let _e24 = dr_valeLEAF_VERT_vert_iParam_1;
+    c = cos(_e24.x);
+    let _e28 = dr_valeLEAF_VERT_vert_iParam_1;
+    s = sin(_e28.x);
+    let _e32 = c;
+    let _e33 = p_1;
+    let _e36 = s;
+    let _e37 = p_1;
+    let _e41 = p_1;
+    let _e43 = s;
+    let _e45 = p_1;
+    let _e48 = c;
+    let _e49 = p_1;
+    return vec3<f32>(((_e32 * _e33.x) + (_e36 * _e37.z)), _e41.y, ((-(_e43) * _e45.x) + (_e48 * _e49.z)));
+}
+
+fn dr_valeLEAF_VERT_vert_windOffset(wp: vec3<f32>) -> vec3<f32> {
+    var wp_1: vec3<f32>;
+    var ph: f32;
+    var gust: f32;
+    var off: vec3<f32>;
+    var b: f32;
+
+    wp_1 = wp;
+    let _e24 = dr_valeLEAF_VERT_vert_iTree_1;
+    ph = dot(_e24.xz, vec2<f32>(0.031f, 0.047f));
+    let _e33 = dr_valeLEAF_VERT_vert_global.uTime;
+    let _e36 = ph;
+    let _e42 = dr_valeLEAF_VERT_vert_global.uTime;
+    let _e45 = ph;
+    gust = ((0.55f + (0.3f * sin(((_e33 * 0.55f) + _e36)))) + (0.15f * sin(((_e42 * 1.3f) + (_e45 * 2.3f)))));
+    let _e53 = dr_valeLEAF_VERT_vert_global.uWind;
+    let _e56 = dr_valeLEAF_VERT_vert_global.uWind;
+    let _e59 = dr_valeLEAF_VERT_vert_aWind_1;
+    let _e62 = gust;
+    off = (((vec3<f32>(_e53.x, 0f, _e56.z) * _e59.x) * _e62) * 0.5f);
+    let _e67 = dr_valeLEAF_VERT_vert_aWind_1;
+    b = _e67.y;
+    let _e70 = off;
+    let _e71 = dr_valeLEAF_VERT_vert_global.uTime;
+    let _e74 = b;
+    let _e78 = dr_valeLEAF_VERT_vert_global.uTime;
+    let _e81 = b;
+    let _e87 = dr_valeLEAF_VERT_vert_global.uTime;
+    let _e90 = b;
+    let _e94 = dr_valeLEAF_VERT_vert_aWind_1;
+    let _e99 = dr_valeLEAF_VERT_vert_global.uWind;
+    off = (_e70 + (((vec3<f32>(sin(((_e71 * 1.7f) + _e74)), (0.4f * sin(((_e78 * 2.1f) + (_e81 * 1.3f)))), cos(((_e87 * 1.5f) + _e90))) * _e94.x) * 0.07f) * length(_e99)));
+    let _e103 = off;
+    let _e104 = dr_valeLEAF_VERT_vert_global.uTime;
+    let _e107 = wp_1;
+    let _e112 = b;
+    let _e117 = dr_valeLEAF_VERT_vert_global.uTime;
+    let _e120 = wp_1;
+    let _e126 = dr_valeLEAF_VERT_vert_global.uTime;
+    let _e129 = wp_1;
+    let _e136 = dr_valeLEAF_VERT_vert_aWind_1;
+    let _e141 = dr_valeLEAF_VERT_vert_global.uWind;
+    off = (_e103 + (((vec3<f32>(sin((((_e104 * 5.1f) + (_e107.x * 2.1f)) + (_e112 * 3f))), sin(((_e117 * 6.3f) + (_e120.z * 1.7f))), sin(((_e126 * 4.6f) + (_e129.y * 2.3f)))) * _e136.z) * 0.03f) * length(_e141)));
+    let _e145 = off;
+    let _e146 = dr_valeLEAF_VERT_vert_iTree_1;
+    return (_e145 * _e146.w);
+}
+
+fn dr_valeLEAF_VERT_vert_main_1() {
+    var wp_2: vec3<f32>;
+
+    let _e22 = dr_valeLEAF_VERT_vert_iTree_1;
+    let _e24 = dr_valeLEAF_VERT_vert_global.cameraPosition;
+    dr_valeLEAF_VERT_vert_vTreeDist = distance(_e22.xyz, _e24);
+    let _e26 = dr_valeLEAF_VERT_vert_position_1;
+    let _e27 = dr_valeLEAF_VERT_vert_treeRotate(_e26);
+    let _e28 = dr_valeLEAF_VERT_vert_iTree_1;
+    let _e31 = dr_valeLEAF_VERT_vert_iTree_1;
+    wp_2 = ((_e27 * _e28.w) + _e31.xyz);
+    let _e35 = wp_2;
+    let _e36 = wp_2;
+    let _e37 = dr_valeLEAF_VERT_vert_windOffset(_e36);
+    wp_2 = (_e35 + _e37);
+    let _e39 = wp_2;
+    dr_valeLEAF_VERT_vert_vWorld = _e39;
+    let _e40 = dr_valeLEAF_VERT_vert_normal_1;
+    let _e41 = dr_valeLEAF_VERT_vert_treeRotate(_e40);
+    dr_valeLEAF_VERT_vert_vNormal = _e41;
+    let _e42 = dr_valeLEAF_VERT_vert_uv_1;
+    dr_valeLEAF_VERT_vert_vUv = _e42;
+    let _e43 = dr_valeLEAF_VERT_vert_aLeaf_1;
+    let _e44 = dr_valeLEAF_VERT_vert_iParam_1;
+    dr_valeLEAF_VERT_vert_vLeaf = vec3<f32>(_e43.x, _e43.y, _e44.y);
+    let _e50 = dr_valeLEAF_VERT_vert_global.projectionMatrix;
+    let _e51 = dr_valeLEAF_VERT_vert_global.viewMatrix;
+    let _e53 = wp_2;
+    dr_valeLEAF_VERT_vert_gl_Position = ((_e50 * _e51) * vec4<f32>(_e53.x, _e53.y, _e53.z, 1f));
+    return;
+}
+
+fn dr_valeLEAF_VERT_vert_main(iTree: vec4<f32>, iParam: vec4<f32>, aWind: vec3<f32>, aLeaf: vec2<f32>, position: vec3<f32>, normal: vec3<f32>, uv: vec2<f32>) -> dr_valeLEAF_VERT_vert_VertexOutput {
+    dr_valeLEAF_VERT_vert_iTree_1 = iTree;
+    dr_valeLEAF_VERT_vert_iParam_1 = iParam;
+    dr_valeLEAF_VERT_vert_aWind_1 = aWind;
+    dr_valeLEAF_VERT_vert_aLeaf_1 = aLeaf;
+    dr_valeLEAF_VERT_vert_position_1 = position;
+    dr_valeLEAF_VERT_vert_normal_1 = normal;
+    dr_valeLEAF_VERT_vert_uv_1 = uv;
+    dr_valeLEAF_VERT_vert_main_1();
+    let _e49 = dr_valeLEAF_VERT_vert_vWorld;
+    let _e51 = dr_valeLEAF_VERT_vert_vNormal;
+    let _e53 = dr_valeLEAF_VERT_vert_vUv;
+    let _e55 = dr_valeLEAF_VERT_vert_vLeaf;
+    let _e57 = dr_valeLEAF_VERT_vert_vTreeDist;
+    let _e59 = dr_valeLEAF_VERT_vert_gl_Position;
+    return dr_valeLEAF_VERT_vert_VertexOutput(_e49, _e51, _e53, _e55, _e57, _e59);
+}
 `},MIST_FRAG:{uniforms:[{name:"uSH",type:"vec3",count:9},{name:"uSunDir",type:"vec3"},{name:"uSunColor",type:"vec3"},{name:"uCloudShadow",type:"vec4"},{name:"uResolution",type:"vec2"},{name:"viewMatrix",type:"mat4"},{name:"cameraPosition",type:"vec3"}],textures:[{name:"uHCore",type:"sampler2D"},{name:"uHRegion",type:"sampler2D"},{name:"uSCore",type:"sampler2D"},{name:"uSRegion",type:"sampler2D"},{name:"uWeatherTex",type:"sampler2D"},{name:"uNoise",type:"sampler2D"},{name:"uLinDepth",type:"sampler2D",loadOnly:!0}],inputs:[{name:"drWindowXY",type:"vec2"},{name:"vUv",type:"vec2"},{name:"vLife",type:"float"},{name:"vWorld",type:"vec3"},{name:"vSeed",type:"float"}],outputs:[],wgsl:`fn dr_valeMIST_FRAG_frag(arg_uSH_0: vec3f, arg_uSH_1: vec3f, arg_uSH_2: vec3f, arg_uSH_3: vec3f, arg_uSH_4: vec3f, arg_uSH_5: vec3f, arg_uSH_6: vec3f, arg_uSH_7: vec3f, arg_uSH_8: vec3f, arg_uSunDir: vec3f, arg_uSunColor: vec3f, arg_uCloudShadow: vec4f, arg_uResolution: vec2f, arg_viewMatrix: mat4x4f, arg_cameraPosition: vec3f, drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, drTex5: texture_2d<f32>, drSampler5: sampler, drTex6: texture_2d<f32>, in_drWindowXY: vec2f, in_vUv: vec2f, in_vLife: f32, in_vWorld: vec3f, in_vSeed: f32) -> vec4f {
 dr_valeMIST_FRAG_frag_global = dr_valeMIST_FRAG_frag_DrInputs(array<vec3f,9>(arg_uSH_0, arg_uSH_1, arg_uSH_2, arg_uSH_3, arg_uSH_4, arg_uSH_5, arg_uSH_6, arg_uSH_7, arg_uSH_8), arg_uSunDir, arg_uSunColor, arg_uCloudShadow, arg_uResolution, arg_viewMatrix, arg_cameraPosition);
 let drResult = dr_valeMIST_FRAG_frag_main(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, drTex6, in_drWindowXY, in_vUv, in_vLife, in_vWorld, in_vSeed);
@@ -4896,6 +8664,269 @@ fn dr_valeMIST_VERT_vert_main(iPos: vec4<f32>, iParam: vec4<f32>, position: vec3
     let _e35 = dr_valeMIST_VERT_vert_vSeed;
     let _e37 = dr_valeMIST_VERT_vert_gl_Position;
     return dr_valeMIST_VERT_vert_VertexOutput(_e29, _e31, _e33, _e35, _e37);
+}
+`},MOTE_FRAG:{uniforms:[{name:"uSunColor",type:"vec3"}],textures:[],inputs:[{name:"vUv",type:"vec2"},{name:"vGlow",type:"float"}],outputs:[],wgsl:`fn dr_valeMOTE_FRAG_frag(arg_uSunColor: vec3f, in_vUv: vec2f, in_vGlow: f32) -> vec4f {
+dr_valeMOTE_FRAG_frag_global = dr_valeMOTE_FRAG_frag_DrInputs(arg_uSunColor);
+let drResult = dr_valeMOTE_FRAG_frag_main(in_vUv, in_vGlow);
+return drResult.dr_valeMOTE_FRAG_frag_drColor;
+}
+struct dr_valeMOTE_FRAG_frag_DrInputs {
+    uSunColor: vec3<f32>,
+}
+
+struct dr_valeMOTE_FRAG_frag_FragmentOutput {
+    dr_valeMOTE_FRAG_frag_drColor: vec4<f32>,
+}
+
+var<private> dr_valeMOTE_FRAG_frag_vUv_1: vec2<f32>;
+var<private> dr_valeMOTE_FRAG_frag_vGlow_1: f32;
+var<private> dr_valeMOTE_FRAG_frag_drColor: vec4<f32>;
+var<private> dr_valeMOTE_FRAG_frag_global: dr_valeMOTE_FRAG_frag_DrInputs;
+
+fn dr_valeMOTE_FRAG_frag_main_1() {
+    var a: f32;
+
+    let _e5 = dr_valeMOTE_FRAG_frag_vUv_1;
+    let _e6 = dr_valeMOTE_FRAG_frag_vUv_1;
+    a = (exp((-(dot(_e5, _e6)) * 3.6f)) - 0.027f);
+    let _e15 = a;
+    let _e18 = dr_valeMOTE_FRAG_frag_vGlow_1;
+    if ((_e15 <= 0f) || (_e18 <= 0.002f)) {
+        discard;
+    }
+    let _e22 = dr_valeMOTE_FRAG_frag_global.uSunColor;
+    let _e24 = a;
+    let _e26 = dr_valeMOTE_FRAG_frag_vGlow_1;
+    let _e28 = (_e22 * ((0.13f * _e24) * _e26));
+    dr_valeMOTE_FRAG_frag_drColor = vec4<f32>(_e28.x, _e28.y, _e28.z, 0f);
+    return;
+}
+
+fn dr_valeMOTE_FRAG_frag_main(vUv: vec2<f32>, vGlow: f32) -> dr_valeMOTE_FRAG_frag_FragmentOutput {
+    dr_valeMOTE_FRAG_frag_vUv_1 = vUv;
+    dr_valeMOTE_FRAG_frag_vGlow_1 = vGlow;
+    dr_valeMOTE_FRAG_frag_main_1();
+    let _e13 = dr_valeMOTE_FRAG_frag_drColor;
+    return dr_valeMOTE_FRAG_frag_FragmentOutput(_e13);
+}
+`},MOTE_VERT:{uniforms:[{name:"uTime",type:"float"},{name:"uWind",type:"vec3"},{name:"uCenter",type:"vec3"},{name:"uBox",type:"float"},{name:"uSunDir",type:"vec3"},{name:"viewMatrix",type:"mat4"},{name:"projectionMatrix",type:"mat4"},{name:"cameraPosition",type:"vec3"}],textures:[{name:"uHCore",type:"sampler2D"},{name:"uHRegion",type:"sampler2D"},{name:"uSCore",type:"sampler2D"},{name:"uSRegion",type:"sampler2D"}],inputs:[{name:"iSeed",type:"vec4"},{name:"position",type:"vec3"}],outputs:[{name:"vUv",type:"vec2",read:"dr_valeMOTE_VERT_vertResult.dr_valeMOTE_VERT_vert_vUv"},{name:"vGlow",type:"float",read:"dr_valeMOTE_VERT_vertResult.dr_valeMOTE_VERT_vert_vGlow"}],wgsl:`fn dr_valeMOTE_VERT_vert(arg_uTime: f32, arg_uWind: vec3f, arg_uCenter: vec3f, arg_uBox: f32, arg_uSunDir: vec3f, arg_viewMatrix: mat4x4f, arg_projectionMatrix: mat4x4f, arg_cameraPosition: vec3f, drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, in_iSeed: vec4f, in_position: vec3f) -> vec4f {
+dr_valeMOTE_VERT_vert_global = dr_valeMOTE_VERT_vert_DrInputs(arg_uTime, arg_uWind, arg_uCenter, arg_uBox, arg_uSunDir, arg_viewMatrix, arg_projectionMatrix, arg_cameraPosition);
+dr_valeMOTE_VERT_vertResult = dr_valeMOTE_VERT_vert_main(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, in_iSeed, in_position);
+return dr_valeMOTE_VERT_vertResult.dr_valeMOTE_VERT_vert_gl_Position;
+}
+var<private> dr_valeMOTE_VERT_vertResult: dr_valeMOTE_VERT_vert_VertexOutput;
+struct dr_valeMOTE_VERT_vert_DrInputs {
+    uTime: f32,
+    uWind: vec3<f32>,
+    uCenter: vec3<f32>,
+    uBox: f32,
+    uSunDir: vec3<f32>,
+    viewMatrix: mat4x4<f32>,
+    projectionMatrix: mat4x4<f32>,
+    cameraPosition: vec3<f32>,
+}
+
+struct dr_valeMOTE_VERT_vert_VertexOutput {
+    dr_valeMOTE_VERT_vert_vUv: vec2<f32>,
+    dr_valeMOTE_VERT_vert_vGlow: f32,
+    dr_valeMOTE_VERT_vert_gl_Position: vec4<f32>,
+}
+
+const dr_valeMOTE_VERT_vert_CORE_SIZE: f32 = 2048f;
+const dr_valeMOTE_VERT_vert_REGION_SIZE: f32 = 16384f;
+
+var<private> dr_valeMOTE_VERT_vert_iSeed_1: vec4<f32>;
+var<private> dr_valeMOTE_VERT_vert_position_1: vec3<f32>;
+var<private> dr_valeMOTE_VERT_vert_vUv: vec2<f32>;
+var<private> dr_valeMOTE_VERT_vert_vGlow: f32;
+var<private> dr_valeMOTE_VERT_vert_global: dr_valeMOTE_VERT_vert_DrInputs;
+
+
+
+
+
+
+
+
+var<private> dr_valeMOTE_VERT_vert_gl_Position: vec4<f32>;
+
+fn dr_valeMOTE_VERT_vert_coreWeight(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, xz: vec2<f32>) -> f32 {
+    var xz_1: vec2<f32>;
+    var e: vec2<f32>;
+
+    xz_1 = xz;
+    let _e32 = xz_1;
+    e = (abs(_e32) / vec2(1024f));
+    let _e43 = e;
+    let _e45 = e;
+    return (1f - smoothstep(0.9f, 0.985f, max(_e43.x, _e45.y)));
+}
+
+fn dr_valeMOTE_VERT_vert_terrainHeight(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, xz_2: vec2<f32>) -> f32 {
+    var xz_3: vec2<f32>;
+    var h: f32;
+    var w: f32;
+
+    xz_3 = xz_2;
+    let _e32 = xz_3;
+    let _e40 = textureSampleLevel(drTex1, drSampler1, ((_e32 / vec2(16384f)) + vec2(0.5f)), 0f);
+    h = _e40.x;
+    let _e43 = xz_3;
+    let _e44 = dr_valeMOTE_VERT_vert_coreWeight(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, _e43);
+    w = _e44;
+    let _e46 = w;
+    if (_e46 > 0f) {
+        let _e49 = h;
+        let _e50 = xz_3;
+        let _e58 = textureSampleLevel(drTex0, drSampler0, ((_e50 / vec2(2048f)) + vec2(0.5f)), 0f);
+        let _e60 = w;
+        h = mix(_e49, _e58.x, _e60);
+    }
+    let _e62 = h;
+    return _e62;
+}
+
+fn dr_valeMOTE_VERT_vert_terrainSunVis(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, p: vec3<f32>) -> f32 {
+    var p_1: vec3<f32>;
+    var w_1: f32;
+    var s: vec2<f32>;
+    var g: f32;
+    var pen: f32;
+
+    p_1 = p;
+    let _e32 = p_1;
+    let _e34 = dr_valeMOTE_VERT_vert_coreWeight(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, _e32.xz);
+    w_1 = _e34;
+    let _e36 = p_1;
+    let _e45 = textureSampleLevel(drTex3, drSampler3, ((_e36.xz / vec2(16384f)) + vec2(0.5f)), 0f);
+    s = _e45.xy;
+    let _e48 = p_1;
+    let _e57 = textureSampleLevel(drTex1, drSampler1, ((_e48.xz / vec2(16384f)) + vec2(0.5f)), 0f);
+    g = _e57.x;
+    let _e60 = w_1;
+    if (_e60 > 0f) {
+        {
+            let _e63 = s;
+            let _e64 = p_1;
+            let _e73 = textureSampleLevel(drTex2, drSampler2, ((_e64.xz / vec2(2048f)) + vec2(0.5f)), 0f);
+            let _e75 = w_1;
+            s = mix(_e63, _e73.xy, vec2(_e75));
+            let _e78 = g;
+            let _e79 = p_1;
+            let _e88 = textureSampleLevel(drTex0, drSampler0, ((_e79.xz / vec2(2048f)) + vec2(0.5f)), 0f);
+            let _e90 = w_1;
+            g = mix(_e78, _e88.x, _e90);
+        }
+    }
+    let _e93 = s;
+    pen = (0.35f + (_e93.y * 0.012f));
+    let _e99 = pen;
+    let _e101 = pen;
+    let _e102 = p_1;
+    let _e104 = g;
+    let _e105 = s;
+    return smoothstep(-(_e99), _e101, (_e102.y - (_e104 + _e105.x)));
+}
+
+fn dr_valeMOTE_VERT_vert_main_1(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler) {
+    var t: f32;
+    var base: vec3<f32>;
+    var c: vec3<f32>;
+    var toC: vec3<f32>;
+    var d: f32;
+    var fade: f32;
+    var mu: f32;
+    var phase: f32;
+    var twinkle: f32;
+    var size: f32;
+    var right: vec3<f32>;
+    var up: vec3<f32>;
+
+    let _e30 = dr_valeMOTE_VERT_vert_global.uTime;
+    t = _e30;
+    let _e32 = dr_valeMOTE_VERT_vert_iSeed_1;
+    let _e34 = dr_valeMOTE_VERT_vert_global.uBox;
+    let _e36 = dr_valeMOTE_VERT_vert_global.uWind;
+    let _e41 = dr_valeMOTE_VERT_vert_global.uWind;
+    let _e46 = t;
+    base = ((_e32.xyz * _e34) + (vec3<f32>((_e36.x * 0.45f), 0f, (_e41.z * 0.45f)) * _e46));
+    let _e50 = base;
+    let _e51 = t;
+    let _e54 = dr_valeMOTE_VERT_vert_iSeed_1;
+    let _e60 = t;
+    let _e63 = dr_valeMOTE_VERT_vert_iSeed_1;
+    let _e69 = t;
+    let _e72 = dr_valeMOTE_VERT_vert_iSeed_1;
+    base = (_e50 + (vec3<f32>(sin(((_e51 * 0.4f) + (_e54.w * 40f))), sin(((_e60 * 0.33f) + (_e63.x * 17f))), cos(((_e69 * 0.37f) + (_e72.y * 31f)))) * 0.6f));
+    let _e82 = dr_valeMOTE_VERT_vert_global.uCenter;
+    let _e83 = base;
+    let _e84 = dr_valeMOTE_VERT_vert_global.uCenter;
+    let _e86 = dr_valeMOTE_VERT_vert_global.uBox;
+    let _e90 = ((_e83 - _e84) + vec3((_e86 * 0.5f)));
+    let _e91 = dr_valeMOTE_VERT_vert_global.uBox;
+    let _e92 = vec3(_e91);
+    let _e98 = dr_valeMOTE_VERT_vert_global.uBox;
+    c = ((_e82 + (_e90 - (floor((_e90 / _e92)) * _e92))) - vec3((_e98 * 0.5f)));
+    let _e104 = dr_valeMOTE_VERT_vert_global.cameraPosition;
+    let _e105 = c;
+    toC = (_e104 - _e105);
+    let _e108 = toC;
+    d = length(_e108);
+    let _e113 = c;
+    let _e115 = c;
+    let _e117 = dr_valeMOTE_VERT_vert_terrainHeight(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, _e115.xz);
+    let _e123 = c;
+    let _e124 = dr_valeMOTE_VERT_vert_global.uCenter;
+    let _e127 = dr_valeMOTE_VERT_vert_global.uBox;
+    let _e134 = d;
+    fade = ((smoothstep(0.1f, 0.8f, (_e113.y - _e117)) * (1f - smoothstep(0.38f, 0.5f, (length((_e123 - _e124)) / _e127)))) * smoothstep(0.7f, 2.5f, _e134));
+    let _e138 = toC;
+    let _e140 = d;
+    let _e143 = dr_valeMOTE_VERT_vert_global.uSunDir;
+    mu = dot((-(_e138) / vec3(_e140)), _e143);
+    let _e148 = mu;
+    phase = (0.14f + (2.9f * pow(max(_e148, 0f), 6f)));
+    let _e158 = t;
+    let _e160 = dr_valeMOTE_VERT_vert_iSeed_1;
+    let _e166 = dr_valeMOTE_VERT_vert_iSeed_1;
+    twinkle = (0.55f + (0.45f * sin(((_e158 * (1.5f + (_e160.w * 3f))) + (_e166.x * 60f)))));
+    let _e175 = fade;
+    let _e176 = c;
+    let _e177 = dr_valeMOTE_VERT_vert_terrainSunVis(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, _e176);
+    let _e179 = phase;
+    let _e181 = twinkle;
+    dr_valeMOTE_VERT_vert_vGlow = (((_e175 * _e177) * _e179) * _e181);
+    let _e185 = dr_valeMOTE_VERT_vert_iSeed_1;
+    let _e190 = d;
+    size = ((0.011f + (0.012f * _e185.w)) * (1f + (_e190 * 0.09f)));
+    let _e200 = toC;
+    right = normalize(cross(vec3<f32>(0f, 1f, 0f), _e200));
+    let _e204 = toC;
+    let _e205 = right;
+    up = normalize(cross(_e204, _e205));
+    let _e209 = dr_valeMOTE_VERT_vert_position_1;
+    dr_valeMOTE_VERT_vert_vUv = _e209.xy;
+    let _e212 = dr_valeMOTE_VERT_vert_global.projectionMatrix;
+    let _e213 = dr_valeMOTE_VERT_vert_global.viewMatrix;
+    let _e215 = c;
+    let _e216 = right;
+    let _e217 = dr_valeMOTE_VERT_vert_position_1;
+    let _e220 = up;
+    let _e221 = dr_valeMOTE_VERT_vert_position_1;
+    let _e225 = size;
+    let _e227 = (_e215 + (((_e216 * _e217.x) + (_e220 * _e221.y)) * _e225));
+    dr_valeMOTE_VERT_vert_gl_Position = ((_e212 * _e213) * vec4<f32>(_e227.x, _e227.y, _e227.z, 1f));
+    return;
+}
+
+fn dr_valeMOTE_VERT_vert_main(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, iSeed: vec4<f32>, position: vec3<f32>) -> dr_valeMOTE_VERT_vert_VertexOutput {
+    dr_valeMOTE_VERT_vert_iSeed_1 = iSeed;
+    dr_valeMOTE_VERT_vert_position_1 = position;
+    dr_valeMOTE_VERT_vert_main_1(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3);
+    let _e49 = dr_valeMOTE_VERT_vert_vUv;
+    let _e51 = dr_valeMOTE_VERT_vert_vGlow;
+    let _e53 = dr_valeMOTE_VERT_vert_gl_Position;
+    return dr_valeMOTE_VERT_vert_VertexOutput(_e49, _e51, _e53);
 }
 `},NOISE_BAKE:{uniforms:[],textures:[],inputs:[{name:"vUv",type:"vec2"}],outputs:[],wgsl:`fn dr_valeNOISE_BAKE_frag(in_vUv: vec2f) -> vec4f {
 let drResult = dr_valeNOISE_BAKE_frag_main(in_vUv);
@@ -5756,6 +9787,298 @@ fn dr_valePATH_BAKE_frag_main(vUv: vec2<f32>) -> dr_valePATH_BAKE_frag_FragmentO
     let _e15 = dr_valePATH_BAKE_frag_drColor;
     return dr_valePATH_BAKE_frag_FragmentOutput(_e15);
 }
+`},PETAL_FRAG:{uniforms:[],textures:[],inputs:[{name:"vUv",type:"vec2"},{name:"vLight",type:"vec3"},{name:"vShade",type:"float"}],outputs:[],wgsl:`fn dr_valePETAL_FRAG_frag(in_vUv: vec2f, in_vLight: vec3f, in_vShade: f32) -> vec4f {
+let drResult = dr_valePETAL_FRAG_frag_main(in_vUv, in_vLight, in_vShade);
+return drResult.dr_valePETAL_FRAG_frag_drColor;
+}
+struct dr_valePETAL_FRAG_frag_FragmentOutput {
+    dr_valePETAL_FRAG_frag_drColor: vec4<f32>,
+}
+
+var<private> dr_valePETAL_FRAG_frag_vUv_1: vec2<f32>;
+var<private> dr_valePETAL_FRAG_frag_vLight_1: vec3<f32>;
+var<private> dr_valePETAL_FRAG_frag_vShade_1: f32;
+var<private> dr_valePETAL_FRAG_frag_drColor: vec4<f32>;
+
+fn dr_valePETAL_FRAG_frag_main_1() {
+    var d: f32;
+    var alb: vec3<f32>;
+
+    let _e4 = dr_valePETAL_FRAG_frag_vUv_1;
+    d = length(((_e4 * vec2<f32>(1f, 1.25f)) + vec2<f32>(0f, 0.15f)));
+    let _e15 = d;
+    let _e18 = dr_valePETAL_FRAG_frag_vUv_1;
+    let _e22 = dr_valePETAL_FRAG_frag_vUv_1;
+    if ((_e15 > 0.9f) || ((_e18.y > 0.55f) && (abs(_e22.x) < 0.12f))) {
+        discard;
+    }
+    let _e37 = dr_valePETAL_FRAG_frag_vUv_1;
+    let _e45 = dr_valePETAL_FRAG_frag_vShade_1;
+    alb = (mix(vec3<f32>(0.86f, 0.5f, 0.6f), vec3<f32>(0.95f, 0.78f, 0.82f), vec3(((_e37.y * 0.5f) + 0.5f))) * _e45);
+    let _e48 = alb;
+    let _e49 = dr_valePETAL_FRAG_frag_vLight_1;
+    let _e50 = (_e48 * _e49);
+    dr_valePETAL_FRAG_frag_drColor = vec4<f32>(_e50.x, _e50.y, _e50.z, 1f);
+    return;
+}
+
+fn dr_valePETAL_FRAG_frag_main(vUv: vec2<f32>, vLight: vec3<f32>, vShade: f32) -> dr_valePETAL_FRAG_frag_FragmentOutput {
+    dr_valePETAL_FRAG_frag_vUv_1 = vUv;
+    dr_valePETAL_FRAG_frag_vLight_1 = vLight;
+    dr_valePETAL_FRAG_frag_vShade_1 = vShade;
+    dr_valePETAL_FRAG_frag_main_1();
+    let _e15 = dr_valePETAL_FRAG_frag_drColor;
+    return dr_valePETAL_FRAG_frag_FragmentOutput(_e15);
+}
+`},PETAL_VERT:{uniforms:[{name:"uTime",type:"float"},{name:"uWind",type:"vec3"},{name:"uCenter",type:"vec3"},{name:"uBox",type:"float"},{name:"uSH",type:"vec3",count:9},{name:"uSunColor",type:"vec3"},{name:"viewMatrix",type:"mat4"},{name:"projectionMatrix",type:"mat4"}],textures:[{name:"uHCore",type:"sampler2D"},{name:"uHRegion",type:"sampler2D"},{name:"uSCore",type:"sampler2D"},{name:"uSRegion",type:"sampler2D"}],inputs:[{name:"iSeed",type:"vec4"},{name:"position",type:"vec3"}],outputs:[{name:"vUv",type:"vec2",read:"dr_valePETAL_VERT_vertResult.dr_valePETAL_VERT_vert_vUv"},{name:"vLight",type:"vec3",read:"dr_valePETAL_VERT_vertResult.dr_valePETAL_VERT_vert_vLight"},{name:"vShade",type:"float",read:"dr_valePETAL_VERT_vertResult.dr_valePETAL_VERT_vert_vShade"}],wgsl:`fn dr_valePETAL_VERT_vert(arg_uTime: f32, arg_uWind: vec3f, arg_uCenter: vec3f, arg_uBox: f32, arg_uSH_0: vec3f, arg_uSH_1: vec3f, arg_uSH_2: vec3f, arg_uSH_3: vec3f, arg_uSH_4: vec3f, arg_uSH_5: vec3f, arg_uSH_6: vec3f, arg_uSH_7: vec3f, arg_uSH_8: vec3f, arg_uSunColor: vec3f, arg_viewMatrix: mat4x4f, arg_projectionMatrix: mat4x4f, drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, in_iSeed: vec4f, in_position: vec3f) -> vec4f {
+dr_valePETAL_VERT_vert_global = dr_valePETAL_VERT_vert_DrInputs(arg_uTime, arg_uWind, arg_uCenter, arg_uBox, array<vec3f,9>(arg_uSH_0, arg_uSH_1, arg_uSH_2, arg_uSH_3, arg_uSH_4, arg_uSH_5, arg_uSH_6, arg_uSH_7, arg_uSH_8), arg_uSunColor, arg_viewMatrix, arg_projectionMatrix);
+dr_valePETAL_VERT_vertResult = dr_valePETAL_VERT_vert_main(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, in_iSeed, in_position);
+return dr_valePETAL_VERT_vertResult.dr_valePETAL_VERT_vert_gl_Position;
+}
+var<private> dr_valePETAL_VERT_vertResult: dr_valePETAL_VERT_vert_VertexOutput;
+struct dr_valePETAL_VERT_vert_DrInputs {
+    uTime: f32,
+    uWind: vec3<f32>,
+    uCenter: vec3<f32>,
+    uBox: f32,
+    uSH: array<vec3<f32>, 9>,
+    uSunColor: vec3<f32>,
+    viewMatrix: mat4x4<f32>,
+    projectionMatrix: mat4x4<f32>,
+}
+
+struct dr_valePETAL_VERT_vert_VertexOutput {
+    dr_valePETAL_VERT_vert_vUv: vec2<f32>,
+    dr_valePETAL_VERT_vert_vLight: vec3<f32>,
+    dr_valePETAL_VERT_vert_vShade: f32,
+    dr_valePETAL_VERT_vert_gl_Position: vec4<f32>,
+}
+
+const dr_valePETAL_VERT_vert_CORE_SIZE: f32 = 2048f;
+const dr_valePETAL_VERT_vert_REGION_SIZE: f32 = 16384f;
+
+var<private> dr_valePETAL_VERT_vert_iSeed_1: vec4<f32>;
+var<private> dr_valePETAL_VERT_vert_position_1: vec3<f32>;
+var<private> dr_valePETAL_VERT_vert_vUv: vec2<f32>;
+var<private> dr_valePETAL_VERT_vert_vLight: vec3<f32>;
+var<private> dr_valePETAL_VERT_vert_vShade: f32;
+var<private> dr_valePETAL_VERT_vert_global: dr_valePETAL_VERT_vert_DrInputs;
+
+
+
+
+
+
+
+
+var<private> dr_valePETAL_VERT_vert_gl_Position: vec4<f32>;
+
+fn dr_valePETAL_VERT_vert_shIrradiance(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, n: vec3<f32>) -> vec3<f32> {
+    var n_1: vec3<f32>;
+
+    n_1 = n;
+    let _e33 = dr_valePETAL_VERT_vert_global.uSH[0];
+    let _e38 = dr_valePETAL_VERT_vert_global.uSH[1];
+    let _e40 = n_1;
+    let _e47 = dr_valePETAL_VERT_vert_global.uSH[2];
+    let _e49 = n_1;
+    let _e56 = dr_valePETAL_VERT_vert_global.uSH[3];
+    let _e58 = n_1;
+    let _e65 = dr_valePETAL_VERT_vert_global.uSH[4];
+    let _e67 = n_1;
+    let _e70 = n_1;
+    let _e77 = dr_valePETAL_VERT_vert_global.uSH[5];
+    let _e79 = n_1;
+    let _e82 = n_1;
+    let _e89 = dr_valePETAL_VERT_vert_global.uSH[6];
+    let _e92 = n_1;
+    let _e95 = n_1;
+    let _e105 = dr_valePETAL_VERT_vert_global.uSH[7];
+    let _e107 = n_1;
+    let _e110 = n_1;
+    let _e117 = dr_valePETAL_VERT_vert_global.uSH[8];
+    let _e119 = n_1;
+    let _e121 = n_1;
+    let _e124 = n_1;
+    let _e126 = n_1;
+    return max((((((((((_e33 * 0.282095f) + (_e38 * (0.488603f * _e40.y))) + (_e47 * (0.488603f * _e49.z))) + (_e56 * (0.488603f * _e58.x))) + (_e65 * ((1.092548f * _e67.x) * _e70.y))) + (_e77 * ((1.092548f * _e79.y) * _e82.z))) + (_e89 * (0.315392f * (((3f * _e92.z) * _e95.z) - 1f)))) + (_e105 * ((1.092548f * _e107.x) * _e110.z))) + (_e117 * (0.546274f * ((_e119.x * _e121.x) - (_e124.y * _e126.y))))), vec3(0f));
+}
+
+fn dr_valePETAL_VERT_vert_coreWeight(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, xz: vec2<f32>) -> f32 {
+    var xz_1: vec2<f32>;
+    var e: vec2<f32>;
+
+    xz_1 = xz;
+    let _e33 = xz_1;
+    e = (abs(_e33) / vec2(1024f));
+    let _e44 = e;
+    let _e46 = e;
+    return (1f - smoothstep(0.9f, 0.985f, max(_e44.x, _e46.y)));
+}
+
+fn dr_valePETAL_VERT_vert_terrainHeight(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, xz_2: vec2<f32>) -> f32 {
+    var xz_3: vec2<f32>;
+    var h: f32;
+    var w: f32;
+
+    xz_3 = xz_2;
+    let _e33 = xz_3;
+    let _e41 = textureSampleLevel(drTex1, drSampler1, ((_e33 / vec2(16384f)) + vec2(0.5f)), 0f);
+    h = _e41.x;
+    let _e44 = xz_3;
+    let _e45 = dr_valePETAL_VERT_vert_coreWeight(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, _e44);
+    w = _e45;
+    let _e47 = w;
+    if (_e47 > 0f) {
+        let _e50 = h;
+        let _e51 = xz_3;
+        let _e59 = textureSampleLevel(drTex0, drSampler0, ((_e51 / vec2(2048f)) + vec2(0.5f)), 0f);
+        let _e61 = w;
+        h = mix(_e50, _e59.x, _e61);
+    }
+    let _e63 = h;
+    return _e63;
+}
+
+fn dr_valePETAL_VERT_vert_terrainSunVis(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, p: vec3<f32>) -> f32 {
+    var p_1: vec3<f32>;
+    var w_1: f32;
+    var s: vec2<f32>;
+    var g: f32;
+    var pen: f32;
+
+    p_1 = p;
+    let _e33 = p_1;
+    let _e35 = dr_valePETAL_VERT_vert_coreWeight(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, _e33.xz);
+    w_1 = _e35;
+    let _e37 = p_1;
+    let _e46 = textureSampleLevel(drTex3, drSampler3, ((_e37.xz / vec2(16384f)) + vec2(0.5f)), 0f);
+    s = _e46.xy;
+    let _e49 = p_1;
+    let _e58 = textureSampleLevel(drTex1, drSampler1, ((_e49.xz / vec2(16384f)) + vec2(0.5f)), 0f);
+    g = _e58.x;
+    let _e61 = w_1;
+    if (_e61 > 0f) {
+        {
+            let _e64 = s;
+            let _e65 = p_1;
+            let _e74 = textureSampleLevel(drTex2, drSampler2, ((_e65.xz / vec2(2048f)) + vec2(0.5f)), 0f);
+            let _e76 = w_1;
+            s = mix(_e64, _e74.xy, vec2(_e76));
+            let _e79 = g;
+            let _e80 = p_1;
+            let _e89 = textureSampleLevel(drTex0, drSampler0, ((_e80.xz / vec2(2048f)) + vec2(0.5f)), 0f);
+            let _e91 = w_1;
+            g = mix(_e79, _e89.x, _e91);
+        }
+    }
+    let _e94 = s;
+    pen = (0.35f + (_e94.y * 0.012f));
+    let _e100 = pen;
+    let _e102 = pen;
+    let _e103 = p_1;
+    let _e105 = g;
+    let _e106 = s;
+    return smoothstep(-(_e100), _e102, (_e103.y - (_e105 + _e106.x)));
+}
+
+fn dr_valePETAL_VERT_vert_main_1(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler) {
+    var t: f32;
+    var base: vec3<f32>;
+    var c: vec3<f32>;
+    var ground: f32;
+    var fade: f32;
+    var a: f32;
+    var b: f32;
+    var ax: vec3<f32>;
+    var ay: vec3<f32>;
+    var wp: vec3<f32>;
+
+    let _e31 = dr_valePETAL_VERT_vert_global.uTime;
+    t = _e31;
+    let _e33 = dr_valePETAL_VERT_vert_iSeed_1;
+    let _e35 = dr_valePETAL_VERT_vert_global.uBox;
+    let _e37 = dr_valePETAL_VERT_vert_global.uWind;
+    let _e43 = dr_valePETAL_VERT_vert_iSeed_1;
+    let _e48 = dr_valePETAL_VERT_vert_global.uWind;
+    let _e53 = t;
+    base = ((_e33.xyz * _e35) + (vec3<f32>((_e37.x * 1.6f), (-0.55f - (_e43.w * 0.5f)), (_e48.z * 1.6f)) * _e53));
+    let _e57 = base;
+    let _e59 = base;
+    let _e61 = t;
+    let _e64 = dr_valePETAL_VERT_vert_iSeed_1;
+    let _e70 = t;
+    let _e73 = dr_valePETAL_VERT_vert_iSeed_1;
+    let _e82 = (_e59.xz + (vec2<f32>(sin(((_e61 * 0.7f) + (_e64.w * 40f))), cos(((_e70 * 0.5f) + (_e73.x * 31f)))) * 0.6f));
+    base.x = _e82.x;
+    base.z = _e82.y;
+    let _e87 = dr_valePETAL_VERT_vert_global.uCenter;
+    let _e88 = base;
+    let _e89 = dr_valePETAL_VERT_vert_global.uCenter;
+    let _e91 = dr_valePETAL_VERT_vert_global.uBox;
+    let _e95 = ((_e88 - _e89) + vec3((_e91 * 0.5f)));
+    let _e96 = dr_valePETAL_VERT_vert_global.uBox;
+    let _e97 = vec3(_e96);
+    let _e103 = dr_valePETAL_VERT_vert_global.uBox;
+    c = ((_e87 + (_e95 - (floor((_e95 / _e97)) * _e97))) - vec3((_e103 * 0.5f)));
+    let _e109 = c;
+    let _e111 = dr_valePETAL_VERT_vert_terrainHeight(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, _e109.xz);
+    ground = _e111;
+    let _e115 = c;
+    let _e117 = ground;
+    let _e123 = c;
+    let _e124 = dr_valePETAL_VERT_vert_global.uCenter;
+    let _e127 = dr_valePETAL_VERT_vert_global.uBox;
+    fade = (smoothstep(0f, 0.6f, (_e115.y - _e117)) * (1f - smoothstep(0.42f, 0.5f, (length((_e123 - _e124)) / _e127))));
+    let _e133 = t;
+    let _e135 = dr_valePETAL_VERT_vert_iSeed_1;
+    let _e141 = dr_valePETAL_VERT_vert_iSeed_1;
+    a = ((_e133 * (2f + (_e135.w * 3f))) + (_e141.x * 50f));
+    let _e147 = t;
+    let _e150 = dr_valePETAL_VERT_vert_iSeed_1;
+    b = ((_e147 * 1.3f) + (_e150.z * 20f));
+    let _e156 = a;
+    let _e158 = b;
+    let _e161 = b;
+    let _e163 = a;
+    let _e165 = b;
+    ax = normalize(vec3<f32>((cos(_e156) * cos(_e158)), sin(_e161), (sin(_e163) * cos(_e165))));
+    let _e171 = ax;
+    ay = normalize(cross(_e171, vec3<f32>(0.3f, 1f, 0.2f)));
+    let _e179 = c;
+    let _e180 = ax;
+    let _e181 = dr_valePETAL_VERT_vert_position_1;
+    let _e184 = ay;
+    let _e185 = dr_valePETAL_VERT_vert_position_1;
+    let _e191 = dr_valePETAL_VERT_vert_iSeed_1;
+    let _e196 = fade;
+    wp = (_e179 + ((((_e180 * _e181.x) + (_e184 * _e185.y)) * (0.035f + (0.03f * _e191.w))) * _e196));
+    let _e200 = dr_valePETAL_VERT_vert_position_1;
+    dr_valePETAL_VERT_vert_vUv = _e200.xy;
+    let _e204 = a;
+    dr_valePETAL_VERT_vert_vShade = (0.75f + (0.25f * sin(_e204)));
+    let _e208 = dr_valePETAL_VERT_vert_global.uSunColor;
+    let _e211 = c;
+    let _e212 = dr_valePETAL_VERT_vert_terrainSunVis(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, _e211);
+    let _e220 = dr_valePETAL_VERT_vert_shIrradiance(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, vec3<f32>(0f, 1f, 0f));
+    dr_valePETAL_VERT_vert_vLight = ((((_e208 * 0.3183f) * _e212) * 0.9f) + _e220);
+    let _e223 = dr_valePETAL_VERT_vert_global.projectionMatrix;
+    let _e224 = dr_valePETAL_VERT_vert_global.viewMatrix;
+    let _e226 = wp;
+    dr_valePETAL_VERT_vert_gl_Position = ((_e223 * _e224) * vec4<f32>(_e226.x, _e226.y, _e226.z, 1f));
+    return;
+}
+
+fn dr_valePETAL_VERT_vert_main(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, iSeed: vec4<f32>, position: vec3<f32>) -> dr_valePETAL_VERT_vert_VertexOutput {
+    dr_valePETAL_VERT_vert_iSeed_1 = iSeed;
+    dr_valePETAL_VERT_vert_position_1 = position;
+    dr_valePETAL_VERT_vert_main_1(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3);
+    let _e51 = dr_valePETAL_VERT_vert_vUv;
+    let _e53 = dr_valePETAL_VERT_vert_vLight;
+    let _e55 = dr_valePETAL_VERT_vert_vShade;
+    let _e57 = dr_valePETAL_VERT_vert_gl_Position;
+    return dr_valePETAL_VERT_vert_VertexOutput(_e51, _e53, _e55, _e57);
+}
 `},RESOLVE:{uniforms:[{name:"uCloudMix",type:"float"},{name:"uCloudRes",type:"vec2"}],textures:[{name:"uSkyAtmo",type:"sampler2D"},{name:"uCloudA",type:"sampler2D"},{name:"uCloudB",type:"sampler2D"}],inputs:[{name:"vUv",type:"vec2"}],outputs:[],wgsl:`fn dr_valeRESOLVE_frag(arg_uCloudMix: f32, arg_uCloudRes: vec2f, drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, in_vUv: vec2f) -> vec4f {
 dr_valeRESOLVE_frag_global = dr_valeRESOLVE_frag_DrInputs(arg_uCloudMix, arg_uCloudRes);
 let drResult = dr_valeRESOLVE_frag_main(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, in_vUv);
@@ -6449,6 +10772,695 @@ fn dr_valeRESOLVE_frag_main(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1
     dr_valeRESOLVE_frag_main_1(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2);
     let _e27 = dr_valeRESOLVE_frag_drColor;
     return dr_valeRESOLVE_frag_FragmentOutput(_e27);
+}
+`},ROCK_FRAG:{uniforms:[{name:"uSH",type:"vec3",count:9},{name:"uSunDir",type:"vec3"},{name:"uSunColor",type:"vec3"},{name:"uBounce",type:"float"},{name:"uCloudShadow",type:"vec4"},{name:"uLamps",type:"vec4",count:8},{name:"cameraPosition",type:"vec3"}],textures:[{name:"uSkyEnv",type:"sampler2D"},{name:"uHCore",type:"sampler2D"},{name:"uHRegion",type:"sampler2D"},{name:"uSCore",type:"sampler2D"},{name:"uSRegion",type:"sampler2D"},{name:"uWeatherTex",type:"sampler2D"},{name:"uTA",type:"sampler2DArray"},{name:"uTB",type:"sampler2DArray"},{name:"uNoise",type:"sampler2D"}],inputs:[{name:"vWorld",type:"vec3"},{name:"vNormal",type:"vec3"},{name:"vUp",type:"float"}],outputs:[],wgsl:`fn dr_valeROCK_FRAG_frag(arg_uSH_0: vec3f, arg_uSH_1: vec3f, arg_uSH_2: vec3f, arg_uSH_3: vec3f, arg_uSH_4: vec3f, arg_uSH_5: vec3f, arg_uSH_6: vec3f, arg_uSH_7: vec3f, arg_uSH_8: vec3f, arg_uSunDir: vec3f, arg_uSunColor: vec3f, arg_uBounce: f32, arg_uCloudShadow: vec4f, arg_uLamps_0: vec4f, arg_uLamps_1: vec4f, arg_uLamps_2: vec4f, arg_uLamps_3: vec4f, arg_uLamps_4: vec4f, arg_uLamps_5: vec4f, arg_uLamps_6: vec4f, arg_uLamps_7: vec4f, arg_cameraPosition: vec3f, drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, drTex5: texture_2d<f32>, drSampler5: sampler, drTex6: texture_2d_array<f32>, drSampler6: sampler, drTex7: texture_2d_array<f32>, drSampler7: sampler, drTex8: texture_2d<f32>, drSampler8: sampler, in_vWorld: vec3f, in_vNormal: vec3f, in_vUp: f32) -> vec4f {
+dr_valeROCK_FRAG_frag_global = dr_valeROCK_FRAG_frag_DrInputs(array<vec3f,9>(arg_uSH_0, arg_uSH_1, arg_uSH_2, arg_uSH_3, arg_uSH_4, arg_uSH_5, arg_uSH_6, arg_uSH_7, arg_uSH_8), arg_uSunDir, arg_uSunColor, arg_uBounce, arg_uCloudShadow, array<vec4f,8>(arg_uLamps_0, arg_uLamps_1, arg_uLamps_2, arg_uLamps_3, arg_uLamps_4, arg_uLamps_5, arg_uLamps_6, arg_uLamps_7), arg_cameraPosition);
+let drResult = dr_valeROCK_FRAG_frag_main(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, drTex6, drSampler6, drTex7, drSampler7, drTex8, drSampler8, in_vWorld, in_vNormal, in_vUp);
+return drResult.dr_valeROCK_FRAG_frag_drColor;
+}
+struct dr_valeROCK_FRAG_frag_DrInputs {
+    uSH: array<vec3<f32>, 9>,
+    uSunDir: vec3<f32>,
+    uSunColor: vec3<f32>,
+    uBounce: f32,
+    uCloudShadow: vec4<f32>,
+    uLamps: array<vec4<f32>, 8>,
+    cameraPosition: vec3<f32>,
+}
+
+struct dr_valeROCK_FRAG_frag_FragmentOutput {
+    dr_valeROCK_FRAG_frag_drColor: vec4<f32>,
+}
+
+const dr_valeROCK_FRAG_frag_SKY_POW: f32 = 1.7f;
+const dr_valeROCK_FRAG_frag_CLOUD_POW: f32 = 1.7f;
+const dr_valeROCK_FRAG_frag_CORE_SIZE: f32 = 2048f;
+const dr_valeROCK_FRAG_frag_REGION_SIZE: f32 = 16384f;
+
+var<private> dr_valeROCK_FRAG_frag_vWorld_1: vec3<f32>;
+var<private> dr_valeROCK_FRAG_frag_vNormal_1: vec3<f32>;
+var<private> dr_valeROCK_FRAG_frag_vUp_1: f32;
+var<private> dr_valeROCK_FRAG_frag_drColor: vec4<f32>;
+var<private> dr_valeROCK_FRAG_frag_global: dr_valeROCK_FRAG_frag_DrInputs;
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+fn dr_valeROCK_FRAG_frag_sq(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, drTex5: texture_2d<f32>, drSampler5: sampler, drTex6: texture_2d_array<f32>, drSampler6: sampler, drTex7: texture_2d_array<f32>, drSampler7: sampler, drTex8: texture_2d<f32>, drSampler8: sampler, x: f32) -> f32 {
+    var x_1: f32;
+
+    x_1 = x;
+    let _e38 = x_1;
+    let _e39 = x_1;
+    return (_e38 * _e39);
+}
+
+fn dr_valeROCK_FRAG_frag_dirToSky(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, drTex5: texture_2d<f32>, drSampler5: sampler, drTex6: texture_2d_array<f32>, drSampler6: sampler, drTex7: texture_2d_array<f32>, drSampler7: sampler, drTex8: texture_2d<f32>, drSampler8: sampler, d: vec3<f32>) -> vec2<f32> {
+    var d_1: vec3<f32>;
+    var e: f32;
+    var t: f32;
+
+    d_1 = d;
+    let _e39 = d_1;
+    e = (asin(clamp(_e39.y, -1f, 1f)) / 1.5707963f);
+    let _e49 = e;
+    let _e51 = e;
+    t = (sign(_e49) * pow(abs(_e51), 0.58823526f));
+    let _e59 = d_1;
+    let _e61 = d_1;
+    let _e68 = t;
+    return vec2<f32>(((atan2(_e59.z, _e61.x) * 0.15915494f) + 0.5f), ((_e68 * 0.5f) + 0.5f));
+}
+
+fn dr_valeROCK_FRAG_frag_sampleEnv(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, drTex5: texture_2d<f32>, drSampler5: sampler, drTex6: texture_2d_array<f32>, drSampler6: sampler, drTex7: texture_2d_array<f32>, drSampler7: sampler, drTex8: texture_2d<f32>, drSampler8: sampler, d_2: vec3<f32>, lod: f32) -> vec3<f32> {
+    var d_3: vec3<f32>;
+    var lod_1: f32;
+
+    d_3 = d_2;
+    lod_1 = lod;
+    let _e42 = d_3;
+    let _e43 = dr_valeROCK_FRAG_frag_dirToSky(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, drTex6, drSampler6, drTex7, drSampler7, drTex8, drSampler8, _e42);
+    let _e44 = lod_1;
+    let _e45 = textureSampleLevel(drTex0, drSampler0, _e43, _e44);
+    return _e45.xyz;
+}
+
+fn dr_valeROCK_FRAG_frag_shIrradiance(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, drTex5: texture_2d<f32>, drSampler5: sampler, drTex6: texture_2d_array<f32>, drSampler6: sampler, drTex7: texture_2d_array<f32>, drSampler7: sampler, drTex8: texture_2d<f32>, drSampler8: sampler, n: vec3<f32>) -> vec3<f32> {
+    var n_1: vec3<f32>;
+
+    n_1 = n;
+    let _e42 = dr_valeROCK_FRAG_frag_global.uSH[0];
+    let _e47 = dr_valeROCK_FRAG_frag_global.uSH[1];
+    let _e49 = n_1;
+    let _e56 = dr_valeROCK_FRAG_frag_global.uSH[2];
+    let _e58 = n_1;
+    let _e65 = dr_valeROCK_FRAG_frag_global.uSH[3];
+    let _e67 = n_1;
+    let _e74 = dr_valeROCK_FRAG_frag_global.uSH[4];
+    let _e76 = n_1;
+    let _e79 = n_1;
+    let _e86 = dr_valeROCK_FRAG_frag_global.uSH[5];
+    let _e88 = n_1;
+    let _e91 = n_1;
+    let _e98 = dr_valeROCK_FRAG_frag_global.uSH[6];
+    let _e101 = n_1;
+    let _e104 = n_1;
+    let _e114 = dr_valeROCK_FRAG_frag_global.uSH[7];
+    let _e116 = n_1;
+    let _e119 = n_1;
+    let _e126 = dr_valeROCK_FRAG_frag_global.uSH[8];
+    let _e128 = n_1;
+    let _e130 = n_1;
+    let _e133 = n_1;
+    let _e135 = n_1;
+    return max((((((((((_e42 * 0.282095f) + (_e47 * (0.488603f * _e49.y))) + (_e56 * (0.488603f * _e58.z))) + (_e65 * (0.488603f * _e67.x))) + (_e74 * ((1.092548f * _e76.x) * _e79.y))) + (_e86 * ((1.092548f * _e88.y) * _e91.z))) + (_e98 * (0.315392f * (((3f * _e101.z) * _e104.z) - 1f)))) + (_e114 * ((1.092548f * _e116.x) * _e119.z))) + (_e126 * (0.546274f * ((_e128.x * _e130.x) - (_e133.y * _e135.y))))), vec3(0f));
+}
+
+fn dr_valeROCK_FRAG_frag_coreWeight(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, drTex5: texture_2d<f32>, drSampler5: sampler, drTex6: texture_2d_array<f32>, drSampler6: sampler, drTex7: texture_2d_array<f32>, drSampler7: sampler, drTex8: texture_2d<f32>, drSampler8: sampler, xz: vec2<f32>) -> f32 {
+    var xz_1: vec2<f32>;
+    var e_1: vec2<f32>;
+
+    xz_1 = xz;
+    let _e42 = xz_1;
+    e_1 = (abs(_e42) / vec2(1024f));
+    let _e53 = e_1;
+    let _e55 = e_1;
+    return (1f - smoothstep(0.9f, 0.985f, max(_e53.x, _e55.y)));
+}
+
+fn dr_valeROCK_FRAG_frag_terrainSunVis(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, drTex5: texture_2d<f32>, drSampler5: sampler, drTex6: texture_2d_array<f32>, drSampler6: sampler, drTex7: texture_2d_array<f32>, drSampler7: sampler, drTex8: texture_2d<f32>, drSampler8: sampler, p: vec3<f32>) -> f32 {
+    var p_1: vec3<f32>;
+    var w: f32;
+    var s: vec2<f32>;
+    var g: f32;
+    var pen: f32;
+
+    p_1 = p;
+    let _e42 = p_1;
+    let _e44 = dr_valeROCK_FRAG_frag_coreWeight(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, drTex6, drSampler6, drTex7, drSampler7, drTex8, drSampler8, _e42.xz);
+    w = _e44;
+    let _e46 = p_1;
+    let _e55 = textureSampleLevel(drTex4, drSampler4, ((_e46.xz / vec2(16384f)) + vec2(0.5f)), 0f);
+    s = _e55.xy;
+    let _e58 = p_1;
+    let _e67 = textureSampleLevel(drTex2, drSampler2, ((_e58.xz / vec2(16384f)) + vec2(0.5f)), 0f);
+    g = _e67.x;
+    let _e70 = w;
+    if (_e70 > 0f) {
+        {
+            let _e73 = s;
+            let _e74 = p_1;
+            let _e83 = textureSampleLevel(drTex3, drSampler3, ((_e74.xz / vec2(2048f)) + vec2(0.5f)), 0f);
+            let _e85 = w;
+            s = mix(_e73, _e83.xy, vec2(_e85));
+            let _e88 = g;
+            let _e89 = p_1;
+            let _e98 = textureSampleLevel(drTex1, drSampler1, ((_e89.xz / vec2(2048f)) + vec2(0.5f)), 0f);
+            let _e100 = w;
+            g = mix(_e88, _e98.x, _e100);
+        }
+    }
+    let _e103 = s;
+    pen = (0.35f + (_e103.y * 0.012f));
+    let _e109 = pen;
+    let _e111 = pen;
+    let _e112 = p_1;
+    let _e114 = g;
+    let _e115 = s;
+    return smoothstep(-(_e109), _e111, (_e112.y - (_e114 + _e115.x)));
+}
+
+fn dr_valeROCK_FRAG_frag_objectShadow(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, drTex5: texture_2d<f32>, drSampler5: sampler, drTex6: texture_2d_array<f32>, drSampler6: sampler, drTex7: texture_2d_array<f32>, drSampler7: sampler, drTex8: texture_2d<f32>, drSampler8: sampler, p_2: vec3<f32>) -> f32 {
+    var p_3: vec3<f32>;
+
+    p_3 = p_2;
+    return 1f;
+}
+
+fn dr_valeROCK_FRAG_frag_cloudShadow(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, drTex5: texture_2d<f32>, drSampler5: sampler, drTex6: texture_2d_array<f32>, drSampler6: sampler, drTex7: texture_2d_array<f32>, drSampler7: sampler, drTex8: texture_2d<f32>, drSampler8: sampler, p_4: vec3<f32>) -> f32 {
+    var p_5: vec3<f32>;
+    var q: vec2<f32>;
+    var w_1: f32;
+
+    p_5 = p_4;
+    let _e42 = p_5;
+    let _e44 = dr_valeROCK_FRAG_frag_global.uSunDir;
+    let _e47 = p_5;
+    let _e50 = dr_valeROCK_FRAG_frag_global.uSunDir;
+    let _e57 = dr_valeROCK_FRAG_frag_global.uCloudShadow;
+    q = ((_e42.xz + (_e44.xz * ((4300f - _e47.y) / max(_e50.y, 0.08f)))) + _e57.xy);
+    let _e61 = q;
+    let _e66 = textureSampleLevel(drTex5, drSampler5, (_e61 / vec2(9000f)), 0f);
+    w_1 = _e66.x;
+    let _e70 = dr_valeROCK_FRAG_frag_global.uCloudShadow;
+    let _e72 = dr_valeROCK_FRAG_frag_global.uCloudShadow;
+    let _e74 = dr_valeROCK_FRAG_frag_global.uCloudShadow;
+    let _e78 = w_1;
+    return (1f - (_e70.w * smoothstep(_e72.z, (_e74.z + 0.2f), _e78)));
+}
+
+fn dr_valeROCK_FRAG_frag_sunVisibility(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, drTex5: texture_2d<f32>, drSampler5: sampler, drTex6: texture_2d_array<f32>, drSampler6: sampler, drTex7: texture_2d_array<f32>, drSampler7: sampler, drTex8: texture_2d<f32>, drSampler8: sampler, p_6: vec3<f32>) -> f32 {
+    var p_7: vec3<f32>;
+
+    p_7 = p_6;
+    let _e42 = p_7;
+    let _e43 = dr_valeROCK_FRAG_frag_terrainSunVis(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, drTex6, drSampler6, drTex7, drSampler7, drTex8, drSampler8, _e42);
+    let _e44 = p_7;
+    let _e45 = dr_valeROCK_FRAG_frag_objectShadow(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, drTex6, drSampler6, drTex7, drSampler7, drTex8, drSampler8, _e44);
+    let _e47 = p_7;
+    let _e48 = dr_valeROCK_FRAG_frag_cloudShadow(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, drTex6, drSampler6, drTex7, drSampler7, drTex8, drSampler8, _e47);
+    return ((_e43 * _e45) * _e48);
+}
+
+fn dr_valeROCK_FRAG_frag_bounceLight(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, drTex5: texture_2d<f32>, drSampler5: sampler, drTex6: texture_2d_array<f32>, drSampler6: sampler, drTex7: texture_2d_array<f32>, drSampler7: sampler, drTex8: texture_2d<f32>, drSampler8: sampler, N: vec3<f32>) -> vec3<f32> {
+    var N_1: vec3<f32>;
+    var lh: vec2<f32>;
+    var away: f32;
+
+    N_1 = N;
+    let _e42 = dr_valeROCK_FRAG_frag_global.uSunDir;
+    lh = normalize(_e42.xz);
+    let _e48 = N_1;
+    let _e50 = lh;
+    away = clamp((0.4f - (0.6f * dot(_e48.xz, _e50))), 0f, 1f);
+    let _e58 = dr_valeROCK_FRAG_frag_global.uSunColor;
+    let _e59 = dr_valeROCK_FRAG_frag_global.uBounce;
+    let _e60 = away;
+    let _e64 = N_1;
+    return (_e58 * ((_e59 * _e60) * (1f - (0.35f * clamp(_e64.y, 0f, 1f)))));
+}
+
+fn dr_valeROCK_FRAG_frag_lampLight(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, drTex5: texture_2d<f32>, drSampler5: sampler, drTex6: texture_2d_array<f32>, drSampler6: sampler, drTex7: texture_2d_array<f32>, drSampler7: sampler, drTex8: texture_2d<f32>, drSampler8: sampler, P: vec3<f32>, N_2: vec3<f32>) -> vec3<f32> {
+    var P_1: vec3<f32>;
+    var N_3: vec3<f32>;
+    var sum: f32 = 0f;
+    var i: i32 = 0i;
+    var d_4: vec3<f32>;
+    var r2_: f32;
+    var fall: f32;
+
+    P_1 = P;
+    N_3 = N_2;
+    loop {
+        let _e48 = i;
+        if !((_e48 < 8i)) {
+            break;
+        }
+        {
+            let _e55 = i;
+            let _e57 = dr_valeROCK_FRAG_frag_global.uLamps[_e55];
+            let _e59 = P_1;
+            d_4 = (_e57.xyz - _e59);
+            let _e62 = d_4;
+            let _e63 = d_4;
+            r2_ = dot(_e62, _e63);
+            let _e66 = i;
+            let _e68 = dr_valeROCK_FRAG_frag_global.uLamps[_e66];
+            let _e72 = r2_;
+            if ((_e68.w <= 0f) || (_e72 > 256f)) {
+                continue;
+            }
+            let _e77 = r2_;
+            let _e80 = dr_valeROCK_FRAG_frag_sq(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, drTex6, drSampler6, drTex7, drSampler7, drTex8, drSampler8, (_e77 / 256f));
+            let _e82 = dr_valeROCK_FRAG_frag_sq(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, drTex6, drSampler6, drTex7, drSampler7, drTex8, drSampler8, (1f - _e80));
+            let _e84 = r2_;
+            fall = (_e82 / (1f + (_e84 * 0.35f)));
+            let _e90 = sum;
+            let _e91 = i;
+            let _e93 = dr_valeROCK_FRAG_frag_global.uLamps[_e91];
+            let _e95 = fall;
+            let _e97 = N_3;
+            let _e98 = d_4;
+            let _e100 = r2_;
+            sum = (_e90 + ((_e93.w * _e95) * clamp((((dot(_e97, _e98) * inverseSqrt(_e100)) * 0.8f) + 0.2f), 0f, 1f)));
+        }
+        continuing {
+            let _e52 = i;
+            i = (_e52 + 1i);
+        }
+    }
+    let _e116 = sum;
+    return (vec3<f32>(1f, 0.6f, 0.27f) * _e116);
+}
+
+fn dr_valeROCK_FRAG_frag_envBRDF(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, drTex5: texture_2d<f32>, drSampler5: sampler, drTex6: texture_2d_array<f32>, drSampler6: sampler, drTex7: texture_2d_array<f32>, drSampler7: sampler, drTex8: texture_2d<f32>, drSampler8: sampler, F0_: vec3<f32>, rough: f32, ndv: f32) -> vec3<f32> {
+    var F0_1: vec3<f32>;
+    var rough_1: f32;
+    var ndv_1: f32;
+    var r: vec4<f32>;
+    var a004_: f32;
+    var ab: vec2<f32>;
+
+    F0_1 = F0_;
+    rough_1 = rough;
+    ndv_1 = ndv;
+    let _e46 = rough_1;
+    r = ((_e46 * vec4<f32>(-1f, -0.0275f, -0.572f, 0.022f)) + vec4<f32>(1f, 0.0425f, 1.04f, -0.04f));
+    let _e64 = r;
+    let _e66 = r;
+    let _e71 = ndv_1;
+    let _e75 = r;
+    let _e78 = r;
+    a004_ = ((min((_e64.x * _e66.x), exp2((-9.28f * _e71))) * _e75.x) + _e78.y);
+    let _e86 = a004_;
+    let _e88 = r;
+    ab = ((vec2<f32>(-1.04f, 1.04f) * _e86) + _e88.zw);
+    let _e92 = F0_1;
+    let _e93 = ab;
+    let _e96 = ab;
+    return ((_e92 * _e93.x) + vec3(_e96.y));
+}
+
+fn dr_valeROCK_FRAG_frag_shadeSurface(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, drTex5: texture_2d<f32>, drSampler5: sampler, drTex6: texture_2d_array<f32>, drSampler6: sampler, drTex7: texture_2d_array<f32>, drSampler7: sampler, drTex8: texture_2d<f32>, drSampler8: sampler, albedo: vec3<f32>, rough_2: f32, metal: f32, N_4: vec3<f32>, V: vec3<f32>, sunVis: f32, ao: f32, translucency: f32) -> vec3<f32> {
+    var albedo_1: vec3<f32>;
+    var rough_3: f32;
+    var metal_1: f32;
+    var N_5: vec3<f32>;
+    var V_1: vec3<f32>;
+    var sunVis_1: f32;
+    var ao_1: f32;
+    var translucency_1: f32;
+    var L: vec3<f32>;
+    var H: vec3<f32>;
+    var ndl: f32;
+    var ndv_2: f32;
+    var ndh: f32;
+    var vdh: f32;
+    var F0_2: vec3<f32>;
+    var a: f32;
+    var a2_: f32;
+    var D: f32;
+    var k: f32;
+    var G: f32;
+    var F: vec3<f32>;
+    var spec: vec3<f32>;
+    var kd: vec3<f32>;
+    var col: vec3<f32>;
+    var back: f32;
+    var R: vec3<f32>;
+    var envS: vec3<f32>;
+
+    albedo_1 = albedo;
+    rough_3 = rough_2;
+    metal_1 = metal;
+    N_5 = N_4;
+    V_1 = V;
+    sunVis_1 = sunVis;
+    ao_1 = ao;
+    translucency_1 = translucency;
+    let _e56 = dr_valeROCK_FRAG_frag_global.uSunDir;
+    L = _e56;
+    let _e58 = V_1;
+    let _e59 = L;
+    H = normalize((_e58 + _e59));
+    let _e63 = N_5;
+    let _e64 = L;
+    ndl = clamp(dot(_e63, _e64), 0f, 1f);
+    let _e70 = N_5;
+    let _e71 = V_1;
+    ndv_2 = max(dot(_e70, _e71), 0.001f);
+    let _e76 = N_5;
+    let _e77 = H;
+    ndh = clamp(dot(_e76, _e77), 0f, 1f);
+    let _e83 = V_1;
+    let _e84 = H;
+    vdh = clamp(dot(_e83, _e84), 0f, 1f);
+    let _e92 = albedo_1;
+    let _e93 = metal_1;
+    F0_2 = mix(vec3(0.04f), _e92, vec3(_e93));
+    let _e97 = rough_3;
+    let _e98 = rough_3;
+    a = (_e97 * _e98);
+    let _e101 = a;
+    let _e102 = a;
+    a2_ = (_e101 * _e102);
+    let _e105 = a2_;
+    let _e107 = ndh;
+    let _e108 = ndh;
+    let _e110 = a2_;
+    let _e116 = dr_valeROCK_FRAG_frag_sq(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, drTex6, drSampler6, drTex7, drSampler7, drTex8, drSampler8, (((_e107 * _e108) * (_e110 - 1f)) + 1f));
+    D = (_e105 / (3.1415927f * _e116));
+    let _e120 = rough_3;
+    let _e123 = dr_valeROCK_FRAG_frag_sq(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, drTex6, drSampler6, drTex7, drSampler7, drTex8, drSampler8, (_e120 + 1f));
+    k = (_e123 * 0.125f);
+    let _e127 = ndl;
+    let _e128 = ndl;
+    let _e130 = k;
+    let _e133 = k;
+    let _e136 = ndv_2;
+    let _e137 = ndv_2;
+    let _e139 = k;
+    let _e142 = k;
+    G = ((_e127 / ((_e128 * (1f - _e130)) + _e133)) * (_e136 / ((_e137 * (1f - _e139)) + _e142)));
+    let _e147 = F0_2;
+    let _e149 = F0_2;
+    let _e153 = vdh;
+    F = (_e147 + ((vec3(1f) - _e149) * pow((1f - _e153), 5f)));
+    let _e160 = D;
+    let _e161 = G;
+    let _e164 = ndl;
+    let _e166 = ndv_2;
+    let _e173 = F;
+    spec = (min(((_e160 * _e161) / max(((4f * _e164) * _e166), 0.001f)), 60f) * _e173);
+    let _e177 = F;
+    let _e181 = metal_1;
+    kd = ((vec3(1f) - _e177) * (1f - _e181));
+    let _e185 = kd;
+    let _e186 = albedo_1;
+    let _e190 = spec;
+    let _e192 = dr_valeROCK_FRAG_frag_global.uSunColor;
+    let _e194 = ndl;
+    let _e196 = sunVis_1;
+    col = ((((((_e185 * _e186) * 0.3183f) + _e190) * _e192) * _e194) * _e196);
+    let _e199 = translucency_1;
+    if (_e199 > 0f) {
+        {
+            let _e202 = N_5;
+            let _e204 = L;
+            let _e211 = V_1;
+            let _e213 = L;
+            back = ((clamp(dot(-(_e202), _e204), 0f, 1f) * 0.6f) + (pow(clamp(dot(-(_e211), _e213), 0f, 1f), 4f) * 0.8f));
+            let _e224 = col;
+            let _e225 = albedo_1;
+            let _e226 = dr_valeROCK_FRAG_frag_global.uSunColor;
+            let _e230 = back;
+            let _e232 = translucency_1;
+            let _e234 = sunVis_1;
+            col = (_e224 + (((((_e225 * _e226) * 0.3183f) * _e230) * _e232) * _e234));
+        }
+    }
+    let _e237 = V_1;
+    let _e239 = N_5;
+    R = reflect(-(_e237), _e239);
+    let _e242 = R;
+    let _e243 = rough_3;
+    let _e246 = dr_valeROCK_FRAG_frag_sampleEnv(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, drTex6, drSampler6, drTex7, drSampler7, drTex8, drSampler8, _e242, (_e243 * 6f));
+    let _e247 = F0_2;
+    let _e248 = rough_3;
+    let _e249 = ndv_2;
+    let _e250 = dr_valeROCK_FRAG_frag_envBRDF(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, drTex6, drSampler6, drTex7, drSampler7, drTex8, drSampler8, _e247, _e248, _e249);
+    let _e253 = R;
+    let _e254 = N_5;
+    envS = ((_e246 * _e250) * clamp((1f + dot(_e253, _e254)), 0f, 1f));
+    let _e262 = col;
+    let _e263 = kd;
+    let _e264 = albedo_1;
+    let _e266 = N_5;
+    let _e267 = dr_valeROCK_FRAG_frag_shIrradiance(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, drTex6, drSampler6, drTex7, drSampler7, drTex8, drSampler8, _e266);
+    let _e268 = N_5;
+    let _e269 = dr_valeROCK_FRAG_frag_bounceLight(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, drTex6, drSampler6, drTex7, drSampler7, drTex8, drSampler8, _e268);
+    let _e272 = envS;
+    let _e274 = ao_1;
+    let _e279 = ao_1;
+    col = (_e262 + ((((_e263 * _e264) * (_e267 + _e269)) + (_e272 * mix(1f, _e274, 0.7f))) * _e279));
+    let _e282 = col;
+    return _e282;
+}
+
+fn dr_valeROCK_FRAG_frag_main_1(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, drTex5: texture_2d<f32>, drSampler5: sampler, drTex6: texture_2d_array<f32>, drSampler6: sampler, drTex7: texture_2d_array<f32>, drSampler7: sampler, drTex8: texture_2d<f32>, drSampler8: sampler) {
+    var N_6: vec3<f32>;
+    var V_2: vec3<f32>;
+    var w_2: vec3<f32>;
+    var ux: vec2<f32>;
+    var uy: vec2<f32>;
+    var uz: vec2<f32>;
+    var a_1: vec4<f32>;
+    var b: vec4<f32>;
+    var n1_: vec4<f32>;
+    var stone: vec3<f32>;
+    var alb: vec3<f32>;
+    var top: f32;
+    var um: vec2<f32>;
+    var moss: vec3<f32>;
+    var foot: f32;
+    var wet: f32;
+    var rough_4: f32;
+    var ao_2: f32;
+    var vis: f32;
+    var col_1: vec3<f32>;
+
+    let _e40 = dr_valeROCK_FRAG_frag_vNormal_1;
+    N_6 = normalize(_e40);
+    let _e43 = dr_valeROCK_FRAG_frag_global.cameraPosition;
+    let _e44 = dr_valeROCK_FRAG_frag_vWorld_1;
+    V_2 = normalize((_e43 - _e44));
+    let _e48 = N_6;
+    w_2 = pow(abs(_e48), vec3(4f));
+    let _e54 = w_2;
+    let _e55 = w_2;
+    let _e57 = w_2;
+    let _e60 = w_2;
+    w_2 = (_e54 / vec3(((_e55.x + _e57.y) + _e60.z)));
+    let _e65 = dr_valeROCK_FRAG_frag_vWorld_1;
+    ux = (_e65.zy / vec2(3.4f));
+    let _e71 = dr_valeROCK_FRAG_frag_vWorld_1;
+    uy = (_e71.xz / vec2(3.4f));
+    let _e77 = dr_valeROCK_FRAG_frag_vWorld_1;
+    uz = (_e77.xy / vec2(3.4f));
+    let _e83 = ux;
+    let _e87 = vec3<f32>(_e83.x, _e83.y, 2f);
+    let _e88 = ux;
+    let _e89 = dpdx(_e88);
+    let _e90 = ux;
+    let _e91 = dpdy(_e90);
+    let _e95 = textureSampleGrad(drTex6, drSampler6, _e87.xy, i32(_e87.z), _e89, _e91);
+    let _e96 = w_2;
+    let _e99 = uy;
+    let _e103 = vec3<f32>(_e99.x, _e99.y, 2f);
+    let _e104 = uy;
+    let _e105 = dpdx(_e104);
+    let _e106 = uy;
+    let _e107 = dpdy(_e106);
+    let _e111 = textureSampleGrad(drTex6, drSampler6, _e103.xy, i32(_e103.z), _e105, _e107);
+    let _e112 = w_2;
+    let _e116 = uz;
+    let _e120 = vec3<f32>(_e116.x, _e116.y, 2f);
+    let _e121 = uz;
+    let _e122 = dpdx(_e121);
+    let _e123 = uz;
+    let _e124 = dpdy(_e123);
+    let _e128 = textureSampleGrad(drTex6, drSampler6, _e120.xy, i32(_e120.z), _e122, _e124);
+    let _e129 = w_2;
+    a_1 = (((_e95 * _e96.x) + (_e111 * _e112.y)) + (_e128 * _e129.z));
+    let _e134 = ux;
+    let _e138 = vec3<f32>(_e134.x, _e134.y, 2f);
+    let _e139 = ux;
+    let _e140 = dpdx(_e139);
+    let _e141 = ux;
+    let _e142 = dpdy(_e141);
+    let _e146 = textureSampleGrad(drTex7, drSampler7, _e138.xy, i32(_e138.z), _e140, _e142);
+    let _e147 = w_2;
+    let _e150 = uy;
+    let _e154 = vec3<f32>(_e150.x, _e150.y, 2f);
+    let _e155 = uy;
+    let _e156 = dpdx(_e155);
+    let _e157 = uy;
+    let _e158 = dpdy(_e157);
+    let _e162 = textureSampleGrad(drTex7, drSampler7, _e154.xy, i32(_e154.z), _e156, _e158);
+    let _e163 = w_2;
+    let _e167 = uz;
+    let _e171 = vec3<f32>(_e167.x, _e167.y, 2f);
+    let _e172 = uz;
+    let _e173 = dpdx(_e172);
+    let _e174 = uz;
+    let _e175 = dpdy(_e174);
+    let _e179 = textureSampleGrad(drTex7, drSampler7, _e171.xy, i32(_e171.z), _e173, _e175);
+    let _e180 = w_2;
+    b = (((_e146 * _e147.x) + (_e162 * _e163.y)) + (_e179 * _e180.z));
+    let _e185 = dr_valeROCK_FRAG_frag_vWorld_1;
+    let _e190 = dr_valeROCK_FRAG_frag_vWorld_1;
+    let _e196 = textureSample(drTex8, drSampler8, ((_e185.xz / vec2(37f)) + vec2((_e190.y * 0.02f))));
+    n1_ = _e196;
+    let _e206 = n1_;
+    stone = mix(vec3<f32>(0.17f, 0.17f, 0.165f), vec3<f32>(0.33f, 0.3f, 0.24f), vec3(_e206.x));
+    let _e211 = stone;
+    let _e218 = n1_;
+    stone = mix(_e211, vec3<f32>(0.27f, 0.19f, 0.12f), vec3((smoothstep(0.6f, 0.85f, _e218.z) * 0.4f)));
+    let _e225 = stone;
+    let _e226 = a_1;
+    alb = ((_e225 * _e226.xyz) * 2f);
+    let _e234 = N_6;
+    let _e236 = n1_;
+    let _e246 = n1_;
+    top = (smoothstep(0.35f, 0.75f, (_e234.y + ((_e236.y - 0.5f) * 0.5f))) * smoothstep(0.25f, 0.5f, _e246.w));
+    let _e251 = dr_valeROCK_FRAG_frag_vWorld_1;
+    um = (_e251.xz / vec2(2.6f));
+    let _e257 = um;
+    let _e261 = vec3<f32>(_e257.x, _e257.y, 3f);
+    let _e262 = um;
+    let _e263 = dpdx(_e262);
+    let _e264 = um;
+    let _e265 = dpdy(_e264);
+    let _e269 = textureSampleGrad(drTex6, drSampler6, _e261.xy, i32(_e261.z), _e263, _e265);
+    moss = _e269.xyz;
+    let _e272 = alb;
+    let _e273 = moss;
+    let _e274 = top;
+    alb = mix(_e272, _e273, vec3((_e274 * 0.8f)));
+    let _e281 = dr_valeROCK_FRAG_frag_vUp_1;
+    foot = smoothstep(0.02f, 0.45f, _e281);
+    let _e284 = alb;
+    let _e287 = foot;
+    alb = (_e284 * mix(0.4f, 1f, _e287));
+    let _e294 = dr_valeROCK_FRAG_frag_vWorld_1;
+    wet = (1f - smoothstep(-0.2f, 0.7f, _e294.y));
+    let _e299 = alb;
+    let _e302 = wet;
+    alb = (_e299 * mix(1f, 0.5f, _e302));
+    let _e305 = b;
+    let _e308 = top;
+    let _e311 = wet;
+    rough_4 = mix(mix(_e305.z, 0.95f, _e308), 0.3f, _e311);
+    let _e314 = b;
+    let _e318 = foot;
+    ao_2 = (_e314.w * mix(0.35f, 1f, _e318));
+    let _e322 = dr_valeROCK_FRAG_frag_vWorld_1;
+    let _e323 = N_6;
+    let _e327 = dr_valeROCK_FRAG_frag_global.uSunDir;
+    let _e331 = dr_valeROCK_FRAG_frag_sunVisibility(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, drTex6, drSampler6, drTex7, drSampler7, drTex8, drSampler8, ((_e322 + (_e323 * 0.15f)) + (_e327 * 0.15f)));
+    vis = _e331;
+    let _e333 = alb;
+    let _e334 = rough_4;
+    let _e336 = N_6;
+    let _e337 = V_2;
+    let _e338 = vis;
+    let _e339 = ao_2;
+    let _e341 = dr_valeROCK_FRAG_frag_shadeSurface(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, drTex6, drSampler6, drTex7, drSampler7, drTex8, drSampler8, _e333, _e334, 0f, _e336, _e337, _e338, _e339, 0f);
+    col_1 = _e341;
+    let _e343 = col_1;
+    let _e344 = alb;
+    let _e345 = dr_valeROCK_FRAG_frag_vWorld_1;
+    let _e346 = N_6;
+    let _e347 = dr_valeROCK_FRAG_frag_lampLight(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, drTex6, drSampler6, drTex7, drSampler7, drTex8, drSampler8, _e345, _e346);
+    let _e349 = ao_2;
+    col_1 = (_e343 + ((_e344 * _e347) * _e349));
+    let _e352 = col_1;
+    dr_valeROCK_FRAG_frag_drColor = vec4<f32>(_e352.x, _e352.y, _e352.z, 1f);
+    return;
+}
+
+fn dr_valeROCK_FRAG_frag_main(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, drTex5: texture_2d<f32>, drSampler5: sampler, drTex6: texture_2d_array<f32>, drSampler6: sampler, drTex7: texture_2d_array<f32>, drSampler7: sampler, drTex8: texture_2d<f32>, drSampler8: sampler, vWorld: vec3<f32>, vNormal: vec3<f32>, vUp: f32) -> dr_valeROCK_FRAG_frag_FragmentOutput {
+    dr_valeROCK_FRAG_frag_vWorld_1 = vWorld;
+    dr_valeROCK_FRAG_frag_vNormal_1 = vNormal;
+    dr_valeROCK_FRAG_frag_vUp_1 = vUp;
+    dr_valeROCK_FRAG_frag_main_1(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, drTex6, drSampler6, drTex7, drSampler7, drTex8, drSampler8);
+    let _e73 = dr_valeROCK_FRAG_frag_drColor;
+    return dr_valeROCK_FRAG_frag_FragmentOutput(_e73);
+}
+`},ROCK_VERT:{uniforms:[{name:"modelMatrix",type:"mat4"},{name:"viewMatrix",type:"mat4"},{name:"projectionMatrix",type:"mat4"},{name:"instanceMatrix",type:"mat4"}],textures:[],inputs:[{name:"position",type:"vec3"},{name:"normal",type:"vec3"}],outputs:[{name:"vWorld",type:"vec3",read:"dr_valeROCK_VERT_vertResult.dr_valeROCK_VERT_vert_vWorld"},{name:"vNormal",type:"vec3",read:"dr_valeROCK_VERT_vertResult.dr_valeROCK_VERT_vert_vNormal"},{name:"vUp",type:"float",read:"dr_valeROCK_VERT_vertResult.dr_valeROCK_VERT_vert_vUp"}],wgsl:`fn dr_valeROCK_VERT_vert(arg_modelMatrix: mat4x4f, arg_viewMatrix: mat4x4f, arg_projectionMatrix: mat4x4f, arg_instanceMatrix: mat4x4f, in_position: vec3f, in_normal: vec3f) -> vec4f {
+dr_valeROCK_VERT_vert_global = dr_valeROCK_VERT_vert_DrInputs(arg_modelMatrix, arg_viewMatrix, arg_projectionMatrix, arg_instanceMatrix);
+dr_valeROCK_VERT_vertResult = dr_valeROCK_VERT_vert_main(in_position, in_normal);
+return dr_valeROCK_VERT_vertResult.dr_valeROCK_VERT_vert_gl_Position;
+}
+var<private> dr_valeROCK_VERT_vertResult: dr_valeROCK_VERT_vert_VertexOutput;
+struct dr_valeROCK_VERT_vert_DrInputs {
+    modelMatrix: mat4x4<f32>,
+    viewMatrix: mat4x4<f32>,
+    projectionMatrix: mat4x4<f32>,
+    instanceMatrix: mat4x4<f32>,
+}
+
+struct dr_valeROCK_VERT_vert_VertexOutput {
+    dr_valeROCK_VERT_vert_vWorld: vec3<f32>,
+    dr_valeROCK_VERT_vert_vNormal: vec3<f32>,
+    dr_valeROCK_VERT_vert_vUp: f32,
+    dr_valeROCK_VERT_vert_gl_Position: vec4<f32>,
+}
+
+var<private> dr_valeROCK_VERT_vert_position_1: vec3<f32>;
+var<private> dr_valeROCK_VERT_vert_normal_1: vec3<f32>;
+var<private> dr_valeROCK_VERT_vert_vWorld: vec3<f32>;
+var<private> dr_valeROCK_VERT_vert_vNormal: vec3<f32>;
+var<private> dr_valeROCK_VERT_vert_vUp: f32;
+var<private> dr_valeROCK_VERT_vert_global: dr_valeROCK_VERT_vert_DrInputs;
+var<private> dr_valeROCK_VERT_vert_gl_Position: vec4<f32>;
+
+fn dr_valeROCK_VERT_vert_main_1() {
+    var w: vec4<f32>;
+
+    let _e13 = dr_valeROCK_VERT_vert_global.modelMatrix;
+    let _e14 = dr_valeROCK_VERT_vert_global.instanceMatrix;
+    let _e16 = dr_valeROCK_VERT_vert_position_1;
+    w = ((_e13 * _e14) * vec4<f32>(_e16.x, _e16.y, _e16.z, 1f));
+    let _e24 = w;
+    dr_valeROCK_VERT_vert_vWorld = _e24.xyz;
+    let _e26 = dr_valeROCK_VERT_vert_global.modelMatrix;
+    let _e36 = dr_valeROCK_VERT_vert_global.instanceMatrix;
+    let _e47 = dr_valeROCK_VERT_vert_normal_1;
+    dr_valeROCK_VERT_vert_vNormal = normalize(((mat3x3<f32>(_e26[0].xyz, _e26[1].xyz, _e26[2].xyz) * mat3x3<f32>(_e36[0].xyz, _e36[1].xyz, _e36[2].xyz)) * _e47));
+    let _e50 = dr_valeROCK_VERT_vert_position_1;
+    dr_valeROCK_VERT_vert_vUp = ((_e50.y * 0.5f) + 0.5f);
+    let _e57 = dr_valeROCK_VERT_vert_global.projectionMatrix;
+    let _e58 = dr_valeROCK_VERT_vert_global.viewMatrix;
+    let _e60 = w;
+    dr_valeROCK_VERT_vert_gl_Position = ((_e57 * _e58) * _e60);
+    return;
+}
+
+fn dr_valeROCK_VERT_vert_main(position: vec3<f32>, normal: vec3<f32>) -> dr_valeROCK_VERT_vert_VertexOutput {
+    dr_valeROCK_VERT_vert_position_1 = position;
+    dr_valeROCK_VERT_vert_normal_1 = normal;
+    dr_valeROCK_VERT_vert_main_1();
+    let _e23 = dr_valeROCK_VERT_vert_vWorld;
+    let _e25 = dr_valeROCK_VERT_vert_vNormal;
+    let _e27 = dr_valeROCK_VERT_vert_vUp;
+    let _e29 = dr_valeROCK_VERT_vert_gl_Position;
+    return dr_valeROCK_VERT_vert_VertexOutput(_e23, _e25, _e27, _e29);
 }
 `},SHADOW_BAKE:{uniforms:[{name:"uSize",type:"float"},{name:"uFarSize",type:"float"},{name:"uTexel",type:"float"},{name:"uSunDir",type:"vec3"},{name:"uSteps",type:"int"}],textures:[{name:"uH",type:"sampler2D"},{name:"uHFar",type:"sampler2D"}],inputs:[{name:"vUv",type:"vec2"}],outputs:[],wgsl:`fn dr_valeSHADOW_BAKE_frag(arg_uSize: f32, arg_uFarSize: f32, arg_uTexel: f32, arg_uSunDir: vec3f, arg_uSteps: i32, drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, in_vUv: vec2f) -> vec4f {
 dr_valeSHADOW_BAKE_frag_global = dr_valeSHADOW_BAKE_frag_DrInputs(arg_uSize, arg_uFarSize, arg_uTexel, arg_uSunDir, arg_uSteps);
@@ -10434,7 +15446,2052 @@ fn dr_valeWAVE_BAKE_frag_main(vUv: vec2<f32>) -> dr_valeWAVE_BAKE_frag_FragmentO
     let _e7 = dr_valeWAVE_BAKE_frag_drColor;
     return dr_valeWAVE_BAKE_frag_FragmentOutput(_e7);
 }
-`}};var Gr=new WeakMap;function sr(n){return typeof $e[n]=="string"?$e[$e[n]]:$e[n]}function Hr(n,e,{flipY:_=!1}={}){let r=sr(n);if(!r)throw Error(`Missing native Vale pass ${n}`);let d={};for(let f of r.uniforms){let a=e[f.name];if(f.count)for(let t=0;t<f.count;t++)d[`arg_${f.name}_${t}`]=Be(a.value[t],f.type).onRenderUpdate(()=>a.value[t]);else d["arg_"+f.name]=Be(a.value,a.value?.isColor?"color":f.type).onRenderUpdate(()=>a.value)}for(let[f,a]of r.textures.entries()){let t=e[a.name];if(!t?.value)throw Error(`${n}: missing ${a.name}`);let l=a.type==="sampler3D"?c_(t.value):i_(t.value),o=(a.loadOnly?l:l.gather(0)).onRenderUpdate(()=>t.value);d["drTex"+f]=o,a.loadOnly||(d["drSampler"+f]=o)}for(let f of r.inputs)if(f.name==="drWindowXY")d.in_drWindowXY=x_(Ne.x,or.y.sub(Ne.y));else if(f.name==="vUv")d.in_vUv=_?Nr.flipY():Nr;else throw Error(`${n}: unknown fullscreen input ${f.name}`);return Gr.has(r)||Gr.set(r,S_(r.wgsl)),Gr.get(r)(d)}var D=class{constructor({fragment:e,uniforms:_={},flipY:r=!1}){this.name=e,this.uniforms=_,this.material=new dr,this.material.name="Vale "+e,this.material.depthWrite=this.material.depthTest=this.material.toneMapped=!1,this.mesh=new fr(this.material),this.flipY=r,this.mesh.onBeforeRender=()=>this.prepare()}prepare(){this.material.fragmentNode??=Hr(this.name,this.uniforms,{flipY:this.flipY})}render(e,_=null){e.setRenderTarget(_),e.render(this.mesh,this.mesh.camera)}renderRegion(e,_,r,d,f,a,t=0){_.scissor.set(r,d,f,a),_.scissorTest=!0;try{e.setRenderTarget(_,t),e.render(this.mesh,this.mesh.camera)}finally{_.scissorTest=!1}}dispose(){this.material.dispose()}};function q(n,e,_={}){return new Ye(n,e,{type:he,minFilter:K,magFilter:K,depthBuffer:!1,..._})}var vr=class{constructor(e){this.renderer=e,this.target=null,this.layer=0}setRenderTarget(e,_=0){this.target=e,this.layer=_}render(e,_){let r=this.renderer,d=r.getRenderTarget(),f=r.getActiveCubeFace(),a=r.getActiveMipmapLevel(),t=r.autoClear;try{r.autoClear=!1,r.setRenderTarget(this.target,this.layer),r.render(e,_)}finally{r.autoClear=t,r.setRenderTarget(d,f,a)}}settled(){return this.renderer.backend.device.queue.onSubmittedWorkDone()}async readRenderTargetPixelsAsync(e,_,r,d,f,a){let t=await this.renderer.readRenderTargetPixelsAsync(e,_,r,d,f);a.set(t)}};var B=`
+`},WOOD_FRAG:{uniforms:[{name:"uSH",type:"vec3",count:9},{name:"uSunDir",type:"vec3"},{name:"uSunColor",type:"vec3"},{name:"uBounce",type:"float"},{name:"uCloudShadow",type:"vec4"},{name:"uFade",type:"vec2"},{name:"uFrame",type:"float"},{name:"uBarkTint",type:"vec3"},{name:"cameraPosition",type:"vec3"}],textures:[{name:"uSkyEnv",type:"sampler2D"},{name:"uHCore",type:"sampler2D"},{name:"uHRegion",type:"sampler2D"},{name:"uSCore",type:"sampler2D"},{name:"uSRegion",type:"sampler2D"},{name:"uWeatherTex",type:"sampler2D"},{name:"uBarkA",type:"sampler2DArray"},{name:"uBarkB",type:"sampler2DArray"}],inputs:[{name:"drWindowXY",type:"vec2"},{name:"vTreeDist",type:"float"},{name:"vWorld",type:"vec3"},{name:"vNormal",type:"vec3"},{name:"vUv",type:"vec2"},{name:"vH",type:"float"}],outputs:[],wgsl:`fn dr_valeWOOD_FRAG_frag(arg_uSH_0: vec3f, arg_uSH_1: vec3f, arg_uSH_2: vec3f, arg_uSH_3: vec3f, arg_uSH_4: vec3f, arg_uSH_5: vec3f, arg_uSH_6: vec3f, arg_uSH_7: vec3f, arg_uSH_8: vec3f, arg_uSunDir: vec3f, arg_uSunColor: vec3f, arg_uBounce: f32, arg_uCloudShadow: vec4f, arg_uFade: vec2f, arg_uFrame: f32, arg_uBarkTint: vec3f, arg_cameraPosition: vec3f, drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, drTex5: texture_2d<f32>, drSampler5: sampler, drTex6: texture_2d_array<f32>, drSampler6: sampler, drTex7: texture_2d_array<f32>, drSampler7: sampler, in_drWindowXY: vec2f, in_vTreeDist: f32, in_vWorld: vec3f, in_vNormal: vec3f, in_vUv: vec2f, in_vH: f32) -> vec4f {
+dr_valeWOOD_FRAG_frag_global = dr_valeWOOD_FRAG_frag_DrInputs(array<vec3f,9>(arg_uSH_0, arg_uSH_1, arg_uSH_2, arg_uSH_3, arg_uSH_4, arg_uSH_5, arg_uSH_6, arg_uSH_7, arg_uSH_8), arg_uSunDir, arg_uSunColor, arg_uBounce, arg_uCloudShadow, arg_uFade, arg_uFrame, arg_uBarkTint, arg_cameraPosition);
+let drResult = dr_valeWOOD_FRAG_frag_main(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, drTex6, drSampler6, drTex7, drSampler7, in_drWindowXY, in_vTreeDist, in_vWorld, in_vNormal, in_vUv, in_vH);
+return drResult.dr_valeWOOD_FRAG_frag_drColor;
+}
+struct dr_valeWOOD_FRAG_frag_DrInputs {
+    uSH: array<vec3<f32>, 9>,
+    uSunDir: vec3<f32>,
+    uSunColor: vec3<f32>,
+    uBounce: f32,
+    uCloudShadow: vec4<f32>,
+    uFade: vec2<f32>,
+    uFrame: f32,
+    uBarkTint: vec3<f32>,
+    cameraPosition: vec3<f32>,
+}
+
+struct dr_valeWOOD_FRAG_frag_FragmentOutput {
+    dr_valeWOOD_FRAG_frag_drColor: vec4<f32>,
+}
+
+const dr_valeWOOD_FRAG_frag_SKY_POW: f32 = 1.7f;
+const dr_valeWOOD_FRAG_frag_CLOUD_POW: f32 = 1.7f;
+const dr_valeWOOD_FRAG_frag_CORE_SIZE: f32 = 2048f;
+const dr_valeWOOD_FRAG_frag_REGION_SIZE: f32 = 16384f;
+
+var<private> dr_valeWOOD_FRAG_frag_drWindowXY_1: vec2<f32>;
+var<private> dr_valeWOOD_FRAG_frag_vTreeDist_1: f32;
+var<private> dr_valeWOOD_FRAG_frag_vWorld_1: vec3<f32>;
+var<private> dr_valeWOOD_FRAG_frag_vNormal_1: vec3<f32>;
+var<private> dr_valeWOOD_FRAG_frag_vUv_1: vec2<f32>;
+var<private> dr_valeWOOD_FRAG_frag_vH_1: f32;
+var<private> dr_valeWOOD_FRAG_frag_drColor: vec4<f32>;
+var<private> dr_valeWOOD_FRAG_frag_global: dr_valeWOOD_FRAG_frag_DrInputs;
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+fn dr_valeWOOD_FRAG_frag_sq(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, drTex5: texture_2d<f32>, drSampler5: sampler, drTex6: texture_2d_array<f32>, drSampler6: sampler, drTex7: texture_2d_array<f32>, drSampler7: sampler, x: f32) -> f32 {
+    var x_1: f32;
+
+    x_1 = x;
+    let _e43 = x_1;
+    let _e44 = x_1;
+    return (_e43 * _e44);
+}
+
+fn dr_valeWOOD_FRAG_frag_ign(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, drTex5: texture_2d<f32>, drSampler5: sampler, drTex6: texture_2d_array<f32>, drSampler6: sampler, drTex7: texture_2d_array<f32>, drSampler7: sampler, px: vec2<f32>) -> f32 {
+    var px_1: vec2<f32>;
+
+    px_1 = px;
+    let _e44 = px_1;
+    return fract((52.982918f * fract(dot(_e44, vec2<f32>(0.06711056f, 0.00583715f)))));
+}
+
+fn dr_valeWOOD_FRAG_frag_dirToSky(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, drTex5: texture_2d<f32>, drSampler5: sampler, drTex6: texture_2d_array<f32>, drSampler6: sampler, drTex7: texture_2d_array<f32>, drSampler7: sampler, d: vec3<f32>) -> vec2<f32> {
+    var d_1: vec3<f32>;
+    var e: f32;
+    var t: f32;
+
+    d_1 = d;
+    let _e44 = d_1;
+    e = (asin(clamp(_e44.y, -1f, 1f)) / 1.5707963f);
+    let _e54 = e;
+    let _e56 = e;
+    t = (sign(_e54) * pow(abs(_e56), 0.58823526f));
+    let _e64 = d_1;
+    let _e66 = d_1;
+    let _e73 = t;
+    return vec2<f32>(((atan2(_e64.z, _e66.x) * 0.15915494f) + 0.5f), ((_e73 * 0.5f) + 0.5f));
+}
+
+fn dr_valeWOOD_FRAG_frag_sampleEnv(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, drTex5: texture_2d<f32>, drSampler5: sampler, drTex6: texture_2d_array<f32>, drSampler6: sampler, drTex7: texture_2d_array<f32>, drSampler7: sampler, d_2: vec3<f32>, lod: f32) -> vec3<f32> {
+    var d_3: vec3<f32>;
+    var lod_1: f32;
+
+    d_3 = d_2;
+    lod_1 = lod;
+    let _e47 = d_3;
+    let _e48 = dr_valeWOOD_FRAG_frag_dirToSky(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, drTex6, drSampler6, drTex7, drSampler7, _e47);
+    let _e49 = lod_1;
+    let _e50 = textureSampleLevel(drTex0, drSampler0, _e48, _e49);
+    return _e50.xyz;
+}
+
+fn dr_valeWOOD_FRAG_frag_shIrradiance(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, drTex5: texture_2d<f32>, drSampler5: sampler, drTex6: texture_2d_array<f32>, drSampler6: sampler, drTex7: texture_2d_array<f32>, drSampler7: sampler, n: vec3<f32>) -> vec3<f32> {
+    var n_1: vec3<f32>;
+
+    n_1 = n;
+    let _e47 = dr_valeWOOD_FRAG_frag_global.uSH[0];
+    let _e52 = dr_valeWOOD_FRAG_frag_global.uSH[1];
+    let _e54 = n_1;
+    let _e61 = dr_valeWOOD_FRAG_frag_global.uSH[2];
+    let _e63 = n_1;
+    let _e70 = dr_valeWOOD_FRAG_frag_global.uSH[3];
+    let _e72 = n_1;
+    let _e79 = dr_valeWOOD_FRAG_frag_global.uSH[4];
+    let _e81 = n_1;
+    let _e84 = n_1;
+    let _e91 = dr_valeWOOD_FRAG_frag_global.uSH[5];
+    let _e93 = n_1;
+    let _e96 = n_1;
+    let _e103 = dr_valeWOOD_FRAG_frag_global.uSH[6];
+    let _e106 = n_1;
+    let _e109 = n_1;
+    let _e119 = dr_valeWOOD_FRAG_frag_global.uSH[7];
+    let _e121 = n_1;
+    let _e124 = n_1;
+    let _e131 = dr_valeWOOD_FRAG_frag_global.uSH[8];
+    let _e133 = n_1;
+    let _e135 = n_1;
+    let _e138 = n_1;
+    let _e140 = n_1;
+    return max((((((((((_e47 * 0.282095f) + (_e52 * (0.488603f * _e54.y))) + (_e61 * (0.488603f * _e63.z))) + (_e70 * (0.488603f * _e72.x))) + (_e79 * ((1.092548f * _e81.x) * _e84.y))) + (_e91 * ((1.092548f * _e93.y) * _e96.z))) + (_e103 * (0.315392f * (((3f * _e106.z) * _e109.z) - 1f)))) + (_e119 * ((1.092548f * _e121.x) * _e124.z))) + (_e131 * (0.546274f * ((_e133.x * _e135.x) - (_e138.y * _e140.y))))), vec3(0f));
+}
+
+fn dr_valeWOOD_FRAG_frag_coreWeight(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, drTex5: texture_2d<f32>, drSampler5: sampler, drTex6: texture_2d_array<f32>, drSampler6: sampler, drTex7: texture_2d_array<f32>, drSampler7: sampler, xz: vec2<f32>) -> f32 {
+    var xz_1: vec2<f32>;
+    var e_1: vec2<f32>;
+
+    xz_1 = xz;
+    let _e47 = xz_1;
+    e_1 = (abs(_e47) / vec2(1024f));
+    let _e58 = e_1;
+    let _e60 = e_1;
+    return (1f - smoothstep(0.9f, 0.985f, max(_e58.x, _e60.y)));
+}
+
+fn dr_valeWOOD_FRAG_frag_terrainSunVis(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, drTex5: texture_2d<f32>, drSampler5: sampler, drTex6: texture_2d_array<f32>, drSampler6: sampler, drTex7: texture_2d_array<f32>, drSampler7: sampler, p: vec3<f32>) -> f32 {
+    var p_1: vec3<f32>;
+    var w: f32;
+    var s: vec2<f32>;
+    var g: f32;
+    var pen: f32;
+
+    p_1 = p;
+    let _e47 = p_1;
+    let _e49 = dr_valeWOOD_FRAG_frag_coreWeight(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, drTex6, drSampler6, drTex7, drSampler7, _e47.xz);
+    w = _e49;
+    let _e51 = p_1;
+    let _e60 = textureSampleLevel(drTex4, drSampler4, ((_e51.xz / vec2(16384f)) + vec2(0.5f)), 0f);
+    s = _e60.xy;
+    let _e63 = p_1;
+    let _e72 = textureSampleLevel(drTex2, drSampler2, ((_e63.xz / vec2(16384f)) + vec2(0.5f)), 0f);
+    g = _e72.x;
+    let _e75 = w;
+    if (_e75 > 0f) {
+        {
+            let _e78 = s;
+            let _e79 = p_1;
+            let _e88 = textureSampleLevel(drTex3, drSampler3, ((_e79.xz / vec2(2048f)) + vec2(0.5f)), 0f);
+            let _e90 = w;
+            s = mix(_e78, _e88.xy, vec2(_e90));
+            let _e93 = g;
+            let _e94 = p_1;
+            let _e103 = textureSampleLevel(drTex1, drSampler1, ((_e94.xz / vec2(2048f)) + vec2(0.5f)), 0f);
+            let _e105 = w;
+            g = mix(_e93, _e103.x, _e105);
+        }
+    }
+    let _e108 = s;
+    pen = (0.35f + (_e108.y * 0.012f));
+    let _e114 = pen;
+    let _e116 = pen;
+    let _e117 = p_1;
+    let _e119 = g;
+    let _e120 = s;
+    return smoothstep(-(_e114), _e116, (_e117.y - (_e119 + _e120.x)));
+}
+
+fn dr_valeWOOD_FRAG_frag_objectShadow(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, drTex5: texture_2d<f32>, drSampler5: sampler, drTex6: texture_2d_array<f32>, drSampler6: sampler, drTex7: texture_2d_array<f32>, drSampler7: sampler, p_2: vec3<f32>) -> f32 {
+    var p_3: vec3<f32>;
+
+    p_3 = p_2;
+    return 1f;
+}
+
+fn dr_valeWOOD_FRAG_frag_cloudShadow(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, drTex5: texture_2d<f32>, drSampler5: sampler, drTex6: texture_2d_array<f32>, drSampler6: sampler, drTex7: texture_2d_array<f32>, drSampler7: sampler, p_4: vec3<f32>) -> f32 {
+    var p_5: vec3<f32>;
+    var q: vec2<f32>;
+    var w_1: f32;
+
+    p_5 = p_4;
+    let _e47 = p_5;
+    let _e49 = dr_valeWOOD_FRAG_frag_global.uSunDir;
+    let _e52 = p_5;
+    let _e55 = dr_valeWOOD_FRAG_frag_global.uSunDir;
+    let _e62 = dr_valeWOOD_FRAG_frag_global.uCloudShadow;
+    q = ((_e47.xz + (_e49.xz * ((4300f - _e52.y) / max(_e55.y, 0.08f)))) + _e62.xy);
+    let _e66 = q;
+    let _e71 = textureSampleLevel(drTex5, drSampler5, (_e66 / vec2(9000f)), 0f);
+    w_1 = _e71.x;
+    let _e75 = dr_valeWOOD_FRAG_frag_global.uCloudShadow;
+    let _e77 = dr_valeWOOD_FRAG_frag_global.uCloudShadow;
+    let _e79 = dr_valeWOOD_FRAG_frag_global.uCloudShadow;
+    let _e83 = w_1;
+    return (1f - (_e75.w * smoothstep(_e77.z, (_e79.z + 0.2f), _e83)));
+}
+
+fn dr_valeWOOD_FRAG_frag_sunVisibility(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, drTex5: texture_2d<f32>, drSampler5: sampler, drTex6: texture_2d_array<f32>, drSampler6: sampler, drTex7: texture_2d_array<f32>, drSampler7: sampler, p_6: vec3<f32>) -> f32 {
+    var p_7: vec3<f32>;
+
+    p_7 = p_6;
+    let _e47 = p_7;
+    let _e48 = dr_valeWOOD_FRAG_frag_terrainSunVis(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, drTex6, drSampler6, drTex7, drSampler7, _e47);
+    let _e49 = p_7;
+    let _e50 = dr_valeWOOD_FRAG_frag_objectShadow(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, drTex6, drSampler6, drTex7, drSampler7, _e49);
+    let _e52 = p_7;
+    let _e53 = dr_valeWOOD_FRAG_frag_cloudShadow(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, drTex6, drSampler6, drTex7, drSampler7, _e52);
+    return ((_e48 * _e50) * _e53);
+}
+
+fn dr_valeWOOD_FRAG_frag_bounceLight(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, drTex5: texture_2d<f32>, drSampler5: sampler, drTex6: texture_2d_array<f32>, drSampler6: sampler, drTex7: texture_2d_array<f32>, drSampler7: sampler, N: vec3<f32>) -> vec3<f32> {
+    var N_1: vec3<f32>;
+    var lh: vec2<f32>;
+    var away: f32;
+
+    N_1 = N;
+    let _e47 = dr_valeWOOD_FRAG_frag_global.uSunDir;
+    lh = normalize(_e47.xz);
+    let _e53 = N_1;
+    let _e55 = lh;
+    away = clamp((0.4f - (0.6f * dot(_e53.xz, _e55))), 0f, 1f);
+    let _e63 = dr_valeWOOD_FRAG_frag_global.uSunColor;
+    let _e64 = dr_valeWOOD_FRAG_frag_global.uBounce;
+    let _e65 = away;
+    let _e69 = N_1;
+    return (_e63 * ((_e64 * _e65) * (1f - (0.35f * clamp(_e69.y, 0f, 1f)))));
+}
+
+fn dr_valeWOOD_FRAG_frag_envBRDF(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, drTex5: texture_2d<f32>, drSampler5: sampler, drTex6: texture_2d_array<f32>, drSampler6: sampler, drTex7: texture_2d_array<f32>, drSampler7: sampler, F0_: vec3<f32>, rough: f32, ndv: f32) -> vec3<f32> {
+    var F0_1: vec3<f32>;
+    var rough_1: f32;
+    var ndv_1: f32;
+    var r: vec4<f32>;
+    var a004_: f32;
+    var ab: vec2<f32>;
+
+    F0_1 = F0_;
+    rough_1 = rough;
+    ndv_1 = ndv;
+    let _e51 = rough_1;
+    r = ((_e51 * vec4<f32>(-1f, -0.0275f, -0.572f, 0.022f)) + vec4<f32>(1f, 0.0425f, 1.04f, -0.04f));
+    let _e69 = r;
+    let _e71 = r;
+    let _e76 = ndv_1;
+    let _e80 = r;
+    let _e83 = r;
+    a004_ = ((min((_e69.x * _e71.x), exp2((-9.28f * _e76))) * _e80.x) + _e83.y);
+    let _e91 = a004_;
+    let _e93 = r;
+    ab = ((vec2<f32>(-1.04f, 1.04f) * _e91) + _e93.zw);
+    let _e97 = F0_1;
+    let _e98 = ab;
+    let _e101 = ab;
+    return ((_e97 * _e98.x) + vec3(_e101.y));
+}
+
+fn dr_valeWOOD_FRAG_frag_shadeSurface(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, drTex5: texture_2d<f32>, drSampler5: sampler, drTex6: texture_2d_array<f32>, drSampler6: sampler, drTex7: texture_2d_array<f32>, drSampler7: sampler, albedo: vec3<f32>, rough_2: f32, metal: f32, N_2: vec3<f32>, V: vec3<f32>, sunVis: f32, ao: f32, translucency: f32) -> vec3<f32> {
+    var albedo_1: vec3<f32>;
+    var rough_3: f32;
+    var metal_1: f32;
+    var N_3: vec3<f32>;
+    var V_1: vec3<f32>;
+    var sunVis_1: f32;
+    var ao_1: f32;
+    var translucency_1: f32;
+    var L: vec3<f32>;
+    var H: vec3<f32>;
+    var ndl: f32;
+    var ndv_2: f32;
+    var ndh: f32;
+    var vdh: f32;
+    var F0_2: vec3<f32>;
+    var a: f32;
+    var a2_: f32;
+    var D: f32;
+    var k: f32;
+    var G: f32;
+    var F: vec3<f32>;
+    var spec: vec3<f32>;
+    var kd: vec3<f32>;
+    var col: vec3<f32>;
+    var back: f32;
+    var R: vec3<f32>;
+    var envS: vec3<f32>;
+
+    albedo_1 = albedo;
+    rough_3 = rough_2;
+    metal_1 = metal;
+    N_3 = N_2;
+    V_1 = V;
+    sunVis_1 = sunVis;
+    ao_1 = ao;
+    translucency_1 = translucency;
+    let _e61 = dr_valeWOOD_FRAG_frag_global.uSunDir;
+    L = _e61;
+    let _e63 = V_1;
+    let _e64 = L;
+    H = normalize((_e63 + _e64));
+    let _e68 = N_3;
+    let _e69 = L;
+    ndl = clamp(dot(_e68, _e69), 0f, 1f);
+    let _e75 = N_3;
+    let _e76 = V_1;
+    ndv_2 = max(dot(_e75, _e76), 0.001f);
+    let _e81 = N_3;
+    let _e82 = H;
+    ndh = clamp(dot(_e81, _e82), 0f, 1f);
+    let _e88 = V_1;
+    let _e89 = H;
+    vdh = clamp(dot(_e88, _e89), 0f, 1f);
+    let _e97 = albedo_1;
+    let _e98 = metal_1;
+    F0_2 = mix(vec3(0.04f), _e97, vec3(_e98));
+    let _e102 = rough_3;
+    let _e103 = rough_3;
+    a = (_e102 * _e103);
+    let _e106 = a;
+    let _e107 = a;
+    a2_ = (_e106 * _e107);
+    let _e110 = a2_;
+    let _e112 = ndh;
+    let _e113 = ndh;
+    let _e115 = a2_;
+    let _e121 = dr_valeWOOD_FRAG_frag_sq(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, drTex6, drSampler6, drTex7, drSampler7, (((_e112 * _e113) * (_e115 - 1f)) + 1f));
+    D = (_e110 / (3.1415927f * _e121));
+    let _e125 = rough_3;
+    let _e128 = dr_valeWOOD_FRAG_frag_sq(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, drTex6, drSampler6, drTex7, drSampler7, (_e125 + 1f));
+    k = (_e128 * 0.125f);
+    let _e132 = ndl;
+    let _e133 = ndl;
+    let _e135 = k;
+    let _e138 = k;
+    let _e141 = ndv_2;
+    let _e142 = ndv_2;
+    let _e144 = k;
+    let _e147 = k;
+    G = ((_e132 / ((_e133 * (1f - _e135)) + _e138)) * (_e141 / ((_e142 * (1f - _e144)) + _e147)));
+    let _e152 = F0_2;
+    let _e154 = F0_2;
+    let _e158 = vdh;
+    F = (_e152 + ((vec3(1f) - _e154) * pow((1f - _e158), 5f)));
+    let _e165 = D;
+    let _e166 = G;
+    let _e169 = ndl;
+    let _e171 = ndv_2;
+    let _e178 = F;
+    spec = (min(((_e165 * _e166) / max(((4f * _e169) * _e171), 0.001f)), 60f) * _e178);
+    let _e182 = F;
+    let _e186 = metal_1;
+    kd = ((vec3(1f) - _e182) * (1f - _e186));
+    let _e190 = kd;
+    let _e191 = albedo_1;
+    let _e195 = spec;
+    let _e197 = dr_valeWOOD_FRAG_frag_global.uSunColor;
+    let _e199 = ndl;
+    let _e201 = sunVis_1;
+    col = ((((((_e190 * _e191) * 0.3183f) + _e195) * _e197) * _e199) * _e201);
+    let _e204 = translucency_1;
+    if (_e204 > 0f) {
+        {
+            let _e207 = N_3;
+            let _e209 = L;
+            let _e216 = V_1;
+            let _e218 = L;
+            back = ((clamp(dot(-(_e207), _e209), 0f, 1f) * 0.6f) + (pow(clamp(dot(-(_e216), _e218), 0f, 1f), 4f) * 0.8f));
+            let _e229 = col;
+            let _e230 = albedo_1;
+            let _e231 = dr_valeWOOD_FRAG_frag_global.uSunColor;
+            let _e235 = back;
+            let _e237 = translucency_1;
+            let _e239 = sunVis_1;
+            col = (_e229 + (((((_e230 * _e231) * 0.3183f) * _e235) * _e237) * _e239));
+        }
+    }
+    let _e242 = V_1;
+    let _e244 = N_3;
+    R = reflect(-(_e242), _e244);
+    let _e247 = R;
+    let _e248 = rough_3;
+    let _e251 = dr_valeWOOD_FRAG_frag_sampleEnv(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, drTex6, drSampler6, drTex7, drSampler7, _e247, (_e248 * 6f));
+    let _e252 = F0_2;
+    let _e253 = rough_3;
+    let _e254 = ndv_2;
+    let _e255 = dr_valeWOOD_FRAG_frag_envBRDF(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, drTex6, drSampler6, drTex7, drSampler7, _e252, _e253, _e254);
+    let _e258 = R;
+    let _e259 = N_3;
+    envS = ((_e251 * _e255) * clamp((1f + dot(_e258, _e259)), 0f, 1f));
+    let _e267 = col;
+    let _e268 = kd;
+    let _e269 = albedo_1;
+    let _e271 = N_3;
+    let _e272 = dr_valeWOOD_FRAG_frag_shIrradiance(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, drTex6, drSampler6, drTex7, drSampler7, _e271);
+    let _e273 = N_3;
+    let _e274 = dr_valeWOOD_FRAG_frag_bounceLight(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, drTex6, drSampler6, drTex7, drSampler7, _e273);
+    let _e277 = envS;
+    let _e279 = ao_1;
+    let _e284 = ao_1;
+    col = (_e267 + ((((_e268 * _e269) * (_e272 + _e274)) + (_e277 * mix(1f, _e279, 0.7f))) * _e284));
+    let _e287 = col;
+    return _e287;
+}
+
+fn dr_valeWOOD_FRAG_frag_lodFade(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, drTex5: texture_2d<f32>, drSampler5: sampler, drTex6: texture_2d_array<f32>, drSampler6: sampler, drTex7: texture_2d_array<f32>, drSampler7: sampler) {
+    var dist: f32;
+    var n_2: f32;
+
+    let _e45 = dr_valeWOOD_FRAG_frag_vTreeDist_1;
+    dist = _e45;
+    let _e47 = dr_valeWOOD_FRAG_frag_drWindowXY_1;
+    let _e48 = dr_valeWOOD_FRAG_frag_global.uFrame;
+    let _e53 = dr_valeWOOD_FRAG_frag_ign(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, drTex6, drSampler6, drTex7, drSampler7, (_e47 + vec2((_e48 * 5.588f))));
+    n_2 = _e53;
+    let _e55 = dr_valeWOOD_FRAG_frag_global.uFade;
+    let _e59 = n_2;
+    let _e60 = dist;
+    let _e61 = dr_valeWOOD_FRAG_frag_global.uFade;
+    if ((_e55.x > 0f) && (_e59 > (((_e60 - _e61.x) + 10f) / 10f))) {
+        discard;
+    }
+    let _e70 = dr_valeWOOD_FRAG_frag_global.uFade;
+    let _e74 = n_2;
+    let _e75 = dist;
+    let _e76 = dr_valeWOOD_FRAG_frag_global.uFade;
+    if ((_e70.y > 0f) && (_e74 <= ((_e75 - _e76.y) / 10f))) {
+        discard;
+    } else {
+        return;
+    }
+}
+
+fn dr_valeWOOD_FRAG_frag_main_1(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, drTex5: texture_2d<f32>, drSampler5: sampler, drTex6: texture_2d_array<f32>, drSampler6: sampler, drTex7: texture_2d_array<f32>, drSampler7: sampler) {
+    var a_1: vec4<f32>;
+    var b: vec4<f32>;
+    var N_4: vec3<f32>;
+    var alb: vec3<f32>;
+    var V_2: vec3<f32>;
+    var ao_2: f32;
+    var vis: f32;
+
+    dr_valeWOOD_FRAG_frag_lodFade(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, drTex6, drSampler6, drTex7, drSampler7);
+    let _e45 = dr_valeWOOD_FRAG_frag_vUv_1;
+    let _e49 = vec3<f32>(_e45.x, _e45.y, 0f);
+    let _e53 = textureSample(drTex6, drSampler6, _e49.xy, i32(_e49.z));
+    a_1 = _e53;
+    let _e55 = dr_valeWOOD_FRAG_frag_vUv_1;
+    let _e59 = vec3<f32>(_e55.x, _e55.y, 0f);
+    let _e63 = textureSample(drTex7, drSampler7, _e59.xy, i32(_e59.z));
+    b = _e63;
+    let _e65 = dr_valeWOOD_FRAG_frag_vNormal_1;
+    N_4 = normalize(_e65);
+    let _e68 = a_1;
+    let _e70 = dr_valeWOOD_FRAG_frag_global.uBarkTint;
+    alb = (_e68.xyz * _e70);
+    let _e73 = dr_valeWOOD_FRAG_frag_global.cameraPosition;
+    let _e74 = dr_valeWOOD_FRAG_frag_vWorld_1;
+    V_2 = normalize((_e73 - _e74));
+    let _e78 = b;
+    let _e84 = dr_valeWOOD_FRAG_frag_vH_1;
+    ao_2 = (_e78.w * mix(1f, 0.45f, smoothstep(0.1f, 0.5f, _e84)));
+    let _e89 = dr_valeWOOD_FRAG_frag_vWorld_1;
+    let _e90 = N_4;
+    let _e94 = dr_valeWOOD_FRAG_frag_global.uSunDir;
+    let _e98 = dr_valeWOOD_FRAG_frag_sunVisibility(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, drTex6, drSampler6, drTex7, drSampler7, ((_e89 + (_e90 * 0.08f)) + (_e94 * 0.15f)));
+    let _e103 = dr_valeWOOD_FRAG_frag_vH_1;
+    vis = (_e98 * mix(1f, 0.5f, smoothstep(0.08f, 0.4f, _e103)));
+    let _e108 = alb;
+    let _e109 = b;
+    let _e112 = N_4;
+    let _e113 = V_2;
+    let _e114 = vis;
+    let _e115 = ao_2;
+    let _e117 = dr_valeWOOD_FRAG_frag_shadeSurface(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, drTex6, drSampler6, drTex7, drSampler7, _e108, _e109.z, 0f, _e112, _e113, _e114, _e115, 0f);
+    dr_valeWOOD_FRAG_frag_drColor = vec4<f32>(_e117.x, _e117.y, _e117.z, 1f);
+    return;
+}
+
+fn dr_valeWOOD_FRAG_frag_main(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, drTex5: texture_2d<f32>, drSampler5: sampler, drTex6: texture_2d_array<f32>, drSampler6: sampler, drTex7: texture_2d_array<f32>, drSampler7: sampler, drWindowXY: vec2<f32>, vTreeDist: f32, vWorld: vec3<f32>, vNormal: vec3<f32>, vUv: vec2<f32>, vH: f32) -> dr_valeWOOD_FRAG_frag_FragmentOutput {
+    dr_valeWOOD_FRAG_frag_drWindowXY_1 = drWindowXY;
+    dr_valeWOOD_FRAG_frag_vTreeDist_1 = vTreeDist;
+    dr_valeWOOD_FRAG_frag_vWorld_1 = vWorld;
+    dr_valeWOOD_FRAG_frag_vNormal_1 = vNormal;
+    dr_valeWOOD_FRAG_frag_vUv_1 = vUv;
+    dr_valeWOOD_FRAG_frag_vH_1 = vH;
+    dr_valeWOOD_FRAG_frag_main_1(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, drTex6, drSampler6, drTex7, drSampler7);
+    let _e85 = dr_valeWOOD_FRAG_frag_drColor;
+    return dr_valeWOOD_FRAG_frag_FragmentOutput(_e85);
+}
+`},WOOD_VERT:{uniforms:[{name:"uTime",type:"float"},{name:"uWind",type:"vec3"},{name:"viewMatrix",type:"mat4"},{name:"projectionMatrix",type:"mat4"},{name:"cameraPosition",type:"vec3"}],textures:[],inputs:[{name:"iTree",type:"vec4"},{name:"iParam",type:"vec4"},{name:"aWind",type:"vec3"},{name:"position",type:"vec3"},{name:"normal",type:"vec3"},{name:"uv",type:"vec2"}],outputs:[{name:"vWorld",type:"vec3",read:"dr_valeWOOD_VERT_vertResult.dr_valeWOOD_VERT_vert_vWorld"},{name:"vNormal",type:"vec3",read:"dr_valeWOOD_VERT_vertResult.dr_valeWOOD_VERT_vert_vNormal"},{name:"vUv",type:"vec2",read:"dr_valeWOOD_VERT_vertResult.dr_valeWOOD_VERT_vert_vUv"},{name:"vH",type:"float",read:"dr_valeWOOD_VERT_vertResult.dr_valeWOOD_VERT_vert_vH"},{name:"vTreeDist",type:"float",read:"dr_valeWOOD_VERT_vertResult.dr_valeWOOD_VERT_vert_vTreeDist"}],wgsl:`fn dr_valeWOOD_VERT_vert(arg_uTime: f32, arg_uWind: vec3f, arg_viewMatrix: mat4x4f, arg_projectionMatrix: mat4x4f, arg_cameraPosition: vec3f, in_iTree: vec4f, in_iParam: vec4f, in_aWind: vec3f, in_position: vec3f, in_normal: vec3f, in_uv: vec2f) -> vec4f {
+dr_valeWOOD_VERT_vert_global = dr_valeWOOD_VERT_vert_DrInputs(arg_uTime, arg_uWind, arg_viewMatrix, arg_projectionMatrix, arg_cameraPosition);
+dr_valeWOOD_VERT_vertResult = dr_valeWOOD_VERT_vert_main(in_iTree, in_iParam, in_aWind, in_position, in_normal, in_uv);
+return dr_valeWOOD_VERT_vertResult.dr_valeWOOD_VERT_vert_gl_Position;
+}
+var<private> dr_valeWOOD_VERT_vertResult: dr_valeWOOD_VERT_vert_VertexOutput;
+struct dr_valeWOOD_VERT_vert_DrInputs {
+    uTime: f32,
+    uWind: vec3<f32>,
+    viewMatrix: mat4x4<f32>,
+    projectionMatrix: mat4x4<f32>,
+    cameraPosition: vec3<f32>,
+}
+
+struct dr_valeWOOD_VERT_vert_VertexOutput {
+    dr_valeWOOD_VERT_vert_vWorld: vec3<f32>,
+    dr_valeWOOD_VERT_vert_vNormal: vec3<f32>,
+    dr_valeWOOD_VERT_vert_vUv: vec2<f32>,
+    dr_valeWOOD_VERT_vert_vH: f32,
+    dr_valeWOOD_VERT_vert_vTreeDist: f32,
+    dr_valeWOOD_VERT_vert_gl_Position: vec4<f32>,
+}
+
+var<private> dr_valeWOOD_VERT_vert_iTree_1: vec4<f32>;
+var<private> dr_valeWOOD_VERT_vert_iParam_1: vec4<f32>;
+var<private> dr_valeWOOD_VERT_vert_aWind_1: vec3<f32>;
+var<private> dr_valeWOOD_VERT_vert_position_1: vec3<f32>;
+var<private> dr_valeWOOD_VERT_vert_normal_1: vec3<f32>;
+var<private> dr_valeWOOD_VERT_vert_uv_1: vec2<f32>;
+var<private> dr_valeWOOD_VERT_vert_vWorld: vec3<f32>;
+var<private> dr_valeWOOD_VERT_vert_vNormal: vec3<f32>;
+var<private> dr_valeWOOD_VERT_vert_vUv: vec2<f32>;
+var<private> dr_valeWOOD_VERT_vert_vH: f32;
+var<private> dr_valeWOOD_VERT_vert_vTreeDist: f32;
+var<private> dr_valeWOOD_VERT_vert_global: dr_valeWOOD_VERT_vert_DrInputs;
+var<private> dr_valeWOOD_VERT_vert_gl_Position: vec4<f32>;
+
+fn dr_valeWOOD_VERT_vert_treeRotate(p: vec3<f32>) -> vec3<f32> {
+    var p_1: vec3<f32>;
+    var c: f32;
+    var s: f32;
+
+    p_1 = p;
+    let _e23 = dr_valeWOOD_VERT_vert_iParam_1;
+    c = cos(_e23.x);
+    let _e27 = dr_valeWOOD_VERT_vert_iParam_1;
+    s = sin(_e27.x);
+    let _e31 = c;
+    let _e32 = p_1;
+    let _e35 = s;
+    let _e36 = p_1;
+    let _e40 = p_1;
+    let _e42 = s;
+    let _e44 = p_1;
+    let _e47 = c;
+    let _e48 = p_1;
+    return vec3<f32>(((_e31 * _e32.x) + (_e35 * _e36.z)), _e40.y, ((-(_e42) * _e44.x) + (_e47 * _e48.z)));
+}
+
+fn dr_valeWOOD_VERT_vert_windOffset(wp: vec3<f32>) -> vec3<f32> {
+    var wp_1: vec3<f32>;
+    var ph: f32;
+    var gust: f32;
+    var off: vec3<f32>;
+    var b: f32;
+
+    wp_1 = wp;
+    let _e23 = dr_valeWOOD_VERT_vert_iTree_1;
+    ph = dot(_e23.xz, vec2<f32>(0.031f, 0.047f));
+    let _e32 = dr_valeWOOD_VERT_vert_global.uTime;
+    let _e35 = ph;
+    let _e41 = dr_valeWOOD_VERT_vert_global.uTime;
+    let _e44 = ph;
+    gust = ((0.55f + (0.3f * sin(((_e32 * 0.55f) + _e35)))) + (0.15f * sin(((_e41 * 1.3f) + (_e44 * 2.3f)))));
+    let _e52 = dr_valeWOOD_VERT_vert_global.uWind;
+    let _e55 = dr_valeWOOD_VERT_vert_global.uWind;
+    let _e58 = dr_valeWOOD_VERT_vert_aWind_1;
+    let _e61 = gust;
+    off = (((vec3<f32>(_e52.x, 0f, _e55.z) * _e58.x) * _e61) * 0.5f);
+    let _e66 = dr_valeWOOD_VERT_vert_aWind_1;
+    b = _e66.y;
+    let _e69 = off;
+    let _e70 = dr_valeWOOD_VERT_vert_global.uTime;
+    let _e73 = b;
+    let _e77 = dr_valeWOOD_VERT_vert_global.uTime;
+    let _e80 = b;
+    let _e86 = dr_valeWOOD_VERT_vert_global.uTime;
+    let _e89 = b;
+    let _e93 = dr_valeWOOD_VERT_vert_aWind_1;
+    let _e98 = dr_valeWOOD_VERT_vert_global.uWind;
+    off = (_e69 + (((vec3<f32>(sin(((_e70 * 1.7f) + _e73)), (0.4f * sin(((_e77 * 2.1f) + (_e80 * 1.3f)))), cos(((_e86 * 1.5f) + _e89))) * _e93.x) * 0.07f) * length(_e98)));
+    let _e102 = off;
+    let _e103 = dr_valeWOOD_VERT_vert_global.uTime;
+    let _e106 = wp_1;
+    let _e111 = b;
+    let _e116 = dr_valeWOOD_VERT_vert_global.uTime;
+    let _e119 = wp_1;
+    let _e125 = dr_valeWOOD_VERT_vert_global.uTime;
+    let _e128 = wp_1;
+    let _e135 = dr_valeWOOD_VERT_vert_aWind_1;
+    let _e140 = dr_valeWOOD_VERT_vert_global.uWind;
+    off = (_e102 + (((vec3<f32>(sin((((_e103 * 5.1f) + (_e106.x * 2.1f)) + (_e111 * 3f))), sin(((_e116 * 6.3f) + (_e119.z * 1.7f))), sin(((_e125 * 4.6f) + (_e128.y * 2.3f)))) * _e135.z) * 0.03f) * length(_e140)));
+    let _e144 = off;
+    let _e145 = dr_valeWOOD_VERT_vert_iTree_1;
+    return (_e144 * _e145.w);
+}
+
+fn dr_valeWOOD_VERT_vert_main_1() {
+    var wp_2: vec3<f32>;
+
+    let _e21 = dr_valeWOOD_VERT_vert_iTree_1;
+    let _e23 = dr_valeWOOD_VERT_vert_global.cameraPosition;
+    dr_valeWOOD_VERT_vert_vTreeDist = distance(_e21.xyz, _e23);
+    let _e25 = dr_valeWOOD_VERT_vert_position_1;
+    let _e26 = dr_valeWOOD_VERT_vert_treeRotate(_e25);
+    let _e27 = dr_valeWOOD_VERT_vert_iTree_1;
+    let _e30 = dr_valeWOOD_VERT_vert_iTree_1;
+    wp_2 = ((_e26 * _e27.w) + _e30.xyz);
+    let _e34 = wp_2;
+    let _e35 = wp_2;
+    let _e36 = dr_valeWOOD_VERT_vert_windOffset(_e35);
+    wp_2 = (_e34 + _e36);
+    let _e38 = wp_2;
+    dr_valeWOOD_VERT_vert_vWorld = _e38;
+    let _e39 = dr_valeWOOD_VERT_vert_normal_1;
+    let _e40 = dr_valeWOOD_VERT_vert_treeRotate(_e39);
+    dr_valeWOOD_VERT_vert_vNormal = _e40;
+    let _e41 = dr_valeWOOD_VERT_vert_uv_1;
+    dr_valeWOOD_VERT_vert_vUv = _e41;
+    let _e42 = dr_valeWOOD_VERT_vert_aWind_1;
+    dr_valeWOOD_VERT_vert_vH = _e42.x;
+    let _e45 = dr_valeWOOD_VERT_vert_global.projectionMatrix;
+    let _e46 = dr_valeWOOD_VERT_vert_global.viewMatrix;
+    let _e48 = wp_2;
+    dr_valeWOOD_VERT_vert_gl_Position = ((_e45 * _e46) * vec4<f32>(_e48.x, _e48.y, _e48.z, 1f));
+    return;
+}
+
+fn dr_valeWOOD_VERT_vert_main(iTree: vec4<f32>, iParam: vec4<f32>, aWind: vec3<f32>, position: vec3<f32>, normal: vec3<f32>, uv: vec2<f32>) -> dr_valeWOOD_VERT_vert_VertexOutput {
+    dr_valeWOOD_VERT_vert_iTree_1 = iTree;
+    dr_valeWOOD_VERT_vert_iParam_1 = iParam;
+    dr_valeWOOD_VERT_vert_aWind_1 = aWind;
+    dr_valeWOOD_VERT_vert_position_1 = position;
+    dr_valeWOOD_VERT_vert_normal_1 = normal;
+    dr_valeWOOD_VERT_vert_uv_1 = uv;
+    dr_valeWOOD_VERT_vert_main_1();
+    let _e45 = dr_valeWOOD_VERT_vert_vWorld;
+    let _e47 = dr_valeWOOD_VERT_vert_vNormal;
+    let _e49 = dr_valeWOOD_VERT_vert_vUv;
+    let _e51 = dr_valeWOOD_VERT_vert_vH;
+    let _e53 = dr_valeWOOD_VERT_vert_vTreeDist;
+    let _e55 = dr_valeWOOD_VERT_vert_gl_Position;
+    return dr_valeWOOD_VERT_vert_VertexOutput(_e45, _e47, _e49, _e51, _e53, _e55);
+}
+`},LEAF_ROSE_VERT:"LEAF_VERT",LEAF_ROSE_FRAG:{uniforms:[{name:"uSH",type:"vec3",count:9},{name:"uSunDir",type:"vec3"},{name:"uSunColor",type:"vec3"},{name:"uBounce",type:"float"},{name:"uCloudShadow",type:"vec4"},{name:"uFade",type:"vec2"},{name:"uFrame",type:"float"},{name:"uLeafLayer",type:"float"},{name:"uLeafTile",type:"float"},{name:"cameraPosition",type:"vec3"}],textures:[{name:"uSkyEnv",type:"sampler2D"},{name:"uHCore",type:"sampler2D"},{name:"uHRegion",type:"sampler2D"},{name:"uSCore",type:"sampler2D"},{name:"uSRegion",type:"sampler2D"},{name:"uWeatherTex",type:"sampler2D"},{name:"uLeaves",type:"sampler2DArray"},{name:"uLeavesB",type:"sampler2DArray"}],inputs:[{name:"drWindowXY",type:"vec2"},{name:"vTreeDist",type:"float"},{name:"vWorld",type:"vec3"},{name:"vNormal",type:"vec3"},{name:"vUv",type:"vec2"},{name:"vLeaf",type:"vec3"}],outputs:[],wgsl:`fn dr_valeLEAF_ROSE_FRAG_frag(arg_uSH_0: vec3f, arg_uSH_1: vec3f, arg_uSH_2: vec3f, arg_uSH_3: vec3f, arg_uSH_4: vec3f, arg_uSH_5: vec3f, arg_uSH_6: vec3f, arg_uSH_7: vec3f, arg_uSH_8: vec3f, arg_uSunDir: vec3f, arg_uSunColor: vec3f, arg_uBounce: f32, arg_uCloudShadow: vec4f, arg_uFade: vec2f, arg_uFrame: f32, arg_uLeafLayer: f32, arg_uLeafTile: f32, arg_cameraPosition: vec3f, drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, drTex5: texture_2d<f32>, drSampler5: sampler, drTex6: texture_2d_array<f32>, drSampler6: sampler, drTex7: texture_2d_array<f32>, drSampler7: sampler, in_drWindowXY: vec2f, in_vTreeDist: f32, in_vWorld: vec3f, in_vNormal: vec3f, in_vUv: vec2f, in_vLeaf: vec3f) -> vec4f {
+dr_valeLEAF_ROSE_FRAG_frag_global = dr_valeLEAF_ROSE_FRAG_frag_DrInputs(array<vec3f,9>(arg_uSH_0, arg_uSH_1, arg_uSH_2, arg_uSH_3, arg_uSH_4, arg_uSH_5, arg_uSH_6, arg_uSH_7, arg_uSH_8), arg_uSunDir, arg_uSunColor, arg_uBounce, arg_uCloudShadow, arg_uFade, arg_uFrame, arg_uLeafLayer, arg_uLeafTile, arg_cameraPosition);
+let drResult = dr_valeLEAF_ROSE_FRAG_frag_main(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, drTex6, drSampler6, drTex7, drSampler7, in_drWindowXY, in_vTreeDist, in_vWorld, in_vNormal, in_vUv, in_vLeaf);
+return drResult.dr_valeLEAF_ROSE_FRAG_frag_drColor;
+}
+struct dr_valeLEAF_ROSE_FRAG_frag_DrInputs {
+    uSH: array<vec3<f32>, 9>,
+    uSunDir: vec3<f32>,
+    uSunColor: vec3<f32>,
+    uBounce: f32,
+    uCloudShadow: vec4<f32>,
+    uFade: vec2<f32>,
+    uFrame: f32,
+    uLeafLayer: f32,
+    uLeafTile: f32,
+    cameraPosition: vec3<f32>,
+}
+
+struct dr_valeLEAF_ROSE_FRAG_frag_FragmentOutput {
+    dr_valeLEAF_ROSE_FRAG_frag_drColor: vec4<f32>,
+}
+
+const dr_valeLEAF_ROSE_FRAG_frag_SKY_POW: f32 = 1.7f;
+const dr_valeLEAF_ROSE_FRAG_frag_CLOUD_POW: f32 = 1.7f;
+const dr_valeLEAF_ROSE_FRAG_frag_CORE_SIZE: f32 = 2048f;
+const dr_valeLEAF_ROSE_FRAG_frag_REGION_SIZE: f32 = 16384f;
+
+var<private> dr_valeLEAF_ROSE_FRAG_frag_drWindowXY_1: vec2<f32>;
+var<private> dr_valeLEAF_ROSE_FRAG_frag_vTreeDist_1: f32;
+var<private> dr_valeLEAF_ROSE_FRAG_frag_vWorld_1: vec3<f32>;
+var<private> dr_valeLEAF_ROSE_FRAG_frag_vNormal_1: vec3<f32>;
+var<private> dr_valeLEAF_ROSE_FRAG_frag_vUv_1: vec2<f32>;
+var<private> dr_valeLEAF_ROSE_FRAG_frag_vLeaf_1: vec3<f32>;
+var<private> dr_valeLEAF_ROSE_FRAG_frag_drColor: vec4<f32>;
+var<private> dr_valeLEAF_ROSE_FRAG_frag_global: dr_valeLEAF_ROSE_FRAG_frag_DrInputs;
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+fn dr_valeLEAF_ROSE_FRAG_frag_sq(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, drTex5: texture_2d<f32>, drSampler5: sampler, drTex6: texture_2d_array<f32>, drSampler6: sampler, drTex7: texture_2d_array<f32>, drSampler7: sampler, x: f32) -> f32 {
+    var x_1: f32;
+
+    x_1 = x;
+    let _e45 = x_1;
+    let _e46 = x_1;
+    return (_e45 * _e46);
+}
+
+fn dr_valeLEAF_ROSE_FRAG_frag_ign(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, drTex5: texture_2d<f32>, drSampler5: sampler, drTex6: texture_2d_array<f32>, drSampler6: sampler, drTex7: texture_2d_array<f32>, drSampler7: sampler, px: vec2<f32>) -> f32 {
+    var px_1: vec2<f32>;
+
+    px_1 = px;
+    let _e46 = px_1;
+    return fract((52.982918f * fract(dot(_e46, vec2<f32>(0.06711056f, 0.00583715f)))));
+}
+
+fn dr_valeLEAF_ROSE_FRAG_frag_dirToSky(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, drTex5: texture_2d<f32>, drSampler5: sampler, drTex6: texture_2d_array<f32>, drSampler6: sampler, drTex7: texture_2d_array<f32>, drSampler7: sampler, d: vec3<f32>) -> vec2<f32> {
+    var d_1: vec3<f32>;
+    var e: f32;
+    var t: f32;
+
+    d_1 = d;
+    let _e46 = d_1;
+    e = (asin(clamp(_e46.y, -1f, 1f)) / 1.5707963f);
+    let _e56 = e;
+    let _e58 = e;
+    t = (sign(_e56) * pow(abs(_e58), 0.58823526f));
+    let _e66 = d_1;
+    let _e68 = d_1;
+    let _e75 = t;
+    return vec2<f32>(((atan2(_e66.z, _e68.x) * 0.15915494f) + 0.5f), ((_e75 * 0.5f) + 0.5f));
+}
+
+fn dr_valeLEAF_ROSE_FRAG_frag_sampleEnv(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, drTex5: texture_2d<f32>, drSampler5: sampler, drTex6: texture_2d_array<f32>, drSampler6: sampler, drTex7: texture_2d_array<f32>, drSampler7: sampler, d_2: vec3<f32>, lod: f32) -> vec3<f32> {
+    var d_3: vec3<f32>;
+    var lod_1: f32;
+
+    d_3 = d_2;
+    lod_1 = lod;
+    let _e49 = d_3;
+    let _e50 = dr_valeLEAF_ROSE_FRAG_frag_dirToSky(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, drTex6, drSampler6, drTex7, drSampler7, _e49);
+    let _e51 = lod_1;
+    let _e52 = textureSampleLevel(drTex0, drSampler0, _e50, _e51);
+    return _e52.xyz;
+}
+
+fn dr_valeLEAF_ROSE_FRAG_frag_shIrradiance(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, drTex5: texture_2d<f32>, drSampler5: sampler, drTex6: texture_2d_array<f32>, drSampler6: sampler, drTex7: texture_2d_array<f32>, drSampler7: sampler, n: vec3<f32>) -> vec3<f32> {
+    var n_1: vec3<f32>;
+
+    n_1 = n;
+    let _e49 = dr_valeLEAF_ROSE_FRAG_frag_global.uSH[0];
+    let _e54 = dr_valeLEAF_ROSE_FRAG_frag_global.uSH[1];
+    let _e56 = n_1;
+    let _e63 = dr_valeLEAF_ROSE_FRAG_frag_global.uSH[2];
+    let _e65 = n_1;
+    let _e72 = dr_valeLEAF_ROSE_FRAG_frag_global.uSH[3];
+    let _e74 = n_1;
+    let _e81 = dr_valeLEAF_ROSE_FRAG_frag_global.uSH[4];
+    let _e83 = n_1;
+    let _e86 = n_1;
+    let _e93 = dr_valeLEAF_ROSE_FRAG_frag_global.uSH[5];
+    let _e95 = n_1;
+    let _e98 = n_1;
+    let _e105 = dr_valeLEAF_ROSE_FRAG_frag_global.uSH[6];
+    let _e108 = n_1;
+    let _e111 = n_1;
+    let _e121 = dr_valeLEAF_ROSE_FRAG_frag_global.uSH[7];
+    let _e123 = n_1;
+    let _e126 = n_1;
+    let _e133 = dr_valeLEAF_ROSE_FRAG_frag_global.uSH[8];
+    let _e135 = n_1;
+    let _e137 = n_1;
+    let _e140 = n_1;
+    let _e142 = n_1;
+    return max((((((((((_e49 * 0.282095f) + (_e54 * (0.488603f * _e56.y))) + (_e63 * (0.488603f * _e65.z))) + (_e72 * (0.488603f * _e74.x))) + (_e81 * ((1.092548f * _e83.x) * _e86.y))) + (_e93 * ((1.092548f * _e95.y) * _e98.z))) + (_e105 * (0.315392f * (((3f * _e108.z) * _e111.z) - 1f)))) + (_e121 * ((1.092548f * _e123.x) * _e126.z))) + (_e133 * (0.546274f * ((_e135.x * _e137.x) - (_e140.y * _e142.y))))), vec3(0f));
+}
+
+fn dr_valeLEAF_ROSE_FRAG_frag_coreWeight(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, drTex5: texture_2d<f32>, drSampler5: sampler, drTex6: texture_2d_array<f32>, drSampler6: sampler, drTex7: texture_2d_array<f32>, drSampler7: sampler, xz: vec2<f32>) -> f32 {
+    var xz_1: vec2<f32>;
+    var e_1: vec2<f32>;
+
+    xz_1 = xz;
+    let _e49 = xz_1;
+    e_1 = (abs(_e49) / vec2(1024f));
+    let _e60 = e_1;
+    let _e62 = e_1;
+    return (1f - smoothstep(0.9f, 0.985f, max(_e60.x, _e62.y)));
+}
+
+fn dr_valeLEAF_ROSE_FRAG_frag_terrainSunVis(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, drTex5: texture_2d<f32>, drSampler5: sampler, drTex6: texture_2d_array<f32>, drSampler6: sampler, drTex7: texture_2d_array<f32>, drSampler7: sampler, p: vec3<f32>) -> f32 {
+    var p_1: vec3<f32>;
+    var w: f32;
+    var s: vec2<f32>;
+    var g: f32;
+    var pen: f32;
+
+    p_1 = p;
+    let _e49 = p_1;
+    let _e51 = dr_valeLEAF_ROSE_FRAG_frag_coreWeight(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, drTex6, drSampler6, drTex7, drSampler7, _e49.xz);
+    w = _e51;
+    let _e53 = p_1;
+    let _e62 = textureSampleLevel(drTex4, drSampler4, ((_e53.xz / vec2(16384f)) + vec2(0.5f)), 0f);
+    s = _e62.xy;
+    let _e65 = p_1;
+    let _e74 = textureSampleLevel(drTex2, drSampler2, ((_e65.xz / vec2(16384f)) + vec2(0.5f)), 0f);
+    g = _e74.x;
+    let _e77 = w;
+    if (_e77 > 0f) {
+        {
+            let _e80 = s;
+            let _e81 = p_1;
+            let _e90 = textureSampleLevel(drTex3, drSampler3, ((_e81.xz / vec2(2048f)) + vec2(0.5f)), 0f);
+            let _e92 = w;
+            s = mix(_e80, _e90.xy, vec2(_e92));
+            let _e95 = g;
+            let _e96 = p_1;
+            let _e105 = textureSampleLevel(drTex1, drSampler1, ((_e96.xz / vec2(2048f)) + vec2(0.5f)), 0f);
+            let _e107 = w;
+            g = mix(_e95, _e105.x, _e107);
+        }
+    }
+    let _e110 = s;
+    pen = (0.35f + (_e110.y * 0.012f));
+    let _e116 = pen;
+    let _e118 = pen;
+    let _e119 = p_1;
+    let _e121 = g;
+    let _e122 = s;
+    return smoothstep(-(_e116), _e118, (_e119.y - (_e121 + _e122.x)));
+}
+
+fn dr_valeLEAF_ROSE_FRAG_frag_objectShadow(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, drTex5: texture_2d<f32>, drSampler5: sampler, drTex6: texture_2d_array<f32>, drSampler6: sampler, drTex7: texture_2d_array<f32>, drSampler7: sampler, p_2: vec3<f32>) -> f32 {
+    var p_3: vec3<f32>;
+
+    p_3 = p_2;
+    return 1f;
+}
+
+fn dr_valeLEAF_ROSE_FRAG_frag_cloudShadow(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, drTex5: texture_2d<f32>, drSampler5: sampler, drTex6: texture_2d_array<f32>, drSampler6: sampler, drTex7: texture_2d_array<f32>, drSampler7: sampler, p_4: vec3<f32>) -> f32 {
+    var p_5: vec3<f32>;
+    var q: vec2<f32>;
+    var w_1: f32;
+
+    p_5 = p_4;
+    let _e49 = p_5;
+    let _e51 = dr_valeLEAF_ROSE_FRAG_frag_global.uSunDir;
+    let _e54 = p_5;
+    let _e57 = dr_valeLEAF_ROSE_FRAG_frag_global.uSunDir;
+    let _e64 = dr_valeLEAF_ROSE_FRAG_frag_global.uCloudShadow;
+    q = ((_e49.xz + (_e51.xz * ((4300f - _e54.y) / max(_e57.y, 0.08f)))) + _e64.xy);
+    let _e68 = q;
+    let _e73 = textureSampleLevel(drTex5, drSampler5, (_e68 / vec2(9000f)), 0f);
+    w_1 = _e73.x;
+    let _e77 = dr_valeLEAF_ROSE_FRAG_frag_global.uCloudShadow;
+    let _e79 = dr_valeLEAF_ROSE_FRAG_frag_global.uCloudShadow;
+    let _e81 = dr_valeLEAF_ROSE_FRAG_frag_global.uCloudShadow;
+    let _e85 = w_1;
+    return (1f - (_e77.w * smoothstep(_e79.z, (_e81.z + 0.2f), _e85)));
+}
+
+fn dr_valeLEAF_ROSE_FRAG_frag_sunVisibility(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, drTex5: texture_2d<f32>, drSampler5: sampler, drTex6: texture_2d_array<f32>, drSampler6: sampler, drTex7: texture_2d_array<f32>, drSampler7: sampler, p_6: vec3<f32>) -> f32 {
+    var p_7: vec3<f32>;
+
+    p_7 = p_6;
+    let _e49 = p_7;
+    let _e50 = dr_valeLEAF_ROSE_FRAG_frag_terrainSunVis(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, drTex6, drSampler6, drTex7, drSampler7, _e49);
+    let _e51 = p_7;
+    let _e52 = dr_valeLEAF_ROSE_FRAG_frag_objectShadow(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, drTex6, drSampler6, drTex7, drSampler7, _e51);
+    let _e54 = p_7;
+    let _e55 = dr_valeLEAF_ROSE_FRAG_frag_cloudShadow(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, drTex6, drSampler6, drTex7, drSampler7, _e54);
+    return ((_e50 * _e52) * _e55);
+}
+
+fn dr_valeLEAF_ROSE_FRAG_frag_bounceLight(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, drTex5: texture_2d<f32>, drSampler5: sampler, drTex6: texture_2d_array<f32>, drSampler6: sampler, drTex7: texture_2d_array<f32>, drSampler7: sampler, N: vec3<f32>) -> vec3<f32> {
+    var N_1: vec3<f32>;
+    var lh: vec2<f32>;
+    var away: f32;
+
+    N_1 = N;
+    let _e49 = dr_valeLEAF_ROSE_FRAG_frag_global.uSunDir;
+    lh = normalize(_e49.xz);
+    let _e55 = N_1;
+    let _e57 = lh;
+    away = clamp((0.4f - (0.6f * dot(_e55.xz, _e57))), 0f, 1f);
+    let _e65 = dr_valeLEAF_ROSE_FRAG_frag_global.uSunColor;
+    let _e66 = dr_valeLEAF_ROSE_FRAG_frag_global.uBounce;
+    let _e67 = away;
+    let _e71 = N_1;
+    return (_e65 * ((_e66 * _e67) * (1f - (0.35f * clamp(_e71.y, 0f, 1f)))));
+}
+
+fn dr_valeLEAF_ROSE_FRAG_frag_envBRDF(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, drTex5: texture_2d<f32>, drSampler5: sampler, drTex6: texture_2d_array<f32>, drSampler6: sampler, drTex7: texture_2d_array<f32>, drSampler7: sampler, F0_: vec3<f32>, rough: f32, ndv: f32) -> vec3<f32> {
+    var F0_1: vec3<f32>;
+    var rough_1: f32;
+    var ndv_1: f32;
+    var r: vec4<f32>;
+    var a004_: f32;
+    var ab: vec2<f32>;
+
+    F0_1 = F0_;
+    rough_1 = rough;
+    ndv_1 = ndv;
+    let _e53 = rough_1;
+    r = ((_e53 * vec4<f32>(-1f, -0.0275f, -0.572f, 0.022f)) + vec4<f32>(1f, 0.0425f, 1.04f, -0.04f));
+    let _e71 = r;
+    let _e73 = r;
+    let _e78 = ndv_1;
+    let _e82 = r;
+    let _e85 = r;
+    a004_ = ((min((_e71.x * _e73.x), exp2((-9.28f * _e78))) * _e82.x) + _e85.y);
+    let _e93 = a004_;
+    let _e95 = r;
+    ab = ((vec2<f32>(-1.04f, 1.04f) * _e93) + _e95.zw);
+    let _e99 = F0_1;
+    let _e100 = ab;
+    let _e103 = ab;
+    return ((_e99 * _e100.x) + vec3(_e103.y));
+}
+
+fn dr_valeLEAF_ROSE_FRAG_frag_shadeSurface(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, drTex5: texture_2d<f32>, drSampler5: sampler, drTex6: texture_2d_array<f32>, drSampler6: sampler, drTex7: texture_2d_array<f32>, drSampler7: sampler, albedo: vec3<f32>, rough_2: f32, metal: f32, N_2: vec3<f32>, V: vec3<f32>, sunVis: f32, ao: f32, translucency: f32) -> vec3<f32> {
+    var albedo_1: vec3<f32>;
+    var rough_3: f32;
+    var metal_1: f32;
+    var N_3: vec3<f32>;
+    var V_1: vec3<f32>;
+    var sunVis_1: f32;
+    var ao_1: f32;
+    var translucency_1: f32;
+    var L: vec3<f32>;
+    var H: vec3<f32>;
+    var ndl: f32;
+    var ndv_2: f32;
+    var ndh: f32;
+    var vdh: f32;
+    var F0_2: vec3<f32>;
+    var a: f32;
+    var a2_: f32;
+    var D: f32;
+    var k: f32;
+    var G: f32;
+    var F: vec3<f32>;
+    var spec: vec3<f32>;
+    var kd: vec3<f32>;
+    var col: vec3<f32>;
+    var back: f32;
+    var R: vec3<f32>;
+    var envS: vec3<f32>;
+
+    albedo_1 = albedo;
+    rough_3 = rough_2;
+    metal_1 = metal;
+    N_3 = N_2;
+    V_1 = V;
+    sunVis_1 = sunVis;
+    ao_1 = ao;
+    translucency_1 = translucency;
+    let _e63 = dr_valeLEAF_ROSE_FRAG_frag_global.uSunDir;
+    L = _e63;
+    let _e65 = V_1;
+    let _e66 = L;
+    H = normalize((_e65 + _e66));
+    let _e70 = N_3;
+    let _e71 = L;
+    ndl = clamp(dot(_e70, _e71), 0f, 1f);
+    let _e77 = N_3;
+    let _e78 = V_1;
+    ndv_2 = max(dot(_e77, _e78), 0.001f);
+    let _e83 = N_3;
+    let _e84 = H;
+    ndh = clamp(dot(_e83, _e84), 0f, 1f);
+    let _e90 = V_1;
+    let _e91 = H;
+    vdh = clamp(dot(_e90, _e91), 0f, 1f);
+    let _e99 = albedo_1;
+    let _e100 = metal_1;
+    F0_2 = mix(vec3(0.04f), _e99, vec3(_e100));
+    let _e104 = rough_3;
+    let _e105 = rough_3;
+    a = (_e104 * _e105);
+    let _e108 = a;
+    let _e109 = a;
+    a2_ = (_e108 * _e109);
+    let _e112 = a2_;
+    let _e114 = ndh;
+    let _e115 = ndh;
+    let _e117 = a2_;
+    let _e123 = dr_valeLEAF_ROSE_FRAG_frag_sq(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, drTex6, drSampler6, drTex7, drSampler7, (((_e114 * _e115) * (_e117 - 1f)) + 1f));
+    D = (_e112 / (3.1415927f * _e123));
+    let _e127 = rough_3;
+    let _e130 = dr_valeLEAF_ROSE_FRAG_frag_sq(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, drTex6, drSampler6, drTex7, drSampler7, (_e127 + 1f));
+    k = (_e130 * 0.125f);
+    let _e134 = ndl;
+    let _e135 = ndl;
+    let _e137 = k;
+    let _e140 = k;
+    let _e143 = ndv_2;
+    let _e144 = ndv_2;
+    let _e146 = k;
+    let _e149 = k;
+    G = ((_e134 / ((_e135 * (1f - _e137)) + _e140)) * (_e143 / ((_e144 * (1f - _e146)) + _e149)));
+    let _e154 = F0_2;
+    let _e156 = F0_2;
+    let _e160 = vdh;
+    F = (_e154 + ((vec3(1f) - _e156) * pow((1f - _e160), 5f)));
+    let _e167 = D;
+    let _e168 = G;
+    let _e171 = ndl;
+    let _e173 = ndv_2;
+    let _e180 = F;
+    spec = (min(((_e167 * _e168) / max(((4f * _e171) * _e173), 0.001f)), 60f) * _e180);
+    let _e184 = F;
+    let _e188 = metal_1;
+    kd = ((vec3(1f) - _e184) * (1f - _e188));
+    let _e192 = kd;
+    let _e193 = albedo_1;
+    let _e197 = spec;
+    let _e199 = dr_valeLEAF_ROSE_FRAG_frag_global.uSunColor;
+    let _e201 = ndl;
+    let _e203 = sunVis_1;
+    col = ((((((_e192 * _e193) * 0.3183f) + _e197) * _e199) * _e201) * _e203);
+    let _e206 = translucency_1;
+    if (_e206 > 0f) {
+        {
+            let _e209 = N_3;
+            let _e211 = L;
+            let _e218 = V_1;
+            let _e220 = L;
+            back = ((clamp(dot(-(_e209), _e211), 0f, 1f) * 0.6f) + (pow(clamp(dot(-(_e218), _e220), 0f, 1f), 4f) * 0.8f));
+            let _e231 = col;
+            let _e232 = albedo_1;
+            let _e233 = dr_valeLEAF_ROSE_FRAG_frag_global.uSunColor;
+            let _e237 = back;
+            let _e239 = translucency_1;
+            let _e241 = sunVis_1;
+            col = (_e231 + (((((_e232 * _e233) * 0.3183f) * _e237) * _e239) * _e241));
+        }
+    }
+    let _e244 = V_1;
+    let _e246 = N_3;
+    R = reflect(-(_e244), _e246);
+    let _e249 = R;
+    let _e250 = rough_3;
+    let _e253 = dr_valeLEAF_ROSE_FRAG_frag_sampleEnv(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, drTex6, drSampler6, drTex7, drSampler7, _e249, (_e250 * 6f));
+    let _e254 = F0_2;
+    let _e255 = rough_3;
+    let _e256 = ndv_2;
+    let _e257 = dr_valeLEAF_ROSE_FRAG_frag_envBRDF(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, drTex6, drSampler6, drTex7, drSampler7, _e254, _e255, _e256);
+    let _e260 = R;
+    let _e261 = N_3;
+    envS = ((_e253 * _e257) * clamp((1f + dot(_e260, _e261)), 0f, 1f));
+    let _e269 = col;
+    let _e270 = kd;
+    let _e271 = albedo_1;
+    let _e273 = N_3;
+    let _e274 = dr_valeLEAF_ROSE_FRAG_frag_shIrradiance(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, drTex6, drSampler6, drTex7, drSampler7, _e273);
+    let _e275 = N_3;
+    let _e276 = dr_valeLEAF_ROSE_FRAG_frag_bounceLight(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, drTex6, drSampler6, drTex7, drSampler7, _e275);
+    let _e279 = envS;
+    let _e281 = ao_1;
+    let _e286 = ao_1;
+    col = (_e269 + ((((_e270 * _e271) * (_e274 + _e276)) + (_e279 * mix(1f, _e281, 0.7f))) * _e286));
+    let _e289 = col;
+    return _e289;
+}
+
+fn dr_valeLEAF_ROSE_FRAG_frag_lodFade(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, drTex5: texture_2d<f32>, drSampler5: sampler, drTex6: texture_2d_array<f32>, drSampler6: sampler, drTex7: texture_2d_array<f32>, drSampler7: sampler) {
+    var dist: f32;
+    var n_2: f32;
+
+    let _e47 = dr_valeLEAF_ROSE_FRAG_frag_vTreeDist_1;
+    dist = _e47;
+    let _e49 = dr_valeLEAF_ROSE_FRAG_frag_drWindowXY_1;
+    let _e50 = dr_valeLEAF_ROSE_FRAG_frag_global.uFrame;
+    let _e55 = dr_valeLEAF_ROSE_FRAG_frag_ign(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, drTex6, drSampler6, drTex7, drSampler7, (_e49 + vec2((_e50 * 5.588f))));
+    n_2 = _e55;
+    let _e57 = dr_valeLEAF_ROSE_FRAG_frag_global.uFade;
+    let _e61 = n_2;
+    let _e62 = dist;
+    let _e63 = dr_valeLEAF_ROSE_FRAG_frag_global.uFade;
+    if ((_e57.x > 0f) && (_e61 > (((_e62 - _e63.x) + 10f) / 10f))) {
+        discard;
+    }
+    let _e72 = dr_valeLEAF_ROSE_FRAG_frag_global.uFade;
+    let _e76 = n_2;
+    let _e77 = dist;
+    let _e78 = dr_valeLEAF_ROSE_FRAG_frag_global.uFade;
+    if ((_e72.y > 0f) && (_e76 <= ((_e77 - _e78.y) / 10f))) {
+        discard;
+    } else {
+        return;
+    }
+}
+
+fn dr_valeLEAF_ROSE_FRAG_frag_shadeLeaves(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, drTex5: texture_2d<f32>, drSampler5: sampler, drTex6: texture_2d_array<f32>, drSampler6: sampler, drTex7: texture_2d_array<f32>, drSampler7: sampler, alb: vec3<f32>, Nc: vec3<f32>, N_4: vec3<f32>, V_2: vec3<f32>, wp: vec3<f32>, inner: f32, thin: f32) -> vec3<f32> {
+    var alb_1: vec3<f32>;
+    var Nc_1: vec3<f32>;
+    var N_5: vec3<f32>;
+    var V_3: vec3<f32>;
+    var wp_1: vec3<f32>;
+    var inner_1: f32;
+    var thin_1: f32;
+    var ao_2: f32;
+    var tv: f32;
+    var self_: f32;
+    var vis: f32;
+    var col_1: vec3<f32>;
+    var back_1: f32;
+    var through: vec3<f32>;
+
+    alb_1 = alb;
+    Nc_1 = Nc;
+    N_5 = N_4;
+    V_3 = V_2;
+    wp_1 = wp;
+    inner_1 = inner;
+    thin_1 = thin;
+    let _e63 = inner_1;
+    ao_2 = mix(1f, 0.24f, _e63);
+    let _e66 = wp_1;
+    let _e67 = dr_valeLEAF_ROSE_FRAG_frag_global.uSunDir;
+    let _e71 = dr_valeLEAF_ROSE_FRAG_frag_sunVisibility(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, drTex6, drSampler6, drTex7, drSampler7, (_e66 + (_e67 * 0.7f)));
+    tv = _e71;
+    let _e76 = Nc_1;
+    let _e77 = dr_valeLEAF_ROSE_FRAG_frag_global.uSunDir;
+    self_ = smoothstep(-0.55f, 0.45f, dot(_e76, _e77));
+    let _e81 = tv;
+    let _e83 = self_;
+    let _e89 = inner_1;
+    vis = ((_e81 * mix(1f, _e83, 0.85f)) * mix(1f, 0.3f, _e89));
+    let _e93 = alb_1;
+    let _e96 = N_5;
+    let _e97 = V_3;
+    let _e98 = vis;
+    let _e99 = ao_2;
+    let _e101 = dr_valeLEAF_ROSE_FRAG_frag_shadeSurface(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, drTex6, drSampler6, drTex7, drSampler7, _e93, 0.52f, 0f, _e96, _e97, _e98, _e99, 0f);
+    col_1 = _e101;
+    let _e103 = V_3;
+    let _e105 = dr_valeLEAF_ROSE_FRAG_frag_global.uSunDir;
+    let _e114 = N_5;
+    let _e116 = dr_valeLEAF_ROSE_FRAG_frag_global.uSunDir;
+    back_1 = ((pow(clamp(dot(-(_e103), _e105), 0f, 1f), 3f) * 0.9f) + (clamp(dot(-(_e114), _e116), 0f, 1f) * 0.4f));
+    let _e125 = alb_1;
+    let _e126 = alb_1;
+    through = (mix(_e125, (sqrt(_e126) * 0.5f), vec3(0.5f)) * vec3<f32>(1.1f, 1f, 0.7f));
+    let _e139 = col_1;
+    let _e140 = through;
+    let _e141 = dr_valeLEAF_ROSE_FRAG_frag_global.uSunColor;
+    let _e145 = back_1;
+    let _e147 = tv;
+    let _e150 = inner_1;
+    let _e157 = thin_1;
+    col_1 = (_e139 + (((((((_e140 * _e141) * 0.3183f) * _e145) * _e147) * (1f - (_e150 * 0.85f))) * 0.6f) * _e157));
+    let _e160 = col_1;
+    return _e160;
+}
+
+fn dr_valeLEAF_ROSE_FRAG_frag_main_1(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, drTex5: texture_2d<f32>, drSampler5: sampler, drTex6: texture_2d_array<f32>, drSampler6: sampler, drTex7: texture_2d_array<f32>, drSampler7: sampler) {
+    var uvt: vec2<f32>;
+    var dux: vec2<f32>;
+    var duy: vec2<f32>;
+    var t_1: vec4<f32>;
+    var tb: vec4<f32>;
+    var uv2_: vec2<f32>;
+    var t2_: vec4<f32>;
+    var dpx: vec3<f32>;
+    var dpy: vec3<f32>;
+    var alb_2: vec3<f32>;
+    var Nc_2: vec3<f32>;
+    var det: f32;
+    var T: vec3<f32>;
+    var Bt: vec3<f32>;
+    var tl: vec2<f32>;
+    var N_6: vec3<f32>;
+    var V_4: vec3<f32>;
+
+    let _e47 = dr_valeLEAF_ROSE_FRAG_frag_vUv_1;
+    let _e48 = dr_valeLEAF_ROSE_FRAG_frag_global.uLeafTile;
+    uvt = (_e47 * _e48);
+    let _e51 = uvt;
+    let _e52 = dpdx(_e51);
+    dux = _e52;
+    let _e54 = uvt;
+    let _e55 = dpdy(_e54);
+    duy = _e55;
+    let _e57 = uvt;
+    let _e58 = fract(_e57);
+    let _e59 = dr_valeLEAF_ROSE_FRAG_frag_global.uLeafLayer;
+    let _e62 = vec3<f32>(_e58.x, _e58.y, _e59);
+    let _e63 = dux;
+    let _e64 = duy;
+    let _e68 = textureSampleGrad(drTex6, drSampler6, _e62.xy, i32(_e62.z), _e63, _e64);
+    t_1 = _e68;
+    let _e70 = uvt;
+    let _e71 = fract(_e70);
+    let _e72 = dr_valeLEAF_ROSE_FRAG_frag_global.uLeafLayer;
+    let _e75 = vec3<f32>(_e71.x, _e71.y, _e72);
+    let _e76 = dux;
+    let _e77 = duy;
+    let _e81 = textureSampleGrad(drTex7, drSampler7, _e75.xy, i32(_e75.z), _e76, _e77);
+    tb = _e81;
+    let _e83 = uvt;
+    uv2_ = ((_e83.yx * 1.31f) + vec2(0.5f));
+    let _e91 = uv2_;
+    let _e92 = fract(_e91);
+    let _e93 = dr_valeLEAF_ROSE_FRAG_frag_global.uLeafLayer;
+    let _e96 = vec3<f32>(_e92.x, _e92.y, _e93);
+    let _e97 = dux;
+    let _e101 = duy;
+    let _e108 = textureSampleGrad(drTex6, drSampler6, _e96.xy, i32(_e96.z), (_e97.yx * 1.31f), (_e101.yx * 1.31f));
+    t2_ = _e108;
+    let _e110 = t2_;
+    let _e112 = t_1;
+    if (_e110.w > _e112.w) {
+        {
+            let _e115 = t2_;
+            t_1 = _e115;
+            let _e116 = uv2_;
+            let _e117 = fract(_e116);
+            let _e118 = dr_valeLEAF_ROSE_FRAG_frag_global.uLeafLayer;
+            let _e121 = vec3<f32>(_e117.x, _e117.y, _e118);
+            let _e122 = dux;
+            let _e126 = duy;
+            let _e133 = textureSampleGrad(drTex7, drSampler7, _e121.xy, i32(_e121.z), (_e122.yx * 1.31f), (_e126.yx * 1.31f));
+            tb = _e133;
+            let _e134 = tb;
+            let _e136 = tb;
+            let _e137 = _e136.yx;
+            tb.x = _e137.x;
+            tb.y = _e137.y;
+        }
+    }
+    let _e142 = dr_valeLEAF_ROSE_FRAG_frag_vWorld_1;
+    let _e143 = dpdx(_e142);
+    dpx = _e143;
+    let _e145 = dr_valeLEAF_ROSE_FRAG_frag_vWorld_1;
+    let _e146 = dpdy(_e145);
+    dpy = _e146;
+    let _e148 = t_1;
+    let _e152 = dr_valeLEAF_ROSE_FRAG_frag_vTreeDist_1;
+    if (_e148.w < mix(0.4f, 0.2f, clamp((_e152 / 110f), 0f, 1f))) {
+        discard;
+    }
+    dr_valeLEAF_ROSE_FRAG_frag_lodFade(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, drTex6, drSampler6, drTex7, drSampler7);
+    let _e160 = t_1;
+    let _e170 = dr_valeLEAF_ROSE_FRAG_frag_vLeaf_1;
+    let _e177 = dr_valeLEAF_ROSE_FRAG_frag_vLeaf_1;
+    alb_2 = ((_e160.xyz * mix(vec3<f32>(0.8f, 0.86f, 0.92f), vec3<f32>(1.18f, 1.07f, 0.94f), vec3(_e170.z))) * (0.84f + (0.3f * _e177.y)));
+    let _e184 = alb_2;
+    let _e187 = alb_2;
+    let _e190 = alb_2;
+    let _e192 = alb_2;
+    let _e200 = dr_valeLEAF_ROSE_FRAG_frag_vLeaf_1;
+    let _e204 = dr_valeLEAF_ROSE_FRAG_frag_vLeaf_1;
+    alb_2.y = (_e184.y + (((0.3f * _e187.x) * step(_e190.y, (_e192.x * 0.62f))) * smoothstep(0.58f, 0.95f, fract(((_e200.y * 7.31f) + _e204.z)))));
+    let _e211 = alb_2;
+    alb_2 = (_e211 * vec3<f32>(1.1f, 0.8f, 0.98f));
+    let _e217 = dr_valeLEAF_ROSE_FRAG_frag_vNormal_1;
+    Nc_2 = normalize(_e217);
+    let _e220 = dux;
+    let _e222 = duy;
+    let _e225 = duy;
+    let _e227 = dux;
+    det = ((_e220.x * _e222.y) - (_e225.x * _e227.y));
+    let _e232 = dpx;
+    let _e233 = duy;
+    let _e236 = dpy;
+    let _e237 = dux;
+    let _e241 = det;
+    T = (((_e232 * _e233.y) - (_e236 * _e237.y)) * sign(_e241));
+    let _e245 = dpy;
+    let _e246 = dux;
+    let _e249 = dpx;
+    let _e250 = duy;
+    let _e254 = det;
+    Bt = (((_e245 * _e246.x) - (_e249 * _e250.x)) * sign(_e254));
+    let _e258 = tb;
+    tl = ((_e258.xy - vec2(0.5f)) * 2f);
+    let _e266 = Nc_2;
+    let _e267 = T;
+    let _e272 = tl;
+    let _e275 = Bt;
+    let _e280 = tl;
+    N_6 = normalize((_e266 + (((normalize((_e267 + vec3(0.000000001f))) * _e272.x) + (normalize((_e275 + vec3(0.000000001f))) * _e280.y)) * 0.85f)));
+    let _e289 = dr_valeLEAF_ROSE_FRAG_frag_global.cameraPosition;
+    let _e290 = dr_valeLEAF_ROSE_FRAG_frag_vWorld_1;
+    V_4 = normalize((_e289 - _e290));
+    let _e294 = alb_2;
+    let _e295 = Nc_2;
+    let _e296 = N_6;
+    let _e297 = V_4;
+    let _e298 = dr_valeLEAF_ROSE_FRAG_frag_vWorld_1;
+    let _e299 = dr_valeLEAF_ROSE_FRAG_frag_vLeaf_1;
+    let _e301 = tb;
+    let _e303 = dr_valeLEAF_ROSE_FRAG_frag_shadeLeaves(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, drTex6, drSampler6, drTex7, drSampler7, _e294, _e295, _e296, _e297, _e298, _e299.x, _e301.z);
+    dr_valeLEAF_ROSE_FRAG_frag_drColor = vec4<f32>(_e303.x, _e303.y, _e303.z, 1f);
+    return;
+}
+
+fn dr_valeLEAF_ROSE_FRAG_frag_main(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, drTex5: texture_2d<f32>, drSampler5: sampler, drTex6: texture_2d_array<f32>, drSampler6: sampler, drTex7: texture_2d_array<f32>, drSampler7: sampler, drWindowXY: vec2<f32>, vTreeDist: f32, vWorld: vec3<f32>, vNormal: vec3<f32>, vUv: vec2<f32>, vLeaf: vec3<f32>) -> dr_valeLEAF_ROSE_FRAG_frag_FragmentOutput {
+    dr_valeLEAF_ROSE_FRAG_frag_drWindowXY_1 = drWindowXY;
+    dr_valeLEAF_ROSE_FRAG_frag_vTreeDist_1 = vTreeDist;
+    dr_valeLEAF_ROSE_FRAG_frag_vWorld_1 = vWorld;
+    dr_valeLEAF_ROSE_FRAG_frag_vNormal_1 = vNormal;
+    dr_valeLEAF_ROSE_FRAG_frag_vUv_1 = vUv;
+    dr_valeLEAF_ROSE_FRAG_frag_vLeaf_1 = vLeaf;
+    dr_valeLEAF_ROSE_FRAG_frag_main_1(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, drTex6, drSampler6, drTex7, drSampler7);
+    let _e87 = dr_valeLEAF_ROSE_FRAG_frag_drColor;
+    return dr_valeLEAF_ROSE_FRAG_frag_FragmentOutput(_e87);
+}
+`},LEAF_VINE_VERT:"LEAF_VERT",LEAF_VINE_FRAG:{uniforms:[{name:"uSH",type:"vec3",count:9},{name:"uSunDir",type:"vec3"},{name:"uSunColor",type:"vec3"},{name:"uBounce",type:"float"},{name:"uCloudShadow",type:"vec4"},{name:"uFade",type:"vec2"},{name:"uFrame",type:"float"},{name:"uLeafLayer",type:"float"},{name:"uLeafTile",type:"float"},{name:"cameraPosition",type:"vec3"}],textures:[{name:"uSkyEnv",type:"sampler2D"},{name:"uHCore",type:"sampler2D"},{name:"uHRegion",type:"sampler2D"},{name:"uSCore",type:"sampler2D"},{name:"uSRegion",type:"sampler2D"},{name:"uWeatherTex",type:"sampler2D"},{name:"uLeaves",type:"sampler2DArray"},{name:"uLeavesB",type:"sampler2DArray"}],inputs:[{name:"drWindowXY",type:"vec2"},{name:"vTreeDist",type:"float"},{name:"vWorld",type:"vec3"},{name:"vNormal",type:"vec3"},{name:"vUv",type:"vec2"},{name:"vLeaf",type:"vec3"}],outputs:[],wgsl:`fn dr_valeLEAF_VINE_FRAG_frag(arg_uSH_0: vec3f, arg_uSH_1: vec3f, arg_uSH_2: vec3f, arg_uSH_3: vec3f, arg_uSH_4: vec3f, arg_uSH_5: vec3f, arg_uSH_6: vec3f, arg_uSH_7: vec3f, arg_uSH_8: vec3f, arg_uSunDir: vec3f, arg_uSunColor: vec3f, arg_uBounce: f32, arg_uCloudShadow: vec4f, arg_uFade: vec2f, arg_uFrame: f32, arg_uLeafLayer: f32, arg_uLeafTile: f32, arg_cameraPosition: vec3f, drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, drTex5: texture_2d<f32>, drSampler5: sampler, drTex6: texture_2d_array<f32>, drSampler6: sampler, drTex7: texture_2d_array<f32>, drSampler7: sampler, in_drWindowXY: vec2f, in_vTreeDist: f32, in_vWorld: vec3f, in_vNormal: vec3f, in_vUv: vec2f, in_vLeaf: vec3f) -> vec4f {
+dr_valeLEAF_VINE_FRAG_frag_global = dr_valeLEAF_VINE_FRAG_frag_DrInputs(array<vec3f,9>(arg_uSH_0, arg_uSH_1, arg_uSH_2, arg_uSH_3, arg_uSH_4, arg_uSH_5, arg_uSH_6, arg_uSH_7, arg_uSH_8), arg_uSunDir, arg_uSunColor, arg_uBounce, arg_uCloudShadow, arg_uFade, arg_uFrame, arg_uLeafLayer, arg_uLeafTile, arg_cameraPosition);
+let drResult = dr_valeLEAF_VINE_FRAG_frag_main(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, drTex6, drSampler6, drTex7, drSampler7, in_drWindowXY, in_vTreeDist, in_vWorld, in_vNormal, in_vUv, in_vLeaf);
+return drResult.dr_valeLEAF_VINE_FRAG_frag_drColor;
+}
+struct dr_valeLEAF_VINE_FRAG_frag_DrInputs {
+    uSH: array<vec3<f32>, 9>,
+    uSunDir: vec3<f32>,
+    uSunColor: vec3<f32>,
+    uBounce: f32,
+    uCloudShadow: vec4<f32>,
+    uFade: vec2<f32>,
+    uFrame: f32,
+    uLeafLayer: f32,
+    uLeafTile: f32,
+    cameraPosition: vec3<f32>,
+}
+
+struct dr_valeLEAF_VINE_FRAG_frag_FragmentOutput {
+    dr_valeLEAF_VINE_FRAG_frag_drColor: vec4<f32>,
+}
+
+const dr_valeLEAF_VINE_FRAG_frag_SKY_POW: f32 = 1.7f;
+const dr_valeLEAF_VINE_FRAG_frag_CLOUD_POW: f32 = 1.7f;
+const dr_valeLEAF_VINE_FRAG_frag_CORE_SIZE: f32 = 2048f;
+const dr_valeLEAF_VINE_FRAG_frag_REGION_SIZE: f32 = 16384f;
+
+var<private> dr_valeLEAF_VINE_FRAG_frag_drWindowXY_1: vec2<f32>;
+var<private> dr_valeLEAF_VINE_FRAG_frag_vTreeDist_1: f32;
+var<private> dr_valeLEAF_VINE_FRAG_frag_vWorld_1: vec3<f32>;
+var<private> dr_valeLEAF_VINE_FRAG_frag_vNormal_1: vec3<f32>;
+var<private> dr_valeLEAF_VINE_FRAG_frag_vUv_1: vec2<f32>;
+var<private> dr_valeLEAF_VINE_FRAG_frag_vLeaf_1: vec3<f32>;
+var<private> dr_valeLEAF_VINE_FRAG_frag_drColor: vec4<f32>;
+var<private> dr_valeLEAF_VINE_FRAG_frag_global: dr_valeLEAF_VINE_FRAG_frag_DrInputs;
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+fn dr_valeLEAF_VINE_FRAG_frag_sq(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, drTex5: texture_2d<f32>, drSampler5: sampler, drTex6: texture_2d_array<f32>, drSampler6: sampler, drTex7: texture_2d_array<f32>, drSampler7: sampler, x: f32) -> f32 {
+    var x_1: f32;
+
+    x_1 = x;
+    let _e45 = x_1;
+    let _e46 = x_1;
+    return (_e45 * _e46);
+}
+
+fn dr_valeLEAF_VINE_FRAG_frag_hash12_(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, drTex5: texture_2d<f32>, drSampler5: sampler, drTex6: texture_2d_array<f32>, drSampler6: sampler, drTex7: texture_2d_array<f32>, drSampler7: sampler, p: vec2<f32>) -> f32 {
+    var p_1: vec2<f32>;
+    var p3_: vec3<f32>;
+
+    p_1 = p;
+    let _e45 = p_1;
+    p3_ = fract((vec3<f32>(_e45.xyx) * 0.1031f));
+    let _e52 = p3_;
+    let _e53 = p3_;
+    let _e54 = p3_;
+    p3_ = (_e52 + vec3(dot(_e53, (_e54.yzx + vec3(33.33f)))));
+    let _e62 = p3_;
+    let _e64 = p3_;
+    let _e67 = p3_;
+    return fract(((_e62.x + _e64.y) * _e67.z));
+}
+
+fn dr_valeLEAF_VINE_FRAG_frag_vnoise(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, drTex5: texture_2d<f32>, drSampler5: sampler, drTex6: texture_2d_array<f32>, drSampler6: sampler, drTex7: texture_2d_array<f32>, drSampler7: sampler, p_2: vec2<f32>) -> f32 {
+    var p_3: vec2<f32>;
+    var i: vec2<f32>;
+    var f: vec2<f32>;
+    var u: vec2<f32>;
+
+    p_3 = p_2;
+    let _e45 = p_3;
+    i = floor(_e45);
+    let _e48 = p_3;
+    f = fract(_e48);
+    let _e51 = f;
+    let _e52 = f;
+    let _e54 = f;
+    let _e56 = f;
+    let _e57 = f;
+    u = (((_e51 * _e52) * _e54) * ((_e56 * ((_e57 * 6f) - vec2(15f))) + vec2(10f)));
+    let _e69 = i;
+    let _e70 = dr_valeLEAF_VINE_FRAG_frag_hash12_(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, drTex6, drSampler6, drTex7, drSampler7, _e69);
+    let _e71 = i;
+    let _e78 = dr_valeLEAF_VINE_FRAG_frag_hash12_(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, drTex6, drSampler6, drTex7, drSampler7, (_e71 + vec2<f32>(1f, 0f)));
+    let _e79 = u;
+    let _e82 = i;
+    let _e89 = dr_valeLEAF_VINE_FRAG_frag_hash12_(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, drTex6, drSampler6, drTex7, drSampler7, (_e82 + vec2<f32>(0f, 1f)));
+    let _e90 = i;
+    let _e97 = dr_valeLEAF_VINE_FRAG_frag_hash12_(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, drTex6, drSampler6, drTex7, drSampler7, (_e90 + vec2<f32>(1f, 1f)));
+    let _e98 = u;
+    let _e101 = u;
+    return mix(mix(_e70, _e78, _e79.x), mix(_e89, _e97, _e98.x), _e101.y);
+}
+
+fn dr_valeLEAF_VINE_FRAG_frag_ign(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, drTex5: texture_2d<f32>, drSampler5: sampler, drTex6: texture_2d_array<f32>, drSampler6: sampler, drTex7: texture_2d_array<f32>, drSampler7: sampler, px: vec2<f32>) -> f32 {
+    var px_1: vec2<f32>;
+
+    px_1 = px;
+    let _e46 = px_1;
+    return fract((52.982918f * fract(dot(_e46, vec2<f32>(0.06711056f, 0.00583715f)))));
+}
+
+fn dr_valeLEAF_VINE_FRAG_frag_dirToSky(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, drTex5: texture_2d<f32>, drSampler5: sampler, drTex6: texture_2d_array<f32>, drSampler6: sampler, drTex7: texture_2d_array<f32>, drSampler7: sampler, d: vec3<f32>) -> vec2<f32> {
+    var d_1: vec3<f32>;
+    var e: f32;
+    var t: f32;
+
+    d_1 = d;
+    let _e46 = d_1;
+    e = (asin(clamp(_e46.y, -1f, 1f)) / 1.5707963f);
+    let _e56 = e;
+    let _e58 = e;
+    t = (sign(_e56) * pow(abs(_e58), 0.58823526f));
+    let _e66 = d_1;
+    let _e68 = d_1;
+    let _e75 = t;
+    return vec2<f32>(((atan2(_e66.z, _e68.x) * 0.15915494f) + 0.5f), ((_e75 * 0.5f) + 0.5f));
+}
+
+fn dr_valeLEAF_VINE_FRAG_frag_sampleEnv(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, drTex5: texture_2d<f32>, drSampler5: sampler, drTex6: texture_2d_array<f32>, drSampler6: sampler, drTex7: texture_2d_array<f32>, drSampler7: sampler, d_2: vec3<f32>, lod: f32) -> vec3<f32> {
+    var d_3: vec3<f32>;
+    var lod_1: f32;
+
+    d_3 = d_2;
+    lod_1 = lod;
+    let _e49 = d_3;
+    let _e50 = dr_valeLEAF_VINE_FRAG_frag_dirToSky(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, drTex6, drSampler6, drTex7, drSampler7, _e49);
+    let _e51 = lod_1;
+    let _e52 = textureSampleLevel(drTex0, drSampler0, _e50, _e51);
+    return _e52.xyz;
+}
+
+fn dr_valeLEAF_VINE_FRAG_frag_shIrradiance(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, drTex5: texture_2d<f32>, drSampler5: sampler, drTex6: texture_2d_array<f32>, drSampler6: sampler, drTex7: texture_2d_array<f32>, drSampler7: sampler, n: vec3<f32>) -> vec3<f32> {
+    var n_1: vec3<f32>;
+
+    n_1 = n;
+    let _e49 = dr_valeLEAF_VINE_FRAG_frag_global.uSH[0];
+    let _e54 = dr_valeLEAF_VINE_FRAG_frag_global.uSH[1];
+    let _e56 = n_1;
+    let _e63 = dr_valeLEAF_VINE_FRAG_frag_global.uSH[2];
+    let _e65 = n_1;
+    let _e72 = dr_valeLEAF_VINE_FRAG_frag_global.uSH[3];
+    let _e74 = n_1;
+    let _e81 = dr_valeLEAF_VINE_FRAG_frag_global.uSH[4];
+    let _e83 = n_1;
+    let _e86 = n_1;
+    let _e93 = dr_valeLEAF_VINE_FRAG_frag_global.uSH[5];
+    let _e95 = n_1;
+    let _e98 = n_1;
+    let _e105 = dr_valeLEAF_VINE_FRAG_frag_global.uSH[6];
+    let _e108 = n_1;
+    let _e111 = n_1;
+    let _e121 = dr_valeLEAF_VINE_FRAG_frag_global.uSH[7];
+    let _e123 = n_1;
+    let _e126 = n_1;
+    let _e133 = dr_valeLEAF_VINE_FRAG_frag_global.uSH[8];
+    let _e135 = n_1;
+    let _e137 = n_1;
+    let _e140 = n_1;
+    let _e142 = n_1;
+    return max((((((((((_e49 * 0.282095f) + (_e54 * (0.488603f * _e56.y))) + (_e63 * (0.488603f * _e65.z))) + (_e72 * (0.488603f * _e74.x))) + (_e81 * ((1.092548f * _e83.x) * _e86.y))) + (_e93 * ((1.092548f * _e95.y) * _e98.z))) + (_e105 * (0.315392f * (((3f * _e108.z) * _e111.z) - 1f)))) + (_e121 * ((1.092548f * _e123.x) * _e126.z))) + (_e133 * (0.546274f * ((_e135.x * _e137.x) - (_e140.y * _e142.y))))), vec3(0f));
+}
+
+fn dr_valeLEAF_VINE_FRAG_frag_coreWeight(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, drTex5: texture_2d<f32>, drSampler5: sampler, drTex6: texture_2d_array<f32>, drSampler6: sampler, drTex7: texture_2d_array<f32>, drSampler7: sampler, xz: vec2<f32>) -> f32 {
+    var xz_1: vec2<f32>;
+    var e_1: vec2<f32>;
+
+    xz_1 = xz;
+    let _e49 = xz_1;
+    e_1 = (abs(_e49) / vec2(1024f));
+    let _e60 = e_1;
+    let _e62 = e_1;
+    return (1f - smoothstep(0.9f, 0.985f, max(_e60.x, _e62.y)));
+}
+
+fn dr_valeLEAF_VINE_FRAG_frag_terrainSunVis(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, drTex5: texture_2d<f32>, drSampler5: sampler, drTex6: texture_2d_array<f32>, drSampler6: sampler, drTex7: texture_2d_array<f32>, drSampler7: sampler, p_4: vec3<f32>) -> f32 {
+    var p_5: vec3<f32>;
+    var w: f32;
+    var s: vec2<f32>;
+    var g: f32;
+    var pen: f32;
+
+    p_5 = p_4;
+    let _e49 = p_5;
+    let _e51 = dr_valeLEAF_VINE_FRAG_frag_coreWeight(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, drTex6, drSampler6, drTex7, drSampler7, _e49.xz);
+    w = _e51;
+    let _e53 = p_5;
+    let _e62 = textureSampleLevel(drTex4, drSampler4, ((_e53.xz / vec2(16384f)) + vec2(0.5f)), 0f);
+    s = _e62.xy;
+    let _e65 = p_5;
+    let _e74 = textureSampleLevel(drTex2, drSampler2, ((_e65.xz / vec2(16384f)) + vec2(0.5f)), 0f);
+    g = _e74.x;
+    let _e77 = w;
+    if (_e77 > 0f) {
+        {
+            let _e80 = s;
+            let _e81 = p_5;
+            let _e90 = textureSampleLevel(drTex3, drSampler3, ((_e81.xz / vec2(2048f)) + vec2(0.5f)), 0f);
+            let _e92 = w;
+            s = mix(_e80, _e90.xy, vec2(_e92));
+            let _e95 = g;
+            let _e96 = p_5;
+            let _e105 = textureSampleLevel(drTex1, drSampler1, ((_e96.xz / vec2(2048f)) + vec2(0.5f)), 0f);
+            let _e107 = w;
+            g = mix(_e95, _e105.x, _e107);
+        }
+    }
+    let _e110 = s;
+    pen = (0.35f + (_e110.y * 0.012f));
+    let _e116 = pen;
+    let _e118 = pen;
+    let _e119 = p_5;
+    let _e121 = g;
+    let _e122 = s;
+    return smoothstep(-(_e116), _e118, (_e119.y - (_e121 + _e122.x)));
+}
+
+fn dr_valeLEAF_VINE_FRAG_frag_objectShadow(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, drTex5: texture_2d<f32>, drSampler5: sampler, drTex6: texture_2d_array<f32>, drSampler6: sampler, drTex7: texture_2d_array<f32>, drSampler7: sampler, p_6: vec3<f32>) -> f32 {
+    var p_7: vec3<f32>;
+
+    p_7 = p_6;
+    return 1f;
+}
+
+fn dr_valeLEAF_VINE_FRAG_frag_cloudShadow(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, drTex5: texture_2d<f32>, drSampler5: sampler, drTex6: texture_2d_array<f32>, drSampler6: sampler, drTex7: texture_2d_array<f32>, drSampler7: sampler, p_8: vec3<f32>) -> f32 {
+    var p_9: vec3<f32>;
+    var q: vec2<f32>;
+    var w_1: f32;
+
+    p_9 = p_8;
+    let _e49 = p_9;
+    let _e51 = dr_valeLEAF_VINE_FRAG_frag_global.uSunDir;
+    let _e54 = p_9;
+    let _e57 = dr_valeLEAF_VINE_FRAG_frag_global.uSunDir;
+    let _e64 = dr_valeLEAF_VINE_FRAG_frag_global.uCloudShadow;
+    q = ((_e49.xz + (_e51.xz * ((4300f - _e54.y) / max(_e57.y, 0.08f)))) + _e64.xy);
+    let _e68 = q;
+    let _e73 = textureSampleLevel(drTex5, drSampler5, (_e68 / vec2(9000f)), 0f);
+    w_1 = _e73.x;
+    let _e77 = dr_valeLEAF_VINE_FRAG_frag_global.uCloudShadow;
+    let _e79 = dr_valeLEAF_VINE_FRAG_frag_global.uCloudShadow;
+    let _e81 = dr_valeLEAF_VINE_FRAG_frag_global.uCloudShadow;
+    let _e85 = w_1;
+    return (1f - (_e77.w * smoothstep(_e79.z, (_e81.z + 0.2f), _e85)));
+}
+
+fn dr_valeLEAF_VINE_FRAG_frag_sunVisibility(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, drTex5: texture_2d<f32>, drSampler5: sampler, drTex6: texture_2d_array<f32>, drSampler6: sampler, drTex7: texture_2d_array<f32>, drSampler7: sampler, p_10: vec3<f32>) -> f32 {
+    var p_11: vec3<f32>;
+
+    p_11 = p_10;
+    let _e49 = p_11;
+    let _e50 = dr_valeLEAF_VINE_FRAG_frag_terrainSunVis(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, drTex6, drSampler6, drTex7, drSampler7, _e49);
+    let _e51 = p_11;
+    let _e52 = dr_valeLEAF_VINE_FRAG_frag_objectShadow(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, drTex6, drSampler6, drTex7, drSampler7, _e51);
+    let _e54 = p_11;
+    let _e55 = dr_valeLEAF_VINE_FRAG_frag_cloudShadow(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, drTex6, drSampler6, drTex7, drSampler7, _e54);
+    return ((_e50 * _e52) * _e55);
+}
+
+fn dr_valeLEAF_VINE_FRAG_frag_bounceLight(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, drTex5: texture_2d<f32>, drSampler5: sampler, drTex6: texture_2d_array<f32>, drSampler6: sampler, drTex7: texture_2d_array<f32>, drSampler7: sampler, N: vec3<f32>) -> vec3<f32> {
+    var N_1: vec3<f32>;
+    var lh: vec2<f32>;
+    var away: f32;
+
+    N_1 = N;
+    let _e49 = dr_valeLEAF_VINE_FRAG_frag_global.uSunDir;
+    lh = normalize(_e49.xz);
+    let _e55 = N_1;
+    let _e57 = lh;
+    away = clamp((0.4f - (0.6f * dot(_e55.xz, _e57))), 0f, 1f);
+    let _e65 = dr_valeLEAF_VINE_FRAG_frag_global.uSunColor;
+    let _e66 = dr_valeLEAF_VINE_FRAG_frag_global.uBounce;
+    let _e67 = away;
+    let _e71 = N_1;
+    return (_e65 * ((_e66 * _e67) * (1f - (0.35f * clamp(_e71.y, 0f, 1f)))));
+}
+
+fn dr_valeLEAF_VINE_FRAG_frag_envBRDF(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, drTex5: texture_2d<f32>, drSampler5: sampler, drTex6: texture_2d_array<f32>, drSampler6: sampler, drTex7: texture_2d_array<f32>, drSampler7: sampler, F0_: vec3<f32>, rough: f32, ndv: f32) -> vec3<f32> {
+    var F0_1: vec3<f32>;
+    var rough_1: f32;
+    var ndv_1: f32;
+    var r: vec4<f32>;
+    var a004_: f32;
+    var ab: vec2<f32>;
+
+    F0_1 = F0_;
+    rough_1 = rough;
+    ndv_1 = ndv;
+    let _e53 = rough_1;
+    r = ((_e53 * vec4<f32>(-1f, -0.0275f, -0.572f, 0.022f)) + vec4<f32>(1f, 0.0425f, 1.04f, -0.04f));
+    let _e71 = r;
+    let _e73 = r;
+    let _e78 = ndv_1;
+    let _e82 = r;
+    let _e85 = r;
+    a004_ = ((min((_e71.x * _e73.x), exp2((-9.28f * _e78))) * _e82.x) + _e85.y);
+    let _e93 = a004_;
+    let _e95 = r;
+    ab = ((vec2<f32>(-1.04f, 1.04f) * _e93) + _e95.zw);
+    let _e99 = F0_1;
+    let _e100 = ab;
+    let _e103 = ab;
+    return ((_e99 * _e100.x) + vec3(_e103.y));
+}
+
+fn dr_valeLEAF_VINE_FRAG_frag_shadeSurface(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, drTex5: texture_2d<f32>, drSampler5: sampler, drTex6: texture_2d_array<f32>, drSampler6: sampler, drTex7: texture_2d_array<f32>, drSampler7: sampler, albedo: vec3<f32>, rough_2: f32, metal: f32, N_2: vec3<f32>, V: vec3<f32>, sunVis: f32, ao: f32, translucency: f32) -> vec3<f32> {
+    var albedo_1: vec3<f32>;
+    var rough_3: f32;
+    var metal_1: f32;
+    var N_3: vec3<f32>;
+    var V_1: vec3<f32>;
+    var sunVis_1: f32;
+    var ao_1: f32;
+    var translucency_1: f32;
+    var L: vec3<f32>;
+    var H: vec3<f32>;
+    var ndl: f32;
+    var ndv_2: f32;
+    var ndh: f32;
+    var vdh: f32;
+    var F0_2: vec3<f32>;
+    var a: f32;
+    var a2_: f32;
+    var D: f32;
+    var k: f32;
+    var G: f32;
+    var F: vec3<f32>;
+    var spec: vec3<f32>;
+    var kd: vec3<f32>;
+    var col: vec3<f32>;
+    var back: f32;
+    var R: vec3<f32>;
+    var envS: vec3<f32>;
+
+    albedo_1 = albedo;
+    rough_3 = rough_2;
+    metal_1 = metal;
+    N_3 = N_2;
+    V_1 = V;
+    sunVis_1 = sunVis;
+    ao_1 = ao;
+    translucency_1 = translucency;
+    let _e63 = dr_valeLEAF_VINE_FRAG_frag_global.uSunDir;
+    L = _e63;
+    let _e65 = V_1;
+    let _e66 = L;
+    H = normalize((_e65 + _e66));
+    let _e70 = N_3;
+    let _e71 = L;
+    ndl = clamp(dot(_e70, _e71), 0f, 1f);
+    let _e77 = N_3;
+    let _e78 = V_1;
+    ndv_2 = max(dot(_e77, _e78), 0.001f);
+    let _e83 = N_3;
+    let _e84 = H;
+    ndh = clamp(dot(_e83, _e84), 0f, 1f);
+    let _e90 = V_1;
+    let _e91 = H;
+    vdh = clamp(dot(_e90, _e91), 0f, 1f);
+    let _e99 = albedo_1;
+    let _e100 = metal_1;
+    F0_2 = mix(vec3(0.04f), _e99, vec3(_e100));
+    let _e104 = rough_3;
+    let _e105 = rough_3;
+    a = (_e104 * _e105);
+    let _e108 = a;
+    let _e109 = a;
+    a2_ = (_e108 * _e109);
+    let _e112 = a2_;
+    let _e114 = ndh;
+    let _e115 = ndh;
+    let _e117 = a2_;
+    let _e123 = dr_valeLEAF_VINE_FRAG_frag_sq(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, drTex6, drSampler6, drTex7, drSampler7, (((_e114 * _e115) * (_e117 - 1f)) + 1f));
+    D = (_e112 / (3.1415927f * _e123));
+    let _e127 = rough_3;
+    let _e130 = dr_valeLEAF_VINE_FRAG_frag_sq(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, drTex6, drSampler6, drTex7, drSampler7, (_e127 + 1f));
+    k = (_e130 * 0.125f);
+    let _e134 = ndl;
+    let _e135 = ndl;
+    let _e137 = k;
+    let _e140 = k;
+    let _e143 = ndv_2;
+    let _e144 = ndv_2;
+    let _e146 = k;
+    let _e149 = k;
+    G = ((_e134 / ((_e135 * (1f - _e137)) + _e140)) * (_e143 / ((_e144 * (1f - _e146)) + _e149)));
+    let _e154 = F0_2;
+    let _e156 = F0_2;
+    let _e160 = vdh;
+    F = (_e154 + ((vec3(1f) - _e156) * pow((1f - _e160), 5f)));
+    let _e167 = D;
+    let _e168 = G;
+    let _e171 = ndl;
+    let _e173 = ndv_2;
+    let _e180 = F;
+    spec = (min(((_e167 * _e168) / max(((4f * _e171) * _e173), 0.001f)), 60f) * _e180);
+    let _e184 = F;
+    let _e188 = metal_1;
+    kd = ((vec3(1f) - _e184) * (1f - _e188));
+    let _e192 = kd;
+    let _e193 = albedo_1;
+    let _e197 = spec;
+    let _e199 = dr_valeLEAF_VINE_FRAG_frag_global.uSunColor;
+    let _e201 = ndl;
+    let _e203 = sunVis_1;
+    col = ((((((_e192 * _e193) * 0.3183f) + _e197) * _e199) * _e201) * _e203);
+    let _e206 = translucency_1;
+    if (_e206 > 0f) {
+        {
+            let _e209 = N_3;
+            let _e211 = L;
+            let _e218 = V_1;
+            let _e220 = L;
+            back = ((clamp(dot(-(_e209), _e211), 0f, 1f) * 0.6f) + (pow(clamp(dot(-(_e218), _e220), 0f, 1f), 4f) * 0.8f));
+            let _e231 = col;
+            let _e232 = albedo_1;
+            let _e233 = dr_valeLEAF_VINE_FRAG_frag_global.uSunColor;
+            let _e237 = back;
+            let _e239 = translucency_1;
+            let _e241 = sunVis_1;
+            col = (_e231 + (((((_e232 * _e233) * 0.3183f) * _e237) * _e239) * _e241));
+        }
+    }
+    let _e244 = V_1;
+    let _e246 = N_3;
+    R = reflect(-(_e244), _e246);
+    let _e249 = R;
+    let _e250 = rough_3;
+    let _e253 = dr_valeLEAF_VINE_FRAG_frag_sampleEnv(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, drTex6, drSampler6, drTex7, drSampler7, _e249, (_e250 * 6f));
+    let _e254 = F0_2;
+    let _e255 = rough_3;
+    let _e256 = ndv_2;
+    let _e257 = dr_valeLEAF_VINE_FRAG_frag_envBRDF(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, drTex6, drSampler6, drTex7, drSampler7, _e254, _e255, _e256);
+    let _e260 = R;
+    let _e261 = N_3;
+    envS = ((_e253 * _e257) * clamp((1f + dot(_e260, _e261)), 0f, 1f));
+    let _e269 = col;
+    let _e270 = kd;
+    let _e271 = albedo_1;
+    let _e273 = N_3;
+    let _e274 = dr_valeLEAF_VINE_FRAG_frag_shIrradiance(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, drTex6, drSampler6, drTex7, drSampler7, _e273);
+    let _e275 = N_3;
+    let _e276 = dr_valeLEAF_VINE_FRAG_frag_bounceLight(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, drTex6, drSampler6, drTex7, drSampler7, _e275);
+    let _e279 = envS;
+    let _e281 = ao_1;
+    let _e286 = ao_1;
+    col = (_e269 + ((((_e270 * _e271) * (_e274 + _e276)) + (_e279 * mix(1f, _e281, 0.7f))) * _e286));
+    let _e289 = col;
+    return _e289;
+}
+
+fn dr_valeLEAF_VINE_FRAG_frag_lodFade(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, drTex5: texture_2d<f32>, drSampler5: sampler, drTex6: texture_2d_array<f32>, drSampler6: sampler, drTex7: texture_2d_array<f32>, drSampler7: sampler) {
+    var dist: f32;
+    var n_2: f32;
+
+    let _e47 = dr_valeLEAF_VINE_FRAG_frag_vTreeDist_1;
+    dist = _e47;
+    let _e49 = dr_valeLEAF_VINE_FRAG_frag_drWindowXY_1;
+    let _e50 = dr_valeLEAF_VINE_FRAG_frag_global.uFrame;
+    let _e55 = dr_valeLEAF_VINE_FRAG_frag_ign(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, drTex6, drSampler6, drTex7, drSampler7, (_e49 + vec2((_e50 * 5.588f))));
+    n_2 = _e55;
+    let _e57 = dr_valeLEAF_VINE_FRAG_frag_global.uFade;
+    let _e61 = n_2;
+    let _e62 = dist;
+    let _e63 = dr_valeLEAF_VINE_FRAG_frag_global.uFade;
+    if ((_e57.x > 0f) && (_e61 > (((_e62 - _e63.x) + 10f) / 10f))) {
+        discard;
+    }
+    let _e72 = dr_valeLEAF_VINE_FRAG_frag_global.uFade;
+    let _e76 = n_2;
+    let _e77 = dist;
+    let _e78 = dr_valeLEAF_VINE_FRAG_frag_global.uFade;
+    if ((_e72.y > 0f) && (_e76 <= ((_e77 - _e78.y) / 10f))) {
+        discard;
+    } else {
+        return;
+    }
+}
+
+fn dr_valeLEAF_VINE_FRAG_frag_shadeLeaves(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, drTex5: texture_2d<f32>, drSampler5: sampler, drTex6: texture_2d_array<f32>, drSampler6: sampler, drTex7: texture_2d_array<f32>, drSampler7: sampler, alb: vec3<f32>, Nc: vec3<f32>, N_4: vec3<f32>, V_2: vec3<f32>, wp: vec3<f32>, inner: f32, thin: f32) -> vec3<f32> {
+    var alb_1: vec3<f32>;
+    var Nc_1: vec3<f32>;
+    var N_5: vec3<f32>;
+    var V_3: vec3<f32>;
+    var wp_1: vec3<f32>;
+    var inner_1: f32;
+    var thin_1: f32;
+    var ao_2: f32;
+    var tv: f32;
+    var self_: f32;
+    var vis: f32;
+    var col_1: vec3<f32>;
+    var back_1: f32;
+    var through: vec3<f32>;
+
+    alb_1 = alb;
+    Nc_1 = Nc;
+    N_5 = N_4;
+    V_3 = V_2;
+    wp_1 = wp;
+    inner_1 = inner;
+    thin_1 = thin;
+    let _e63 = inner_1;
+    ao_2 = mix(1f, 0.24f, _e63);
+    let _e66 = wp_1;
+    let _e67 = dr_valeLEAF_VINE_FRAG_frag_global.uSunDir;
+    let _e71 = dr_valeLEAF_VINE_FRAG_frag_sunVisibility(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, drTex6, drSampler6, drTex7, drSampler7, (_e66 + (_e67 * 0.7f)));
+    tv = _e71;
+    let _e76 = Nc_1;
+    let _e77 = dr_valeLEAF_VINE_FRAG_frag_global.uSunDir;
+    self_ = smoothstep(-0.55f, 0.45f, dot(_e76, _e77));
+    let _e81 = tv;
+    let _e83 = self_;
+    let _e89 = inner_1;
+    vis = ((_e81 * mix(1f, _e83, 0.85f)) * mix(1f, 0.3f, _e89));
+    let _e93 = alb_1;
+    let _e96 = N_5;
+    let _e97 = V_3;
+    let _e98 = vis;
+    let _e99 = ao_2;
+    let _e101 = dr_valeLEAF_VINE_FRAG_frag_shadeSurface(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, drTex6, drSampler6, drTex7, drSampler7, _e93, 0.52f, 0f, _e96, _e97, _e98, _e99, 0f);
+    col_1 = _e101;
+    let _e103 = V_3;
+    let _e105 = dr_valeLEAF_VINE_FRAG_frag_global.uSunDir;
+    let _e114 = N_5;
+    let _e116 = dr_valeLEAF_VINE_FRAG_frag_global.uSunDir;
+    back_1 = ((pow(clamp(dot(-(_e103), _e105), 0f, 1f), 3f) * 0.9f) + (clamp(dot(-(_e114), _e116), 0f, 1f) * 0.4f));
+    let _e125 = alb_1;
+    let _e126 = alb_1;
+    through = (mix(_e125, (sqrt(_e126) * 0.5f), vec3(0.5f)) * vec3<f32>(1.1f, 1f, 0.7f));
+    let _e139 = col_1;
+    let _e140 = through;
+    let _e141 = dr_valeLEAF_VINE_FRAG_frag_global.uSunColor;
+    let _e145 = back_1;
+    let _e147 = tv;
+    let _e150 = inner_1;
+    let _e157 = thin_1;
+    col_1 = (_e139 + (((((((_e140 * _e141) * 0.3183f) * _e145) * _e147) * (1f - (_e150 * 0.85f))) * 0.6f) * _e157));
+    let _e160 = col_1;
+    return _e160;
+}
+
+fn dr_valeLEAF_VINE_FRAG_frag_main_1(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, drTex5: texture_2d<f32>, drSampler5: sampler, drTex6: texture_2d_array<f32>, drSampler6: sampler, drTex7: texture_2d_array<f32>, drSampler7: sampler) {
+    var uvt: vec2<f32>;
+    var dux: vec2<f32>;
+    var duy: vec2<f32>;
+    var t_1: vec4<f32>;
+    var tb: vec4<f32>;
+    var uv2_: vec2<f32>;
+    var t2_: vec4<f32>;
+    var dpx: vec3<f32>;
+    var dpy: vec3<f32>;
+    var tilesPerPixel: f32;
+    var side: f32;
+    var rag: f32;
+    var alb_2: vec3<f32>;
+    var Nc_2: vec3<f32>;
+    var det: f32;
+    var T: vec3<f32>;
+    var Bt: vec3<f32>;
+    var tl: vec2<f32>;
+    var N_6: vec3<f32>;
+    var V_4: vec3<f32>;
+
+    let _e47 = dr_valeLEAF_VINE_FRAG_frag_vUv_1;
+    let _e48 = dr_valeLEAF_VINE_FRAG_frag_global.uLeafTile;
+    uvt = (_e47 * _e48);
+    let _e51 = uvt;
+    let _e52 = dpdx(_e51);
+    dux = _e52;
+    let _e54 = uvt;
+    let _e55 = dpdy(_e54);
+    duy = _e55;
+    let _e57 = uvt;
+    let _e58 = fract(_e57);
+    let _e59 = dr_valeLEAF_VINE_FRAG_frag_global.uLeafLayer;
+    let _e62 = vec3<f32>(_e58.x, _e58.y, _e59);
+    let _e63 = dux;
+    let _e64 = duy;
+    let _e68 = textureSampleGrad(drTex6, drSampler6, _e62.xy, i32(_e62.z), _e63, _e64);
+    t_1 = _e68;
+    let _e70 = uvt;
+    let _e71 = fract(_e70);
+    let _e72 = dr_valeLEAF_VINE_FRAG_frag_global.uLeafLayer;
+    let _e75 = vec3<f32>(_e71.x, _e71.y, _e72);
+    let _e76 = dux;
+    let _e77 = duy;
+    let _e81 = textureSampleGrad(drTex7, drSampler7, _e75.xy, i32(_e75.z), _e76, _e77);
+    tb = _e81;
+    let _e83 = uvt;
+    uv2_ = ((_e83.yx * 1.31f) + vec2(0.5f));
+    let _e91 = uv2_;
+    let _e92 = fract(_e91);
+    let _e93 = dr_valeLEAF_VINE_FRAG_frag_global.uLeafLayer;
+    let _e96 = vec3<f32>(_e92.x, _e92.y, _e93);
+    let _e97 = dux;
+    let _e101 = duy;
+    let _e108 = textureSampleGrad(drTex6, drSampler6, _e96.xy, i32(_e96.z), (_e97.yx * 1.31f), (_e101.yx * 1.31f));
+    t2_ = _e108;
+    let _e110 = t2_;
+    let _e112 = t_1;
+    if (_e110.w > _e112.w) {
+        {
+            let _e115 = t2_;
+            t_1 = _e115;
+            let _e116 = uv2_;
+            let _e117 = fract(_e116);
+            let _e118 = dr_valeLEAF_VINE_FRAG_frag_global.uLeafLayer;
+            let _e121 = vec3<f32>(_e117.x, _e117.y, _e118);
+            let _e122 = dux;
+            let _e126 = duy;
+            let _e133 = textureSampleGrad(drTex7, drSampler7, _e121.xy, i32(_e121.z), (_e122.yx * 1.31f), (_e126.yx * 1.31f));
+            tb = _e133;
+            let _e134 = tb;
+            let _e136 = tb;
+            let _e137 = _e136.yx;
+            tb.x = _e137.x;
+            tb.y = _e137.y;
+        }
+    }
+    let _e142 = dr_valeLEAF_VINE_FRAG_frag_vWorld_1;
+    let _e143 = dpdx(_e142);
+    dpx = _e143;
+    let _e145 = dr_valeLEAF_VINE_FRAG_frag_vWorld_1;
+    let _e146 = dpdy(_e145);
+    dpy = _e146;
+    let _e148 = dux;
+    let _e150 = duy;
+    tilesPerPixel = (length(_e148) + length(_e150));
+    let _e154 = dr_valeLEAF_VINE_FRAG_frag_vUv_1;
+    let _e159 = dr_valeLEAF_VINE_FRAG_frag_vUv_1;
+    side = (min((_e154.x - 0.1f), (0.9f - _e159.x)) * 2.5f);
+    let _e166 = dr_valeLEAF_VINE_FRAG_frag_vWorld_1;
+    let _e170 = dr_valeLEAF_VINE_FRAG_frag_vWorld_1;
+    let _e176 = dr_valeLEAF_VINE_FRAG_frag_vnoise(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, drTex6, drSampler6, drTex7, drSampler7, ((_e166.xy * 0.9f) + vec2((_e170.z * 0.7f))));
+    rag = _e176;
+    let _e178 = side;
+    let _e181 = rag;
+    let _e183 = rag;
+    if (_e178 < (0.12f + ((0.55f * _e181) * _e183))) {
+        discard;
+    }
+    let _e187 = t_1;
+    let _e193 = tilesPerPixel;
+    if (_e187.w < mix(0.36f, 0.08f, smoothstep(0.006f, 0.03f, _e193))) {
+        discard;
+    }
+    dr_valeLEAF_VINE_FRAG_frag_lodFade(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, drTex6, drSampler6, drTex7, drSampler7);
+    let _e197 = t_1;
+    let _e207 = dr_valeLEAF_VINE_FRAG_frag_vLeaf_1;
+    let _e214 = dr_valeLEAF_VINE_FRAG_frag_vLeaf_1;
+    alb_2 = ((_e197.xyz * mix(vec3<f32>(0.8f, 0.86f, 0.92f), vec3<f32>(1.18f, 1.07f, 0.94f), vec3(_e207.z))) * (0.84f + (0.3f * _e214.y)));
+    let _e221 = alb_2;
+    let _e224 = alb_2;
+    let _e227 = alb_2;
+    let _e229 = alb_2;
+    let _e237 = dr_valeLEAF_VINE_FRAG_frag_vLeaf_1;
+    let _e241 = dr_valeLEAF_VINE_FRAG_frag_vLeaf_1;
+    alb_2.y = (_e221.y + (((0.3f * _e224.x) * step(_e227.y, (_e229.x * 0.62f))) * smoothstep(0.58f, 0.95f, fract(((_e237.y * 7.31f) + _e241.z)))));
+    let _e248 = dr_valeLEAF_VINE_FRAG_frag_vNormal_1;
+    Nc_2 = normalize(_e248);
+    let _e251 = dux;
+    let _e253 = duy;
+    let _e256 = duy;
+    let _e258 = dux;
+    det = ((_e251.x * _e253.y) - (_e256.x * _e258.y));
+    let _e263 = dpx;
+    let _e264 = duy;
+    let _e267 = dpy;
+    let _e268 = dux;
+    let _e272 = det;
+    T = (((_e263 * _e264.y) - (_e267 * _e268.y)) * sign(_e272));
+    let _e276 = dpy;
+    let _e277 = dux;
+    let _e280 = dpx;
+    let _e281 = duy;
+    let _e285 = det;
+    Bt = (((_e276 * _e277.x) - (_e280 * _e281.x)) * sign(_e285));
+    let _e289 = tb;
+    tl = ((_e289.xy - vec2(0.5f)) * 2f);
+    let _e297 = Nc_2;
+    let _e298 = T;
+    let _e303 = tl;
+    let _e306 = Bt;
+    let _e311 = tl;
+    N_6 = normalize((_e297 + (((normalize((_e298 + vec3(0.000000001f))) * _e303.x) + (normalize((_e306 + vec3(0.000000001f))) * _e311.y)) * 0.85f)));
+    let _e320 = dr_valeLEAF_VINE_FRAG_frag_global.cameraPosition;
+    let _e321 = dr_valeLEAF_VINE_FRAG_frag_vWorld_1;
+    V_4 = normalize((_e320 - _e321));
+    let _e325 = alb_2;
+    let _e326 = Nc_2;
+    let _e327 = N_6;
+    let _e328 = V_4;
+    let _e329 = dr_valeLEAF_VINE_FRAG_frag_vWorld_1;
+    let _e330 = dr_valeLEAF_VINE_FRAG_frag_vLeaf_1;
+    let _e332 = tb;
+    let _e334 = dr_valeLEAF_VINE_FRAG_frag_shadeLeaves(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, drTex6, drSampler6, drTex7, drSampler7, _e325, _e326, _e327, _e328, _e329, _e330.x, _e332.z);
+    dr_valeLEAF_VINE_FRAG_frag_drColor = vec4<f32>(_e334.x, _e334.y, _e334.z, 1f);
+    return;
+}
+
+fn dr_valeLEAF_VINE_FRAG_frag_main(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, drTex5: texture_2d<f32>, drSampler5: sampler, drTex6: texture_2d_array<f32>, drSampler6: sampler, drTex7: texture_2d_array<f32>, drSampler7: sampler, drWindowXY: vec2<f32>, vTreeDist: f32, vWorld: vec3<f32>, vNormal: vec3<f32>, vUv: vec2<f32>, vLeaf: vec3<f32>) -> dr_valeLEAF_VINE_FRAG_frag_FragmentOutput {
+    dr_valeLEAF_VINE_FRAG_frag_drWindowXY_1 = drWindowXY;
+    dr_valeLEAF_VINE_FRAG_frag_vTreeDist_1 = vTreeDist;
+    dr_valeLEAF_VINE_FRAG_frag_vWorld_1 = vWorld;
+    dr_valeLEAF_VINE_FRAG_frag_vNormal_1 = vNormal;
+    dr_valeLEAF_VINE_FRAG_frag_vUv_1 = vUv;
+    dr_valeLEAF_VINE_FRAG_frag_vLeaf_1 = vLeaf;
+    dr_valeLEAF_VINE_FRAG_frag_main_1(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, drTex6, drSampler6, drTex7, drSampler7);
+    let _e87 = dr_valeLEAF_VINE_FRAG_frag_drColor;
+    return dr_valeLEAF_VINE_FRAG_frag_FragmentOutput(_e87);
+}
+`}};var L_=new WeakMap;function Kr(n){return typeof Er[n]=="string"?Er[Er[n]]:Er[n]}function O_(n,e,{flipY:r=!1}={}){let _=Kr(n);if(!_)throw Error(`Missing native Vale pass ${n}`);let l={};for(let f of _.uniforms){let t=e[f.name];if(f.count)for(let a=0;a<f.count;a++)l[`arg_${f.name}_${a}`]=fr(t.value[a],f.type).onRenderUpdate(()=>t.value[a]);else l["arg_"+f.name]=fr(t.value,t.value?.isColor?"color":f.type).onRenderUpdate(()=>t.value)}for(let[f,t]of _.textures.entries()){let a=e[t.name];if(!a?.value)throw Error(`${n}: missing ${t.name}`);let d=t.type==="sampler3D"?xa(a.value):sa(a.value),v=(t.loadOnly?d:d.gather(0)).onRenderUpdate(()=>a.value);l["drTex"+f]=v,t.loadOnly||(l["drSampler"+f]=v)}for(let f of _.inputs)if(f.name==="drWindowXY")l.in_drWindowXY=ua(dr.x,Ur.y.sub(dr.y));else if(f.name==="vUv")l.in_vUv=r?F_.flipY():F_;else throw Error(`${n}: unknown fullscreen input ${f.name}`);return L_.has(_)||L_.set(_,ia(_.wgsl)),L_.get(_)(l)}var U=class{constructor({fragment:e,uniforms:r={},flipY:_=!1}){this.name=e,this.uniforms=r,this.material=new Hr,this.material.name="Vale "+e,this.material.depthWrite=this.material.depthTest=this.material.toneMapped=!1,this.mesh=new Pr(this.material),this.flipY=_,this.mesh.onBeforeRender=()=>this.prepare()}prepare(){this.material.fragmentNode??=O_(this.name,this.uniforms,{flipY:this.flipY})}render(e,r=null){e.setRenderTarget(r),e.render(this.mesh,this.mesh.camera)}renderRegion(e,r,_,l,f,t,a=0){r.scissor.set(_,l,f,t),r.scissorTest=!0;try{e.setRenderTarget(r,a),e.render(this.mesh,this.mesh.camera)}finally{r.scissorTest=!1}}dispose(){this.material.dispose()}};function me(n,e,r={}){return new hr(n,e,{type:Ue,minFilter:fe,magFilter:fe,depthBuffer:!1,...r})}var kr=class{constructor(e){this.renderer=e,this.target=null,this.layer=0}setRenderTarget(e,r=0){this.target=e,this.layer=r}render(e,r){let _=this.renderer,l=_.getRenderTarget(),f=_.getActiveCubeFace(),t=_.getActiveMipmapLevel(),a=_.autoClear;try{_.autoClear=!1,_.setRenderTarget(this.target,this.layer),_.render(e,r)}finally{_.autoClear=a,_.setRenderTarget(l,f,t)}}settled(){return this.renderer.backend.device.queue.onSubmittedWorkDone()}async readRenderTargetPixelsAsync(e,r,_,l,f,t){let a=await this.renderer.readRenderTargetPixelsAsync(e,r,_,l,f);t.set(a)}};var C=`
 #define PI 3.14159265359
 #define TAU 6.28318530718
 #define saturate(x) clamp(x, 0.0, 1.0)
@@ -10478,7 +17535,7 @@ float ign(vec2 px) { return fract(52.9829189 * fract(dot(px, vec2(0.06711056, 0.
 
 vec3 srgbToLinear(vec3 c) { return mix(c / 12.92, pow((c + 0.055) / 1.055, vec3(2.4)), step(0.04045, c)); }
 vec3 linearToSrgb(vec3 c) { c = max(c, 0.0); return mix(c * 12.92, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c)); }
-`,W=`
+`,K=`
 const float SKY_POW = 1.7;
 vec2 dirToSky(vec3 d) {
   float e = asin(clamp(d.y, -1.0, 1.0)) / 1.5707963;
@@ -10491,7 +17548,7 @@ vec3 skyToDir(vec2 uv) {
   float a = (uv.x - 0.5) * 6.2831853;
   return vec3(cos(e) * cos(a), sin(e), cos(e) * sin(a));
 }
-`,xe=`
+`,Ne=`
 const float RG = 6360.0e3;
 const float RT = 6460.0e3;
 const vec3 BETA_R = vec3(5.802e-6, 13.558e-6, 33.1e-6);
@@ -10529,7 +17586,7 @@ vec3 sunOpticalDepth(vec3 p, vec3 L) {
 }
 float phaseR(float mu) { return 0.0596831 * (1.0 + mu * mu); }
 float phaseHG(float mu, float g) { float g2 = g * g; return 0.0795775 * (1.0 - g2) / pow(max(1.0 + g2 - 2.0 * g * mu, 1e-4), 1.5); }
-`;var _t=new Re(-1,1,1,-1,0,1);var E_=`
+`;var pt=new Ke(-1,1,1,-1,0,1);var Ra=`
 uniform vec3 uSunDir;
 uniform vec3 uSunE;
 uniform float uTurbidity;
@@ -10540,11 +17597,11 @@ vec3 sunTransmittance(vec3 p) {
   vec2 g = raySphere(p, uSunDir, RG - 200.0);
   float vis = (g.x > 0.0 && g.x < 1e19) ? 0.0 : 1.0;
   return exp(-atmoExtinction(od)) * vis;
-}`,na=`
-${B}
-${W}
-${xe}
-${E_}
+}`,Zl=`
+${C}
+${K}
+${Ne}
+${Ra}
 uniform float uMs;
 uniform float uCamAlt;
 uniform vec3 uAmbTop;
@@ -10588,7 +17645,7 @@ void main() {
     sum += exp(-atmoExtinction(od)) * uGroundAlbedo * irr / PI;
   }
   outColor = vec4(max(sum, 0.0), 1.0);
-}`,y_=`
+}`,Ea=`
 const float CLOUD_POW = 1.7;
 vec2 dirToCloudUv(vec3 d) {
   float e = asin(clamp(d.y, 0.0, 1.0)) / 1.5707963;
@@ -10598,12 +17655,12 @@ vec3 cloudUvToDir(vec2 uv) {
   float e = pow(uv.y, CLOUD_POW) * 1.5707963;
   float a = (uv.x - 0.5) * 6.2831853;
   return vec3(cos(e) * cos(a), sin(e), cos(e) * sin(a));
-}`,la=`
-${B}
-${W}
-${xe}
-${E_}
-${y_}
+}`,Xl=`
+${C}
+${K}
+${Ne}
+${Ra}
+${Ea}
 uniform float uCamAlt;
 uniform float uCloudTime;
 uniform vec2 uWind;
@@ -10718,8 +17775,8 @@ void main() {
   vec3 cl = mix(sky * a, L, aer);
   // Composite cirrus behind the cumulus. Output is premultiplied radiance plus opacity.
   outColor = vec4(max(cl + cc * (1.0 - a), 0.0), 1.0 - (1.0 - a) * (1.0 - ca));
-}`;var j=`
-${y_}
+}`;var Y=`
+${Ea}
 uniform sampler2D uSkyAtmo;
 uniform sampler2D uCloudA;
 uniform sampler2D uCloudB;
@@ -10758,19 +17815,19 @@ vec4 sampleSky(vec3 d) {
   return vec4(atmo * (1.0 - c.a) + c.rgb, 1.0 - c.a);
 }
 vec3 sampleEnv(vec3 d, float lod) { return textureLod(uSkyEnv, dirToSky(d), lod).rgb; }
-`,da=`
-${B}
-${W}
-${j}
+`,Jl=`
+${C}
+${K}
+${Y}
 void main() {
   outColor = vec4(min(sampleSky(skyToDir(vUv)).rgb, vec3(60.0)), 1.0);
-}`,h_=636e4,R_=646e4,tt=[5802e-9,13558e-9,331e-7],at=444e-8,nt=[65e-8,1881e-9,85e-9];function lt(n,e,_){let r=h_+n,d=r*e[1],f=r*r-R_*R_,a=-d+Math.sqrt(d*d-f),t=0,l=0,o=0,v=0,s=48;for(let m=1;m<=s;m++){let u=m/s,p=a*u*u,x=.5*(p+v),S=Math.max(0,Math.hypot(e[0]*x,r+e[1]*x,e[2]*x)-h_);t+=Math.exp(-S/8e3)*(p-v),l+=Math.exp(-S/1200)*(p-v)*_,o+=Math.max(0,1-Math.abs(S-25e3)/15e3)*(p-v),v=p}return[0,1,2].map(m=>Math.exp(-(tt[m]*t+at*l+nt[m]*o)))}var Ge=class{constructor(e,_={}){this.renderer=e,this.cloudW=_.cloudWidth??1024,this.cloudH=_.cloudHeight??256,this.tile=_.tile??32,this.tilesPerFrame=_.tilesPerFrame??1,this.fadeSeconds=_.fadeSeconds??4,this.sunDir=new C(1,.15,.3).normalize(),this.sunIrradiance=new C(1,.97,.93).multiplyScalar(22),this.turbidity=2.6,this.cloudTime=2600,this.windSpeed=1,this.sunColor=new t_,this.sh=Array.from({length:9},()=>new C),this.atmo=q(1024,512),this.atmo.texture.wrapS=ne;let r=()=>{let f=q(this.cloudW,this.cloudH);return f.texture.wrapS=ne,f};this.cloudFront=r(),this.cloudBack=r(),this.cloudRaw=r(),this.env=q(256,128,{generateMipmaps:!0,minFilter:pe}),this.env.texture.wrapS=ne,this.tiny=q(32,16,{type:te,minFilter:$,magFilter:$}),this.mix=1,this.cursor=0,this.ready=!1,this._sweep=0,this._bakeTarget=null,this._makeNoise();let d={uSunDir:{value:this.sunDir},uSunE:{value:this.sunIrradiance},uTurbidity:{value:this.turbidity}};this.ambTop=new C(.16,.24,.42),this.ambBottom=new C(.2,.17,.2),this.atmoBake=new D({fragment:"ATMO_BAKE",uniforms:{...d,uMs:{value:1.25},uCamAlt:{value:350},uAmbTop:{value:this.ambTop},uGroundAlbedo:{value:new C(.1,.12,.07)}}}),this.cloudBake=new D({fragment:"CLOUD_BAKE",uniforms:{...d,uCamAlt:{value:350},uCloudTime:{value:0},uWind:{value:new I(14,5)},uCoverage:{value:.58},uDensity:{value:.045},uSeed:{value:0},uSteps:{value:_.cloudSteps??44},uCloudTint:{value:new C(1.45,1,.66)},uAmbTop:{value:this.ambTop},uAmbBottom:{value:this.ambBottom},uNoiseBase:{value:this.noiseBase.texture},uNoiseDetail:{value:this.noiseDetail.texture},uWeather:{value:this.weather.texture},uAtmo:{value:this.atmo.texture}}}),this.cloudFilter=new D({fragment:"CLOUD_FILTER",uniforms:{uSrc:{value:this.cloudRaw.texture},uTexel:{value:new I(1/this.cloudW,1/this.cloudH)}}}),this.uniforms={uSkyAtmo:{value:this.atmo.texture},uCloudA:{value:this.cloudFront.texture},uCloudB:{value:this.cloudBack.texture},uCloudMix:{value:1},uCloudRes:{value:new I(this.cloudW,this.cloudH)},uSkyEnv:{value:this.env.texture}},this.resolve=new D({fragment:"RESOLVE",uniforms:this.uniforms}),this.setSun(_.azimuthDeg??16,_.elevationDeg??9)}_makeNoise(){let e=this.renderer,_=new D({fragment:"NOISE_GEN",uniforms:{uSlice:{value:0},uMode:{value:0}}}),r=(d,f)=>{let a=new f_(d,d,d,{depthBuffer:!1}),t=a.texture;t.format=Me,t.type=X,t.minFilter=t.magFilter=K,t.wrapS=t.wrapT=t.wrapR=ne,t.generateMipmaps=!1,_.uniforms.uMode.value=f;for(let l=0;l<d;l++)_.uniforms.uSlice.value=(l+.5)/d,e.setRenderTarget(a,l),e.render(_.mesh,_t);return a};this.noiseBase=r(64,0),this.noiseDetail=r(32,1),this.weather=new le(512,512,{depthBuffer:!1,format:Me,type:X}),this.weather.texture.wrapS=this.weather.texture.wrapT=ne,_.uniforms.uMode.value=2,_.render(e,this.weather),_.dispose(),e.setRenderTarget(null)}setSun(e,_){let r=je.degToRad(e),d=je.degToRad(_);this.sunDir.set(Math.cos(d)*Math.cos(r),Math.sin(d),Math.cos(d)*Math.sin(r));let f=lt(350,this.sunDir.toArray(),this.turbidity),a=[this.sunIrradiance.x*f[0],this.sunIrradiance.y*f[1],this.sunIrradiance.z*f[2]],t=.2126*a[0]+.7152*a[1]+.0722*a[2],l=this.sunWarmth??.6,o=this.sunBoost??1.25;this.sunColor.setRGB(t+(a[0]-t)*l,t+(a[1]-t)*l,t+(a[2]-t)*l).multiplyScalar(o),this.invalidate()}invalidate(){this.ready=!1}setCloudQuality(e,_=44){let r=e/4;if(this.cloudBake.uniforms.uSteps.value=_,e!==this.cloudW){this.cloudW=e,this.cloudH=r;for(let d of[this.cloudFront,this.cloudBack,this.cloudRaw])d.setSize(e,r);this.cloudFilter.uniforms.uTexel.value.set(1/e,1/r),this.uniforms.uCloudRes.value.set(e,r),this._bakeTarget=null,this.mix=1,this.invalidate()}}_bakeAtmosphere(){for(let e=0;e<512;e+=128)for(let _=0;_<1024;_+=128)this.atmoBake.renderRegion(this.renderer,this.atmo,_,e,128,128)}_bakeCloudTiles(e){let _=Math.ceil(this.cloudW/this.tile),r=Math.ceil(this.cloudH/this.tile),d=_*r;for(let f=0;f<e&&this.cursor<d;f++,this.cursor++){let a=this.cursor%_,t=Math.floor(this.cursor/_);this.cloudBake.renderRegion(this.renderer,this._bakeTarget,a*this.tile,t*this.tile,this.tile,this.tile)}return this.cursor>=d}_startSweep(e){this._bakeTarget=this.cloudRaw,this.cloudBake.uniforms.uCloudTime.value=e,this.cloudBake.uniforms.uSeed.value=this._sweep%16*7.31,this.cursor=0}_finishSweep(e){this.cloudFilter.render(this.renderer,this.cloudBack),[this.cloudFront,this.cloudBack]=[this.cloudBack,this.cloudFront],this.uniforms.uCloudA.value=this.cloudBack.texture,this.uniforms.uCloudB.value=this.cloudFront.texture,this.mix=e?1:0,this._sweep++,this._bakeTarget=null,this._needSH=!0}async bakeFull(e){this._bakeAtmosphere();for(let _=0;_<2;_++){this._startSweep(this.cloudTime),e?.throwIfAborted();for(let r=0;r<this.cloudH;r+=32){for(let d=0;d<this.cloudW;d+=512)this.cloudBake.renderRegion(this.renderer,this._bakeTarget,d,r,Math.min(512,this.cloudW-d),Math.min(32,this.cloudH-r));(r+32)%128===0&&(await this.renderer.settled(),e?.throwIfAborted())}this._finishSweep(!0),this.uniforms.uCloudMix.value=1,this.resolve.render(this.renderer,this.env),await this._computeSH()}this._needSH=!1,this.ready=!0}update(e){if(this.cloudTime+=e*this.windSpeed,!this.ready)throw Error("Vale sky bake pending");this.mix<1?this.mix=Math.min(1,this.mix+e/this.fadeSeconds):(this._bakeTarget||this._startSweep(this.cloudTime+this.fadeSeconds*this.windSpeed),this.tilesPerFrame>0&&this._bakeCloudTiles(this.tilesPerFrame)&&this._finishSweep(!1)),this.uniforms.uCloudMix.value=this.mix,this.resolve.render(this.renderer,this.env),this._needSH&&this.mix>=1&&(this._needSH=!1,this._computeSHAsync())}_computeSHAsync(){this.resolve.render(this.renderer,this.tiny);let r=new Float32Array(512*4);this.renderer.readRenderTargetPixelsAsync(this.tiny,0,0,32,16,r).then(()=>this._projectSH(r)).catch(()=>{})}async _computeSH(){this.resolve.render(this.renderer,this.tiny);let r=new Float32Array(512*4);await this.renderer.readRenderTargetPixelsAsync(this.tiny,0,0,32,16,r),this._projectSH(r)}_projectSH(e){let d=this.sh;for(let s of d)s.set(0,0,0);let f=0,a=1.7;for(let s=0;s<16;s++){let m=(s+.5)/16*2-1,u=Math.sign(m)*Math.pow(Math.abs(m),a)*Math.PI*.5,p=Math.cos(u)*a*Math.pow(Math.abs(m),a-1);for(let x=0;x<32;x++){let S=((x+.5)/32-.5)*Math.PI*2,i=Math.cos(u)*Math.cos(S),c=Math.sin(u),T=Math.cos(u)*Math.sin(S),h=(s*32+x)*4,A=Math.min(e[h],40),y=Math.min(e[h+1],40),b=Math.min(e[h+2],40),E=A_(i,c,T);for(let R=0;R<9;R++)d[R].x+=A*E[R]*p,d[R].y+=y*E[R]*p,d[R].z+=b*E[R]*p;f+=p}}let t=4*Math.PI/f,l=[1,2/3,2/3,2/3,.25,.25,.25,.25,.25];for(let s=0;s<9;s++)d[s].multiplyScalar(t*l[s]);let o=this.evalSH(0,1,0),v=this.evalSH(0,-1,0);this.ambTop.copy(o).multiplyScalar(.6),this.ambBottom.copy(v).multiplyScalar(.55).addScaledVector(o,.18)}evalSH(e,_,r){let d=A_(e,_,r),f=new C;for(let a=0;a<9;a++)f.addScaledVector(this.sh[a],d[a]);return f}};function A_(n,e,_){return[.282095,.488603*e,.488603*_,.488603*n,1.092548*n*e,1.092548*e*_,.315392*(3*_*_-1),1.092548*n*_,.546274*(n*n-e*e)]}var re=`
+}`,Ta=636e4,ga=646e4,mt=[5802e-9,13558e-9,331e-7],st=444e-8,xt=[65e-8,1881e-9,85e-9];function ut(n,e,r){let _=Ta+n,l=_*e[1],f=_*_-ga*ga,t=-l+Math.sqrt(l*l-f),a=0,d=0,v=0,o=0,p=48;for(let s=1;s<=p;s++){let x=s/p,m=t*x*x,c=.5*(m+o),u=Math.max(0,Math.hypot(e[0]*c,_+e[1]*c,e[2]*c)-Ta);a+=Math.exp(-u/8e3)*(m-o),d+=Math.exp(-u/1200)*(m-o)*r,v+=Math.max(0,1-Math.abs(u-25e3)/15e3)*(m-o),o=m}return[0,1,2].map(s=>Math.exp(-(mt[s]*a+st*d+xt[s]*v)))}var vr=class{constructor(e,r={}){this.renderer=e,this.cloudW=r.cloudWidth??1024,this.cloudH=r.cloudHeight??256,this.tile=r.tile??32,this.tilesPerFrame=r.tilesPerFrame??1,this.fadeSeconds=r.fadeSeconds??4,this.sunDir=new z(1,.15,.3).normalize(),this.sunIrradiance=new z(1,.97,.93).multiplyScalar(22),this.turbidity=2.6,this.cloudTime=2600,this.windSpeed=1,this.sunColor=new ea,this.sh=Array.from({length:9},()=>new z),this.atmo=me(1024,512),this.atmo.texture.wrapS=Ee;let _=()=>{let f=me(this.cloudW,this.cloudH);return f.texture.wrapS=Ee,f};this.cloudFront=_(),this.cloudBack=_(),this.cloudRaw=_(),this.env=me(256,128,{generateMipmaps:!0,minFilter:Ae}),this.env.texture.wrapS=Ee,this.tiny=me(32,16,{type:ge,minFilter:ue,magFilter:ue}),this.mix=1,this.cursor=0,this.ready=!1,this._sweep=0,this._bakeTarget=null,this._makeNoise();let l={uSunDir:{value:this.sunDir},uSunE:{value:this.sunIrradiance},uTurbidity:{value:this.turbidity}};this.ambTop=new z(.16,.24,.42),this.ambBottom=new z(.2,.17,.2),this.atmoBake=new U({fragment:"ATMO_BAKE",uniforms:{...l,uMs:{value:1.25},uCamAlt:{value:350},uAmbTop:{value:this.ambTop},uGroundAlbedo:{value:new z(.1,.12,.07)}}}),this.cloudBake=new U({fragment:"CLOUD_BAKE",uniforms:{...l,uCamAlt:{value:350},uCloudTime:{value:0},uWind:{value:new j(14,5)},uCoverage:{value:.58},uDensity:{value:.045},uSeed:{value:0},uSteps:{value:r.cloudSteps??44},uCloudTint:{value:new z(1.45,1,.66)},uAmbTop:{value:this.ambTop},uAmbBottom:{value:this.ambBottom},uNoiseBase:{value:this.noiseBase.texture},uNoiseDetail:{value:this.noiseDetail.texture},uWeather:{value:this.weather.texture},uAtmo:{value:this.atmo.texture}}}),this.cloudFilter=new U({fragment:"CLOUD_FILTER",uniforms:{uSrc:{value:this.cloudRaw.texture},uTexel:{value:new j(1/this.cloudW,1/this.cloudH)}}}),this.uniforms={uSkyAtmo:{value:this.atmo.texture},uCloudA:{value:this.cloudFront.texture},uCloudB:{value:this.cloudBack.texture},uCloudMix:{value:1},uCloudRes:{value:new j(this.cloudW,this.cloudH)},uSkyEnv:{value:this.env.texture}},this.resolve=new U({fragment:"RESOLVE",uniforms:this.uniforms}),this.setSun(r.azimuthDeg??16,r.elevationDeg??9)}_makeNoise(){let e=this.renderer,r=new U({fragment:"NOISE_GEN",uniforms:{uSlice:{value:0},uMode:{value:0}}}),_=(l,f)=>{let t=new na(l,l,l,{depthBuffer:!1}),a=t.texture;a.format=Xe,a.type=xe,a.minFilter=a.magFilter=fe,a.wrapS=a.wrapT=a.wrapR=Ee,a.generateMipmaps=!1,r.uniforms.uMode.value=f;for(let d=0;d<l;d++)r.uniforms.uSlice.value=(d+.5)/l,e.setRenderTarget(t,d),e.render(r.mesh,pt);return t};this.noiseBase=_(64,0),this.noiseDetail=_(32,1),this.weather=new ye(512,512,{depthBuffer:!1,format:Xe,type:xe}),this.weather.texture.wrapS=this.weather.texture.wrapT=Ee,r.uniforms.uMode.value=2,r.render(e,this.weather),r.dispose(),e.setRenderTarget(null)}setSun(e,r){let _=gr.degToRad(e),l=gr.degToRad(r);this.sunDir.set(Math.cos(l)*Math.cos(_),Math.sin(l),Math.cos(l)*Math.sin(_));let f=ut(350,this.sunDir.toArray(),this.turbidity),t=[this.sunIrradiance.x*f[0],this.sunIrradiance.y*f[1],this.sunIrradiance.z*f[2]],a=.2126*t[0]+.7152*t[1]+.0722*t[2],d=this.sunWarmth??.6,v=this.sunBoost??1.25;this.sunColor.setRGB(a+(t[0]-a)*d,a+(t[1]-a)*d,a+(t[2]-a)*d).multiplyScalar(v),this.invalidate()}invalidate(){this.ready=!1}setCloudQuality(e,r=44){let _=e/4;if(this.cloudBake.uniforms.uSteps.value=r,e!==this.cloudW){this.cloudW=e,this.cloudH=_;for(let l of[this.cloudFront,this.cloudBack,this.cloudRaw])l.setSize(e,_);this.cloudFilter.uniforms.uTexel.value.set(1/e,1/_),this.uniforms.uCloudRes.value.set(e,_),this._bakeTarget=null,this.mix=1,this.invalidate()}}_bakeAtmosphere(){for(let e=0;e<512;e+=128)for(let r=0;r<1024;r+=128)this.atmoBake.renderRegion(this.renderer,this.atmo,r,e,128,128)}_bakeCloudTiles(e){let r=Math.ceil(this.cloudW/this.tile),_=Math.ceil(this.cloudH/this.tile),l=r*_;for(let f=0;f<e&&this.cursor<l;f++,this.cursor++){let t=this.cursor%r,a=Math.floor(this.cursor/r);this.cloudBake.renderRegion(this.renderer,this._bakeTarget,t*this.tile,a*this.tile,this.tile,this.tile)}return this.cursor>=l}_startSweep(e){this._bakeTarget=this.cloudRaw,this.cloudBake.uniforms.uCloudTime.value=e,this.cloudBake.uniforms.uSeed.value=this._sweep%16*7.31,this.cursor=0}_finishSweep(e){this.cloudFilter.render(this.renderer,this.cloudBack),[this.cloudFront,this.cloudBack]=[this.cloudBack,this.cloudFront],this.uniforms.uCloudA.value=this.cloudBack.texture,this.uniforms.uCloudB.value=this.cloudFront.texture,this.mix=e?1:0,this._sweep++,this._bakeTarget=null,this._needSH=!0}async bakeFull(e){this._bakeAtmosphere();for(let r=0;r<2;r++){this._startSweep(this.cloudTime),e?.throwIfAborted();for(let _=0;_<this.cloudH;_+=32){for(let l=0;l<this.cloudW;l+=512)this.cloudBake.renderRegion(this.renderer,this._bakeTarget,l,_,Math.min(512,this.cloudW-l),Math.min(32,this.cloudH-_));(_+32)%128===0&&(await this.renderer.settled(),e?.throwIfAborted())}this._finishSweep(!0),this.uniforms.uCloudMix.value=1,this.resolve.render(this.renderer,this.env),await this._computeSH()}this._needSH=!1,this.ready=!0}update(e){if(this.cloudTime+=e*this.windSpeed,!this.ready)throw Error("Vale sky bake pending");this.mix<1?this.mix=Math.min(1,this.mix+e/this.fadeSeconds):(this._bakeTarget||this._startSweep(this.cloudTime+this.fadeSeconds*this.windSpeed),this.tilesPerFrame>0&&this._bakeCloudTiles(this.tilesPerFrame)&&this._finishSweep(!1)),this.uniforms.uCloudMix.value=this.mix,this.resolve.render(this.renderer,this.env),this._needSH&&this.mix>=1&&(this._needSH=!1,this._computeSHAsync())}_computeSHAsync(){this.resolve.render(this.renderer,this.tiny);let _=new Float32Array(512*4);this.renderer.readRenderTargetPixelsAsync(this.tiny,0,0,32,16,_).then(()=>this._projectSH(_)).catch(()=>{})}async _computeSH(){this.resolve.render(this.renderer,this.tiny);let _=new Float32Array(512*4);await this.renderer.readRenderTargetPixelsAsync(this.tiny,0,0,32,16,_),this._projectSH(_)}_projectSH(e){let l=this.sh;for(let p of l)p.set(0,0,0);let f=0,t=1.7;for(let p=0;p<16;p++){let s=(p+.5)/16*2-1,x=Math.sign(s)*Math.pow(Math.abs(s),t)*Math.PI*.5,m=Math.cos(x)*t*Math.pow(Math.abs(s),t-1);for(let c=0;c<32;c++){let u=((c+.5)/32-.5)*Math.PI*2,i=Math.cos(x)*Math.cos(u),S=Math.sin(x),T=Math.cos(x)*Math.sin(u),h=(p*32+c)*4,g=Math.min(e[h],40),R=Math.min(e[h+1],40),b=Math.min(e[h+2],40),y=ha(i,S,T);for(let E=0;E<9;E++)l[E].x+=g*y[E]*m,l[E].y+=R*y[E]*m,l[E].z+=b*y[E]*m;f+=m}}let a=4*Math.PI/f,d=[1,2/3,2/3,2/3,.25,.25,.25,.25,.25];for(let p=0;p<9;p++)l[p].multiplyScalar(a*d[p]);let v=this.evalSH(0,1,0),o=this.evalSH(0,-1,0);this.ambTop.copy(v).multiplyScalar(.6),this.ambBottom.copy(o).multiplyScalar(.55).addScaledVector(v,.18)}evalSH(e,r,_){let l=ha(e,r,_),f=new z;for(let t=0;t<9;t++)f.addScaledVector(this.sh[t],l[t]);return f}};function ha(n,e,r){return[.282095,.488603*e,.488603*r,.488603*n,1.092548*n*e,1.092548*e*r,.315392*(3*r*r-1),1.092548*n*r,.546274*(n*n-e*e)]}var Z=`
 uniform vec3 uSH[9];
 vec3 shIrradiance(vec3 n) {
   return max(uSH[0] * 0.282095 + uSH[1] * (0.488603 * n.y) + uSH[2] * (0.488603 * n.z) + uSH[3] * (0.488603 * n.x)
     + uSH[4] * (1.092548 * n.x * n.y) + uSH[5] * (1.092548 * n.y * n.z) + uSH[6] * (0.315392 * (3.0 * n.z * n.z - 1.0))
     + uSH[7] * (1.092548 * n.x * n.z) + uSH[8] * (0.546274 * (n.x * n.x - n.y * n.y)), vec3(0.0));
-}`;var Xe=`
+}`;var Ar=`
 uniform mat4 uProjInv;
 uniform mat4 uCamWorld;
 uniform vec3 uCamPos;
@@ -10782,7 +17839,7 @@ uniform vec3 uCamPos;
   vec3 viewPosFromDepth(vec2 uv, float d) { vec4 v = uProjInv * vec4(uv * 2.0 - 1.0, d * 2.0 - 1.0, 1.0); return v.xyz / v.w; }
 #endif
 vec3 worldFromView(vec3 v) { return (uCamWorld * vec4(v, 1.0)).xyz; }
-`,Je=`
+`,yr=`
 uniform vec4 uHaze;   // x: extinction at sea level (1/m), y: scale height (m), z: sun glow, w: unused
 uniform vec4 uMist;   // x: extinction at the lake surface, y: scale height, z: base height, w: unused
 float fogOpticalDepth(float beta, float H, float h0, float h1, float dist) {
@@ -10806,14 +17863,14 @@ vec4 fogBetween(vec3 ro, vec3 rd, float dist, vec3 sunDir, vec3 sunColor) {
   vec3 col = (hazeCol * odH + mistCol * odM) / max(od, 1e-6);
   return vec4(col * (1.0 - T), T);
 }
-`,dt=`
-${B}
-${W}
-${xe}
-${j}
-${re}
-${Xe}
-${Je}
+`,it=`
+${C}
+${K}
+${Ne}
+${Y}
+${Z}
+${Ar}
+${yr}
 uniform sampler2D uColor;
 uniform sampler2D uDepth;
 uniform sampler2D uVol;
@@ -10890,9 +17947,9 @@ void main() {
     col = col * f.a + f.rgb;
   }
   outColor = vec4(col, 1.0);
-}`,ft=`
-${B}
-${Xe}
+}`,ct=`
+${C}
+${Ar}
 uniform sampler2D uCurrent;
 uniform sampler2D uHistory;
 uniform sampler2D uDepth;
@@ -10971,8 +18028,8 @@ void main() {
   float blend = (offscreen || uReset > 0.5) ? 1.0 : uBlend;
   vec3 res = mix(clipped, cur, blend);
   outColor = vec4(max(expand(fromYCoCg(res)), 0.0), 1.0);
-}`,pa=`
-${B}
+}`,an=`
+${C}
 uniform sampler2D uTex;
 uniform vec2 uTexel;
 uniform float uFirst;
@@ -10994,9 +18051,9 @@ void main() {
     col = e * 0.125 + (a + c + g + i) * 0.03125 + (b + d + f + h) * 0.0625 + (j + k + l + m) * 0.125;
   }
   outColor = vec4(max(col, 0.0), 1.0);
-}`;var ot=`
-${B}
-${Xe}
+}`;var St=`
+${C}
+${Ar}
 uniform sampler2D uDepth;
 uniform vec2 uTexel;
 uniform float uProjScale;
@@ -11030,7 +18087,7 @@ void main() {
   }
   float ao = max(0.0, 1.0 - sum * 5.0 / (R2 * R2 * R2 * float(N)) * 1.15);
   outColor = vec4(ao);
-}`,pr=class{constructor(e){this.pipe=e,this.enabled=!0,this.radius=1.3,this.pass=new D({fragment:ot,defines:e.depthDefines,uniforms:{...e.camUniforms,uDepth:{value:null},uTexel:{value:new I},uProjScale:{value:1},uFrame:e.globals.uFrame,uRadius:{value:this.radius}}})}setSize(e,_){this.target?.dispose(),this.target=q(Math.ceil(e/2),Math.ceil(_/2),{type:X,format:ae}),this.pass.uniforms.uTexel.value.set(1/e,1/_),this.rh=_}render(e,_,r){let d=this.pass.uniforms;return d.uDepth.value=_,d.uRadius.value=this.radius,d.uProjScale.value=.5*this.rh*r.projectionMatrix.elements[5],this.pass.render(e,this.target),this.target.texture}},mr=class{constructor(e){let _=e.globals;this.haze=new H(4e-5,900,.025,0),this.mist=new H(2e-4,60,2,0),this.mute=Array.from({length:8},()=>new H),this.hero=new H,this.uniforms={uHaze:{value:this.haze},uMist:{value:this.mist}},this.pass=new D({fragment:dt,defines:e.depthDefines,uniforms:{uColor:{value:null},uDepth:{value:null},uVol:{value:null},uVolInfo:{value:new C},uVolSize:{value:new I(1,1)},uMute:{value:this.mute},uHero:{value:this.hero},uTimeF:_.uTime,uAo:{value:null},uAoStrength:{value:0},...e.camUniforms,...e.sky.uniforms,...this.uniforms,uSunDir:_.uSunDir,uSunColor:_.uSunColor,uSH:_.uSH}})}render(e,_,r,d,f=null,a=0,t=null){let l=this.pass.uniforms;l.uAo.value=t,l.uAoStrength.value=t?this.aoStrength??.9:0,l.uColor.value=_,l.uDepth.value=r,l.uVol.value=f,l.uVolInfo.value.set(f?1:0,a,0),f&&l.uVolSize.value.set(f.image.width,f.image.height),this.pass.render(e,d)}},b_=Array.from({length:16},(n,e)=>{let _=r=>{let d=1,f=0,a=e+1;for(;a>0;)d/=r,f+=d*(a%r),a=Math.floor(a/r);return f};return[_(2)-.5,_(3)-.5]}),ur=class{constructor(e){this.pipe=e,this.prevViewProj=new U,this.jitter=new I,this.index=0,this.reset=!0,this.enabled=!0,this.pass=new D({fragment:ft,defines:e.depthDefines,uniforms:{uCurrent:{value:null},uHistory:{value:null},uDepth:{value:null},...e.camUniforms,uPrevViewProj:{value:this.prevViewProj},uJitter:{value:this.jitter},uRenderSize:{value:new I},uOutSize:{value:new I},uBlend:{value:.1},uReset:{value:1}}})}setSize(e,_){this.history?.forEach(r=>r.dispose()),this.history=[q(e,_),q(e,_)],this.pass.uniforms.uOutSize.value.set(e,_),this.reset=!0}applyJitter(e,_,r){if(!this.enabled){this.jitter.set(0,0);return}let[d,f]=b_[this.index=(this.index+1)%b_.length],a=e.projectionMatrix.elements;a[8]+=d*2/_,a[9]+=f*2/r,e.projectionMatrixInverse.copy(e.projectionMatrix).invert(),this.jitter.set(-d/_,-f/r)}render(e,_,r,d,f){let a=this.pass.uniforms,[t,l]=this.history;return a.uCurrent.value=_,a.uDepth.value=r,a.uHistory.value=t.texture,a.uRenderSize.value.set(d,f),a.uReset.value=this.reset?1:0,this.pass.render(e,l),this.history=[l,t],this.reset=!1,l.texture}},He=class{constructor(){this.levels=6,this.down=new D({fragment:"BLOOM_DOWN",uniforms:{uTex:{value:null},uTexel:{value:new I},uFirst:{value:0}}}),this.up=new D({fragment:"BLOOM_UP",uniforms:{uTex:{value:null},uBase:{value:null},uTexel:{value:new I},uRadius:{value:1}}})}setSize(e,_){this.mips?.forEach(r=>r.dispose()),this.ups?.forEach(r=>r.dispose()),this.mips=[],this.ups=[];for(let r=0;r<this.levels;r++)e=Math.max(2,Math.floor(e/2)),_=Math.max(2,Math.floor(_/2)),this.mips.push(q(e,_)),this.ups.push(q(e,_))}render(e,_){let r=_,d=_.image?.width,f=_.image?.height;for(let t=0;t<this.levels;t++){let l=this.mips[t];this.down.uniforms.uTex.value=r,this.down.uniforms.uTexel.value.set(.5/l.width,.5/l.height),this.down.uniforms.uFirst.value=t===0?1:0,this.down.render(e,l),r=l.texture}let a=this.mips[this.levels-1].texture;for(let t=this.levels-2;t>=0;t--){let l=this.ups[t];this.up.uniforms.uTex.value=a,this.up.uniforms.uBase.value=this.mips[t].texture,this.up.uniforms.uTexel.value.set(1/l.width,1/l.height),this.up.render(e,l),a=l.texture}return a}};function ze(n){let e=n>>>0;return function(){e=e+1831565813>>>0;let _=e;return _=Math.imul(_^_>>>15,_|1),_^=_+Math.imul(_^_>>>7,_|61),((_^_>>>14)>>>0)/4294967296}}function Ie(n,e,_=0){let r=Math.imul(n|0,374761393)^Math.imul(e|0,668265263)^Math.imul(_|0,2147483647);return r=Math.imul(r^r>>>13,1274126177),r^=r>>>16,(r>>>0)/4294967296}var w_=n=>n<0?0:n>1?1:n,We=(n,e,_)=>n+(e-n)*_;function Se(n,e,_){let r=w_((_-n)/(e-n));return r*r*(3-2*r)}var ie={seed:20261112,coreSize:2048,coreRes:2048,regionSize:16384,regionRes:2048,waterLevel:0,heightMin:-64,heightMax:3136,sun:{azimuthDeg:33,elevationDeg:12}},Ir=[{id:"dawn",x:-650,z:-70,r:150,h:208,ax:1.25,rot:.25,seed:11},{id:"crown",x:-960,z:-110,r:290,h:268,ax:1,rot:0,seed:12},{id:"petal",x:-335,z:-410,r:185,h:176,ax:1.2,rot:-.3,seed:13},{id:"cantor",x:95,z:-525,r:235,h:150,ax:1.3,rot:.1,seed:14},{id:"east",x:575,z:-440,r:195,h:128,ax:1.1,rot:.5,seed:15},{id:"south1",x:-390,z:430,r:225,h:192,ax:1.25,rot:.2,seed:16},{id:"aurel",x:115,z:545,r:265,h:162,ax:1.35,rot:-.15,seed:17},{id:"south3",x:640,z:440,r:205,h:136,ax:1.1,rot:.4,seed:18},{id:"choir",x:150,z:-15,r:92,h:84,ax:1.15,rot:.6,seed:19},{id:"pin1",x:-180,z:60,r:26,h:96,ax:1,rot:0,seed:21,pinnacle:!0},{id:"pin2",x:-95,z:-120,r:19,h:64,ax:1,rot:0,seed:22,pinnacle:!0},{id:"pin3",x:380,z:95,r:32,h:118,ax:1.2,rot:1,seed:23,pinnacle:!0},{id:"pin4",x:455,z:-70,r:17,h:58,ax:1,rot:0,seed:24,pinnacle:!0},{id:"pin5",x:-330,z:-60,r:22,h:74,ax:1,rot:0,seed:25,pinnacle:!0},{id:"pin6",x:720,z:30,r:36,h:102,ax:1.3,rot:2,seed:26,pinnacle:!0},{id:"pin7",x:15,z:170,r:15,h:46,ax:1,rot:0,seed:27,pinnacle:!0},{id:"elder",x:2750,z:1480,r:430,h:236,ax:1.2,rot:.3,seed:31}],ir=[{id:"petalPool",x:-300,z:-330,r:34,level:173.2,depth:3,out:[.35,.94]},{id:"cantorPool",x:60,z:-400,r:46,level:147,depth:3.5,out:[.1,.99]},{id:"eastPool",x:560,z:-330,r:38,level:125.2,depth:3,out:[-.2,.98]},{id:"aurelPool",x:80,z:400,r:52,level:159,depth:3.5,out:[.15,-.99]},{id:"south1Pool",x:-330,z:320,r:40,level:189,depth:3,out:[.3,-.95]},{id:"south3Pool",x:600,z:330,r:36,level:133.2,depth:3,out:[-.25,-.97]},{id:"crownPool",x:-865,z:65,r:44,level:264.5,depth:3.5,out:[.75,.66]}];function Ae(n){return 150*Math.sin(n/2600+.2)+50*Math.sin(n/1100+2)-75}function vt(n){let e=Se(-1500,-820,n),_=Se(2200,6200,n);return 46+224*e+2100*_*_}function st(n,e){let _=Ae(n),r=_-e,d=e-_,f=Se(1700,5200,r),a=Se(2600,6800,d)*.5,t=Se(-1500,-5200,n)*.9,l=1-.88*Se(1200,5200,n);return Math.max(Math.max(f,a)*l,t*.85)}function L_(){let n=Ir.map(d=>({...d})),e=ze(ie.seed),_=540,r=7700;for(let d=-r;d<r;d+=_)for(let f=-r;f<r;f+=_){let a=e(),t=e(),l=e(),o=e(),v=e(),s=e(),m=e(),u=f+(.15+.7*a)*_,p=d+(.15+.7*t)*_;if(Math.abs(u)<1150&&Math.abs(p)<1050)continue;let x=Se(3e3,6500,u);if(l<.22+.6*x||st(u,p)>.42)continue;let S=We(130,255,o)*(1-.3*x),i=Math.abs(p-Ae(u));if(i<vt(u)+S*.85)continue;let c=!1;for(let A of n)if(Math.hypot(A.x-u,A.z-p)<(A.r+S)*.82){c=!0;break}if(c)continue;let T=Se(300,2600,i),h=We(We(105,180,v),We(150,330,v),T)*(1-.45*x);n.push({id:`m${n.length}`,x:u,z:p,r:S,h,ax:We(.8,1.45,s),rot:m*3.14,seed:100+n.length})}return n}var N_=`
+}`,qr=class{constructor(e){this.pipe=e,this.enabled=!0,this.radius=1.3,this.pass=new U({fragment:St,defines:e.depthDefines,uniforms:{...e.camUniforms,uDepth:{value:null},uTexel:{value:new j},uProjScale:{value:1},uFrame:e.globals.uFrame,uRadius:{value:this.radius}}})}setSize(e,r){this.target?.dispose(),this.target=me(Math.ceil(e/2),Math.ceil(r/2),{type:xe,format:he}),this.pass.uniforms.uTexel.value.set(1/e,1/r),this.rh=r}render(e,r,_){let l=this.pass.uniforms;return l.uDepth.value=r,l.uRadius.value=this.radius,l.uProjScale.value=.5*this.rh*_.projectionMatrix.elements[5],this.pass.render(e,this.target),this.target.texture}},Yr=class{constructor(e){let r=e.globals;this.haze=new $(4e-5,900,.025,0),this.mist=new $(2e-4,60,2,0),this.mute=Array.from({length:8},()=>new $),this.hero=new $,this.uniforms={uHaze:{value:this.haze},uMist:{value:this.mist}},this.pass=new U({fragment:it,defines:e.depthDefines,uniforms:{uColor:{value:null},uDepth:{value:null},uVol:{value:null},uVolInfo:{value:new z},uVolSize:{value:new j(1,1)},uMute:{value:this.mute},uHero:{value:this.hero},uTimeF:r.uTime,uAo:{value:null},uAoStrength:{value:0},...e.camUniforms,...e.sky.uniforms,...this.uniforms,uSunDir:r.uSunDir,uSunColor:r.uSunColor,uSH:r.uSH}})}render(e,r,_,l,f=null,t=0,a=null){let d=this.pass.uniforms;d.uAo.value=a,d.uAoStrength.value=a?this.aoStrength??.9:0,d.uColor.value=r,d.uDepth.value=_,d.uVol.value=f,d.uVolInfo.value.set(f?1:0,t,0),f&&d.uVolSize.value.set(f.image.width,f.image.height),this.pass.render(e,l)}},Aa=Array.from({length:16},(n,e)=>{let r=_=>{let l=1,f=0,t=e+1;for(;t>0;)l/=_,f+=l*(t%_),t=Math.floor(t/_);return f};return[r(2)-.5,r(3)-.5]}),jr=class{constructor(e){this.pipe=e,this.prevViewProj=new te,this.jitter=new j,this.index=0,this.reset=!0,this.enabled=!0,this.pass=new U({fragment:ct,defines:e.depthDefines,uniforms:{uCurrent:{value:null},uHistory:{value:null},uDepth:{value:null},...e.camUniforms,uPrevViewProj:{value:this.prevViewProj},uJitter:{value:this.jitter},uRenderSize:{value:new j},uOutSize:{value:new j},uBlend:{value:.1},uReset:{value:1}}})}setSize(e,r){this.history?.forEach(_=>_.dispose()),this.history=[me(e,r),me(e,r)],this.pass.uniforms.uOutSize.value.set(e,r),this.reset=!0}applyJitter(e,r,_){if(!this.enabled){this.jitter.set(0,0);return}let[l,f]=Aa[this.index=(this.index+1)%Aa.length],t=e.projectionMatrix.elements;t[8]+=l*2/r,t[9]+=f*2/_,e.projectionMatrixInverse.copy(e.projectionMatrix).invert(),this.jitter.set(-l/r,-f/_)}render(e,r,_,l,f){let t=this.pass.uniforms,[a,d]=this.history;return t.uCurrent.value=r,t.uDepth.value=_,t.uHistory.value=a.texture,t.uRenderSize.value.set(l,f),t.uReset.value=this.reset?1:0,this.pass.render(e,d),this.history=[d,a],this.reset=!1,d.texture}},or=class{constructor(){this.levels=6,this.down=new U({fragment:"BLOOM_DOWN",uniforms:{uTex:{value:null},uTexel:{value:new j},uFirst:{value:0}}}),this.up=new U({fragment:"BLOOM_UP",uniforms:{uTex:{value:null},uBase:{value:null},uTexel:{value:new j},uRadius:{value:1}}})}setSize(e,r){this.mips?.forEach(_=>_.dispose()),this.ups?.forEach(_=>_.dispose()),this.mips=[],this.ups=[];for(let _=0;_<this.levels;_++)e=Math.max(2,Math.floor(e/2)),r=Math.max(2,Math.floor(r/2)),this.mips.push(me(e,r)),this.ups.push(me(e,r))}render(e,r){let _=r,l=r.image?.width,f=r.image?.height;for(let a=0;a<this.levels;a++){let d=this.mips[a];this.down.uniforms.uTex.value=_,this.down.uniforms.uTexel.value.set(.5/d.width,.5/d.height),this.down.uniforms.uFirst.value=a===0?1:0,this.down.render(e,d),_=d.texture}let t=this.mips[this.levels-1].texture;for(let a=this.levels-2;a>=0;a--){let d=this.ups[a];this.up.uniforms.uTex.value=t,this.up.uniforms.uBase.value=this.mips[a].texture,this.up.uniforms.uTexel.value.set(1/d.width,1/d.height),this.up.render(e,d),t=d.texture}return t}};function re(n){let e=n>>>0;return function(){e=e+1831565813>>>0;let r=e;return r=Math.imul(r^r>>>15,r|1),r^=r+Math.imul(r^r>>>7,r|61),((r^r>>>14)>>>0)/4294967296}}function er(n,e,r=0){let _=Math.imul(n|0,374761393)^Math.imul(e|0,668265263)^Math.imul(r|0,2147483647);return _=Math.imul(_^_>>>13,1274126177),_^=_>>>16,(_>>>0)/4294967296}var ya=n=>n*n*n*(n*(n*6-15)+10);function $r(n,e,r){let _=er(n,e,r)*6.283185307;return[Math.cos(_),Math.sin(_)]}function ba(n,e,r=0){let _=Math.floor(n),l=Math.floor(e),f=n-_,t=e-l,a=$r(_,l,r),d=$r(_+1,l,r),v=$r(_,l+1,r),o=$r(_+1,l+1,r),p=a[0]*f+a[1]*t,s=d[0]*(f-1)+d[1]*t,x=v[0]*f+v[1]*(t-1),m=o[0]*(f-1)+o[1]*(t-1),c=ya(f),u=ya(t);return 1.41*(p+c*(s-p)+u*(x-p)+c*u*(p-s-x+m))}function Fe(n,e,r=5,_=0,l=2.03,f=.5){let t=.5,a=0,d=0;for(let v=0;v<r;v++)a+=t*ba(n,e,_+v*17),d+=t,n=n*l+13.7,e=e*l-7.3,t*=f;return a/d}var Fa=n=>n<0?0:n>1?1:n,pr=(n,e,r)=>n+(e-n)*r;function ie(n,e,r){let _=Fa((r-n)/(e-n));return _*_*(3-2*_)}var Ge={seed:20261112,coreSize:2048,coreRes:2048,regionSize:16384,regionRes:2048,waterLevel:0,heightMin:-64,heightMax:3136,sun:{azimuthDeg:33,elevationDeg:12}},M_=[{id:"dawn",x:-650,z:-70,r:150,h:208,ax:1.25,rot:.25,seed:11},{id:"crown",x:-960,z:-110,r:290,h:268,ax:1,rot:0,seed:12},{id:"petal",x:-335,z:-410,r:185,h:176,ax:1.2,rot:-.3,seed:13},{id:"cantor",x:95,z:-525,r:235,h:150,ax:1.3,rot:.1,seed:14},{id:"east",x:575,z:-440,r:195,h:128,ax:1.1,rot:.5,seed:15},{id:"south1",x:-390,z:430,r:225,h:192,ax:1.25,rot:.2,seed:16},{id:"aurel",x:115,z:545,r:265,h:162,ax:1.35,rot:-.15,seed:17},{id:"south3",x:640,z:440,r:205,h:136,ax:1.1,rot:.4,seed:18},{id:"choir",x:150,z:-15,r:92,h:84,ax:1.15,rot:.6,seed:19},{id:"pin1",x:-180,z:60,r:26,h:96,ax:1,rot:0,seed:21,pinnacle:!0},{id:"pin2",x:-95,z:-120,r:19,h:64,ax:1,rot:0,seed:22,pinnacle:!0},{id:"pin3",x:380,z:95,r:32,h:118,ax:1.2,rot:1,seed:23,pinnacle:!0},{id:"pin4",x:455,z:-70,r:17,h:58,ax:1,rot:0,seed:24,pinnacle:!0},{id:"pin5",x:-330,z:-60,r:22,h:74,ax:1,rot:0,seed:25,pinnacle:!0},{id:"pin6",x:720,z:30,r:36,h:102,ax:1.3,rot:2,seed:26,pinnacle:!0},{id:"pin7",x:15,z:170,r:15,h:46,ax:1,rot:0,seed:27,pinnacle:!0},{id:"elder",x:2750,z:1480,r:430,h:236,ax:1.2,rot:.3,seed:31}],De=[{id:"petalPool",x:-300,z:-330,r:34,level:173.2,depth:3,out:[.35,.94]},{id:"cantorPool",x:60,z:-400,r:46,level:147,depth:3.5,out:[.1,.99]},{id:"eastPool",x:560,z:-330,r:38,level:125.2,depth:3,out:[-.2,.98]},{id:"aurelPool",x:80,z:400,r:52,level:159,depth:3.5,out:[.15,-.99]},{id:"south1Pool",x:-330,z:320,r:40,level:189,depth:3,out:[.3,-.95]},{id:"south3Pool",x:600,z:330,r:36,level:133.2,depth:3,out:[-.25,-.97]},{id:"crownPool",x:-865,z:65,r:44,level:264.5,depth:3.5,out:[.75,.66]}];function qe(n){return 150*Math.sin(n/2600+.2)+50*Math.sin(n/1100+2)-75}function Tt(n){let e=ie(-1500,-820,n),r=ie(2200,6200,n);return 46+224*e+2100*r*r}function gt(n,e){let r=qe(n),_=r-e,l=e-r,f=ie(1700,5200,_),t=ie(2600,6800,l)*.5,a=ie(-1500,-5200,n)*.9,d=1-.88*ie(1200,5200,n);return Math.max(Math.max(f,t)*d,a*.85)}function wa(){let n=M_.map(l=>({...l})),e=re(Ge.seed),r=540,_=7700;for(let l=-_;l<_;l+=r)for(let f=-_;f<_;f+=r){let t=e(),a=e(),d=e(),v=e(),o=e(),p=e(),s=e(),x=f+(.15+.7*t)*r,m=l+(.15+.7*a)*r;if(Math.abs(x)<1150&&Math.abs(m)<1050)continue;let c=ie(3e3,6500,x);if(d<.22+.6*c||gt(x,m)>.42)continue;let u=pr(130,255,v)*(1-.3*c),i=Math.abs(m-qe(x));if(i<Tt(x)+u*.85)continue;let S=!1;for(let g of n)if(Math.hypot(g.x-x,g.z-m)<(g.r+u)*.82){S=!0;break}if(S)continue;let T=ie(300,2600,i),h=pr(pr(105,180,o),pr(150,330,o),T)*(1-.45*c);n.push({id:`m${n.length}`,x,z:m,r:u,h,ax:pr(.8,1.45,p),rot:s*3.14,seed:100+n.length})}return n}var Na=`
 uniform sampler2DShadow uShadowCsm;
 uniform sampler2DShadow uShadowStatic;
 uniform mat4 uCsmMat[2];
@@ -11153,11 +18210,11 @@ float objectShadow(vec3 p) {
   }
   return lit;
 }
-`,pt="void main() {}",ye=class{constructor(e,_={}){this.pipe=e,this.size=_.size??1536,this.splits=_.splits??[26,96],this.enabled=!0;let r=e.reversed,d=(f,a)=>{let t=new le(f,a,{depthBuffer:!0,format:ae,type:X,minFilter:$,magFilter:$}),l=new Oe(f,a,te);return l.compareFunction=r?e_:Qr,l.minFilter=l.magFilter=K,t.depthTexture=l,t};this.csm=d(this.size*2,this.size),this.csmRaw=new le(this.size*2,this.size,{depthBuffer:!0,format:ae,type:X,minFilter:$,magFilter:$}),this.csmRaw.depthTexture=new Oe(this.size*2,this.size,te),this.csmRaw.depthTexture.minFilter=this.csmRaw.depthTexture.magFilter=$,e.renderer.initRenderTarget(this.csmRaw),this.soft=!0,this.rate=1,this.softness=.012,this.staticSize=_.staticSize??[4096,1024],this.static=d(...this.staticSize),this.cams=[new Re,new Re],this.staticCam=new Re,this.scene=new me,this.staticScene=new me,this.scene.matrixWorldAutoUpdate=!1,this.staticScene.matrixWorldAutoUpdate=!1,this.twins=[],this.uniforms={uShadowCsm:{value:this.csm.depthTexture},uShadowStatic:{value:this.static.depthTexture},uCsmMat:{value:[new U,new U]},uStaticMat:{value:new U},uShadowInfo:{value:new H(1/this.size,1/this.staticSize[0],this.splits[1],1)},uShadowRaw:{value:this.csmRaw.depthTexture},uSoft:{value:new H(1,0,0,0)},uSoftLimit:{value:new H(.01,.004,1.2/this.size,0)}},this._staticDirty=!0}static depthMaterial(e={}){return new ee({vertexShader:"void main() { gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",fragmentShader:pt,colorWrite:!1,...e})}addCaster(e,_,{dynamic:r=!0,fixed:d=!1,staticMat:f=null}={}){let a=t=>{let l=new k(e.geometry,t);return l.matrixAutoUpdate=!1,l.frustumCulled=e.frustumCulled,l};if(r){let t=a(_);this.scene.add(t),this.twins.push([e,t])}if(d){let t=a(f??_);this.staticScene.add(t),this.twins.push([e,t]),this._staticDirty=!0}}_sync(){for(let[e,_]of this.twins)_.visible=e.visible,_.matrixWorld.copy(e.matrixWorld),_.isSkinnedMesh&&_.bindMatrixInverse.copy(e.bindMatrixInverse)}_fitOrtho(e,_,r,d,f){let a=this.pipe.sky.sunDir;Ee.lookAt(M_.set(0,0,0),O_.copy(a).negate(),z_),cr.copy(Ee).invert();let t=F_.copy(_).applyMatrix4(cr);if(f){let l=r*2/f;t.x=Math.round(t.x/l)*l,t.y=Math.round(t.y/l)*l}t.applyMatrix4(Ee),e.position.copy(t).addScaledVector(a,d),e.quaternion.setFromRotationMatrix(Ee),e.left=-r,e.right=r,e.top=r,e.bottom=-r,e.near=.5,e.far=d+r+60,this.pipe.reversed&&(e._reversedDepth=!0),e.updateProjectionMatrix(),e.updateMatrixWorld(!0),e.matrixWorldInverse.copy(e.matrixWorld).invert()}bakeStatic(){let e=this.pipe.renderer,_=this.pipe.sky.sunDir,r=this.staticCam;Ee.lookAt(M_.set(0,0,0),O_.copy(_).negate(),z_),cr.copy(Ee).invert();let d=new _r;for(let t of[-1040,1040])for(let l of[-5,340])for(let o of[-1040,1040])d.expandByPoint(F_.set(t,l,o).applyMatrix4(cr));let f=(d.min.x+d.max.x)/2,a=(d.min.y+d.max.y)/2;r.position.set(f,a,d.max.z+50).applyMatrix4(Ee),r.quaternion.setFromRotationMatrix(Ee),r.left=d.min.x-f,r.right=d.max.x-f,r.bottom=d.min.y-a,r.top=d.max.y-a,r.near=1,r.far=d.max.z-d.min.z+100,this.pipe.reversed&&(r._reversedDepth=!0),r.updateProjectionMatrix(),r.updateMatrixWorld(!0),r.matrixWorldInverse.copy(r.matrixWorld).invert(),this._sync(),e.setRenderTarget(this.static),e.clear(!0,!0,!1),e.render(this.staticScene,r),this.uniforms.uStaticMat.value.multiplyMatrices(r.projectionMatrix,r.matrixWorldInverse),this._staticDirty=!1}update(e){if(this.uniforms.uShadowInfo.value.w=this.enabled?1:0,this.uniforms.uSoft.value.x=this.soft==="near"?.75:this.soft?1:0,this.uniforms.uSoft.value.y=this.pipe.globals.uFrame.value,!this.enabled)return;this._staticDirty&&this.bakeStatic();let _=this.pipe.renderer,r=this.size;this._sync(),e.getWorldDirection(C_);let d=mt.setFromMatrixPosition(e.matrixWorld),f=Math.tan(je.degToRad(e.fov/2)),a=f*e.aspect,t=e.near;this._frame=(this._frame??0)+1;for(let l=0;l<2;l++){let o=this.splits[l];if((this.rate===2?l===0?this._frame%2===1:this._frame%4!==1:l===1&&this._frame%3!==0)&&this._frame>4){t=o;continue}let s=1+f*f+a*a,m=Math.min(o,.5*(t+o)*s),u=Math.ceil(Math.hypot(o-m,o*a,o*f)*1.02);if(D_.copy(d).addScaledVector(C_,m),this._fitOrtho(this.cams[l],D_,u,260,r),this.csm.viewport.set(l*r,0,r,r),this.csm.scissor.set(l*r,0,r,r),this.csm.scissorTest=!0,_.setRenderTarget(this.csm),_.clear(!1,!0,!1),_.render(this.scene,this.cams[l]),this.uniforms.uCsmMat.value[l].multiplyMatrices(this.cams[l].projectionMatrix,this.cams[l].matrixWorldInverse),this.soft){_.copyTextureToTexture(this.csm.depthTexture,this.csmRaw.depthTexture,ut.set(it.set(l*r,0),ct.set((l+1)*r,r)),xt.set(l*r,0));let p=this.cams[l],x=p.far-p.near,S=u*2,i=this.uniforms.uSoft.value,c=this.uniforms.uSoftLimit.value;l===0?(i.z=x*this.softness/S,c.x=.9/S):(i.w=x*this.softness/S,c.y=1.3/S)}t=o}this.csm.scissorTest=!1,this.csm.viewport.set(0,0,r*2,r)}},Ee=new U,cr=new U,M_=new C,O_=new C,z_=new C(0,1,0),F_=new C,C_=new C,mt=new C,D_=new C,ut=new o_,it=new I,ct=new I,xt=new I;var de=`
+`,ht="void main() {}",je=class{constructor(e,r={}){this.pipe=e,this.size=r.size??1536,this.splits=r.splits??[26,96],this.enabled=!0;let _=e.reversed,l=(f,t)=>{let a=new ye(f,t,{depthBuffer:!0,format:he,type:xe,minFilter:ue,magFilter:ue}),d=new Qe(f,t,ge);return d.compareFunction=_?Z_:$_,d.minFilter=d.magFilter=fe,a.depthTexture=d,a};this.csm=l(this.size*2,this.size),this.csmRaw=new ye(this.size*2,this.size,{depthBuffer:!0,format:he,type:xe,minFilter:ue,magFilter:ue}),this.csmRaw.depthTexture=new Qe(this.size*2,this.size,ge),this.csmRaw.depthTexture.minFilter=this.csmRaw.depthTexture.magFilter=ue,e.renderer.initRenderTarget(this.csmRaw),this.soft=!0,this.rate=1,this.softness=.012,this.staticSize=r.staticSize??[4096,1024],this.static=l(...this.staticSize),this.cams=[new Ke,new Ke],this.staticCam=new Ke,this.scene=new be,this.staticScene=new be,this.scene.matrixWorldAutoUpdate=!1,this.staticScene.matrixWorldAutoUpdate=!1,this.twins=[],this.uniforms={uShadowCsm:{value:this.csm.depthTexture},uShadowStatic:{value:this.static.depthTexture},uCsmMat:{value:[new te,new te]},uStaticMat:{value:new te},uShadowInfo:{value:new $(1/this.size,1/this.staticSize[0],this.splits[1],1)},uShadowRaw:{value:this.csmRaw.depthTexture},uSoft:{value:new $(1,0,0,0)},uSoftLimit:{value:new $(.01,.004,1.2/this.size,0)}},this._staticDirty=!0}static depthMaterial(e={}){return new k({vertexShader:"void main() { gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",fragmentShader:ht,colorWrite:!1,...e})}addCaster(e,r,{dynamic:_=!0,fixed:l=!1,staticMat:f=null}={}){let t=a=>{let d=new P(e.geometry,a);return d.matrixAutoUpdate=!1,d.frustumCulled=e.frustumCulled,d};if(_){let a=t(r);this.scene.add(a),this.twins.push([e,a])}if(l){let a=t(f??r);this.staticScene.add(a),this.twins.push([e,a]),this._staticDirty=!0}}_sync(){for(let[e,r]of this.twins)r.visible=e.visible,r.matrixWorld.copy(e.matrixWorld),r.isSkinnedMesh&&r.bindMatrixInverse.copy(e.bindMatrixInverse)}_fitOrtho(e,r,_,l,f){let t=this.pipe.sky.sunDir;Ye.lookAt(La.set(0,0,0),Oa.copy(t).negate(),Ma),Zr.copy(Ye).invert();let a=Ga.copy(r).applyMatrix4(Zr);if(f){let d=_*2/f;a.x=Math.round(a.x/d)*d,a.y=Math.round(a.y/d)*d}a.applyMatrix4(Ye),e.position.copy(a).addScaledVector(t,l),e.quaternion.setFromRotationMatrix(Ye),e.left=-_,e.right=_,e.top=_,e.bottom=-_,e.near=.5,e.far=l+_+60,this.pipe.reversed&&(e._reversedDepth=!0),e.updateProjectionMatrix(),e.updateMatrixWorld(!0),e.matrixWorldInverse.copy(e.matrixWorld).invert()}bakeStatic(){let e=this.pipe.renderer,r=this.pipe.sky.sunDir,_=this.staticCam;Ye.lookAt(La.set(0,0,0),Oa.copy(r).negate(),Ma),Zr.copy(Ye).invert();let l=new lr;for(let a of[-1040,1040])for(let d of[-5,340])for(let v of[-1040,1040])l.expandByPoint(Ga.set(a,d,v).applyMatrix4(Zr));let f=(l.min.x+l.max.x)/2,t=(l.min.y+l.max.y)/2;_.position.set(f,t,l.max.z+50).applyMatrix4(Ye),_.quaternion.setFromRotationMatrix(Ye),_.left=l.min.x-f,_.right=l.max.x-f,_.bottom=l.min.y-t,_.top=l.max.y-t,_.near=1,_.far=l.max.z-l.min.z+100,this.pipe.reversed&&(_._reversedDepth=!0),_.updateProjectionMatrix(),_.updateMatrixWorld(!0),_.matrixWorldInverse.copy(_.matrixWorld).invert(),this._sync(),e.setRenderTarget(this.static),e.clear(!0,!0,!1),e.render(this.staticScene,_),this.uniforms.uStaticMat.value.multiplyMatrices(_.projectionMatrix,_.matrixWorldInverse),this._staticDirty=!1}update(e){if(this.uniforms.uShadowInfo.value.w=this.enabled?1:0,this.uniforms.uSoft.value.x=this.soft==="near"?.75:this.soft?1:0,this.uniforms.uSoft.value.y=this.pipe.globals.uFrame.value,!this.enabled)return;this._staticDirty&&this.bakeStatic();let r=this.pipe.renderer,_=this.size;this._sync(),e.getWorldDirection(za);let l=Rt.setFromMatrixPosition(e.matrixWorld),f=Math.tan(gr.degToRad(e.fov/2)),t=f*e.aspect,a=e.near;this._frame=(this._frame??0)+1;for(let d=0;d<2;d++){let v=this.splits[d];if((this.rate===2?d===0?this._frame%2===1:this._frame%4!==1:d===1&&this._frame%3!==0)&&this._frame>4){a=v;continue}let p=1+f*f+t*t,s=Math.min(v,.5*(a+v)*p),x=Math.ceil(Math.hypot(v-s,v*t,v*f)*1.02);if(Va.copy(l).addScaledVector(za,s),this._fitOrtho(this.cams[d],Va,x,260,_),this.csm.viewport.set(d*_,0,_,_),this.csm.scissor.set(d*_,0,_,_),this.csm.scissorTest=!0,r.setRenderTarget(this.csm),r.clear(!1,!0,!1),r.render(this.scene,this.cams[d]),this.uniforms.uCsmMat.value[d].multiplyMatrices(this.cams[d].projectionMatrix,this.cams[d].matrixWorldInverse),this.soft){r.copyTextureToTexture(this.csm.depthTexture,this.csmRaw.depthTexture,Et.set(At.set(d*_,0),yt.set((d+1)*_,_)),bt.set(d*_,0));let m=this.cams[d],c=m.far-m.near,u=x*2,i=this.uniforms.uSoft.value,S=this.uniforms.uSoftLimit.value;d===0?(i.z=c*this.softness/u,S.x=.9/u):(i.w=c*this.softness/u,S.y=1.3/u)}a=v}this.csm.scissorTest=!1,this.csm.viewport.set(0,0,_*2,_)}},Ye=new te,Zr=new te,La=new z,Oa=new z,Ma=new z(0,1,0),Ga=new z,za=new z,Rt=new z,Va=new z,Et=new da,At=new j,yt=new j,bt=new j;var _e=`
 uniform vec3 uSunDir;
 uniform vec3 uSunColor;     // sun irradiance at ground level
 uniform float uBounce;
-${N_}
+${Na}
 uniform sampler2D uWeatherTex;
 uniform vec4 uCloudShadow;  // xy: drift offset (m), z: threshold, w: strength
 
@@ -11225,7 +18282,7 @@ vec3 shadeSurface(vec3 albedo, float rough, float metal, vec3 N, vec3 V, float s
   col += (kd * albedo * (shIrradiance(N) + bounceLight(N)) + envS * mix(1.0, ao, 0.7)) * ao;
   return col;
 }
-`;var B_=`
+`;var Da=`
 #define PI 3.14159265359
 #define saturate(x) clamp(x, 0.0, 1.0)
 float hash12(vec2 p) { vec3 p3 = fract(vec3(p.xyx) * 0.1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
@@ -11281,7 +18338,7 @@ vec4 pcell(vec2 uv, vec2 freq, float seed) {
 float remap01(float v, float a, float b) { return saturate((v - a) / (b - a)); }
 float sq3(float x) { x = saturate(x); return x * x; }
 vec3 srgb(float r, float g, float b) { return pow(vec3(r, g, b), vec3(2.2)); }
-`;var La=new Re(-1,1,1,-1,0,1);var G_=`
+`;var un=new Ke(-1,1,1,-1,0,1);var Ca=`
 // Jointed rock: cells measured with a squared-off distance so their borders run mostly
 // along and across the bedding, like real fracture sets. Returns x = distance to the nearest
 // joint, yzw = three hashes of the block; rel is the offset from the block's centre.
@@ -11296,8 +18353,8 @@ vec4 blocks(vec2 uv, vec2 freq, float seed, out vec2 rel) {
     if (d < f1) { f2 = f1; f1 = d; idc = c; rel = r; } else if (d < f2) f2 = d;
   }
   return vec4(f2 - f1, hash12(idc + seed * 3.3), hash12(idc * 1.7 + seed * 9.1 + 4.0), hash12(idc * 2.3 + seed * 5.7 + 9.0));
-}`,St=`
-${G_}
+}`,Lt=`
+${Ca}
 
 // Close-up cliff detail for a tile of a few metres: broken facets, chips and pitting.
 // Its colour is authored around mid grey because it multiplies the far layer's colour.
@@ -11327,7 +18384,7 @@ void material(vec2 uv, out float h, out vec3 col, out float rough) {
   float lichen = (1.0 - smoothstep(0.1, 0.34, l.x + 0.25 * (grain - 0.5))) * step(0.66, l.z) * j1;
   col = mix(col, vec3(0.5) * (l.w < 0.5 ? vec3(1.18, 1.2, 0.9) : vec3(1.3, 1.02, 0.62)), lichen * 0.55);
   rough = 0.9 - 0.08 * lichen;
-}`,Tt=`
+}`,Ot=`
 // Turf seen between the blades: fine fibres lying every way, soft tufts, no hard lumps.
 void material(vec2 uv, out float h, out vec3 col, out float rough) {
   float big = pfbm(uv, vec2(3.0), 4, 1.0);
@@ -11344,7 +18401,7 @@ void material(vec2 uv, out float h, out vec3 col, out float rough) {
   col = mix(mix(dark, col, 0.8), col, smoothstep(0.2, 0.6, blades));
   col *= 0.92 + 0.16 * tuft.z;
   rough = 0.84;
-}`,gt=`
+}`,Mt=`
 // Packed earth: uneven tone, a scatter of stones in two sizes, chaff pressed into the dirt,
 // and hairline cracks only where it has dried hardest.
 void material(vec2 uv, out float h, out vec3 col, out float rough) {
@@ -11367,7 +18424,7 @@ void material(vec2 uv, out float h, out vec3 col, out float rough) {
   col = mix(col, sc * (0.8 + 0.4 * fine), stone);
   col = mix(col, srgb(0.55, 0.5, 0.25), chaff * 0.5);
   rough = mix(0.94, 0.68, stone);
-}`,ht=`
+}`,Gt=`
 void material(vec2 uv, out float h, out vec3 col, out float rough) {
   vec4 w = pworley(uv, vec2(9.0), 1.0), w2 = pworley(uv, vec2(23.0), 2.0);
   float lump = 1.0 - smoothstep(0.0, 0.8, w.x), lump2 = 1.0 - smoothstep(0.0, 0.75, w2.x);
@@ -11377,7 +18434,7 @@ void material(vec2 uv, out float h, out vec3 col, out float rough) {
   col = mix(col, srgb(0.45, 0.42, 0.14), smoothstep(0.6, 0.9, pfbm(uv, vec2(5.0), 3, 4.0)) * 0.4);
   col *= 0.8 + 0.4 * fuzz;
   rough = 0.95;
-}`,Rt=`
+}`,zt=`
 // Shore and gravel: rippled sand with stones of three sizes that gather in drifts, so no
 // two metres of it look alike.
 void material(vec2 uv, out float h, out vec3 col, out float rough) {
@@ -11400,7 +18457,7 @@ void material(vec2 uv, out float h, out vec3 col, out float rough) {
   // A dark rim of damp around each stone seats it in the sand.
   col *= 1.0 - 0.3 * (1.0 - stone) * (1.0 - smoothstep(0.3, 0.42, min(a.x + (1.0 - step(1.0 - 0.4 * drift, a.z)), b.x + (1.0 - step(0.94 - 0.5 * drift, b.z)))));
   rough = mix(0.92, 0.5, stone);
-}`,At=`
+}`,Vt=`
 // Forest floor: dark humus under scattered fallen leaves in autumn reds and ochres.
 void material(vec2 uv, out float h, out vec3 col, out float rough) {
   float n = pfbm(uv, vec2(7.0), 5, 1.0), fine = pfbm(uv, vec2(60.0), 3, 2.0);
@@ -11420,14 +18477,14 @@ void material(vec2 uv, out float h, out vec3 col, out float rough) {
     h = mix(h, 0.5 + 0.15 * float(k) + 0.1 * (1.0 - length(d) * 4.0), leaf);
     rough = mix(rough, 0.7, leaf);
   }
-}`,Et=`
+}`,Nt=`
 void material(vec2 uv, out float h, out vec3 col, out float rough) {
   float drift = pfbm(uv, vec2(4.0), 5, 1.0), fine = pfbm(uv, vec2(70.0), 3, 2.0);
   h = 0.75 * drift + 0.25 * fine;
   col = mix(srgb(0.86, 0.9, 0.96), srgb(0.97, 0.98, 1.0), drift);
   rough = 0.55 + 0.25 * fine;
-}`,yt=`
-${G_}
+}`,Dt=`
+${Ca}
 
 // Cliff face for a tile of well over a hundred metres: tall pillars between vertical joints,
 // cut by bedding planes into stepped blocks that each break along their own plane.
@@ -11466,7 +18523,7 @@ void material(vec2 uv, out float h, out vec3 col, out float rough) {
   col = mix(col, dark, smoothstep(0.58, 0.84, streak) * 0.42);
   col *= 0.87 + 0.26 * grain;
   rough = 0.9;
-}`,bt=`
+}`,Ct=`
 // Meadow seen from tens of metres away: soft swathes laid over by the wind, broad patches of
 // tone and a dusting of wildflowers. Nothing in it should read as a lump.
 void material(vec2 uv, out float h, out vec3 col, out float rough) {
@@ -11484,7 +18541,7 @@ void material(vec2 uv, out float h, out vec3 col, out float rough) {
   vec3 fc = fl.w < 0.3 ? srgb(0.95, 0.93, 0.88) : fl.w < 0.55 ? srgb(0.78, 0.5, 0.86) : fl.w < 0.8 ? srgb(0.96, 0.6, 0.72) : srgb(0.98, 0.84, 0.3);
   col = mix(col, fc, speck * 0.8);
   rough = 0.86;
-}`,H_=[{name:"grass",code:Tt,bump:2},{name:"soil",code:gt,bump:7},{name:"rock",code:St,bump:24,aoStrength:.4},{name:"moss",code:ht,bump:6},{name:"pebble",code:Rt,bump:9},{name:"litter",code:At,bump:5},{name:"snow",code:Et,bump:3},{name:"rockFar",code:yt,bump:22,aoRadius:4,aoStrength:.33},{name:"meadowFar",code:bt,bump:2.2}];var I_=`
+}`,br=[{name:"grass",code:Ot,bump:2},{name:"soil",code:Mt,bump:7},{name:"rock",code:Lt,bump:24,aoStrength:.4},{name:"moss",code:Gt,bump:6},{name:"pebble",code:zt,bump:9},{name:"litter",code:Vt,bump:5},{name:"snow",code:Nt,bump:3},{name:"rockFar",code:Dt,bump:22,aoRadius:4,aoStrength:.33},{name:"meadowFar",code:Ct,bump:2.2}];var Xr=`
 // 0 = lush, 1 = dry and golden. Broad drift across the mesa with patches a few strides wide.
 float meadowFamily(vec4 n1, vec4 n2, float patchNoise) { return clamp(0.5 + (n1.a - 0.5) * 1.5 + (n2.a - 0.5) * 1.2 + (patchNoise - 0.5) * 1.3, 0.0, 1.0); }
 // Low, dark, blue-green patches (clover and moss) scattered through the taller grass.
@@ -11500,17 +18557,17 @@ vec3 meadowTip(float fam, vec2 r) {
   vec3 c = mix(lush, olive, smoothstep(0.3, 0.56, fam + (r.x - 0.5) * 0.34));
   return mix(c, gold, smoothstep(0.6, 0.86, fam + (r.y - 0.5) * 0.4) * 0.8);
 }
-`;async function W_(n,e,_){let r=await fetch(n,{signal:_});if(!r.ok)throw new Error(`${n} answered ${r.status}`);let d=r.body.pipeThrough(new DecompressionStream("gzip")),f=await new Response(d).arrayBuffer(),a=new Uint16Array(f),t=new Float32Array(a.length),l=(e.max-e.min)/65535;for(let o=0;o<a.length;o++)t[o]=e.min+a[o]*l;return t}function P_(n,e){let _=new l_(n,e,e,ae,te);return _.minFilter=K,_.magFilter=K,_.generateMipmaps=!1,_.wrapS=_.wrapT=Xr,_.needsUpdate=!0,_}var Pa=`
-${B_}
+`;async function Wa(n,e,r){let _=await fetch(n,{signal:r});if(!_.ok)throw new Error(`${n} answered ${_.status}`);let l=_.body.pipeThrough(new DecompressionStream("gzip")),f=await new Response(l).arrayBuffer(),t=new Uint16Array(f),a=new Float32Array(t.length),d=(e.max-e.min)/65535;for(let v=0;v<t.length;v++)a[v]=e.min+t[v]*d;return a}function Ba(n,e){let r=new aa(n,e,e,he,ge);return r.minFilter=fe,r.magFilter=fe,r.generateMipmaps=!1,r.wrapS=r.wrapT=y_,r.needsUpdate=!0,r}var Ln=`
+${Da}
 void main() {
   outColor = vec4(pfbm(vUv, vec2(4.0), 6, 1.0), pfbm(vUv, vec2(4.0), 6, 7.0), pfbm(vUv, vec2(6.0), 5, 13.0), pfbm(vUv, vec2(3.0), 6, 23.0));
-}`;var fe=`
+}`;var J=`
 uniform sampler2D uHCore;
 uniform sampler2D uHRegion;
 uniform sampler2D uSCore;
 uniform sampler2D uSRegion;
-const float CORE_SIZE = ${ie.coreSize.toFixed(1)};
-const float REGION_SIZE = ${ie.regionSize.toFixed(1)};
+const float CORE_SIZE = ${Ge.coreSize.toFixed(1)};
+const float REGION_SIZE = ${Ge.regionSize.toFixed(1)};
 float coreWeight(vec2 xz) {
   vec2 e = abs(xz) / (CORE_SIZE * 0.5);
   return 1.0 - smoothstep(0.9, 0.985, max(e.x, e.y));
@@ -11533,8 +18590,8 @@ float terrainSunVis(vec3 p) {
   float pen = 0.35 + s.g * 0.012;        // penumbra widens with distance to the occluder
   return smoothstep(-pen, pen, p.y - (g + s.r));
 }
-`,wt=`
-${fe}
+`,Wt=`
+${J}
 in vec4 iNode;
 uniform vec3 uLodCam;
 uniform float uLodBase;
@@ -11551,25 +18608,25 @@ void main() {
   h = terrainHeight(xz);
   vWorld = vec3(xz.x, h, xz.y);
   gl_Position = projectionMatrix * viewMatrix * vec4(vWorld, 1.0);
-}`,Lt=H_.map((n,e)=>`#define L_${n.name.toUpperCase()} ${e.toFixed(1)}`).join(`
-`),Mt=`
-${B}
-${W}
-${j}
-${re}
-${fe}
-${de}
+}`,Bt=br.map((n,e)=>`#define L_${n.name.toUpperCase()} ${e.toFixed(1)}`).join(`
+`),It=`
+${C}
+${K}
+${Y}
+${Z}
+${J}
+${_e}
 uniform sampler2D uNCore;
 uniform sampler2D uNRegion;
 uniform sampler2DArray uAO;      // layer 0: core, layer 1: region (one sampler keeps us inside the unit limit)
 uniform sampler2DArray uTA;
 uniform sampler2DArray uTB;
-${Lt}
+${Bt}
 uniform sampler2D uNoise;
 uniform sampler2D uPathTex;
 uniform float uFrame;
 in vec3 vWorld;
-${I_}
+${Xr}
 
 void layerAt(float layer, vec2 p, vec2 dpx, vec2 dpy, float s, out vec4 A, out vec4 B) {
   A = textureGrad(uTA, vec3(p / s, layer), dpx / s, dpy / s);
@@ -11758,7 +18815,7 @@ void main() {
   float ao = B.a * (0.25 + 0.75 * aoM) * (1.0 - 0.3 * saturate(curv * 1.5));
   // On a steep face one shadow-map texel spans many metres of height, so a shadow lying on
   // the ledge above would smear down the wall. Look the shadow up a texel out from the face.
-  float texel = mix(REGION_SIZE / ${ie.regionRes.toFixed(1)}, CORE_SIZE / ${ie.coreRes.toFixed(1)}, cw);
+  float texel = mix(REGION_SIZE / ${Ge.regionRes.toFixed(1)}, CORE_SIZE / ${Ge.coreRes.toFixed(1)}, cw);
   vec3 out_ = vec3(N.x, 0.0, N.z) * (1.5 * texel * smoothstep(0.3, 0.7, 1.0 - N.y) / max(length(N.xz), 1e-3));
   float vis = sunVisibility(vWorld + N * 0.35 + out_ + uSunDir * 0.25) * relief;
   vec3 col = shadeSurface(alb, rough, 0.0, Ns, V, vis, ao, 0.0);
@@ -11771,21 +18828,21 @@ void main() {
   }
   if (cw > 0.0) col += alb * lampLight(vWorld, Ns) * ao;
   gl_FragColor = vec4(col, 1.0);
-}`,Qe=class{static async loadData(e,_=()=>{}){let r=await(await fetch(new URL("scenes/vale-world.json",document.baseURI).href,{signal:e})).json();_("heights",.1);let[d,f]=await Promise.all([W_(new URL("scenes/vale-core_h.bin",document.baseURI).href,r.core,e),W_(new URL("scenes/vale-region_h.bin",document.baseURI).href,r.region,e)]);return _("maps",.5),{core:d,region:f,meta:r}}constructor(e,_,r,d){this.pipe=e,this.core=_,this.region=r,this.meta=d,this.coreRes=d.core.res,this.regionRes=d.region.res,this.coreSize=d.core.size,this.regionSize=d.region.size;let f=e.renderer;this.texHCore=P_(_,this.coreRes),this.texHRegion=P_(r,this.regionRes);let a=(o,v,s)=>{let m=v===X,u=new le(o,o,{depthBuffer:!1,type:v,format:s,generateMipmaps:m,minFilter:m?pe:K,magFilter:K});return u.texture.anisotropy=m?8:1,u};this.nCore=a(this.coreRes,X,rr),this.nRegion=a(this.regionRes,X,rr),this.ao=new Dr(this.coreRes,this.coreRes,2,{depthBuffer:!1}),Object.assign(this.ao.texture,{format:ae,type:X,generateMipmaps:!0,minFilter:pe,magFilter:K,anisotropy:8}),this.sCore=a(this.coreRes,he,Me),this.sRegion=a(this.regionRes,he,Me);let t=new D({fragment:"NORMAL_BAKE",uniforms:{uH:{value:this.texHCore},uTexel:{value:this.coreSize/this.coreRes},uRes:{value:this.coreRes}}});t.render(f,this.nCore),t.uniforms.uH.value=this.texHRegion,t.uniforms.uTexel.value=this.regionSize/this.regionRes,t.uniforms.uRes.value=this.regionRes,t.render(f,this.nRegion),t.dispose(),this.noise=new le(256,256,{depthBuffer:!1,generateMipmaps:!0,minFilter:pe,magFilter:K}),this.noise.texture.wrapS=this.noise.texture.wrapT=ne;let l=new D({fragment:"NOISE_BAKE"});l.render(f,this.noise),l.dispose(),this.layers=e.baked.sets.terrain,this.shadowBake=new D({fragment:"SHADOW_BAKE",uniforms:{uH:{value:null},uHFar:{value:this.texHRegion},uSize:{value:1},uFarSize:{value:this.regionSize},uTexel:{value:1},uSunDir:{value:e.sky.sunDir},uSteps:{value:200}}}),this.aoBake=new D({fragment:"AO_BAKE",uniforms:{uH:{value:null},uSize:{value:1},uRadius:{value:1}}}),this._queue=[],this.queueBakes(),this.uniforms={uHCore:{value:this.texHCore},uHRegion:{value:this.texHRegion},uSCore:{value:this.sCore.texture},uSRegion:{value:this.sRegion.texture}},this.surfaceUniforms={uNCore:{value:this.nCore.texture},uNRegion:{value:this.nRegion.texture},uAO:{value:this.ao.texture},uTA:{value:this.layers.a},uTB:{value:this.layers.b},uNoise:{value:this.noise.texture},uPathTex:{value:null}},this.pathMask=new le(2048,2048,{depthBuffer:!1,type:X,format:Me,generateMipmaps:!0,minFilter:pe,magFilter:K}),this.surfaceUniforms.uPathTex.value=this.pathMask.texture,e.terrainUniforms=this.uniforms,this._buildPyramid(),this._buildMesh()}bakePaths(e,_=[]){let r=[],d=[];for(let t of _)r.push(new H(t[0],t[1],t[2],t[3])),d.push(t[4]);for(let t of e)for(let l=0;l<t.length-1&&r.length<96;l++)r.push(new H(t[l][0],t[l][1],t[l+1][0],t[l+1][1]));let f=r.length;for(;r.length<96;)r.push(new H);for(;d.length<96;)d.push(0);let a=new D({fragment:"PATH_BAKE",uniforms:{uSeg:{value:r},uRad:{value:d},uCount:{value:f},uSize:{value:this.coreSize}}});a.render(this.pipe.renderer,this.pathMask),a.dispose(),this.pipe.renderer.setRenderTarget(null)}queueBakes(){this._queue.length=0;let e=256,_=(a,t)=>{for(let l=0;l<a;l+=e)for(let o=0;o<a;o+=e)this._queue.push(()=>t(o,l,e))},r=this.pipe.renderer,d=(a,t,l,o)=>(v,s,m)=>{let u=this.aoBake.uniforms;u.uH.value=t,u.uSize.value=l,u.uRadius.value=o,this.aoBake.renderRegion(r,this.ao,v,s,m,m,a)},f=(a,t,l,o,v)=>(s,m,u)=>{let p=this.shadowBake.uniforms;p.uH.value=t,p.uSize.value=l,p.uTexel.value=l/o,p.uSteps.value=v,this.shadowBake.renderRegion(r,a,s,m,u,u)};_(this.regionRes,d(1,this.texHRegion,this.regionSize,640)),_(this.coreRes,d(0,this.texHCore,this.coreSize,48)),_(this.regionRes,f(this.sRegion,this.texHRegion,this.regionSize,this.regionRes,150)),_(this.coreRes,f(this.sCore,this.texHCore,this.coreSize,this.coreRes,230)),this._queueTotal=this._queue.length}bakeStep(e=2){for(let _=0;_<e&&this._queue.length;_++)this._queue.shift()();return this._queue.length/this._queueTotal}heightAt(e,_){let r=(o,v,s)=>{let m=(e/s+.5)*v-.5,u=(_/s+.5)*v-.5,p=Math.max(0,Math.min(v-2,Math.floor(m))),x=Math.max(0,Math.min(v-2,Math.floor(u))),S=Math.max(0,Math.min(1,m-p)),i=Math.max(0,Math.min(1,u-x)),c=x*v+p;return(o[c]*(1-S)+o[c+1]*S)*(1-i)+(o[c+v]*(1-S)+o[c+v+1]*S)*i},d=Math.max(Math.abs(e),Math.abs(_))/(this.coreSize*.5),f=d<.9?0:r(this.region,this.regionRes,this.regionSize);if(d>=.985)return f;let a=r(this.core,this.coreRes,this.coreSize);if(d<=.9)return a;let t=(d-.9)/.085,l=1-t*t*(3-2*t);return f+(a-f)*l}_buildPyramid(){let e=this.regionRes,_=e/2,r=new Float32Array(_*_),d=new Float32Array(_*_);for(let f=0;f<_;f++)for(let a=0;a<_;a++){let t=this.region[2*f*e+2*a],l=this.region[2*f*e+2*a+1],o=this.region[(2*f+1)*e+2*a],v=this.region[(2*f+1)*e+2*a+1];r[f*_+a]=Math.min(t,l,o,v),d[f*_+a]=Math.max(t,l,o,v)}for(this.pyr=[{n:_,mn:r,mx:d}];_>1;){let f=_/2,a=new Float32Array(f*f),t=new Float32Array(f*f);for(let l=0;l<f;l++)for(let o=0;o<f;o++){let v=2*l*_+2*o;a[l*f+o]=Math.min(r[v],r[v+1],r[v+_],r[v+_+1]),t[l*f+o]=Math.max(d[v],d[v+1],d[v+_],d[v+_+1])}_=f,r=a,d=t,this.pyr.push({n:_,mn:r,mx:d})}this.levels=this.pyr.length,this.leaf=this.regionSize/this.pyr[0].n}_buildMesh(){let _=[],r=[];for(let a=0;a<=8;a++)for(let t=0;t<=8;t++)_.push(t,a,0);for(let a=0;a<8;a++)for(let t=0;t<8;t++){let l=a*9+t,o=l+1,v=l+8+1,s=v+1;(t+a)%2===0?r.push(l,v,o,o,v,s):r.push(l,v,s,l,s,o)}let d=new lr;d.setAttribute("position",new ue(_,3)),d.setIndex(r),this.maxNodes=4096,this.nodeData=new Float32Array(this.maxNodes*4),this.nodeAttr=new Ze(this.nodeData,4),this.nodeAttr.setUsage(r_),d.setAttribute("iNode",this.nodeAttr),d.instanceCount=0;let f=this.pipe.globals;this.lodUniforms={uLodCam:{value:new C},uLodBase:{value:64}},this.material=new ee({vertexShader:wt,fragmentShader:Mt,defines:{...this.pipe.depthDefines,SOFT_SHADOWS:1},uniforms:{...this.pipe.lit(),...this.surfaceUniforms,...this.lodUniforms}}),this.material=this.pipe.surface("TERRAIN",this.material),this.mesh=new k(d,this.material),this.mesh.frustumCulled=!1,this.mesh.matrixAutoUpdate=!1,this.geometry=d,this.lodScale=2}select(e){let _=Ot.setFromMatrixPosition(e.matrixWorld);V_.multiplyMatrices(e.projectionMatrix,e.matrixWorldInverse),K_.setFromProjectionMatrix(V_,e.coordinateSystem,e.reversedDepth);let r=64*this.lodScale;this.lodUniforms.uLodCam.value.copy(_),this.lodUniforms.uLodBase.value=r;let d=this.regionSize/2,f=this.leaf,a=this.pyr,t=this.nodeData,l=this.maxNodes,o=0,v=(p,x,S,i)=>{if(o>=l)return;let c=o*4;t[c]=p,t[c+1]=x,t[c+2]=S,t[c+3]=i,o++},s=(p,x,S,i,c,T)=>{let h=Math.max(p-_.x,0,_.x-p-S),A=Math.max(i-_.y,0,_.y-c),y=Math.max(x-_.z,0,_.z-x-S);return h*h+A*A+y*y<=T*T},m=(p,x,S)=>{let i=a[p],c=f*(1<<p),T=-d+x*c,h=-d+S*c,A=i.mn[S*i.n+x]-4,y=i.mx[S*i.n+x]+4;if(!s(T,h,c,A,y,r*(1<<p)))return!1;if(Wr.min.set(T,A,h),Wr.max.set(T+c,y,h+c),!K_.intersectsBox(Wr))return!0;let b=c/2;if(p===0||!s(T,h,c,A,y,r*(1<<p-1)))v(T,h,b,p),v(T+b,h,b,p),v(T,h+b,b,p),v(T+b,h+b,b,p);else for(let E=0;E<4;E++){let R=2*x+(E&1),w=2*S+(E>>1);m(p-1,R,w)||v(T+(E&1)*b,h+(E>>1)*b,b,p)}return!0},u=this.levels-1;if(!m(u,0,0)){let p=this.regionSize/2;v(-p,-p,p,u),v(0,-p,p,u),v(-p,0,p,u),v(0,0,p,u)}this.geometry.instanceCount=o,this.nodeAttr.clearUpdateRanges(),this.nodeAttr.addUpdateRange(0,o*4),this.nodeAttr.needsUpdate=!0,this.nodeCount=o}},Ot=new C,V_=new U,K_=new d_,Wr=new _r;var zt=`
+}`,Fr=class{static async loadData(e,r=()=>{}){let _=await(await fetch(new URL("scenes/vale-world.json",document.baseURI).href,{signal:e})).json();r("heights",.1);let[l,f]=await Promise.all([Wa(new URL("scenes/vale-core_h.bin",document.baseURI).href,_.core,e),Wa(new URL("scenes/vale-region_h.bin",document.baseURI).href,_.region,e)]);return r("maps",.5),{core:l,region:f,meta:_}}constructor(e,r,_,l){this.pipe=e,this.core=r,this.region=_,this.meta=l,this.coreRes=l.core.res,this.regionRes=l.region.res,this.coreSize=l.core.size,this.regionSize=l.region.size;let f=e.renderer;this.texHCore=Ba(r,this.coreRes),this.texHRegion=Ba(_,this.regionRes);let t=(v,o,p)=>{let s=o===xe,x=new ye(v,v,{depthBuffer:!1,type:o,format:p,generateMipmaps:s,minFilter:s?Ae:fe,magFilter:fe});return x.texture.anisotropy=s?8:1,x};this.nCore=t(this.coreRes,xe,Tr),this.nRegion=t(this.regionRes,xe,Tr),this.ao=new Wr(this.coreRes,this.coreRes,2,{depthBuffer:!1}),Object.assign(this.ao.texture,{format:he,type:xe,generateMipmaps:!0,minFilter:Ae,magFilter:fe,anisotropy:8}),this.sCore=t(this.coreRes,Ue,Xe),this.sRegion=t(this.regionRes,Ue,Xe);let a=new U({fragment:"NORMAL_BAKE",uniforms:{uH:{value:this.texHCore},uTexel:{value:this.coreSize/this.coreRes},uRes:{value:this.coreRes}}});a.render(f,this.nCore),a.uniforms.uH.value=this.texHRegion,a.uniforms.uTexel.value=this.regionSize/this.regionRes,a.uniforms.uRes.value=this.regionRes,a.render(f,this.nRegion),a.dispose(),this.noise=new ye(256,256,{depthBuffer:!1,generateMipmaps:!0,minFilter:Ae,magFilter:fe}),this.noise.texture.wrapS=this.noise.texture.wrapT=Ee;let d=new U({fragment:"NOISE_BAKE"});d.render(f,this.noise),d.dispose(),this.layers=e.baked.sets.terrain,this.shadowBake=new U({fragment:"SHADOW_BAKE",uniforms:{uH:{value:null},uHFar:{value:this.texHRegion},uSize:{value:1},uFarSize:{value:this.regionSize},uTexel:{value:1},uSunDir:{value:e.sky.sunDir},uSteps:{value:200}}}),this.aoBake=new U({fragment:"AO_BAKE",uniforms:{uH:{value:null},uSize:{value:1},uRadius:{value:1}}}),this._queue=[],this.queueBakes(),this.uniforms={uHCore:{value:this.texHCore},uHRegion:{value:this.texHRegion},uSCore:{value:this.sCore.texture},uSRegion:{value:this.sRegion.texture}},this.surfaceUniforms={uNCore:{value:this.nCore.texture},uNRegion:{value:this.nRegion.texture},uAO:{value:this.ao.texture},uTA:{value:this.layers.a},uTB:{value:this.layers.b},uNoise:{value:this.noise.texture},uPathTex:{value:null}},this.pathMask=new ye(2048,2048,{depthBuffer:!1,type:xe,format:Xe,generateMipmaps:!0,minFilter:Ae,magFilter:fe}),this.surfaceUniforms.uPathTex.value=this.pathMask.texture,e.terrainUniforms=this.uniforms,this._buildPyramid(),this._buildMesh()}bakePaths(e,r=[]){let _=[],l=[];for(let a of r)_.push(new $(a[0],a[1],a[2],a[3])),l.push(a[4]);for(let a of e)for(let d=0;d<a.length-1&&_.length<96;d++)_.push(new $(a[d][0],a[d][1],a[d+1][0],a[d+1][1]));let f=_.length;for(;_.length<96;)_.push(new $);for(;l.length<96;)l.push(0);let t=new U({fragment:"PATH_BAKE",uniforms:{uSeg:{value:_},uRad:{value:l},uCount:{value:f},uSize:{value:this.coreSize}}});t.render(this.pipe.renderer,this.pathMask),t.dispose(),this.pipe.renderer.setRenderTarget(null)}queueBakes(){this._queue.length=0;let e=256,r=(t,a)=>{for(let d=0;d<t;d+=e)for(let v=0;v<t;v+=e)this._queue.push(()=>a(v,d,e))},_=this.pipe.renderer,l=(t,a,d,v)=>(o,p,s)=>{let x=this.aoBake.uniforms;x.uH.value=a,x.uSize.value=d,x.uRadius.value=v,this.aoBake.renderRegion(_,this.ao,o,p,s,s,t)},f=(t,a,d,v,o)=>(p,s,x)=>{let m=this.shadowBake.uniforms;m.uH.value=a,m.uSize.value=d,m.uTexel.value=d/v,m.uSteps.value=o,this.shadowBake.renderRegion(_,t,p,s,x,x)};r(this.regionRes,l(1,this.texHRegion,this.regionSize,640)),r(this.coreRes,l(0,this.texHCore,this.coreSize,48)),r(this.regionRes,f(this.sRegion,this.texHRegion,this.regionSize,this.regionRes,150)),r(this.coreRes,f(this.sCore,this.texHCore,this.coreSize,this.coreRes,230)),this._queueTotal=this._queue.length}bakeStep(e=2){for(let r=0;r<e&&this._queue.length;r++)this._queue.shift()();return this._queue.length/this._queueTotal}heightAt(e,r){let _=(v,o,p)=>{let s=(e/p+.5)*o-.5,x=(r/p+.5)*o-.5,m=Math.max(0,Math.min(o-2,Math.floor(s))),c=Math.max(0,Math.min(o-2,Math.floor(x))),u=Math.max(0,Math.min(1,s-m)),i=Math.max(0,Math.min(1,x-c)),S=c*o+m;return(v[S]*(1-u)+v[S+1]*u)*(1-i)+(v[S+o]*(1-u)+v[S+o+1]*u)*i},l=Math.max(Math.abs(e),Math.abs(r))/(this.coreSize*.5),f=l<.9?0:_(this.region,this.regionRes,this.regionSize);if(l>=.985)return f;let t=_(this.core,this.coreRes,this.coreSize);if(l<=.9)return t;let a=(l-.9)/.085,d=1-a*a*(3-2*a);return f+(t-f)*d}_buildPyramid(){let e=this.regionRes,r=e/2,_=new Float32Array(r*r),l=new Float32Array(r*r);for(let f=0;f<r;f++)for(let t=0;t<r;t++){let a=this.region[2*f*e+2*t],d=this.region[2*f*e+2*t+1],v=this.region[(2*f+1)*e+2*t],o=this.region[(2*f+1)*e+2*t+1];_[f*r+t]=Math.min(a,d,v,o),l[f*r+t]=Math.max(a,d,v,o)}for(this.pyr=[{n:r,mn:_,mx:l}];r>1;){let f=r/2,t=new Float32Array(f*f),a=new Float32Array(f*f);for(let d=0;d<f;d++)for(let v=0;v<f;v++){let o=2*d*r+2*v;t[d*f+v]=Math.min(_[o],_[o+1],_[o+r],_[o+r+1]),a[d*f+v]=Math.max(l[o],l[o+1],l[o+r],l[o+r+1])}r=f,_=t,l=a,this.pyr.push({n:r,mn:_,mx:l})}this.levels=this.pyr.length,this.leaf=this.regionSize/this.pyr[0].n}_buildMesh(){let r=[],_=[];for(let t=0;t<=8;t++)for(let a=0;a<=8;a++)r.push(a,t,0);for(let t=0;t<8;t++)for(let a=0;a<8;a++){let d=t*9+a,v=d+1,o=d+8+1,p=o+1;(a+t)%2===0?_.push(d,o,v,v,o,p):_.push(d,o,p,d,p,v)}let l=new pe;l.setAttribute("position",new H(r,3)),l.setIndex(_),this.maxNodes=4096,this.nodeData=new Float32Array(this.maxNodes*4),this.nodeAttr=new ee(this.nodeData,4),this.nodeAttr.setUsage(Je),l.setAttribute("iNode",this.nodeAttr),l.instanceCount=0;let f=this.pipe.globals;this.lodUniforms={uLodCam:{value:new z},uLodBase:{value:64}},this.material=new k({vertexShader:Wt,fragmentShader:It,defines:{...this.pipe.depthDefines,SOFT_SHADOWS:1},uniforms:{...this.pipe.lit(),...this.surfaceUniforms,...this.lodUniforms}}),this.material=this.pipe.surface("TERRAIN",this.material),this.mesh=new P(l,this.material),this.mesh.frustumCulled=!1,this.mesh.matrixAutoUpdate=!1,this.geometry=l,this.lodScale=2}select(e){let r=Ht.setFromMatrixPosition(e.matrixWorld);Ia.multiplyMatrices(e.projectionMatrix,e.matrixWorldInverse),Ha.setFromProjectionMatrix(Ia,e.coordinateSystem,e.reversedDepth);let _=64*this.lodScale;this.lodUniforms.uLodCam.value.copy(r),this.lodUniforms.uLodBase.value=_;let l=this.regionSize/2,f=this.leaf,t=this.pyr,a=this.nodeData,d=this.maxNodes,v=0,o=(m,c,u,i)=>{if(v>=d)return;let S=v*4;a[S]=m,a[S+1]=c,a[S+2]=u,a[S+3]=i,v++},p=(m,c,u,i,S,T)=>{let h=Math.max(m-r.x,0,r.x-m-u),g=Math.max(i-r.y,0,r.y-S),R=Math.max(c-r.z,0,r.z-c-u);return h*h+g*g+R*R<=T*T},s=(m,c,u)=>{let i=t[m],S=f*(1<<m),T=-l+c*S,h=-l+u*S,g=i.mn[u*i.n+c]-4,R=i.mx[u*i.n+c]+4;if(!p(T,h,S,g,R,_*(1<<m)))return!1;if(G_.min.set(T,g,h),G_.max.set(T+S,R,h+S),!Ha.intersectsBox(G_))return!0;let b=S/2;if(m===0||!p(T,h,S,g,R,_*(1<<m-1)))o(T,h,b,m),o(T+b,h,b,m),o(T,h+b,b,m),o(T+b,h+b,b,m);else for(let y=0;y<4;y++){let E=2*c+(y&1),F=2*u+(y>>1);s(m-1,E,F)||o(T+(y&1)*b,h+(y>>1)*b,b,m)}return!0},x=this.levels-1;if(!s(x,0,0)){let m=this.regionSize/2;o(-m,-m,m,x),o(0,-m,m,x),o(-m,0,m,x),o(0,0,m,x)}this.geometry.instanceCount=v,this.nodeAttr.clearUpdateRanges(),this.nodeAttr.addUpdateRange(0,v*4),this.nodeAttr.needsUpdate=!0,this.nodeCount=v}},Ht=new z,Ia=new te,Ha=new ta,G_=new lr;var Pt=`
 out vec3 vWorld;
 void main() {
   vec4 w = modelMatrix * vec4(position, 1.0);
   vWorld = w.xyz;
   gl_Position = projectionMatrix * viewMatrix * w;
-}`,Ft=`
-${B}
-${W}
-${xe}
-${j}
-${re}
-${Je}
-${fe}
-${de}
+}`,Ut=`
+${C}
+${K}
+${Ne}
+${Y}
+${Z}
+${yr}
+${J}
+${_e}
 uniform sampler2D uOpaque;
 uniform sampler2D uLinDepth;
 uniform sampler2D uWaves;
@@ -11876,19 +18933,19 @@ void main() {
   float foamN = texture(uWaves, vWorld.xz / 3.1 + uTime * 0.02).a;
   col = mix(col, light * 0.55, shore * smoothstep(0.45, 0.75, foamN + shore * 0.35) * 0.8);
   gl_FragColor = vec4(col, 1.0);
-}`,xr=class{constructor(e,_){this.pipe=e;let r=e.renderer,d=e.globals,f=new le(512,512,{depthBuffer:!1,generateMipmaps:!0,minFilter:pe,magFilter:K});f.texture.wrapS=f.texture.wrapT=ne,f.texture.anisotropy=8;let a=new D({fragment:"WAVE_BAKE"});a.render(r,f),a.dispose(),this.waves=f,this.uniforms={uWaves:{value:f.texture},...e.sceneUniforms},this.material=new ee({vertexShader:zt,fragmentShader:Ft,defines:e.depthDefines,uniforms:{...this.uniforms,...e.lit(),...e.fog.uniforms}}),this.material=e.surface("WATER",this.material),this.group=new Q;let t=new k(new nr(12e4,12e4).rotateX(-Math.PI/2),this.material);t.position.y=ie.waterLevel,t.frustumCulled=!1,this.group.add(t);for(let l of ir){let o=new k(new ar(l.r+10,40).rotateX(-Math.PI/2),this.material);o.position.set(l.x,l.level,l.z),this.group.add(o)}this.group.updateMatrixWorld(!0)}};var Ct=`
+}`,Jr=class{constructor(e,r){this.pipe=e;let _=e.renderer,l=e.globals,f=new ye(512,512,{depthBuffer:!1,generateMipmaps:!0,minFilter:Ae,magFilter:fe});f.texture.wrapS=f.texture.wrapT=Ee,f.texture.anisotropy=8;let t=new U({fragment:"WAVE_BAKE"});t.render(_,f),t.dispose(),this.waves=f,this.uniforms={uWaves:{value:f.texture},...e.sceneUniforms},this.material=new k({vertexShader:Pt,fragmentShader:Ut,defines:e.depthDefines,uniforms:{...this.uniforms,...e.lit(),...e.fog.uniforms}}),this.material=e.surface("WATER",this.material),this.group=new Q;let a=new P(new Ir(12e4,12e4).rotateX(-Math.PI/2),this.material);a.position.y=Ge.waterLevel,a.frustumCulled=!1,this.group.add(a);for(let d of De){let v=new P(new Br(d.r+10,40).rotateX(-Math.PI/2),this.material);v.position.set(d.x,d.level,d.z),this.group.add(v)}this.group.updateMatrixWorld(!0)}};var kt=`
 in vec3 aInfo;      // x: across (-1..1), y: distance along the fall (m), z: total length (m)
 out vec3 vWorld; out vec3 vInfo;
 void main() {
   vWorld = position; vInfo = aInfo;
   gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.0);
-}`,Dt=`
-${B}
-${W}
-${j}
-${re}
-${fe}
-${de}
+}`,Kt=`
+${C}
+${K}
+${Y}
+${Z}
+${J}
+${_e}
 uniform sampler2D uNoise;
 uniform sampler2D uLinDepth;
 uniform vec2 uResolution;
@@ -11925,7 +18982,7 @@ void main() {
   float white = smoothstep(0.42, 0.8, n * 0.55 + strands * 0.35 + fine * 0.3);
   vec3 col = mix(vec3(0.5, 0.64, 0.7), vec3(1.0), white) * light;
   gl_FragColor = vec4(col, alpha);
-}`,Nt=`
+}`,qt=`
 in vec4 iPos;      // xyz: emitter, w: size
 in vec4 iParam;    // x: phase, y: rise speed, z: drift, w: lifetime
 uniform float uTime;
@@ -11945,13 +19002,13 @@ void main() {
   vWorld = c + (right * q.x + up * q.y) * size;
   vUv = position.xy * 0.5 + 0.5;
   gl_Position = projectionMatrix * viewMatrix * vec4(vWorld, 1.0);
-}`,Bt=`
-${B}
-${W}
-${j}
-${re}
-${fe}
-${de}
+}`,Yt=`
+${C}
+${K}
+${Y}
+${Z}
+${J}
+${_e}
 uniform sampler2D uNoise;
 uniform sampler2D uLinDepth;
 uniform vec2 uResolution;
@@ -11971,16 +19028,16 @@ void main() {
   float back = pow(saturate(dot(-V, uSunDir)), 2.0);
   vec3 light = uSunColor * 0.3183 * vis * (0.5 + 2.2 * back) + shIrradiance(vec3(0.0, 1.0, 0.0));
   gl_FragColor = vec4(vec3(0.74, 0.77, 0.8) * light, a);
-}`,Sr=class{constructor(e,_,r){this.pipe=e,this.terrain=_;let d=e.depthDefines,f={...e.lit(),...e.sceneUniforms,uNoise:_.surfaceUniforms.uNoise};this.fallMat=new ee({vertexShader:Ct,fragmentShader:Dt,uniforms:f,defines:d,transparent:!0,depthWrite:!1,side:jr}),this.wind=new C(.9,0,.4),this.mistMat=new ee({vertexShader:Nt,fragmentShader:Bt,uniforms:{...f,uWind:{value:this.wind}},defines:d,transparent:!0,depthWrite:!1}),this.fallMat=e.surface("FALL",this.fallMat),this.mistMat=e.surface("MIST",this.mistMat),this.group=new Q,this.falls=[];let a=[],t=[],l=[],o=[],v=ze(31337),s=(c,T,h,A,y,b,E=2.6)=>{let R=_,w=[],O=0,M=0,z=null,L=null;for(let G=0;G<400;G++){let Y=c+h*O,se=T+A*O,Ce=R.heightAt(Y,se),qr=O/E,qe=Math.max(b-4.905*qr*qr,Ce+.25),Le=[Y,qe,se];if(z&&(M+=Math.hypot(Le[0]-z[0],Le[1]-z[1],Le[2]-z[2])),w.push({p:Le,len:M}),z=Le,qe<=.4||G>6&&Ce>qe-.3&&Ce<3){L=Le;break}if(G>10&&qe<=Ce+.3&&R.heightAt(Y+h*4,se+A*4)>Ce-1.2){L=Le;break}O+=qe>Ce+1?.35:1.2}if(w.length<4||M<12)return null;let F=a.length/3,N=-A,V=h;for(let{p:G,len:Y}of w){let se=y*(.5+.12*Math.min(1,Y/30));a.push(G[0]-N*se+h*.4,G[1],G[2]-V*se+A*.4,G[0]+N*se+h*.4,G[1],G[2]+V*se+A*.4),t.push(-1,Y,M,1,Y,M)}for(let G=0;G<w.length-1;G++){let Y=F+G*2;l.push(Y,Y+1,Y+2,Y+1,Y+3,Y+2)}let Z=L??w[w.length-1].p,_e=b-Z[1],we=Math.min(44,Math.round(10+_e/5));for(let G=0;G<we;G++)o.push([Z[0]+(v()-.5)*y*1.6,Z[1]+1+v()*3,Z[2]+(v()-.5)*y*1.6,y*(1.3+v()*1.5)+_e*.03,v(),.9+v()*1.6,.4+v(),7+v()*6]);let ge=w[Math.floor(w.length*.55)].p;for(let G=0;G<5;G++)o.push([ge[0]+h*2,ge[1]-v()*_e*.25,ge[2]+A*2,y*(1+v()),v(),-1.5-v()*2,.6+v(),6+v()*5]);return this.falls.push({top:[c,b,T],end:Z,width:y,drop:_e}),Z};for(let c of ir){let[T,h]=c.out,A=c.r;for(;A<170&&_.heightAt(c.x+T*A,c.z+h*A)>c.level-2.2;)A+=1;s(c.x+T*(A-1.5),c.z+h*(A-1.5),T,h,13,c.level-.5);for(let y of[-1,1])s(c.x+T*(A-1.5)-h*y*15,c.z+h*(A-1.5)+T*y*15,T,h,4.5,c.level-1.2,2)}for(let c of r){if(c.pinnacle||c.r<140||Math.max(Math.abs(c.x),Math.abs(c.z))<1050)continue;let T=Ie(Math.round(c.x),Math.round(c.z),55),h=Math.abs(c.z-Ae(c.x));if(T>(h<1400?.7:.35))continue;let A=Math.sign(Ae(c.x)-c.z)||1,y=(T*9.7%1-.5)*1.6,b=Math.sin(y),E=Math.cos(y)*A,R=c.r*.5,w=_.heightAt(c.x+b*R,c.z+E*R);for(;R<c.r*1.5&&_.heightAt(c.x+b*R,c.z+E*R)>w-6;)w=Math.min(w,_.heightAt(c.x+b*R,c.z+E*R)+.1),R+=1.5;s(c.x+b*(R-2),c.z+E*(R-2),b,E,9+T*8,w-1.5,3.2)}let m=new tr;m.setAttribute("position",new ue(a,3)),m.setAttribute("aInfo",new ue(t,3)),m.setIndex(l);let u=new k(m,this.fallMat);u.frustumCulled=!1,u.renderOrder=2,this.group.add(u);let p=new lr;p.setAttribute("position",new ue([-1,-1,0,1,-1,0,1,1,0,-1,1,0],3)),p.setIndex([0,1,2,0,2,3]);let x=new Float32Array(o.length*4),S=new Float32Array(o.length*4);o.forEach((c,T)=>{x.set(c.slice(0,4),T*4),S.set(c.slice(4),T*4)}),p.setAttribute("iPos",new Ze(x,4)),p.setAttribute("iParam",new Ze(S,4)),p.instanceCount=o.length;let i=new k(p,this.mistMat);i.frustumCulled=!1,i.renderOrder=3,this.group.add(i),this.mistCount=o.length}};var Gt=`
+}`,Qr=class{constructor(e,r,_){this.pipe=e,this.terrain=r;let l=e.depthDefines,f={...e.lit(),...e.sceneUniforms,uNoise:r.surfaceUniforms.uNoise};this.fallMat=new k({vertexShader:kt,fragmentShader:Kt,uniforms:f,defines:l,transparent:!0,depthWrite:!1,side:ce}),this.wind=new z(.9,0,.4),this.mistMat=new k({vertexShader:qt,fragmentShader:Yt,uniforms:{...f,uWind:{value:this.wind}},defines:l,transparent:!0,depthWrite:!1}),this.fallMat=e.surface("FALL",this.fallMat),this.mistMat=e.surface("MIST",this.mistMat),this.group=new Q,this.falls=[];let t=[],a=[],d=[],v=[],o=re(31337),p=(S,T,h,g,R,b,y=2.6)=>{let E=r,F=[],M=0,L=0,O=null,w=null;for(let I=0;I<400;I++){let X=S+h*M,se=T+g*M,Re=E.heightAt(X,se),oe=M/y,Se=Math.max(b-4.905*oe*oe,Re+.25),Te=[X,Se,se];if(O&&(L+=Math.hypot(Te[0]-O[0],Te[1]-O[1],Te[2]-O[2])),F.push({p:Te,len:L}),O=Te,Se<=.4||I>6&&Re>Se-.3&&Re<3){w=Te;break}if(I>10&&Se<=Re+.3&&E.heightAt(X+h*4,se+g*4)>Re-1.2){w=Te;break}M+=Se>Re+1?.35:1.2}if(F.length<4||L<12)return null;let G=t.length/3,V=-g,D=h;for(let{p:I,len:X}of F){let se=R*(.5+.12*Math.min(1,X/30));t.push(I[0]-V*se+h*.4,I[1],I[2]-D*se+g*.4,I[0]+V*se+h*.4,I[1],I[2]+D*se+g*.4),a.push(-1,X,L,1,X,L)}for(let I=0;I<F.length-1;I++){let X=G+I*2;d.push(X,X+1,X+2,X+1,X+3,X+2)}let W=w??F[F.length-1].p,N=b-W[1],B=Math.min(44,Math.round(10+N/5));for(let I=0;I<B;I++)v.push([W[0]+(o()-.5)*R*1.6,W[1]+1+o()*3,W[2]+(o()-.5)*R*1.6,R*(1.3+o()*1.5)+N*.03,o(),.9+o()*1.6,.4+o(),7+o()*6]);let ne=F[Math.floor(F.length*.55)].p;for(let I=0;I<5;I++)v.push([ne[0]+h*2,ne[1]-o()*N*.25,ne[2]+g*2,R*(1+o()),o(),-1.5-o()*2,.6+o(),6+o()*5]);return this.falls.push({top:[S,b,T],end:W,width:R,drop:N}),W};for(let S of De){let[T,h]=S.out,g=S.r;for(;g<170&&r.heightAt(S.x+T*g,S.z+h*g)>S.level-2.2;)g+=1;p(S.x+T*(g-1.5),S.z+h*(g-1.5),T,h,13,S.level-.5);for(let R of[-1,1])p(S.x+T*(g-1.5)-h*R*15,S.z+h*(g-1.5)+T*R*15,T,h,4.5,S.level-1.2,2)}for(let S of _){if(S.pinnacle||S.r<140||Math.max(Math.abs(S.x),Math.abs(S.z))<1050)continue;let T=er(Math.round(S.x),Math.round(S.z),55),h=Math.abs(S.z-qe(S.x));if(T>(h<1400?.7:.35))continue;let g=Math.sign(qe(S.x)-S.z)||1,R=(T*9.7%1-.5)*1.6,b=Math.sin(R),y=Math.cos(R)*g,E=S.r*.5,F=r.heightAt(S.x+b*E,S.z+y*E);for(;E<S.r*1.5&&r.heightAt(S.x+b*E,S.z+y*E)>F-6;)F=Math.min(F,r.heightAt(S.x+b*E,S.z+y*E)+.1),E+=1.5;p(S.x+b*(E-2),S.z+y*(E-2),b,y,9+T*8,F-1.5,3.2)}let s=new Me;s.setAttribute("position",new H(t,3)),s.setAttribute("aInfo",new H(a,3)),s.setIndex(d);let x=new P(s,this.fallMat);x.frustumCulled=!1,x.renderOrder=2,this.group.add(x);let m=new pe;m.setAttribute("position",new H([-1,-1,0,1,-1,0,1,1,0,-1,1,0],3)),m.setIndex([0,1,2,0,2,3]);let c=new Float32Array(v.length*4),u=new Float32Array(v.length*4);v.forEach((S,T)=>{c.set(S.slice(0,4),T*4),u.set(S.slice(4),T*4)}),m.setAttribute("iPos",new ee(c,4)),m.setAttribute("iParam",new ee(u,4)),m.instanceCount=v.length;let i=new P(m,this.mistMat);i.frustumCulled=!1,i.renderOrder=3,this.group.add(i),this.mistCount=v.length}};var jt=`
 out vec3 vWorld;
 void main() {
   vec4 w = modelMatrix * vec4(position, 1.0);
   vWorld = w.xyz;
   gl_Position = projectionMatrix * viewMatrix * w;
-}`,Ht=`
-${B}
-${W}
-${j}
+}`,$t=`
+${C}
+${K}
+${Y}
 uniform sampler2D uOpaque;
 uniform sampler2D uLinDepth;
 uniform mat4 uProjJ;
@@ -12045,16 +19102,16 @@ void main() {
   // Never take more away than the floor has.
   vec3 base = textureLod(uOpaque, suv, 0.0).rgb;
   gl_FragColor = vec4(max(add, -0.85 * base), 0.0);
-}`,Tr=class{constructor(e,_,r){this.group=new Q;let d=new ee({vertexShader:Gt,fragmentShader:Ht,uniforms:{...e.sceneUniforms,...e.sky.uniforms,uFrame:e.globals.uFrame,uPlazas:r},transparent:!0,depthWrite:!1,blending:Yr,blendEquation:Zr,blendSrc:Cr,blendDst:Cr}),f=e.surface("GLOSS",d);for(let a of _){let t=a.r?new ar(a.r,48,a.half?-Math.PI/2:0,a.half?Math.PI:Math.PI*2):new nr(a.w,a.d);t.rotateX(-Math.PI/2);let l=new k(t,f);l.position.set(a.x,a.y+.012,a.z),l.matrixAutoUpdate=!1,l.updateMatrix(),this.group.add(l)}this.group.updateMatrixWorld(!0)}};var It=`
-${B}
-${W}
-${xe}
-${j}
-${re}
-${Xe}
-${Je}
-${fe}
-${de}
+}`,e_=class{constructor(e,r,_){this.group=new Q;let l=new k({vertexShader:jt,fragmentShader:$t,uniforms:{...e.sceneUniforms,...e.sky.uniforms,uFrame:e.globals.uFrame,uPlazas:_},transparent:!0,depthWrite:!1,blending:Dr,blendEquation:Cr,blendSrc:tr,blendDst:tr}),f=e.surface("GLOSS",l);for(let t of r){let a=t.r?new Br(t.r,48,t.half?-Math.PI/2:0,t.half?Math.PI:Math.PI*2):new Ir(t.w,t.d);a.rotateX(-Math.PI/2);let d=new P(a,f);d.position.set(t.x,t.y+.012,t.z),d.matrixAutoUpdate=!1,d.updateMatrix(),this.group.add(d)}this.group.updateMatrixWorld(!0)}};var Zt=`
+${C}
+${K}
+${Ne}
+${Y}
+${Z}
+${Ar}
+${yr}
+${J}
+${_e}
 uniform sampler2D uDepth;
 uniform sampler3D uNoise3;
 uniform float uTime;
@@ -12113,10 +19170,10 @@ void main() {
     T *= e;
   }
   outColor = vec4(L, T);
-}`,gr=class{constructor(e){this.pipe=e,this.maxDist=1400,this.enabled=!0;let _=e.globals;this.pass=new D({fragment:It,defines:e.depthDefines,uniforms:{...e.lit(),...e.camUniforms,...e.fog.uniforms,uDepth:{value:null},uNoise3:{value:e.sky.noiseDetail.texture},uMaxDist:{value:this.maxDist},uWindDir:{value:new C(.9,.05,.4)},uTime:_.uTime,uFrame:_.uFrame}})}setSize(e,_){this.target?.dispose(),this.target=q(Math.max(2,Math.ceil(e/4)),Math.max(2,Math.ceil(_/4)))}render(e,_){return this.pass.uniforms.uDepth.value=_,this.pass.uniforms.uMaxDist.value=this.maxDist,this.pass.render(e,this.target),this.target.texture}};var Wt=`
-${B}
-${W}
-${j}
+}`,r_=class{constructor(e){this.pipe=e,this.maxDist=1400,this.enabled=!0;let r=e.globals;this.pass=new U({fragment:Zt,defines:e.depthDefines,uniforms:{...e.lit(),...e.camUniforms,...e.fog.uniforms,uDepth:{value:null},uNoise3:{value:e.sky.noiseDetail.texture},uMaxDist:{value:this.maxDist},uWindDir:{value:new z(.9,.05,.4)},uTime:r.uTime,uFrame:r.uFrame}})}setSize(e,r){this.target?.dispose(),this.target=me(Math.max(2,Math.ceil(e/4)),Math.max(2,Math.ceil(r/4)))}render(e,r){return this.pass.uniforms.uDepth.value=r,this.pass.uniforms.uMaxDist.value=this.maxDist,this.pass.render(e,this.target),this.target.texture}};var Xt=`
+${C}
+${K}
+${Y}
 uniform mat4 uProjInv;
 uniform mat4 uCamWorld;
 uniform vec3 uSunDir;
@@ -12135,7 +19192,7 @@ void main() {
   float au = 0.42 * exp(-ang * 30.0) + 0.075 * exp(-ang * 8.0) + 0.013 * exp(-ang * 2.6);
   col += uSunColor * au * mix(0.3, 1.0, s.a) * smoothstep(-0.03, 0.01, rd.y);
   outColor = vec4(col, 1.0);
-}`,Pt=`
+}`,Jt=`
 uniform float uSaturation;
 uniform float uContrast;
 vec3 agxDefaultContrastApprox(vec3 x) {
@@ -12157,9 +19214,9 @@ vec3 agx(vec3 c) {
   // Split tone: shadows lean cool, highlights lean warm, as in evening light.
   float lt = luma(c);
   return c * mix(vec3(0.9, 0.97, 1.09), vec3(1.04, 1.0, 0.95), smoothstep(0.04, 0.55, lt));
-}`,Vt=`
-${B}
-${Pt}
+}`,Qt=`
+${C}
+${Jt}
 uniform sampler2D uColor;
 uniform sampler2D uBloom;
 uniform float uBloomStrength;
@@ -12192,7 +19249,7 @@ void main() {
   c = linearToSrgb(saturate(c));
   c += (ign(gl_FragCoord.xy) - 0.5) / 255.0;
   outColor = vec4(c, 1.0);
-}`,Kt=`
+}`,el=`
 uniform sampler2D uDepth;
 uniform mat4 uProjInv;
 void main() {
@@ -12204,22 +19261,22 @@ void main() {
   vec4 v = uProjInv * vec4(vUv * 2.0 - 1.0, d * 2.0 - 1.0, 1.0);
   outColor = vec4(d >= 1.0 ? 1.0e6 : -v.z / v.w);
 #endif
-}`,Ut=`
+}`,rl=`
 uniform sampler2D uTex;
-void main() { outColor = texture(uTex, vUv); }`,Pe=class{constructor(e,_={}){let r=new v_({canvas:e,antialias:!1,alpha:!1,depth:!1,stencil:!1,powerPreference:"high-performance",reversedDepthBuffer:!0});r.outputColorSpace=Jr,r.toneMapping=$r,r.autoClear=!1,r.info.autoReset=!1,r.setPixelRatio(1),this.renderer=r,this.reversed=r.capabilities.reversedDepthBuffer===!0,this.depthDefines=this.reversed?{REVERSED_DEPTH:1}:{},this.scene=new me,this.sceneT=new me,this.scene.matrixWorldAutoUpdate=!1,this.sceneT.matrixWorldAutoUpdate=!1,this.camera=new De(55,16/9,.3,12e4),this.renderScale=_.renderScale??1,this.exposure=.29,this.bloomStrength=.1,this.time=0,this.onBeforeScene=[],this.sky=new Ge(r,_.sky),this.globals={uTime:{value:0},uFrame:{value:0},uSunDir:{value:this.sky.sunDir},uSunColor:{value:this.sky.sunColor},uSH:{value:this.sky.sh},uBounce:{value:.07},uLamps:{value:Array.from({length:8},()=>new H)},...this.sky.uniforms},this.camUniforms={uProjInv:{value:new U},uCamWorld:{value:new U},uCamPos:{value:new C}},this.shadows=new ye(this,_.shadows),this.cloudShadow=new H(0,0,.7,.72),this.terrainUniforms={},this.skyPass=new D({fragment:Wt,far:this.reversed,uniforms:{...this.sky.uniforms,...this.camUniforms,uSunDir:this.globals.uSunDir,uSunColor:this.globals.uSunColor}}),this.sceneUniforms={uOpaque:{value:null},uLinDepth:{value:null},uProjJ:{value:new U},uResolution:{value:new I}},this.linDepthPass=new D({fragment:Kt,defines:this.depthDefines,uniforms:{uDepth:{value:null},uProjInv:this.camUniforms.uProjInv}}),this.copyPass=new D({fragment:Ut,uniforms:{uTex:{value:null}}}),this.fog=new mr(this),this.ao=new pr(this),this.taa=new ur(this),this.bloom=new He,this.tonemap=new D({fragment:Vt,uniforms:{uColor:{value:null},uBloom:{value:null},uBloomStrength:{value:.06},uExposure:{value:this.exposure},uSaturation:{value:1.42},uContrast:{value:1.14},uVignette:{value:.22},uSharpen:{value:.5},uTexel:{value:new I}}}),this._viewProj=new U,this.setSize(e.clientWidth||1280,e.clientHeight||720)}resetGL(){if(this.renderer.resetState(),this.reversed){let e=this.renderer.state.buffers.depth;e.setReversed(!0),e.setClear(1)}}attachWorld(){this.volumetrics=new gr(this),this.volumetrics.setSize(this.rw,this.rh)}lit(){let e=this.globals;return{...this.sky.uniforms,...this.shadows.uniforms,...this.terrainUniforms,uSunDir:e.uSunDir,uSunColor:e.uSunColor,uSH:e.uSH,uBounce:e.uBounce,uLamps:e.uLamps,uTime:e.uTime,uFrame:e.uFrame,uWeatherTex:{value:this.sky.weather.texture},uCloudShadow:{value:this.cloudShadow}}}setSize(e,_,r=!1){this.displayW=Math.max(2,Math.floor(e)),this.displayH=Math.max(2,Math.floor(_)),r||this.renderer.setSize(this.displayW,this.displayH,!1);let d=Math.max(2,Math.round(this.displayW*this.renderScale)),f=Math.max(2,Math.round(this.displayH*this.renderScale));this.rw=d,this.rh=f,this.rtScene?.dispose(),this.rtFog?.dispose(),this.rtScene=q(d,f,{depthBuffer:!0}),this.rtScene.depthTexture=new Oe(d,f,te),this.rtScene.depthTexture.minFilter=this.rtScene.depthTexture.magFilter=$,this.rtFog=q(d,f),this.volumetrics?.setSize(d,f),this.ao.setSize(d,f),this.rtOpaque?.dispose(),this.rtLinDepth?.dispose(),this.rtOpaque=q(d,f),this.rtLinDepth=q(d,f,{type:te,format:ae,minFilter:$,magFilter:$}),this.sceneUniforms.uOpaque.value=this.rtOpaque.texture,this.sceneUniforms.uLinDepth.value=this.rtLinDepth.texture,this.sceneUniforms.uResolution.value.set(d,f),r||(this.taa.setSize(this.displayW,this.displayH),this.bloom.setSize(this.displayW,this.displayH)),this.tonemap.uniforms.uTexel.value.set(1/this.displayW,1/this.displayH),this.camera.aspect=this.displayW/this.displayH,this.camera.updateProjectionMatrix()}setLamps(e,_=2){this.lampList=e.map(([r,d,f],a)=>({x:r,y:d,z:f,s:_,i:a,d:0}))}_updateLamps(e){let _=this.lampList,r=this.globals.uLamps.value;if(!_||!_.length)return;let d=e.position;for(let f of _)f.d=Math.hypot(f.x-d.x,f.y-d.y,f.z-d.z);_.sort((f,a)=>f.d-a.d);for(let f=0;f<8;f++){let a=_[f],t=a?a.s*(1-Math.min(1,Math.max(0,(a.d-60)/30)))*(.94+.06*Math.sin(this.time*6.3+a.i*2.4)):0;a&&t>0?r[f].set(a.x,a.y,a.z,t):r[f].set(0,0,0,0)}}setRenderScale(e){this.renderScale=e,this.setSize(this.displayW,this.displayH,!0),this.tonemap.uniforms.uSharpen.value=.45+.5*Math.min(1,Math.max(0,(1-e)/.45))}render(e,_={}){let r=this.renderer;this.time+=e,this.globals.uTime.value=this.time,this.globals.uFrame.value=(this.globals.uFrame.value+1)%64,this._updateLamps(this.camera),r.info.reset(),this.sky.update(e);let d=this.camera;d.updateMatrixWorld(),this.reversed&&(d._reversedDepth=!0),d.updateProjectionMatrix(),this._viewProj.multiplyMatrices(d.projectionMatrix,d.matrixWorldInverse),this.taa.applyJitter(d,this.rw,this.rh),this.camUniforms.uProjInv.value.copy(d.projectionMatrixInverse),this.camUniforms.uCamWorld.value.copy(d.matrixWorld),this.camUniforms.uCamPos.value.setFromMatrixPosition(d.matrixWorld);for(let v of this.onBeforeScene)v(d,e);this.cloudShadow.x=this.sky.cloudTime*14,this.cloudShadow.y=this.sky.cloudTime*5,this.shadows.update(d),r.setRenderTarget(this.rtScene),r.clear(!1,!0,!1),this.reversed||(this.skyPass.render(r,this.rtScene),r.setRenderTarget(this.rtScene)),r.render(this.scene,d),this.reversed&&this.skyPass.render(r,this.rtScene),this.sceneT.children.length&&(this.copyPass.uniforms.uTex.value=this.rtScene.texture,this.copyPass.render(r,this.rtOpaque),this.linDepthPass.uniforms.uDepth.value=this.rtScene.depthTexture,this.linDepthPass.render(r,this.rtLinDepth),this.sceneUniforms.uProjJ.value.copy(d.projectionMatrix),r.setRenderTarget(this.rtScene),r.render(this.sceneT,d));let f=this.volumetrics?.enabled?this.volumetrics.render(r,this.rtScene.depthTexture):null,a=this.ao.enabled?this.ao.render(r,this.rtScene.depthTexture,d):null;this.fog.render(r,this.rtScene.texture,this.rtScene.depthTexture,this.rtFog,f,this.volumetrics?.maxDist??0,a);let t=this.rtFog.texture;if(this.taa.enabled&&(t=this.taa.render(r,this.rtFog.texture,this.rtScene.depthTexture,this.rw,this.rh),this.taa.prevViewProj.copy(this._viewProj)),_.toScreen===!1)return t;let l=this.bloom.render(r,t),o=this.tonemap.uniforms;o.uColor.value=this.debugTex??t,o.uBloom.value=l,o.uBloomStrength.value=this.debugTex?0:this.bloomStrength??.06,o.uExposure.value=this.exposure,this.tonemap.render(r,null)}};var g={ASHLAR:0,MARBLE:1,GOLD:2,ROOF:3,PAVING:4,FRIEZE:5,GLASS:6,DARK:7},hr=Math.PI*2,P=class{constructor(){this.pos=[],this.nrm=[],this.mat=[],this.idx=[],this.m=new U,this.stack=[],this.matId=g.ASHLAR,this.flip=!1,this._v=new C,this._n=new C,this._nm=new __}get vertexCount(){return this.pos.length/3}get triCount(){return this.idx.length/3}push(){return this.stack.push(this.m.clone()),this}pop(){return this.m.copy(this.stack.pop()),this}translate(e,_,r){return this.m.multiply(Ve.makeTranslation(e,_,r)),this}rotateY(e){return this.m.multiply(Ve.makeRotationY(e)),this}rotateX(e){return this.m.multiply(Ve.makeRotationX(e)),this}rotateZ(e){return this.m.multiply(Ve.makeRotationZ(e)),this}scale(e,_,r){return this.m.multiply(Ve.makeScale(e,_,r)),this}shearYX(e){return this.m.multiply(Ve.set(1,0,0,0,e,1,0,0,0,0,1,0,0,0,0,1)),this}at(e,_,r,d,f){return this.push().translate(e,_,r),d&&this.rotateY(d),f(this),this.pop()}mat_(e){return this.matId=e,this}vert(e,_,r,d,f,a){let t=this._v.set(e,_,r).applyMatrix4(this.m);this._nm.getNormalMatrix(this.m);let l=this._n.set(d,f,a).applyMatrix3(this._nm).normalize();return this.pos.push(t.x,t.y,t.z),this.nrm.push(l.x,l.y,l.z),this.mat.push(this.matId),this.pos.length/3-1}tri(e,_,r){this.flip?this.idx.push(e,r,_):this.idx.push(e,_,r)}quad(e,_,r,d){let f=_[0]-e[0],a=_[1]-e[1],t=_[2]-e[2],l=d[0]-e[0],o=d[1]-e[1],v=d[2]-e[2],s=a*v-t*o,m=t*l-f*v,u=f*o-a*l,p=Math.hypot(s,m,u)||1;s/=p,m/=p,u/=p;let x=this.vert(e[0],e[1],e[2],s,m,u),S=this.vert(_[0],_[1],_[2],s,m,u),i=this.vert(r[0],r[1],r[2],s,m,u),c=this.vert(d[0],d[1],d[2],s,m,u);this.tri(x,S,i),this.tri(x,i,c)}triFlat(e,_,r){let d=_[0]-e[0],f=_[1]-e[1],a=_[2]-e[2],t=r[0]-e[0],l=r[1]-e[1],o=r[2]-e[2],v=f*o-a*l,s=a*t-d*o,m=d*l-f*t,u=Math.hypot(v,s,m)||1;v/=u,s/=u,m/=u,this.tri(this.vert(e[0],e[1],e[2],v,s,m),this.vert(_[0],_[1],_[2],v,s,m),this.vert(r[0],r[1],r[2],v,s,m))}box(e,_,r,d,f,a,t=""){let l=e+d,o=_+f,v=r+a;return t.includes("+x")||this.quad([l,_,v],[l,_,r],[l,o,r],[l,o,v]),t.includes("-x")||this.quad([e,_,r],[e,_,v],[e,o,v],[e,o,r]),t.includes("+y")||this.quad([e,o,v],[l,o,v],[l,o,r],[e,o,r]),t.includes("-y")||this.quad([e,_,r],[l,_,r],[l,_,v],[e,_,v]),t.includes("+z")||this.quad([e,_,v],[l,_,v],[l,o,v],[e,o,v]),t.includes("-z")||this.quad([l,_,r],[e,_,r],[e,o,r],[l,o,r]),this}cbox(e,_,r,d,f,a,t){return this.box(e-d/2,_,r-a/2,d,f,a,t)}lathe(e,_,{smooth:r=!0,a0:d=0,a1:f=hr,capTop:a=!1,capBottom:t=!1,phase:l=0}={}){let o=Math.abs(f-d-hr)<1e-6,v=e.length,s=e.map((u,p)=>{let x=e[Math.max(0,p-1)],S=e[Math.min(v-1,p+1)],i=S[0]-x[0],c=S[1]-x[1],T=Math.hypot(i,c)||1;return[c/T,-i/T]});for(let u=0;u<_;u++){let p=d+(f-d)*u/_+l,x=d+(f-d)*(u+1)/_+l,S=(p+x)/2;for(let i=0;i<v-1;i++){let[c,T]=e[i],[h,A]=e[i+1];if(c<1e-5&&h<1e-5)continue;let y=(z,L,F,N,V)=>{let Z=Math.cos(F),_e=Math.sin(F),we=Math.cos(V),ge=Math.sin(V);return this.vert(z*Z,L,z*_e,s[N][0]*we,s[N][1],s[N][0]*ge)},b=r?p:S,E=r?x:S,R=y(c,T,p,i,b),w=y(c,T,x,i,E),O=y(h,A,p,i+1,b),M=y(h,A,x,i+1,E);c>1e-5&&this.tri(R,M,w),h>1e-5&&this.tri(R,O,M)}}let m=(u,p)=>{let[x,S]=e[u];if(x<1e-5)return;let i=this.vert(0,S,0,0,p?1:-1,0);for(let c=0;c<_;c++){let T=d+(f-d)*c/_+l,h=d+(f-d)*(c+1)/_+l,A=this.vert(x*Math.cos(T),S,x*Math.sin(T),0,p?1:-1,0),y=this.vert(x*Math.cos(h),S,x*Math.sin(h),0,p?1:-1,0);p?this.tri(i,y,A):this.tri(i,A,y)}};return a&&m(v-1,!0),t&&m(0,!1),this}prism(e,_,r,d,f,a={}){return this.lathe([[e,r],[_,d]],f,{smooth:!1,phase:Math.PI/f,...a})}ribbon(e,_,r,d=!0){let f=e.length,a=d?f:f-1;for(let t=0;t<a;t++){let l=e[t],o=e[(t+1)%f];this.quad([l[0],l[1],_],[o[0],o[1],_],[o[0],o[1],r],[l[0],l[1],r])}return this}build(){let e=new tr;return e.setAttribute("position",new ue(this.pos,3)),e.setAttribute("normal",new ue(this.nrm,3)),e.setAttribute("aMat",new ue(this.mat,1)),e.setIndex(this.pos.length/3>65535?new n_(this.idx,1):new a_(this.idx,1)),e.computeBoundingSphere(),e.computeBoundingBox(),e}},Ve=new U;function Rr(n,e=1,_=12){let r=n/2,d=[];if(e<=.5){for(let v=0;v<=_;v++){let s=Math.PI*(1-v/_);d.push([Math.cos(s)*r,Math.sin(s)*r])}return d}let f=e*n,a=f-r,t=Math.sqrt(Math.max(f*f-a*a,0)),l=Math.atan2(t,-a),o=Math.floor(_/2);for(let v=0;v<=o;v++){let s=Math.PI+(l-Math.PI)*(v/o);d.push([a+Math.cos(s)*f,Math.sin(s)*f])}for(let v=o-1;v>=0;v--)d.push([-d[v][0],d[v][1]]);return d}function Ar(n,e=1){if(e<=.5)return n/2;let _=e*n,r=_-n/2;return Math.sqrt(Math.max(_*_-r*r,0))}function Ke(n,e,_,r,d,f,a,t,l,o=1,v=12){let s=f/2,m=-f/2,u=a-t/2,p=a+t/2,x=Rr(t,o,v).map(([i,c])=>[a+i,l+c]),S=(i,c)=>{let T=(h,A,y,b)=>c?n.quad([h[0],h[1],i],[A[0],A[1],i],[y[0],y[1],i],[b[0],b[1],i]):n.quad([b[0],b[1],i],[y[0],y[1],i],[A[0],A[1],i],[h[0],h[1],i]);u>e+1e-4&&T([e,r],[u,r],[u,d],[e,d]),_>p+1e-4&&T([p,r],[_,r],[_,d],[p,d]);for(let h=0;h<x.length-1;h++)T(x[h],x[h+1],[x[h+1][0],d],[x[h][0],d])};S(s,!0),S(m,!1),n.quad([u,r,s],[u,r,m],[u,l,m],[u,l,s]),n.quad([p,r,m],[p,r,s],[p,l,s],[p,l,m]);for(let i=0;i<x.length-1;i++){let c=x[i],T=x[i+1];n.quad([c[0],c[1],s],[c[0],c[1],m],[T[0],T[1],m],[T[0],T[1],s])}n.quad([e,d,s],[_,d,s],[_,d,m],[e,d,m]),n.quad([e,r,m],[e,r,s],[e,d,s],[e,d,m]),n.quad([_,r,s],[_,r,m],[_,d,m],[_,d,s])}function Ue(n,e,_,r,d,f,a=1,t=10){let l=e-d/2,o=e+d/2;n.quad([l,_,r],[o,_,r],[o,f,r],[l,f,r]);let v=Rr(d,a,t).map(([s,m])=>[e+s,f+m]);for(let s=0;s<v.length-1;s++)n.triFlat([e,f,r],[v[s+1][0],v[s+1][1],r],[v[s][0],v[s][1],r])}function ce(n,e,_,r,d,f,a,t,l,o=10){let v=Rr(d+t*2,a,o).map(([x,S])=>[e+x,f+S]),s=Rr(d,a,o).map(([x,S])=>[e+x,f+S]),m=r+l;for(let x=0;x<v.length-1;x++)n.quad([s[x][0],s[x][1],m],[s[x+1][0],s[x+1][1],m],[v[x+1][0],v[x+1][1],m],[v[x][0],v[x][1],m]),n.quad([v[x][0],v[x][1],m],[v[x+1][0],v[x+1][1],m],[v[x+1][0],v[x+1][1],r],[v[x][0],v[x][1],r]);let u=e-d/2,p=e+d/2;n.box(u-t,_,r,t,f-_,l,"-z"),n.box(p,_,r,t,f-_,l,"-z")}function Fe(n,e,_,{sides:r=12,shaftMat:d=g.MARBLE,gold:f=!0}={}){let a=e,t=_;n.mat_(g.MARBLE).cbox(0,0,0,a*2.9,a*.5,a*2.9),n.mat_(d).lathe([[a*1.32,a*.5],[a*1.36,a*.72],[a*1.12,a*.86],[a*1.18,a*1.05],[a,a*1.25],[a*.98,t*.4],[a*.84,t-a*2.3]],r),n.mat_(f?g.GOLD:g.MARBLE).lathe([[a*.86,t-a*2.3],[a*.98,t-a*2.15],[a*.86,t-a*2]],r),n.mat_(g.MARBLE).lathe([[a*.84,t-a*2],[a*.92,t-a*1.5],[a*1.25,t-a*.75],[a*1.42,t-a*.45]],r),n.cbox(0,t-a*.45,0,a*3,a*.45,a*3)}function oe(n,e,_,{sides:r=8,mat:d=g.ROOF,finial:f=!0}={}){let a=e,t=_;n.mat_(g.MARBLE).prism(a*1.12,a*1.12,0,a*.18,r,{capTop:!0}),d===g.ROOF?(n.mat_(g.ROOF).lathe([[a,a*.18],[a*.8,t*.16],[a*.5,t*.48]],r,{smooth:!1,phase:Math.PI/r}),n.mat_(g.GOLD).lathe([[a*.5,t*.48],[a*.56,t*.487],[a*.56,t*.5],[a*.485,t*.507],[a*.2,t*.84],[a*.045,t]],r,{smooth:!1,phase:Math.PI/r})):n.mat_(d).lathe([[a,a*.18],[a*.8,t*.16],[a*.5,t*.48],[a*.2,t*.84],[a*.045,t]],r,{smooth:!1,phase:Math.PI/r}),f&&(n.mat_(g.GOLD).lathe([[a*.1,t*.84],[a*.24,t*.86],[a*.24,t*.875],[a*.08,t*.89]],8),n.lathe([[a*.045,t],[a*.13,t+a*.14],[a*.16,t+a*.28],[a*.1,t+a*.42],[a*.022,t+a*.6],[a*.012,t+a*1.6],[0,t+a*1.8]],8))}function Er(n,e,{kind:_=1,sides:r=20,ribs:d=8,mat:f=g.MARBLE,lantern:a=!0}={}){let t=e,l=[],o=12,v=_===1?1.22:1;for(let s=0;s<=o;s++){let m=s/o*Math.PI*.5,u=_===1?1+.06*Math.sin(m*2):1;l.push([Math.cos(m)*t*u*(_===1?Math.pow(Math.cos(m),.12):1),Math.sin(m)*t*v])}if(l[o][0]=t*.05,n.mat_(g.MARBLE).lathe([[t*1.06,-t*.1],[t*1.09,-t*.03],[t*1.02,0]],r),n.mat_(f).lathe(l,r),d){n.mat_(g.GOLD);let s=l.map(([u,p])=>[u+t*.022,p]),m=.055;for(let u=0;u<d;u++)n.lathe(s,1,{a0:u/d*hr-m/2,a1:u/d*hr+m/2,smooth:!1})}if(a){let s=t*v;n.mat_(g.GOLD).lathe([[t*.1,s-t*.02],[t*.14,s+t*.05],[t*.07,s+t*.1],[t*.11,s+t*.2],[t*.03,s+t*.32],[t*.015,s+t*.75],[0,s+t*.82]],8)}return t*v}function Te(n,e,{height:_=1.05,detail:r=1}={}){let f=Math.max(1,Math.round(e/3.2)),a=e/f;n.mat_(g.MARBLE),n.box(0,0,-.17,e,.14,.34),n.box(0,_-.16,-.2,e,.16,.4);for(let t=0;t<=f;t++)n.box(t*a-.19,0,-.19,.38,_+.1,.38),n.at(t*a,0,0,0,l=>l.mat_(g.GOLD).lathe([[.1,_+.1],[.17,_+.2],[.11,_+.33],[0,_+.4]],6)),n.mat_(g.MARBLE);if(r>0){let t=Math.max(2,Math.round(a/.42));for(let l=0;l<f;l++)for(let o=1;o<t;o++)n.at(l*a+o*a/t,.14,0,0,v=>v.lathe([[.075,0],[.105,.12],[.05,.3],[.085,.55],[.05,_-.4],[.075,_-.3]],6))}else n.box(0,.14,-.05,e,_-.3,.1)}function Pr(n,e,_,r,{solid:d=!0}={}){let f=Math.max(1,Math.round(_/.17)),a=e/f,t=_/f;n.mat_(g.PAVING);for(let l=0;l<f;l++)n.box(l*a,d?0:l*t,-r/2,a+.02,d?(l+1)*t:t,r,d?l===f-1?"-y":"-y+x":"")}var Kr=Math.PI*2;function Vr(n,e,_,r,d,f){let a=e/_*Kr;n.push().rotateY(Math.PI/2-a).translate(0,r,d),f(n),n.pop()}function yr(n,e,_,{detail:r=1,sharp:d=1.15,gold:f=!1}={}){let a=Ar(e,d),t=Math.max(.2,_-a);n.mat_(g.GLASS),Ue(n,0,0,.04,e,t,d,r?10:6),r&&(n.mat_(f?g.GOLD:g.MARBLE),ce(n,0,0,0,e,t,d,Math.max(.14,e*.12),.16,10),n.mat_(g.MARBLE).box(-e/2-.3,-.22,0,e+.6,.22,.3),e>1.6&&n.mat_(g.DARK).box(-.05,0,.05,.1,t+a*.55,.06))}function ve(n,{r:e=6,h:_=40,sides:r=8,stages:d=3,top:f="spire",spireH:a,detail:t=1,foot:l=14,glassEvery:o=1}={}){let v=_/d;n.mat_(g.ASHLAR).prism(e*1.14,e*1.08,-l,.01,r),n.mat_(g.MARBLE).prism(e*1.1,e*1.1,0,.9,r,{capTop:!0});let s=e;for(let u=0;u<d;u++){let p=u*v,x=p+v,S=s*.93;n.mat_(g.ASHLAR).prism(s,s,p,x,r),n.mat_(u===d-1?g.GOLD:g.MARBLE).lathe([[s,x-.9],[s+.38,x-.55],[s+.52,x-.1],[s+.52,x],[S,x+.01]],r,{smooth:!1,phase:Math.PI/r}),t&&n.mat_(g.FRIEZE).prism(s+.06,s+.06,x-1.9,x-.9,r);let i=s*Math.cos(Math.PI/r),c=2*s*Math.sin(Math.PI/r);for(let T=0;T<r;T+=o){let h=Math.min(c*.36,2.6),A=v*(u===d-1?.62:.5);Vr(n,T,r,p+v*.2,i,y=>yr(y,h,A,{detail:t})),t&&Vr(n,T,r,p,i,y=>{y.mat_(g.MARBLE).box(-c/2,0,-.02,.5,v-.9,.3)})}s=S}let m=_;if(n.mat_(g.MARBLE).prism(s*1.12,s*1.12,m,m+1.1,r,{capTop:!0}),t&&r<=8)for(let u=0;u<r;u++){let p=u/r*Kr+Math.PI/r;n.at(Math.cos(p)*s*1.08,m+1.1,Math.sin(p)*s*1.08,0,x=>oe(x,s*.1,s*.85,{sides:4,mat:g.MARBLE}))}if(m+=1.1,f==="spire"){let u=a??_*.6;n.at(0,m,0,0,p=>oe(p,s*.96,u,{sides:r})),m+=u*1.1}else f==="dome"?(n.mat_(g.ASHLAR).prism(s*.9,s*.9,m,m+s*.5,16),n.at(0,m+s*.5,0,0,u=>{m+=s*.5+Er(u,s*.92,{sides:t?20:12,ribs:8})*1.7})):(n.at(0,m,0,0,u=>oe(u,s*.5,s*2.4,{sides:r})),m+=s*2.6);return m}function br(n,{w:e=40,d:_=18,h:r=24,bays:d=6,detail:f=1,foot:a=14,door:t=!0}={}){n.mat_(g.ASHLAR).box(-e/2-.8,-a,-_/2-.8,e+1.6,a+1.2,_+1.6),n.box(-e/2,1.2,-_/2,e,r-1.2,_,"-y"),n.mat_(g.MARBLE).box(-e/2-.5,r,-_/2-.5,e+1,.9,_+1),f&&n.mat_(g.FRIEZE).box(-e/2-.08,r-1.3,-_/2-.08,e+.16,1.3,_+.16,"+y-y");let l=e/d;for(let u of[1,-1]){n.push(),u<0&&n.rotateY(Math.PI);for(let p=0;p<d;p++){let x=-e/2+(p+.5)*l;n.at(x,r*.16,_/2,0,S=>yr(S,Math.min(l*.42,3.4),r*.66,{detail:f}))}for(let p=0;p<=d;p++){let x=-e/2+p*l;n.mat_(g.ASHLAR).box(x-.7,0,_/2,1.4,r*.82,1.6,"-z"),n.mat_(g.MARBLE).box(x-.8,r*.82,_/2,1.6,.4,1.75,"-z"),f&&n.at(x,r*.82+.4,_/2+.85,0,S=>oe(S,.5,r*.22,{sides:4,mat:g.MARBLE}))}n.pop()}for(let u of[1,-1])n.push(),n.rotateY(u>0?Math.PI/2:-Math.PI/2),n.at(0,r*.34,e/2,0,p=>yr(p,_*.3,r*.6,{detail:f,gold:!0})),t&&u>0&&(n.mat_(g.DARK),n.at(0,0,e/2,0,p=>Ue(p,0,0,.05,_*.2,r*.16,1,8)),n.mat_(g.GOLD),n.at(0,0,e/2,0,p=>ce(p,0,0,0,_*.2,r*.16,1,.3,.3,8))),n.pop();let o=_*.5,v=r+.9,s=e/2+.6,m=_/2+.6;if(n.mat_(g.ROOF),n.quad([-s,v,m],[s,v,m],[s,v+o,0],[-s,v+o,0]),n.quad([s,v,-m],[-s,v,-m],[-s,v+o,0],[s,v+o,0]),n.mat_(g.ASHLAR),n.triFlat([s,v,m],[s,v,-m],[s,v+o,0]),n.triFlat([-s,v,-m],[-s,v,m],[-s,v+o,0]),n.mat_(g.GOLD).box(-s,v+o-.1,-.22,s*2,.4,.44),f)for(let u of[-1,1])n.at(u*s,v+o+.2,0,0,p=>oe(p,.45,5,{sides:4,mat:g.GOLD}));return v+o}function wr(n,{r:e=5,colH:_=5.6,n:r=8,detail:d=1}={}){n.mat_(g.PAVING).lathe([[e+1.5,-3],[e+1.5,.2],[e+1.1,.2],[e+1.1,.4],[e+.7,.4],[e+.7,.6],[0,.6]],d?28:14);for(let t=0;t<r;t++){let l=t/r*Kr;n.at(Math.cos(l)*(e-.35),.6,Math.sin(l)*(e-.35),0,o=>Fe(o,.34,_,{sides:d?12:6}))}let f=.6+_,a=d?28:14;n.mat_(g.MARBLE).lathe([[e-1,f],[e+.12,f],[e+.12,f+.5]],a),n.mat_(g.FRIEZE).lathe([[e+.06,f+.5],[e+.06,f+1.2]],a),n.mat_(g.GOLD).lathe([[e+.06,f+1.2],[e+.4,f+1.45],[e+.4,f+1.6],[e-.3,f+1.62]],a),n.at(0,f+1.6,0,0,t=>Er(t,e-.3,{sides:a,ribs:r}))}function Lr(n,{w:e=30,d:_=20,depth:r=20,rail:d="nsew",detail:f=1}={}){n.mat_(g.ASHLAR).box(-e/2,-r,-_/2,e,r-.3,_,"+y-y"),n.mat_(g.MARBLE).box(-e/2-.35,-.75,-_/2-.35,e+.7,.45,_+.7),n.mat_(g.PAVING).box(-e/2,-.3,-_/2,e,.3,_,"-y");let a=(t,l,o)=>{for(let v=0;v<=l;v++)o(-t/2+v*t/l)};n.mat_(g.ASHLAR),a(e,Math.max(2,Math.round(e/9)),t=>{n.box(t-.6,-r,_/2,1.2,r-.75,.55,"-z"),n.box(t-.6,-r,-_/2-.55,1.2,r-.75,.55,"+z")}),a(_,Math.max(2,Math.round(_/9)),t=>{n.box(e/2,-r,t-.6,.55,r-.75,1.2,"-x"),n.box(-e/2-.55,-r,t-.6,.55,r-.75,1.2,"+x")}),d.includes("s")&&n.at(-e/2,0,_/2-.25,0,t=>Te(t,e,{detail:f})),d.includes("n")&&n.at(-e/2,0,-_/2+.25,0,t=>Te(t,e,{detail:f})),d.includes("e")&&n.at(e/2-.25,0,_/2,Math.PI/2,t=>Te(t,_,{detail:f})),d.includes("w")&&n.at(-e/2+.25,0,_/2,Math.PI/2,t=>Te(t,_,{detail:f}))}function be(n,e,{bay:_=4.4,colH:r=4.8,t:d=.9,top:f=1.5,detail:a=1,colR:t=.33,grand:l=!1}={}){let o=Math.max(1,Math.round(e/_)),v=e/o,s=l?t*2.8:.9,m=a?12:6,u=Ar(v-s,.85),p=r+u+f;for(let x=0;x<=o;x++)if(n.at(x*v,0,0,0,S=>Fe(S,t,r,{sides:m})),l){for(let S of[-1,1])n.at(x*v,0,S*t*1.2,0,i=>Fe(i,t*.42,r,{sides:8}));n.at(x*v,p+.22,0,0,S=>oe(S,t*.6,t*5,{sides:4,mat:g.MARBLE}))}n.mat_(g.MARBLE);for(let x=0;x<o;x++)Ke(n,x*v,(x+1)*v,r,p,d,(x+.5)*v,v-s,r,.85,a?12:6);if(l){for(let x=0;x<o;x++){let S=(x+.5)*v;n.mat_(g.MARBLE),ce(n,S,r,d/2,v-s,r,.85,.5,.24,12),n.at(S,0,0,Math.PI,i=>ce(i,0,r,d/2,v-s,r,.85,.5,.24,12))}n.mat_(g.FRIEZE).box(0,p-1,-d/2-.06,e,.9,d+.12,"+y-y")}return n.mat_(g.GOLD).box(0,p,-d/2-.12,e,.22,d+.24),p+.22}function Mr(n,e,_,r,d,f,a,{width:t=7,span:l=24,detail:o=1,parapet:v=!0,slope:s=0,balusters:m=!1}={}){let u=Math.hypot(d-_,f-r),p=Math.atan2(-(f-r),d-_),x=Math.max(1,Math.round(u/l)),S=u/x,i=Math.min(3.4,S*.2),c=S-i,T=.8,h=Ar(c,T),A=a-1.5-h,y=(d-_)/u,b=(f-r)/u;n.push().translate(_,0,r).rotateY(p),s&&n.shearYX(s);let E=[];for(let R=0;R<=x;R++){let w=_+y*R*S,O=r+b*R*S,M=1/0;for(let L of[-3,0,3])M=Math.min(M,e(w-b*L,O+y*L));M=Math.min(M-3,A-2)-Math.max(0,s*R*S),E.push(M);let z=A-M;n.mat_(g.ASHLAR).box(R*S-i/2,M,-t/2-.3,i,z,t+.6,"-y"),z>22&&n.box(R*S-i/2-.5,M,-t/2-.8,i+1,z*.45,t+1.6,"-y"),n.mat_(g.MARBLE);for(let L=A-.5;L>M+6;L-=17)n.box(R*S-i/2-.25,L,-t/2-.55,i+.5,.5,t+1.1);o&&n.at(R*S,a+(v?1.15:0),0,0,L=>{for(let F of[-1,1])L.mat_(g.MARBLE).box(-.3,0,F*(t/2-.1)-.3,.6,.5,.6),L.at(0,.5,F*(t/2-.1),0,N=>oe(N,.24,2.6,{sides:4,mat:g.GOLD}))})}n.mat_(g.ASHLAR);for(let R=0;R<x;R++){Ke(n,R*S,(R+1)*S,A,a-.5,t,(R+.5)*S,c,A,T,o?14:8);let w=Math.max(E[R],E[R+1]);if(A-w>70){let O=w+(A-w)*.5;Ke(n,R*S+i/2,(R+1)*S-i/2,O-h,O+2.4,t*.7,(R+.5)*S,c,O-h,T,o?12:8)}}if(n.mat_(g.MARBLE).box(-1,a-.5,-t/2-.5,u+2,.3,t+1),n.mat_(g.PAVING).box(-1,a-.2,-t/2,u+2,.2,t,"-y"),v)if(o)for(let R of[-1,1])n.at(0,a,R*(t/2-.25),0,w=>Te(w,u,{detail:m?1:0}));else for(let R of[-1,1])n.mat_(g.MARBLE).box(0,a,R*(t/2-.25)-.15,u,1,.3);n.pop()}function k_(n,{seed:e=1,scale:_=1,detail:r=1}={}){let d=ze(e*977+5),f=_,a=(T,h)=>T+(h-T)*d(),t=a(64,86)*f,l=a(44,58)*f,o=46;n.at(0,4*f,0,0,T=>Lr(T,{w:t,d:l,depth:o,rail:"s",detail:r?1:0}));let v=Math.round(t/(9*f));for(let T=0;T<v;T++){let h=-t/2+(T+.5)*(t/v);n.at(h,4*f-15*f,l/2+.02,0,A=>{A.mat_(g.DARK),Ue(A,0,0,.02,4.6*f,6*f,1,8),r&&(A.mat_(g.MARBLE),ce(A,0,0,0,4.6*f,6*f,1,.4*f,.3,8))})}let s=4*f,m=t*.62,u=l*.36,p=a(22,30)*f;n.at(0,s,-l*.2,0,T=>br(T,{w:m,d:u,h:p,bays:Math.round(m/(7*f)),detail:r,foot:2}));let x=a(74,112)*f;n.at(a(-6,6)*f,s,-l*.2-u*.2,0,T=>ve(T,{r:7.4*f,h:x,sides:8,stages:4,top:"spire",spireH:x*a(.5,.7),detail:r,foot:4}));let S=[[-t*.42,-l*.34],[t*.42,-l*.34],[-t*.44,l*.3],[t*.44,l*.3],[-t*.2,-l*.44],[t*.22,-l*.44]];for(let[T,h]of S){if(d()<.18)continue;let A=a(30,68)*f,y=a(3.4,5.2)*f;n.at(T,s,h,d()*.4,b=>ve(b,{r:y,h:A,sides:d()<.5?6:8,stages:A>46*f?3:2,top:d()<.72?"spire":"dome",spireH:A*a(.5,.85),detail:r,foot:6}))}let i=a(8.5,11.5)*f;n.at(a(-10,10)*f,s,l*.2,0,T=>{T.mat_(g.ASHLAR).prism(i,i,0,i*1.15,16),T.mat_(g.GOLD).lathe([[i,i*1.15],[i+.5*f,i*1.2],[i+.5*f,i*1.27],[i*.95,i*1.28]],16,{smooth:!1,phase:Math.PI/16});for(let h=0;h<16;h+=2)Vr(T,h,16,i*.2,i*Math.cos(Math.PI/16),A=>yr(A,i*.2,i*.8,{detail:r}));T.at(0,i*1.28,0,0,h=>Er(h,i*.95,{sides:r?24:14,ribs:12}))});let c=r?5:3;for(let T=0;T<c;T++){let h=a(-t*.48,t*.48),A=a(-l*.1,l*.44),y=a(16,34)*f;n.at(h,s,A,0,b=>{b.mat_(g.MARBLE).prism(1.3*f,1.1*f,0,y*.45,6,{capTop:!0}),b.at(0,y*.45,0,0,E=>oe(E,1.05*f,y*.7,{sides:6,mat:g.MARBLE}))})}}function q_(n,e=3.2){n.mat_(g.MARBLE).cbox(0,0,0,.5,.35,.5),n.mat_(g.DARK).lathe([[.1,.35],[.07,e*.5],[.06,e-.55],[.16,e-.5]],6),n.mat_(g.GLASS).prism(.2,.26,e-.5,e-.05,4),n.mat_(g.GOLD).lathe([[.3,e-.05],[.2,e+.08],[.04,e+.2],[0,e+.36]],4,{smooth:!1,phase:Math.PI/4}),n.lathe([[.22,e-.56],[.28,e-.5],[.22,e-.46]],4,{smooth:!1,phase:Math.PI/4})}function Ur(n,e=2.3){for(let _ of[-1,1])n.mat_(g.MARBLE).box(_*(e/2-.42)-.16,0,-.24,.32,.4,.48),n.box(_*(e/2-.42)-.22,0,-.28,.44,.08,.56);n.mat_(g.MARBLE).box(-e/2,.4,-.3,e,.13,.6),n.mat_(g.GOLD).box(-e/2+.06,.445,.3,e-.12,.04,.012),n.box(-e/2+.06,.445,-.312,e-.12,.04,.012)}function j_(n,e=6,_=.62){return n.mat_(g.MARBLE).box(-e/2,0,-_/2,e,.1,_),n.box(-e/2+.06,.1,-_/2+.06,e-.12,.34,_-.12),n.box(-e/2,.44,-_/2,e,.1,_),n.mat_(g.GOLD).box(-e/2+.05,.3,-_/2+.045,e-.1,.035,_-.09),n.mat_(g.DARK).box(-e/2+.1,.5,-_/2+.1,e-.2,.03,_-.2),.5}function ke(n,e=.75){return n.mat_(g.MARBLE).lathe([[e*.62,0],[e*.7,.08],[e*.5,.16],[e*.42,.36],[e*.9,.8],[e,1],[e*1.07,1.04],[e*1.07,1.12],[e*.9,1.12],[e*.86,1.04]],14),n.mat_(g.GOLD).lathe([[e*.94,.83],[e*1,.87],[e*.96,.91]],14),n.mat_(g.DARK).lathe([[e*.88,1.05],[0,1.07]],14),1.05}function kr(n,e=1.3){let _={smooth:!1,phase:Math.PI/8};n.mat_(g.MARBLE).lathe([[.95,0],[.95,.22],[.74,.32],[.62,1.15],[.76,1.25],[.76,1.36],[0,1.36]],8,_),n.mat_(g.FRIEZE).prism(.66,.64,.5,1,8),n.mat_(g.GOLD).lathe([[.2,1.36],[.09,1.46],[.07,1.95],[.14,2]],8);let r=2+e,d=(f,a)=>n.lathe([[f-a,-a],[f+a,-a],[f+a,a],[f-a,a],[f-a,-a]],40);return n.push().translate(0,r,0),d(e,.05),n.push().rotateX(Math.PI/2),d(e*.98,.045),n.pop(),n.push().rotateZ(.41).rotateX(.2),d(e*.86,.04),n.pop(),n.push().rotateY(.9).rotateX(Math.PI/2-.5),d(e*.72,.035),n.pop(),n.push().rotateZ(.41),n.lathe([[.022,-e*1.08],[.022,e*1.08]],6),n.pop(),n.lathe([[0,-.24],[.17,-.17],[.24,0],[.17,.17],[0,.24]],12),n.pop(),r+e}function U_(n,e){let _=e*.35,r=e*.7;return n<_?1.12+(.96-1.12)*((n-2.8)/(_-2.8)):.96+(.76-.96)*((n-_)/(r-_))}function er(n,e=22){let _=Math.PI,r={smooth:!1,phase:_/8};n.mat_(g.PAVING).lathe([[5.2,-4],[5.2,.25],[4.4,.25],[4.4,.5],[3.6,.5],[3.6,.75],[0,.75]],24),n.mat_(g.GOLD).lathe([[3.3,.76],[3.1,.77]],24),n.mat_(g.MARBLE).lathe([[2,.75],[2,.98],[1.8,1.08],[1.66,1.24]],8,r),n.mat_(g.FRIEZE).prism(1.52,1.52,1.24,2.34,8),n.mat_(g.MARBLE).lathe([[1.52,2.34],[1.66,2.42],[1.86,2.52],[1.86,2.68],[1.2,2.8],[0,2.8]],8,r);for(let t=0;t<8;t++){let l=(t+.5)*_/4;n.at(Math.cos(l)*1.6,1.24,Math.sin(l)*1.6,0,o=>o.mat_(g.MARBLE).lathe([[.14,0],[.14,.07],[.1,.12],[.085,.96],[.14,1.03],[.14,1.1]],8))}n.mat_(g.GOLD).lathe([[1.9,2.69],[1.86,2.72],[1.26,2.82]],8,r);let d=e*.35,f=e*.7;n.mat_(g.MARBLE).lathe([[1.12,2.8],[.96,d],[.76,f]],8,r),n.mat_(g.GOLD);for(let t=0;t<8;t++){n.push().rotateY((t+.5)*_/4);for(let[o,v,s,m]of[[1.12,2.8,.96,d],[.96,d,.76,f]])n.quad([o+.04,v,-.055],[s+.04,m,-.055],[s+.04,m,.055],[o+.04,v,.055]),n.quad([o+.04,v,.055],[s+.04,m,.055],[s+.04-.09,m,.055],[o+.04-.09,v,.055]),n.quad([o+.04-.09,v,-.055],[s+.04-.09,m,-.055],[s+.04,m,-.055],[o+.04,v,-.055]);n.pop(),n.push().rotateY(t*_/4);let l=Math.cos(_/8);for(let o of[3,f-.3]){let v=U_(o,e)*l;n.box(v-.03,o-.09,-.09,.14,.18,.18)}n.pop()}for(let t of[.3,.5]){let l=U_(e*t,e);n.lathe([[l,e*t-.12],[l+.12,e*t],[l,e*t+.12]],8,r)}n.lathe([[.76,f-.16],[.9,f-.04],[.9,f+.04]],8,r);let a=e*.86;for(let t=0;t<4;t++){n.push().rotateY(t/4*Math.PI*2+Math.PI/4);let l=[[.55,e*.7],[1.5,e*.76],[1.75,e*.84],[1.3,e*.93],[.5,e*1]];for(let o=0;o<l.length-1;o++){let[v,s]=l[o],[m,u]=l[o+1],p=.16-o*.025;n.quad([v,s,-p],[m,u,-p],[m,u,p],[v,s,p]),n.quad([v,s,p],[m,u,p],[m-.2,u,p],[v-.2,s,p]),n.quad([v-.2,s,-p],[m-.2,u,-p],[m,u,-p],[v,s,-p]),n.quad([v-.2,s,p],[m-.2,u,p],[m-.2,u,-p],[v-.2,s,-p])}n.pop()}return n.mat_(g.MARBLE).lathe([[.72,e*.7],[.9,e*.72],[.4,e*.76],[0,e*.77]],8),a}function Y_(n,{w:e=70,tiers:_=3,step:r=22,out:d=9,detail:f=0,seed:a=1}={}){let t=ze(a*131+7);for(let l=0;l<_;l++){let o=e*(1-l*.16),v=-l*r,s=l*d,m=16,u=m/2;n.at(0,v,s,0,p=>{Lr(p,{w:o,d:m,depth:r+26,rail:"s",detail:0});let x=Math.max(3,Math.round(o/8.5)),S=o/x,i=-r+.4;for(let c=0;c<x;c++){let T=-o/2+(c+.5)*S,h=S*.56,A=r*.24;p.at(T,i,u+.03,0,E=>{E.mat_(t()<.35?g.GLASS:g.DARK),Ue(E,0,0,.02,h,A,1.05,8),E.mat_(g.MARBLE),ce(E,0,0,0,h,A,1.05,.4,.34,8)});let y=i+r*.52,b=r*.27;for(let E of[-.2,.2])p.at(T+E*S,y,u+.03,0,R=>{R.mat_(t()<.6?g.GLASS:g.DARK),Ue(R,0,0,.02,S*.17,b*.72,1.3,6),R.mat_(g.MARBLE).box(-S*.11,-.3,0,S*.22,.3,.28)});p.mat_(g.MARBLE).box(T-S/2-.35,-r-4,u,.7,r+3.2,.7,"-z")}if(p.mat_(g.MARBLE).box(-o/2-.2,i+r*.46,u,o+.4,.42,.5,"-z"),p.box(-o/2-.2,i+r*.86,u,o+.4,.34,.42,"-z"),p.mat_(g.GOLD).box(-o/2,-1.1,u+.36,o,.3,.12),l>0){let c=o*.72,T=2.2,h=-d+u;p.at(-c/2,0,T,0,A=>{let y=be(A,c,{bay:4.4,colH:4.4,t:.7,top:1,detail:0});A.mat_(g.ROOF).quad([-.5,y,.6],[c+.5,y,.6],[c+.5,y+2.6,h-T],[-.5,y+2.6,h-T]),A.mat_(g.MARBLE).box(-.5,y-.25,.35,c+1,.25,.3)})}else p.at(0,0,-1.5,0,c=>{wr(c,{r:5.2,colH:6.2,n:8,detail:0})});for(let c=0;c<2+(l===0?1:0);c++){let T=c%2?1:-1,h=T*o*(.3+.16*t()),A=12+t()*16;p.at(h,0,-m*.18,0,y=>ve(y,{r:2.2+t()*1.4,h:A,sides:6,stages:2,top:t()<.7?"spire":"dome",spireH:A*.8,detail:0,foot:1,glassEvery:2}))}})}}var kt=`
+void main() { outColor = texture(uTex, vUv); }`,mr=class{constructor(e,r={}){let _=new fa({canvas:e,antialias:!1,alpha:!1,depth:!1,stencil:!1,powerPreference:"high-performance",reversedDepthBuffer:!0});_.outputColorSpace=j_,_.toneMapping=Y_,_.autoClear=!1,_.info.autoReset=!1,_.setPixelRatio(1),this.renderer=_,this.reversed=_.capabilities.reversedDepthBuffer===!0,this.depthDefines=this.reversed?{REVERSED_DEPTH:1}:{},this.scene=new be,this.sceneT=new be,this.scene.matrixWorldAutoUpdate=!1,this.sceneT.matrixWorldAutoUpdate=!1,this.camera=new nr(55,16/9,.3,12e4),this.renderScale=r.renderScale??1,this.exposure=.29,this.bloomStrength=.1,this.time=0,this.onBeforeScene=[],this.sky=new vr(_,r.sky),this.globals={uTime:{value:0},uFrame:{value:0},uSunDir:{value:this.sky.sunDir},uSunColor:{value:this.sky.sunColor},uSH:{value:this.sky.sh},uBounce:{value:.07},uLamps:{value:Array.from({length:8},()=>new $)},...this.sky.uniforms},this.camUniforms={uProjInv:{value:new te},uCamWorld:{value:new te},uCamPos:{value:new z}},this.shadows=new je(this,r.shadows),this.cloudShadow=new $(0,0,.7,.72),this.terrainUniforms={},this.skyPass=new U({fragment:Xt,far:this.reversed,uniforms:{...this.sky.uniforms,...this.camUniforms,uSunDir:this.globals.uSunDir,uSunColor:this.globals.uSunColor}}),this.sceneUniforms={uOpaque:{value:null},uLinDepth:{value:null},uProjJ:{value:new te},uResolution:{value:new j}},this.linDepthPass=new U({fragment:el,defines:this.depthDefines,uniforms:{uDepth:{value:null},uProjInv:this.camUniforms.uProjInv}}),this.copyPass=new U({fragment:rl,uniforms:{uTex:{value:null}}}),this.fog=new Yr(this),this.ao=new qr(this),this.taa=new jr(this),this.bloom=new or,this.tonemap=new U({fragment:Qt,uniforms:{uColor:{value:null},uBloom:{value:null},uBloomStrength:{value:.06},uExposure:{value:this.exposure},uSaturation:{value:1.42},uContrast:{value:1.14},uVignette:{value:.22},uSharpen:{value:.5},uTexel:{value:new j}}}),this._viewProj=new te,this.setSize(e.clientWidth||1280,e.clientHeight||720)}resetGL(){if(this.renderer.resetState(),this.reversed){let e=this.renderer.state.buffers.depth;e.setReversed(!0),e.setClear(1)}}attachWorld(){this.volumetrics=new r_(this),this.volumetrics.setSize(this.rw,this.rh)}lit(){let e=this.globals;return{...this.sky.uniforms,...this.shadows.uniforms,...this.terrainUniforms,uSunDir:e.uSunDir,uSunColor:e.uSunColor,uSH:e.uSH,uBounce:e.uBounce,uLamps:e.uLamps,uTime:e.uTime,uFrame:e.uFrame,uWeatherTex:{value:this.sky.weather.texture},uCloudShadow:{value:this.cloudShadow}}}setSize(e,r,_=!1){this.displayW=Math.max(2,Math.floor(e)),this.displayH=Math.max(2,Math.floor(r)),_||this.renderer.setSize(this.displayW,this.displayH,!1);let l=Math.max(2,Math.round(this.displayW*this.renderScale)),f=Math.max(2,Math.round(this.displayH*this.renderScale));this.rw=l,this.rh=f,this.rtScene?.dispose(),this.rtFog?.dispose(),this.rtScene=me(l,f,{depthBuffer:!0}),this.rtScene.depthTexture=new Qe(l,f,ge),this.rtScene.depthTexture.minFilter=this.rtScene.depthTexture.magFilter=ue,this.rtFog=me(l,f),this.volumetrics?.setSize(l,f),this.ao.setSize(l,f),this.rtOpaque?.dispose(),this.rtLinDepth?.dispose(),this.rtOpaque=me(l,f),this.rtLinDepth=me(l,f,{type:ge,format:he,minFilter:ue,magFilter:ue}),this.sceneUniforms.uOpaque.value=this.rtOpaque.texture,this.sceneUniforms.uLinDepth.value=this.rtLinDepth.texture,this.sceneUniforms.uResolution.value.set(l,f),_||(this.taa.setSize(this.displayW,this.displayH),this.bloom.setSize(this.displayW,this.displayH)),this.tonemap.uniforms.uTexel.value.set(1/this.displayW,1/this.displayH),this.camera.aspect=this.displayW/this.displayH,this.camera.updateProjectionMatrix()}setLamps(e,r=2){this.lampList=e.map(([_,l,f],t)=>({x:_,y:l,z:f,s:r,i:t,d:0}))}_updateLamps(e){let r=this.lampList,_=this.globals.uLamps.value;if(!r||!r.length)return;let l=e.position;for(let f of r)f.d=Math.hypot(f.x-l.x,f.y-l.y,f.z-l.z);r.sort((f,t)=>f.d-t.d);for(let f=0;f<8;f++){let t=r[f],a=t?t.s*(1-Math.min(1,Math.max(0,(t.d-60)/30)))*(.94+.06*Math.sin(this.time*6.3+t.i*2.4)):0;t&&a>0?_[f].set(t.x,t.y,t.z,a):_[f].set(0,0,0,0)}}setRenderScale(e){this.renderScale=e,this.setSize(this.displayW,this.displayH,!0),this.tonemap.uniforms.uSharpen.value=.45+.5*Math.min(1,Math.max(0,(1-e)/.45))}render(e,r={}){let _=this.renderer;this.time+=e,this.globals.uTime.value=this.time,this.globals.uFrame.value=(this.globals.uFrame.value+1)%64,this._updateLamps(this.camera),_.info.reset(),this.sky.update(e);let l=this.camera;l.updateMatrixWorld(),this.reversed&&(l._reversedDepth=!0),l.updateProjectionMatrix(),this._viewProj.multiplyMatrices(l.projectionMatrix,l.matrixWorldInverse),this.taa.applyJitter(l,this.rw,this.rh),this.camUniforms.uProjInv.value.copy(l.projectionMatrixInverse),this.camUniforms.uCamWorld.value.copy(l.matrixWorld),this.camUniforms.uCamPos.value.setFromMatrixPosition(l.matrixWorld);for(let o of this.onBeforeScene)o(l,e);this.cloudShadow.x=this.sky.cloudTime*14,this.cloudShadow.y=this.sky.cloudTime*5,this.shadows.update(l),_.setRenderTarget(this.rtScene),_.clear(!1,!0,!1),this.reversed||(this.skyPass.render(_,this.rtScene),_.setRenderTarget(this.rtScene)),_.render(this.scene,l),this.reversed&&this.skyPass.render(_,this.rtScene),this.sceneT.children.length&&(this.copyPass.uniforms.uTex.value=this.rtScene.texture,this.copyPass.render(_,this.rtOpaque),this.linDepthPass.uniforms.uDepth.value=this.rtScene.depthTexture,this.linDepthPass.render(_,this.rtLinDepth),this.sceneUniforms.uProjJ.value.copy(l.projectionMatrix),_.setRenderTarget(this.rtScene),_.render(this.sceneT,l));let f=this.volumetrics?.enabled?this.volumetrics.render(_,this.rtScene.depthTexture):null,t=this.ao.enabled?this.ao.render(_,this.rtScene.depthTexture,l):null;this.fog.render(_,this.rtScene.texture,this.rtScene.depthTexture,this.rtFog,f,this.volumetrics?.maxDist??0,t);let a=this.rtFog.texture;if(this.taa.enabled&&(a=this.taa.render(_,this.rtFog.texture,this.rtScene.depthTexture,this.rw,this.rh),this.taa.prevViewProj.copy(this._viewProj)),r.toScreen===!1)return a;let d=this.bloom.render(_,a),v=this.tonemap.uniforms;v.uColor.value=this.debugTex??a,v.uBloom.value=d,v.uBloomStrength.value=this.debugTex?0:this.bloomStrength??.06,v.uExposure.value=this.exposure,this.tonemap.render(_,null)}};var A={ASHLAR:0,MARBLE:1,GOLD:2,ROOF:3,PAVING:4,FRIEZE:5,GLASS:6,DARK:7},__=Math.PI*2,ve=class{constructor(){this.pos=[],this.nrm=[],this.mat=[],this.idx=[],this.m=new te,this.stack=[],this.matId=A.ASHLAR,this.flip=!1,this._v=new z,this._n=new z,this._nm=new J_}get vertexCount(){return this.pos.length/3}get triCount(){return this.idx.length/3}push(){return this.stack.push(this.m.clone()),this}pop(){return this.m.copy(this.stack.pop()),this}translate(e,r,_){return this.m.multiply(sr.makeTranslation(e,r,_)),this}rotateY(e){return this.m.multiply(sr.makeRotationY(e)),this}rotateX(e){return this.m.multiply(sr.makeRotationX(e)),this}rotateZ(e){return this.m.multiply(sr.makeRotationZ(e)),this}scale(e,r,_){return this.m.multiply(sr.makeScale(e,r,_)),this}shearYX(e){return this.m.multiply(sr.set(1,0,0,0,e,1,0,0,0,0,1,0,0,0,0,1)),this}at(e,r,_,l,f){return this.push().translate(e,r,_),l&&this.rotateY(l),f(this),this.pop()}mat_(e){return this.matId=e,this}vert(e,r,_,l,f,t){let a=this._v.set(e,r,_).applyMatrix4(this.m);this._nm.getNormalMatrix(this.m);let d=this._n.set(l,f,t).applyMatrix3(this._nm).normalize();return this.pos.push(a.x,a.y,a.z),this.nrm.push(d.x,d.y,d.z),this.mat.push(this.matId),this.pos.length/3-1}tri(e,r,_){this.flip?this.idx.push(e,_,r):this.idx.push(e,r,_)}quad(e,r,_,l){let f=r[0]-e[0],t=r[1]-e[1],a=r[2]-e[2],d=l[0]-e[0],v=l[1]-e[1],o=l[2]-e[2],p=t*o-a*v,s=a*d-f*o,x=f*v-t*d,m=Math.hypot(p,s,x)||1;p/=m,s/=m,x/=m;let c=this.vert(e[0],e[1],e[2],p,s,x),u=this.vert(r[0],r[1],r[2],p,s,x),i=this.vert(_[0],_[1],_[2],p,s,x),S=this.vert(l[0],l[1],l[2],p,s,x);this.tri(c,u,i),this.tri(c,i,S)}triFlat(e,r,_){let l=r[0]-e[0],f=r[1]-e[1],t=r[2]-e[2],a=_[0]-e[0],d=_[1]-e[1],v=_[2]-e[2],o=f*v-t*d,p=t*a-l*v,s=l*d-f*a,x=Math.hypot(o,p,s)||1;o/=x,p/=x,s/=x,this.tri(this.vert(e[0],e[1],e[2],o,p,s),this.vert(r[0],r[1],r[2],o,p,s),this.vert(_[0],_[1],_[2],o,p,s))}box(e,r,_,l,f,t,a=""){let d=e+l,v=r+f,o=_+t;return a.includes("+x")||this.quad([d,r,o],[d,r,_],[d,v,_],[d,v,o]),a.includes("-x")||this.quad([e,r,_],[e,r,o],[e,v,o],[e,v,_]),a.includes("+y")||this.quad([e,v,o],[d,v,o],[d,v,_],[e,v,_]),a.includes("-y")||this.quad([e,r,_],[d,r,_],[d,r,o],[e,r,o]),a.includes("+z")||this.quad([e,r,o],[d,r,o],[d,v,o],[e,v,o]),a.includes("-z")||this.quad([d,r,_],[e,r,_],[e,v,_],[d,v,_]),this}cbox(e,r,_,l,f,t,a){return this.box(e-l/2,r,_-t/2,l,f,t,a)}lathe(e,r,{smooth:_=!0,a0:l=0,a1:f=__,capTop:t=!1,capBottom:a=!1,phase:d=0}={}){let v=Math.abs(f-l-__)<1e-6,o=e.length,p=e.map((x,m)=>{let c=e[Math.max(0,m-1)],u=e[Math.min(o-1,m+1)],i=u[0]-c[0],S=u[1]-c[1],T=Math.hypot(i,S)||1;return[S/T,-i/T]});for(let x=0;x<r;x++){let m=l+(f-l)*x/r+d,c=l+(f-l)*(x+1)/r+d,u=(m+c)/2;for(let i=0;i<o-1;i++){let[S,T]=e[i],[h,g]=e[i+1];if(S<1e-5&&h<1e-5)continue;let R=(O,w,G,V,D)=>{let W=Math.cos(G),N=Math.sin(G),B=Math.cos(D),ne=Math.sin(D);return this.vert(O*W,w,O*N,p[V][0]*B,p[V][1],p[V][0]*ne)},b=_?m:u,y=_?c:u,E=R(S,T,m,i,b),F=R(S,T,c,i,y),M=R(h,g,m,i+1,b),L=R(h,g,c,i+1,y);S>1e-5&&this.tri(E,L,F),h>1e-5&&this.tri(E,M,L)}}let s=(x,m)=>{let[c,u]=e[x];if(c<1e-5)return;let i=this.vert(0,u,0,0,m?1:-1,0);for(let S=0;S<r;S++){let T=l+(f-l)*S/r+d,h=l+(f-l)*(S+1)/r+d,g=this.vert(c*Math.cos(T),u,c*Math.sin(T),0,m?1:-1,0),R=this.vert(c*Math.cos(h),u,c*Math.sin(h),0,m?1:-1,0);m?this.tri(i,R,g):this.tri(i,g,R)}};return t&&s(o-1,!0),a&&s(0,!1),this}prism(e,r,_,l,f,t={}){return this.lathe([[e,_],[r,l]],f,{smooth:!1,phase:Math.PI/f,...t})}ribbon(e,r,_,l=!0){let f=e.length,t=l?f:f-1;for(let a=0;a<t;a++){let d=e[a],v=e[(a+1)%f];this.quad([d[0],d[1],r],[v[0],v[1],r],[v[0],v[1],_],[d[0],d[1],_])}return this}build(){let e=new Me;return e.setAttribute("position",new H(this.pos,3)),e.setAttribute("normal",new H(this.nrm,3)),e.setAttribute("aMat",new H(this.mat,1)),e.setIndex(this.pos.length/3>65535?new _a(this.idx,1):new ra(this.idx,1)),e.computeBoundingSphere(),e.computeBoundingBox(),e}},sr=new te;function a_(n,e=1,r=12){let _=n/2,l=[];if(e<=.5){for(let o=0;o<=r;o++){let p=Math.PI*(1-o/r);l.push([Math.cos(p)*_,Math.sin(p)*_])}return l}let f=e*n,t=f-_,a=Math.sqrt(Math.max(f*f-t*t,0)),d=Math.atan2(a,-t),v=Math.floor(r/2);for(let o=0;o<=v;o++){let p=Math.PI+(d-Math.PI)*(o/v);l.push([t+Math.cos(p)*f,Math.sin(p)*f])}for(let o=v-1;o>=0;o--)l.push([-l[o][0],l[o][1]]);return l}function t_(n,e=1){if(e<=.5)return n/2;let r=e*n,_=r-n/2;return Math.sqrt(Math.max(r*r-_*_,0))}function xr(n,e,r,_,l,f,t,a,d,v=1,o=12){let p=f/2,s=-f/2,x=t-a/2,m=t+a/2,c=a_(a,v,o).map(([i,S])=>[t+i,d+S]),u=(i,S)=>{let T=(h,g,R,b)=>S?n.quad([h[0],h[1],i],[g[0],g[1],i],[R[0],R[1],i],[b[0],b[1],i]):n.quad([b[0],b[1],i],[R[0],R[1],i],[g[0],g[1],i],[h[0],h[1],i]);x>e+1e-4&&T([e,_],[x,_],[x,l],[e,l]),r>m+1e-4&&T([m,_],[r,_],[r,l],[m,l]);for(let h=0;h<c.length-1;h++)T(c[h],c[h+1],[c[h+1][0],l],[c[h][0],l])};u(p,!0),u(s,!1),n.quad([x,_,p],[x,_,s],[x,d,s],[x,d,p]),n.quad([m,_,s],[m,_,p],[m,d,p],[m,d,s]);for(let i=0;i<c.length-1;i++){let S=c[i],T=c[i+1];n.quad([S[0],S[1],p],[S[0],S[1],s],[T[0],T[1],s],[T[0],T[1],p])}n.quad([e,l,p],[r,l,p],[r,l,s],[e,l,s]),n.quad([e,_,s],[e,_,p],[e,l,p],[e,l,s]),n.quad([r,_,p],[r,_,s],[r,l,s],[r,l,p])}function ur(n,e,r,_,l,f,t=1,a=10){let d=e-l/2,v=e+l/2;n.quad([d,r,_],[v,r,_],[v,f,_],[d,f,_]);let o=a_(l,t,a).map(([p,s])=>[e+p,f+s]);for(let p=0;p<o.length-1;p++)n.triFlat([e,f,_],[o[p+1][0],o[p+1][1],_],[o[p][0],o[p][1],_])}function ze(n,e,r,_,l,f,t,a,d,v=10){let o=a_(l+a*2,t,v).map(([c,u])=>[e+c,f+u]),p=a_(l,t,v).map(([c,u])=>[e+c,f+u]),s=_+d;for(let c=0;c<o.length-1;c++)n.quad([p[c][0],p[c][1],s],[p[c+1][0],p[c+1][1],s],[o[c+1][0],o[c+1][1],s],[o[c][0],o[c][1],s]),n.quad([o[c][0],o[c][1],s],[o[c+1][0],o[c+1][1],s],[o[c+1][0],o[c+1][1],_],[o[c][0],o[c][1],_]);let x=e-l/2,m=e+l/2;n.box(x-a,r,_,a,f-r,d,"-z"),n.box(m,r,_,a,f-r,d,"-z")}function rr(n,e,r,{sides:_=12,shaftMat:l=A.MARBLE,gold:f=!0}={}){let t=e,a=r;n.mat_(A.MARBLE).cbox(0,0,0,t*2.9,t*.5,t*2.9),n.mat_(l).lathe([[t*1.32,t*.5],[t*1.36,t*.72],[t*1.12,t*.86],[t*1.18,t*1.05],[t,t*1.25],[t*.98,a*.4],[t*.84,a-t*2.3]],_),n.mat_(f?A.GOLD:A.MARBLE).lathe([[t*.86,a-t*2.3],[t*.98,a-t*2.15],[t*.86,a-t*2]],_),n.mat_(A.MARBLE).lathe([[t*.84,a-t*2],[t*.92,a-t*1.5],[t*1.25,a-t*.75],[t*1.42,a-t*.45]],_),n.cbox(0,a-t*.45,0,t*3,t*.45,t*3)}function we(n,e,r,{sides:_=8,mat:l=A.ROOF,finial:f=!0}={}){let t=e,a=r;n.mat_(A.MARBLE).prism(t*1.12,t*1.12,0,t*.18,_,{capTop:!0}),l===A.ROOF?(n.mat_(A.ROOF).lathe([[t,t*.18],[t*.8,a*.16],[t*.5,a*.48]],_,{smooth:!1,phase:Math.PI/_}),n.mat_(A.GOLD).lathe([[t*.5,a*.48],[t*.56,a*.487],[t*.56,a*.5],[t*.485,a*.507],[t*.2,a*.84],[t*.045,a]],_,{smooth:!1,phase:Math.PI/_})):n.mat_(l).lathe([[t,t*.18],[t*.8,a*.16],[t*.5,a*.48],[t*.2,a*.84],[t*.045,a]],_,{smooth:!1,phase:Math.PI/_}),f&&(n.mat_(A.GOLD).lathe([[t*.1,a*.84],[t*.24,a*.86],[t*.24,a*.875],[t*.08,a*.89]],8),n.lathe([[t*.045,a],[t*.13,a+t*.14],[t*.16,a+t*.28],[t*.1,a+t*.42],[t*.022,a+t*.6],[t*.012,a+t*1.6],[0,a+t*1.8]],8))}function l_(n,e,{kind:r=1,sides:_=20,ribs:l=8,mat:f=A.MARBLE,lantern:t=!0}={}){let a=e,d=[],v=12,o=r===1?1.22:1;for(let p=0;p<=v;p++){let s=p/v*Math.PI*.5,x=r===1?1+.06*Math.sin(s*2):1;d.push([Math.cos(s)*a*x*(r===1?Math.pow(Math.cos(s),.12):1),Math.sin(s)*a*o])}if(d[v][0]=a*.05,n.mat_(A.MARBLE).lathe([[a*1.06,-a*.1],[a*1.09,-a*.03],[a*1.02,0]],_),n.mat_(f).lathe(d,_),l){n.mat_(A.GOLD);let p=d.map(([x,m])=>[x+a*.022,m]),s=.055;for(let x=0;x<l;x++)n.lathe(p,1,{a0:x/l*__-s/2,a1:x/l*__+s/2,smooth:!1})}if(t){let p=a*o;n.mat_(A.GOLD).lathe([[a*.1,p-a*.02],[a*.14,p+a*.05],[a*.07,p+a*.1],[a*.11,p+a*.2],[a*.03,p+a*.32],[a*.015,p+a*.75],[0,p+a*.82]],8)}return a*o}function Ce(n,e,{height:r=1.05,detail:_=1}={}){let f=Math.max(1,Math.round(e/3.2)),t=e/f;n.mat_(A.MARBLE),n.box(0,0,-.17,e,.14,.34),n.box(0,r-.16,-.2,e,.16,.4);for(let a=0;a<=f;a++)n.box(a*t-.19,0,-.19,.38,r+.1,.38),n.at(a*t,0,0,0,d=>d.mat_(A.GOLD).lathe([[.1,r+.1],[.17,r+.2],[.11,r+.33],[0,r+.4]],6)),n.mat_(A.MARBLE);if(_>0){let a=Math.max(2,Math.round(t/.42));for(let d=0;d<f;d++)for(let v=1;v<a;v++)n.at(d*t+v*t/a,.14,0,0,o=>o.lathe([[.075,0],[.105,.12],[.05,.3],[.085,.55],[.05,r-.4],[.075,r-.3]],6))}else n.box(0,.14,-.05,e,r-.3,.1)}function z_(n,e,r,_,{solid:l=!0}={}){let f=Math.max(1,Math.round(r/.17)),t=e/f,a=r/f;n.mat_(A.PAVING);for(let d=0;d<f;d++)n.box(d*t,l?0:d*a,-_/2,t+.02,l?(d+1)*a:a,_,l?d===f-1?"-y":"-y+x":"")}var N_=Math.PI*2;function V_(n,e,r,_,l,f){let t=e/r*N_;n.push().rotateY(Math.PI/2-t).translate(0,_,l),f(n),n.pop()}function n_(n,e,r,{detail:_=1,sharp:l=1.15,gold:f=!1}={}){let t=t_(e,l),a=Math.max(.2,r-t);n.mat_(A.GLASS),ur(n,0,0,.04,e,a,l,_?10:6),_&&(n.mat_(f?A.GOLD:A.MARBLE),ze(n,0,0,0,e,a,l,Math.max(.14,e*.12),.16,10),n.mat_(A.MARBLE).box(-e/2-.3,-.22,0,e+.6,.22,.3),e>1.6&&n.mat_(A.DARK).box(-.05,0,.05,.1,a+t*.55,.06))}function Le(n,{r:e=6,h:r=40,sides:_=8,stages:l=3,top:f="spire",spireH:t,detail:a=1,foot:d=14,glassEvery:v=1}={}){let o=r/l;n.mat_(A.ASHLAR).prism(e*1.14,e*1.08,-d,.01,_),n.mat_(A.MARBLE).prism(e*1.1,e*1.1,0,.9,_,{capTop:!0});let p=e;for(let x=0;x<l;x++){let m=x*o,c=m+o,u=p*.93;n.mat_(A.ASHLAR).prism(p,p,m,c,_),n.mat_(x===l-1?A.GOLD:A.MARBLE).lathe([[p,c-.9],[p+.38,c-.55],[p+.52,c-.1],[p+.52,c],[u,c+.01]],_,{smooth:!1,phase:Math.PI/_}),a&&n.mat_(A.FRIEZE).prism(p+.06,p+.06,c-1.9,c-.9,_);let i=p*Math.cos(Math.PI/_),S=2*p*Math.sin(Math.PI/_);for(let T=0;T<_;T+=v){let h=Math.min(S*.36,2.6),g=o*(x===l-1?.62:.5);V_(n,T,_,m+o*.2,i,R=>n_(R,h,g,{detail:a})),a&&V_(n,T,_,m,i,R=>{R.mat_(A.MARBLE).box(-S/2,0,-.02,.5,o-.9,.3)})}p=u}let s=r;if(n.mat_(A.MARBLE).prism(p*1.12,p*1.12,s,s+1.1,_,{capTop:!0}),a&&_<=8)for(let x=0;x<_;x++){let m=x/_*N_+Math.PI/_;n.at(Math.cos(m)*p*1.08,s+1.1,Math.sin(m)*p*1.08,0,c=>we(c,p*.1,p*.85,{sides:4,mat:A.MARBLE}))}if(s+=1.1,f==="spire"){let x=t??r*.6;n.at(0,s,0,0,m=>we(m,p*.96,x,{sides:_})),s+=x*1.1}else f==="dome"?(n.mat_(A.ASHLAR).prism(p*.9,p*.9,s,s+p*.5,16),n.at(0,s+p*.5,0,0,x=>{s+=p*.5+l_(x,p*.92,{sides:a?20:12,ribs:8})*1.7})):(n.at(0,s,0,0,x=>we(x,p*.5,p*2.4,{sides:_})),s+=p*2.6);return s}function d_(n,{w:e=40,d:r=18,h:_=24,bays:l=6,detail:f=1,foot:t=14,door:a=!0}={}){n.mat_(A.ASHLAR).box(-e/2-.8,-t,-r/2-.8,e+1.6,t+1.2,r+1.6),n.box(-e/2,1.2,-r/2,e,_-1.2,r,"-y"),n.mat_(A.MARBLE).box(-e/2-.5,_,-r/2-.5,e+1,.9,r+1),f&&n.mat_(A.FRIEZE).box(-e/2-.08,_-1.3,-r/2-.08,e+.16,1.3,r+.16,"+y-y");let d=e/l;for(let x of[1,-1]){n.push(),x<0&&n.rotateY(Math.PI);for(let m=0;m<l;m++){let c=-e/2+(m+.5)*d;n.at(c,_*.16,r/2,0,u=>n_(u,Math.min(d*.42,3.4),_*.66,{detail:f}))}for(let m=0;m<=l;m++){let c=-e/2+m*d;n.mat_(A.ASHLAR).box(c-.7,0,r/2,1.4,_*.82,1.6,"-z"),n.mat_(A.MARBLE).box(c-.8,_*.82,r/2,1.6,.4,1.75,"-z"),f&&n.at(c,_*.82+.4,r/2+.85,0,u=>we(u,.5,_*.22,{sides:4,mat:A.MARBLE}))}n.pop()}for(let x of[1,-1])n.push(),n.rotateY(x>0?Math.PI/2:-Math.PI/2),n.at(0,_*.34,e/2,0,m=>n_(m,r*.3,_*.6,{detail:f,gold:!0})),a&&x>0&&(n.mat_(A.DARK),n.at(0,0,e/2,0,m=>ur(m,0,0,.05,r*.2,_*.16,1,8)),n.mat_(A.GOLD),n.at(0,0,e/2,0,m=>ze(m,0,0,0,r*.2,_*.16,1,.3,.3,8))),n.pop();let v=r*.5,o=_+.9,p=e/2+.6,s=r/2+.6;if(n.mat_(A.ROOF),n.quad([-p,o,s],[p,o,s],[p,o+v,0],[-p,o+v,0]),n.quad([p,o,-s],[-p,o,-s],[-p,o+v,0],[p,o+v,0]),n.mat_(A.ASHLAR),n.triFlat([p,o,s],[p,o,-s],[p,o+v,0]),n.triFlat([-p,o,-s],[-p,o,s],[-p,o+v,0]),n.mat_(A.GOLD).box(-p,o+v-.1,-.22,p*2,.4,.44),f)for(let x of[-1,1])n.at(x*p,o+v+.2,0,0,m=>we(m,.45,5,{sides:4,mat:A.GOLD}));return o+v}function f_(n,{r:e=5,colH:r=5.6,n:_=8,detail:l=1}={}){n.mat_(A.PAVING).lathe([[e+1.5,-3],[e+1.5,.2],[e+1.1,.2],[e+1.1,.4],[e+.7,.4],[e+.7,.6],[0,.6]],l?28:14);for(let a=0;a<_;a++){let d=a/_*N_;n.at(Math.cos(d)*(e-.35),.6,Math.sin(d)*(e-.35),0,v=>rr(v,.34,r,{sides:l?12:6}))}let f=.6+r,t=l?28:14;n.mat_(A.MARBLE).lathe([[e-1,f],[e+.12,f],[e+.12,f+.5]],t),n.mat_(A.FRIEZE).lathe([[e+.06,f+.5],[e+.06,f+1.2]],t),n.mat_(A.GOLD).lathe([[e+.06,f+1.2],[e+.4,f+1.45],[e+.4,f+1.6],[e-.3,f+1.62]],t),n.at(0,f+1.6,0,0,a=>l_(a,e-.3,{sides:t,ribs:_}))}function v_(n,{w:e=30,d:r=20,depth:_=20,rail:l="nsew",detail:f=1}={}){n.mat_(A.ASHLAR).box(-e/2,-_,-r/2,e,_-.3,r,"+y-y"),n.mat_(A.MARBLE).box(-e/2-.35,-.75,-r/2-.35,e+.7,.45,r+.7),n.mat_(A.PAVING).box(-e/2,-.3,-r/2,e,.3,r,"-y");let t=(a,d,v)=>{for(let o=0;o<=d;o++)v(-a/2+o*a/d)};n.mat_(A.ASHLAR),t(e,Math.max(2,Math.round(e/9)),a=>{n.box(a-.6,-_,r/2,1.2,_-.75,.55,"-z"),n.box(a-.6,-_,-r/2-.55,1.2,_-.75,.55,"+z")}),t(r,Math.max(2,Math.round(r/9)),a=>{n.box(e/2,-_,a-.6,.55,_-.75,1.2,"-x"),n.box(-e/2-.55,-_,a-.6,.55,_-.75,1.2,"+x")}),l.includes("s")&&n.at(-e/2,0,r/2-.25,0,a=>Ce(a,e,{detail:f})),l.includes("n")&&n.at(-e/2,0,-r/2+.25,0,a=>Ce(a,e,{detail:f})),l.includes("e")&&n.at(e/2-.25,0,r/2,Math.PI/2,a=>Ce(a,r,{detail:f})),l.includes("w")&&n.at(-e/2+.25,0,r/2,Math.PI/2,a=>Ce(a,r,{detail:f}))}function $e(n,e,{bay:r=4.4,colH:_=4.8,t:l=.9,top:f=1.5,detail:t=1,colR:a=.33,grand:d=!1}={}){let v=Math.max(1,Math.round(e/r)),o=e/v,p=d?a*2.8:.9,s=t?12:6,x=t_(o-p,.85),m=_+x+f;for(let c=0;c<=v;c++)if(n.at(c*o,0,0,0,u=>rr(u,a,_,{sides:s})),d){for(let u of[-1,1])n.at(c*o,0,u*a*1.2,0,i=>rr(i,a*.42,_,{sides:8}));n.at(c*o,m+.22,0,0,u=>we(u,a*.6,a*5,{sides:4,mat:A.MARBLE}))}n.mat_(A.MARBLE);for(let c=0;c<v;c++)xr(n,c*o,(c+1)*o,_,m,l,(c+.5)*o,o-p,_,.85,t?12:6);if(d){for(let c=0;c<v;c++){let u=(c+.5)*o;n.mat_(A.MARBLE),ze(n,u,_,l/2,o-p,_,.85,.5,.24,12),n.at(u,0,0,Math.PI,i=>ze(i,0,_,l/2,o-p,_,.85,.5,.24,12))}n.mat_(A.FRIEZE).box(0,m-1,-l/2-.06,e,.9,l+.12,"+y-y")}return n.mat_(A.GOLD).box(0,m,-l/2-.12,e,.22,l+.24),m+.22}function o_(n,e,r,_,l,f,t,{width:a=7,span:d=24,detail:v=1,parapet:o=!0,slope:p=0,balusters:s=!1}={}){let x=Math.hypot(l-r,f-_),m=Math.atan2(-(f-_),l-r),c=Math.max(1,Math.round(x/d)),u=x/c,i=Math.min(3.4,u*.2),S=u-i,T=.8,h=t_(S,T),g=t-1.5-h,R=(l-r)/x,b=(f-_)/x;n.push().translate(r,0,_).rotateY(m),p&&n.shearYX(p);let y=[];for(let E=0;E<=c;E++){let F=r+R*E*u,M=_+b*E*u,L=1/0;for(let w of[-3,0,3])L=Math.min(L,e(F-b*w,M+R*w));L=Math.min(L-3,g-2)-Math.max(0,p*E*u),y.push(L);let O=g-L;n.mat_(A.ASHLAR).box(E*u-i/2,L,-a/2-.3,i,O,a+.6,"-y"),O>22&&n.box(E*u-i/2-.5,L,-a/2-.8,i+1,O*.45,a+1.6,"-y"),n.mat_(A.MARBLE);for(let w=g-.5;w>L+6;w-=17)n.box(E*u-i/2-.25,w,-a/2-.55,i+.5,.5,a+1.1);v&&n.at(E*u,t+(o?1.15:0),0,0,w=>{for(let G of[-1,1])w.mat_(A.MARBLE).box(-.3,0,G*(a/2-.1)-.3,.6,.5,.6),w.at(0,.5,G*(a/2-.1),0,V=>we(V,.24,2.6,{sides:4,mat:A.GOLD}))})}n.mat_(A.ASHLAR);for(let E=0;E<c;E++){xr(n,E*u,(E+1)*u,g,t-.5,a,(E+.5)*u,S,g,T,v?14:8);let F=Math.max(y[E],y[E+1]);if(g-F>70){let M=F+(g-F)*.5;xr(n,E*u+i/2,(E+1)*u-i/2,M-h,M+2.4,a*.7,(E+.5)*u,S,M-h,T,v?12:8)}}if(n.mat_(A.MARBLE).box(-1,t-.5,-a/2-.5,x+2,.3,a+1),n.mat_(A.PAVING).box(-1,t-.2,-a/2,x+2,.2,a,"-y"),o)if(v)for(let E of[-1,1])n.at(0,t,E*(a/2-.25),0,F=>Ce(F,x,{detail:s?1:0}));else for(let E of[-1,1])n.mat_(A.MARBLE).box(0,t,E*(a/2-.25)-.15,x,1,.3);n.pop()}function Ua(n,{seed:e=1,scale:r=1,detail:_=1}={}){let l=re(e*977+5),f=r,t=(T,h)=>T+(h-T)*l(),a=t(64,86)*f,d=t(44,58)*f,v=46;n.at(0,4*f,0,0,T=>v_(T,{w:a,d,depth:v,rail:"s",detail:_?1:0}));let o=Math.round(a/(9*f));for(let T=0;T<o;T++){let h=-a/2+(T+.5)*(a/o);n.at(h,4*f-15*f,d/2+.02,0,g=>{g.mat_(A.DARK),ur(g,0,0,.02,4.6*f,6*f,1,8),_&&(g.mat_(A.MARBLE),ze(g,0,0,0,4.6*f,6*f,1,.4*f,.3,8))})}let p=4*f,s=a*.62,x=d*.36,m=t(22,30)*f;n.at(0,p,-d*.2,0,T=>d_(T,{w:s,d:x,h:m,bays:Math.round(s/(7*f)),detail:_,foot:2}));let c=t(74,112)*f;n.at(t(-6,6)*f,p,-d*.2-x*.2,0,T=>Le(T,{r:7.4*f,h:c,sides:8,stages:4,top:"spire",spireH:c*t(.5,.7),detail:_,foot:4}));let u=[[-a*.42,-d*.34],[a*.42,-d*.34],[-a*.44,d*.3],[a*.44,d*.3],[-a*.2,-d*.44],[a*.22,-d*.44]];for(let[T,h]of u){if(l()<.18)continue;let g=t(30,68)*f,R=t(3.4,5.2)*f;n.at(T,p,h,l()*.4,b=>Le(b,{r:R,h:g,sides:l()<.5?6:8,stages:g>46*f?3:2,top:l()<.72?"spire":"dome",spireH:g*t(.5,.85),detail:_,foot:6}))}let i=t(8.5,11.5)*f;n.at(t(-10,10)*f,p,d*.2,0,T=>{T.mat_(A.ASHLAR).prism(i,i,0,i*1.15,16),T.mat_(A.GOLD).lathe([[i,i*1.15],[i+.5*f,i*1.2],[i+.5*f,i*1.27],[i*.95,i*1.28]],16,{smooth:!1,phase:Math.PI/16});for(let h=0;h<16;h+=2)V_(T,h,16,i*.2,i*Math.cos(Math.PI/16),g=>n_(g,i*.2,i*.8,{detail:_}));T.at(0,i*1.28,0,0,h=>l_(h,i*.95,{sides:_?24:14,ribs:12}))});let S=_?5:3;for(let T=0;T<S;T++){let h=t(-a*.48,a*.48),g=t(-d*.1,d*.44),R=t(16,34)*f;n.at(h,p,g,0,b=>{b.mat_(A.MARBLE).prism(1.3*f,1.1*f,0,R*.45,6,{capTop:!0}),b.at(0,R*.45,0,0,y=>we(y,1.05*f,R*.7,{sides:6,mat:A.MARBLE}))})}}function ka(n,e=3.2){n.mat_(A.MARBLE).cbox(0,0,0,.5,.35,.5),n.mat_(A.DARK).lathe([[.1,.35],[.07,e*.5],[.06,e-.55],[.16,e-.5]],6),n.mat_(A.GLASS).prism(.2,.26,e-.5,e-.05,4),n.mat_(A.GOLD).lathe([[.3,e-.05],[.2,e+.08],[.04,e+.2],[0,e+.36]],4,{smooth:!1,phase:Math.PI/4}),n.lathe([[.22,e-.56],[.28,e-.5],[.22,e-.46]],4,{smooth:!1,phase:Math.PI/4})}function D_(n,e=2.3){for(let r of[-1,1])n.mat_(A.MARBLE).box(r*(e/2-.42)-.16,0,-.24,.32,.4,.48),n.box(r*(e/2-.42)-.22,0,-.28,.44,.08,.56);n.mat_(A.MARBLE).box(-e/2,.4,-.3,e,.13,.6),n.mat_(A.GOLD).box(-e/2+.06,.445,.3,e-.12,.04,.012),n.box(-e/2+.06,.445,-.312,e-.12,.04,.012)}function Ka(n,e=6,r=.62){return n.mat_(A.MARBLE).box(-e/2,0,-r/2,e,.1,r),n.box(-e/2+.06,.1,-r/2+.06,e-.12,.34,r-.12),n.box(-e/2,.44,-r/2,e,.1,r),n.mat_(A.GOLD).box(-e/2+.05,.3,-r/2+.045,e-.1,.035,r-.09),n.mat_(A.DARK).box(-e/2+.1,.5,-r/2+.1,e-.2,.03,r-.2),.5}function ir(n,e=.75){return n.mat_(A.MARBLE).lathe([[e*.62,0],[e*.7,.08],[e*.5,.16],[e*.42,.36],[e*.9,.8],[e,1],[e*1.07,1.04],[e*1.07,1.12],[e*.9,1.12],[e*.86,1.04]],14),n.mat_(A.GOLD).lathe([[e*.94,.83],[e*1,.87],[e*.96,.91]],14),n.mat_(A.DARK).lathe([[e*.88,1.05],[0,1.07]],14),1.05}function C_(n,e=1.3){let r={smooth:!1,phase:Math.PI/8};n.mat_(A.MARBLE).lathe([[.95,0],[.95,.22],[.74,.32],[.62,1.15],[.76,1.25],[.76,1.36],[0,1.36]],8,r),n.mat_(A.FRIEZE).prism(.66,.64,.5,1,8),n.mat_(A.GOLD).lathe([[.2,1.36],[.09,1.46],[.07,1.95],[.14,2]],8);let _=2+e,l=(f,t)=>n.lathe([[f-t,-t],[f+t,-t],[f+t,t],[f-t,t],[f-t,-t]],40);return n.push().translate(0,_,0),l(e,.05),n.push().rotateX(Math.PI/2),l(e*.98,.045),n.pop(),n.push().rotateZ(.41).rotateX(.2),l(e*.86,.04),n.pop(),n.push().rotateY(.9).rotateX(Math.PI/2-.5),l(e*.72,.035),n.pop(),n.push().rotateZ(.41),n.lathe([[.022,-e*1.08],[.022,e*1.08]],6),n.pop(),n.lathe([[0,-.24],[.17,-.17],[.24,0],[.17,.17],[0,.24]],12),n.pop(),_+e}function Pa(n,e){let r=e*.35,_=e*.7;return n<r?1.12+(.96-1.12)*((n-2.8)/(r-2.8)):.96+(.76-.96)*((n-r)/(_-r))}function wr(n,e=22){let r=Math.PI,_={smooth:!1,phase:r/8};n.mat_(A.PAVING).lathe([[5.2,-4],[5.2,.25],[4.4,.25],[4.4,.5],[3.6,.5],[3.6,.75],[0,.75]],24),n.mat_(A.GOLD).lathe([[3.3,.76],[3.1,.77]],24),n.mat_(A.MARBLE).lathe([[2,.75],[2,.98],[1.8,1.08],[1.66,1.24]],8,_),n.mat_(A.FRIEZE).prism(1.52,1.52,1.24,2.34,8),n.mat_(A.MARBLE).lathe([[1.52,2.34],[1.66,2.42],[1.86,2.52],[1.86,2.68],[1.2,2.8],[0,2.8]],8,_);for(let a=0;a<8;a++){let d=(a+.5)*r/4;n.at(Math.cos(d)*1.6,1.24,Math.sin(d)*1.6,0,v=>v.mat_(A.MARBLE).lathe([[.14,0],[.14,.07],[.1,.12],[.085,.96],[.14,1.03],[.14,1.1]],8))}n.mat_(A.GOLD).lathe([[1.9,2.69],[1.86,2.72],[1.26,2.82]],8,_);let l=e*.35,f=e*.7;n.mat_(A.MARBLE).lathe([[1.12,2.8],[.96,l],[.76,f]],8,_),n.mat_(A.GOLD);for(let a=0;a<8;a++){n.push().rotateY((a+.5)*r/4);for(let[v,o,p,s]of[[1.12,2.8,.96,l],[.96,l,.76,f]])n.quad([v+.04,o,-.055],[p+.04,s,-.055],[p+.04,s,.055],[v+.04,o,.055]),n.quad([v+.04,o,.055],[p+.04,s,.055],[p+.04-.09,s,.055],[v+.04-.09,o,.055]),n.quad([v+.04-.09,o,-.055],[p+.04-.09,s,-.055],[p+.04,s,-.055],[v+.04,o,-.055]);n.pop(),n.push().rotateY(a*r/4);let d=Math.cos(r/8);for(let v of[3,f-.3]){let o=Pa(v,e)*d;n.box(o-.03,v-.09,-.09,.14,.18,.18)}n.pop()}for(let a of[.3,.5]){let d=Pa(e*a,e);n.lathe([[d,e*a-.12],[d+.12,e*a],[d,e*a+.12]],8,_)}n.lathe([[.76,f-.16],[.9,f-.04],[.9,f+.04]],8,_);let t=e*.86;for(let a=0;a<4;a++){n.push().rotateY(a/4*Math.PI*2+Math.PI/4);let d=[[.55,e*.7],[1.5,e*.76],[1.75,e*.84],[1.3,e*.93],[.5,e*1]];for(let v=0;v<d.length-1;v++){let[o,p]=d[v],[s,x]=d[v+1],m=.16-v*.025;n.quad([o,p,-m],[s,x,-m],[s,x,m],[o,p,m]),n.quad([o,p,m],[s,x,m],[s-.2,x,m],[o-.2,p,m]),n.quad([o-.2,p,-m],[s-.2,x,-m],[s,x,-m],[o,p,-m]),n.quad([o-.2,p,m],[s-.2,x,m],[s-.2,x,-m],[o-.2,p,-m])}n.pop()}return n.mat_(A.MARBLE).lathe([[.72,e*.7],[.9,e*.72],[.4,e*.76],[0,e*.77]],8),t}function qa(n,{w:e=70,tiers:r=3,step:_=22,out:l=9,detail:f=0,seed:t=1}={}){let a=re(t*131+7);for(let d=0;d<r;d++){let v=e*(1-d*.16),o=-d*_,p=d*l,s=16,x=s/2;n.at(0,o,p,0,m=>{v_(m,{w:v,d:s,depth:_+26,rail:"s",detail:0});let c=Math.max(3,Math.round(v/8.5)),u=v/c,i=-_+.4;for(let S=0;S<c;S++){let T=-v/2+(S+.5)*u,h=u*.56,g=_*.24;m.at(T,i,x+.03,0,y=>{y.mat_(a()<.35?A.GLASS:A.DARK),ur(y,0,0,.02,h,g,1.05,8),y.mat_(A.MARBLE),ze(y,0,0,0,h,g,1.05,.4,.34,8)});let R=i+_*.52,b=_*.27;for(let y of[-.2,.2])m.at(T+y*u,R,x+.03,0,E=>{E.mat_(a()<.6?A.GLASS:A.DARK),ur(E,0,0,.02,u*.17,b*.72,1.3,6),E.mat_(A.MARBLE).box(-u*.11,-.3,0,u*.22,.3,.28)});m.mat_(A.MARBLE).box(T-u/2-.35,-_-4,x,.7,_+3.2,.7,"-z")}if(m.mat_(A.MARBLE).box(-v/2-.2,i+_*.46,x,v+.4,.42,.5,"-z"),m.box(-v/2-.2,i+_*.86,x,v+.4,.34,.42,"-z"),m.mat_(A.GOLD).box(-v/2,-1.1,x+.36,v,.3,.12),d>0){let S=v*.72,T=2.2,h=-l+x;m.at(-S/2,0,T,0,g=>{let R=$e(g,S,{bay:4.4,colH:4.4,t:.7,top:1,detail:0});g.mat_(A.ROOF).quad([-.5,R,.6],[S+.5,R,.6],[S+.5,R+2.6,h-T],[-.5,R+2.6,h-T]),g.mat_(A.MARBLE).box(-.5,R-.25,.35,S+1,.25,.3)})}else m.at(0,0,-1.5,0,S=>{f_(S,{r:5.2,colH:6.2,n:8,detail:0})});for(let S=0;S<2+(d===0?1:0);S++){let T=S%2?1:-1,h=T*v*(.3+.16*a()),g=12+a()*16;m.at(h,0,-s*.18,0,R=>Le(R,{r:2.2+a()*1.4,h:g,sides:6,stages:2,top:a()<.7?"spire":"dome",spireH:g*.8,detail:0,foot:1,glassEvery:2}))}})}}var _l=`
 in float aMat;
 out vec3 vWorld; out vec3 vNormal; out float vMat;
 void main() {
   vec4 w = modelMatrix * vec4(position, 1.0);
   vWorld = w.xyz; vNormal = normalize(mat3(modelMatrix) * normal); vMat = aMat;
   gl_Position = projectionMatrix * viewMatrix * w;
-}`,qt=`
-${B}
-${W}
-${j}
-${re}
-${fe}
-${de}
+}`,al=`
+${C}
+${K}
+${Y}
+${Z}
+${J}
+${_e}
 uniform sampler2DArray uArchA;
 uniform sampler2DArray uArchB;
 uniform sampler2D uNoise;
@@ -12349,4 +19406,604 @@ void main() {
     col = col * 0.5 + A.rgb * vec3(1.0, 0.7, 0.4) * uGlow * smoothstep(0.3, 0.75, lit) * (0.5 + 0.9 * lit);
   }
   gl_FragColor = vec4(col, 1.0);
-}`;function Z_(n,e){let _=n.baked.sets.architecture,r=new ee({vertexShader:kt,fragmentShader:qt,defines:{...n.depthDefines,SOFT_SHADOWS:1},uniforms:{...n.lit(),uArchA:{value:_.a},uArchB:{value:_.b},uNoise:e.surfaceUniforms.uNoise,uGlow:{value:3.2},uPlazas:{value:Array.from({length:12},()=>new H)},uLattice:{value:new H(3700,430,760,0)}}});return r.userData.layers=_,n.surface("ARCH",r)}var Or=class{constructor(e,_,r){this.pipe=e,this.terrain=_,this.mesas=r,this.material=Z_(e,_),this.depthMaterial=ye.depthMaterial(),this.group=new Q,this.stats={meshes:0,tris:0},this.quarters=[],this.farSolids=[]}add(e,{near:_=!1}={}){let r=new k(e.build(),this.material);r.matrixAutoUpdate=!1,this.group.add(r);let d=r.geometry.boundingSphere.center;return Math.max(Math.abs(d.x),Math.abs(d.z))<1150&&this.pipe.shadows.addCaster(r,this.depthMaterial,{dynamic:_,fixed:!0}),this.stats.meshes++,this.stats.tris+=e.triCount,r}citadelOn(e,{seed:_,scale:r=1,detail:d=0,along:f=0,inset:a=.42}={}){let t=Math.sign(Ae(e.x)-e.z)||1,l=e.x+f,o=e.z+t*e.r*a,v=this.terrain,s=Math.min(v.heightAt(l,o),v.heightAt(l+20,o),v.heightAt(l-20,o),v.heightAt(l,o+15),v.heightAt(l,o-15)),m=new P;return m.at(l,s,o,t>0?0:Math.PI,u=>k_(u,{seed:_,scale:r,detail:d})),this.add(m)}buildFarCities(){let e=new Set(Ir.map(t=>t.id)),_=Object.fromEntries(this.mesas.map(t=>[t.id,t]));this.farSolids.push(this.citadelOn(_.aurel,{seed:11,scale:1.35,detail:1,along:70,inset:.3}).geometry),this.farSolids.push(this.citadelOn(_.crown,{seed:12,scale:1.2,detail:1,along:-20,inset:.2}).geometry),this.farSolids.push(this.citadelOn(_.south1,{seed:13,scale:.85,detail:0,along:-60,inset:.4}).geometry),this.farSolids.push(this.citadelOn(_.south3,{seed:14,scale:.95,detail:0,along:20,inset:.35}).geometry),this.citadelOn(_.elder,{seed:15,scale:1.5,detail:0,inset:.55});{let t=new P,l=[592,-262],o=[628,252],v=Math.min(this.terrain.heightAt(l[0],l[1]),this.terrain.heightAt(o[0],o[1]))-1.5;Mr(t,(s,m)=>this.terrain.heightAt(s,m),l[0],l[1],o[0],o[1],v,{width:11,span:46,detail:0}),this.farSolids.push(this.add(t).geometry);for(let s of["pin1","pin3","pin6","pin5"]){let m=_[s],u=new P,p=this.terrain.heightAt(m.x,m.z);u.at(m.x,p,m.z,0,x=>ve(x,{r:m.r*.22+1.5,h:22+m.r*.6,sides:8,stages:2,top:"spire",spireH:20+m.r*.5,detail:0,foot:12})),this.add(u)}}for(let[t,l,o,v,s,m]of[[150,296,Math.PI,96,4,1],[-330,222,Math.PI,70,3,2],[640,238,Math.PI,72,3,3],[260,-322,0,80,3,4],[600,-248,0,64,3,5],[-826,30,Math.PI/2,80,3,6]]){let u=new P,p=Math.sin(o),x=Math.cos(o),S=0,i=this.terrain.heightAt(t,l);for(;S<80&&this.terrain.heightAt(t+p*(S+6),l+x*(S+6))>i-8;)S+=2;u.at(t+p*S,i+.4,l+x*S,o,c=>Y_(c,{w:v,tiers:s,step:24,out:10,detail:0,seed:m})),this.quarters.push([t+p*S,l+x*S,v/2+10]),this.farSolids.push(this.add(u).geometry)}let r=[];for(let t of this.mesas){if(e.has(t.id)||t.pinnacle||t.r<150)continue;let l=Math.abs(t.z-Ae(t.x)),o=l<900?.62:l<2200?.34:.14;if(Ie(Math.round(t.x),Math.round(t.z),77)>o)continue;let v=.55+.6*Ie(Math.round(t.x),Math.round(t.z),78);this.citadelOn(t,{seed:100+r.length,scale:v,detail:0}),r.push(t)}let d=this.terrain,f=(t,l)=>d.heightAt(t,l),a=0;for(let t=0;t<r.length&&a<14;t++)for(let l=t+1;l<r.length;l++){let o=r[t],v=r[l],s=Math.hypot(o.x-v.x,o.z-v.z),m=s-o.r-v.r;if(m>260||m<20||Math.abs(o.h-v.h)>45)continue;let u=(v.x-o.x)/s,p=(v.z-o.z)/s,x=Math.min(o.h,v.h)-4,S=new P;Mr(S,f,o.x+u*(o.r*.78),o.z+p*(o.r*.78),v.x-u*(v.r*.78),v.z-p*(v.r*.78),x,{width:9,span:34,detail:0}),this.add(S),a++;break}return r.length}buildPlayable(){let e=this.terrain,_=(l,o)=>e.heightAt(l,o),r={spires:[],solids:[],lanterns:[],planters:[],beds:[],floors:[]};r.plazas=[[-515,-70,9.5,16],[-499,-70,6.6,8],[-372,-392,18.5,12],[66,-498,21.4,12],[150,-15,29.6,14]],r.plazas.forEach((l,o)=>this.material.uniforms.uPlazas.value[o].set(...l));let d=l=>{let o=this.add(l,{near:!0});return r.solids.push(o.geometry),o},f=(l,o,v,s)=>{l.at(o,v,s,0,m=>q_(m)),r.lanterns.push([o,v+2.95,s])};{let l=new P,o=-512,v=-70,s=210.4;l.at(o,s,v,Math.PI/2,p=>{Lr(p,{w:42,d:26,depth:36,rail:"",detail:1});for(let i of[-1,1])p.at(i>0?7.2:-21,0,12.75,0,c=>Te(c,13.8,{detail:1}));p.at(0,0,13,0,i=>{i.mat_(g.ASHLAR).lathe([[7.4,-36],[7.4,-.75]],24),i.mat_(g.MARBLE).lathe([[7.4,-.75],[7.8,-.6],[7.8,-.3],[7.4,-.3]],24),i.mat_(g.PAVING).lathe([[7.4,-.3],[7.4,0],[0,0]],24),i.mat_(g.GOLD).lathe([[4.6,.012],[4.3,.014]],32),i.lathe([[2.2,.012],[2,.014]],24);for(let c=0;c<7;c++){let T=c/7*Math.PI,h=(c+1)/7*Math.PI,A=Math.cos(T)*7.05,y=Math.sin(T)*7.05,b=Math.cos(h)*7.05,E=Math.sin(h)*7.05;i.at(A,0,y,Math.atan2(-(E-y),b-A),R=>Te(R,Math.hypot(b-A,E-y),{detail:1}))}});for(let i of[-1,1])p.at(i*17.5,0,-11,-Math.PI/2,c=>be(c,20,{bay:5,colH:5.2,detail:1,colR:.36,grand:!0}));for(let i of[-1,1])for(let c of[-8.5,-3.5,1.5,6.5])p.at(i*19.2,0,c,Math.PI/2,T=>Ur(T,2.4));for(let i of[-1,1])p.at(i*12.6,0,7.4,i*.5,c=>kr(c,1.25));for(let[i,c]of[[-20,11.4],[20,11.4],[-8.6,11.4],[8.6,11.4],[-7.2,-11.6],[7.2,-11.6],[-13.4,-2.5],[13.4,-2.5]]){let T=0;p.at(i,0,c,0,h=>{T=ke(h,.72)}),r.planters.push([o+c,s+T,v-i])}for(let i of[-1,1]){let c=0;p.at(i*14.3,0,11.95,0,T=>{c=j_(T,8.4)});for(let T=0;T<6;T++)r.beds.push([o+11.95,s+c,v-i*(10.8+T*1.4),T])}let x=s-_(o-13-7,v)+.3,S=x*2.3;p.at(0,-x,-13-S,-Math.PI/2,i=>Pr(i,S,x,18));for(let i of[-1,1])p.mat_(g.ASHLAR).box(i*9.6-.5,-x-2,-13-S,1,x+2.9,S)});for(let[p,x]of[[12.5,20],[12.5,-20],[-12.5,20],[-12.5,-20],[14.7,6.3],[14.7,-6.3]])f(l,o+p,s,v+x);let m=-540,u=-22;l.at(m,_(m,u)+.05,u,0,p=>wr(p,{r:4.6,colH:5.2,n:8,detail:1})),d(l),r.floors.push({x:o,y:s,z:v,w:26,d:42},{x:o+13,y:s,z:v,r:7.4,half:!0}),r.spawn={x:o-7,y:s+.1,z:v,yaw:Math.PI/2},r.vista={x:o+14,y:s+1.7,z:v}}{let l=new P,o=[-573.5,-152.9],v=[-446.6,-289.7],s=_(o[0],o[1])+.3,m=_(v[0],v[1])+.3,u=Math.hypot(v[0]-o[0],v[1]-o[1]);Mr(l,_,o[0],o[1],v[0],v[1],s,{width:6.4,span:28,detail:1,slope:(m-s)/u,balusters:!0}),r.viaduct={a:o,c:v,ya:s,yc:m},d(l)}{let l=new P,o=-372,v=-392,s=_(o,v);l.at(o,s,v,0,m=>{m.mat_(g.PAVING).lathe([[19,-6],[19,.12],[0,.12]],36),m.mat_(g.GOLD).lathe([[12.4,.13],[12,.135]],36);let u=er(m,22);r.spires.push({id:"petal",x:o,y:s+u,z:v,base:s,h:22}),r.floors.push({x:o,y:s+.12,z:v,r:19});for(let p=0;p<12;p++){if(p===3||p===8)continue;let x=p/12*Math.PI*2;m.at(Math.cos(x)*16.5,.12,Math.sin(x)*16.5,0,S=>Fe(S,.42,p%5===0?3.2:6.4,{sides:12}))}for(let p of[.5,1.3,3,3.9,4.8]){let x=Math.cos(p)*17.8,S=Math.sin(p)*17.8,i=0;m.at(x,.12,S,0,c=>{i=ke(c,.8)}),r.planters.push([o+x,s+.12+i,v+S])}for(let p of[1,6]){let x=p/12*Math.PI*2,S=(p+1)/12*Math.PI*2,i=Math.cos(x)*16.5,c=Math.sin(x)*16.5,T=Math.cos(S)*16.5,h=Math.sin(S)*16.5;m.at(i,6.52,c,Math.atan2(-(h-c),T-i),A=>{let y=Math.hypot(T-i,h-c);A.mat_(g.MARBLE).box(-.7,0,-.5,y+1.4,.55,1),A.mat_(g.FRIEZE).box(-.6,.55,-.44,y+1.2,.5,.88,"-y"),A.mat_(g.MARBLE).box(-.8,1.05,-.58,y+1.6,.22,1.16)})}for(let[p,x]of[[3,.5],[8,-.35]]){let S=p/12*Math.PI*2,i=Math.cos(S)*17.2,c=Math.sin(S)*17.2;for(let T=0;T<3;T++)m.push().translate(i+Math.cos(S+1.57)*(T*1.9-1.6),.5,c+Math.sin(S+1.57)*(T*1.9-1.6)+T*.4).rotateY(S+x+T*.3).rotateZ(Math.PI/2),m.mat_(g.MARBLE).lathe([[0,-.75],[.42,-.75],[.42,.75],[0,.75]],12),m.pop()}});for(let m of[.6,2.2,3.8,5.4])f(l,o+Math.cos(m)*20.5,_(o+Math.cos(m)*20.5,v+Math.sin(m)*20.5),v+Math.sin(m)*20.5);d(l)}{let l=new P,o=-118,v=-459,s=_(o,v)-.1,m=25.4,u=56;l.at(o,s,v,Math.PI,p=>{Pr(p,u,m,9);for(let x=0;x<7;x++){let S=x*u/7,i=(x+1)*m/7;for(let c of[-1,1]){let T=i+1.2;for(let h=0;h<=5;h++)for(let A of[3.8,4.5,5.2,6])T=Math.max(T,_(o-(S+h/5*(u/7)),v-c*A)-s+.6);T=Math.min(T,i+9),p.mat_(g.ASHLAR).box(S,-3,c*4.5-.5,u/7+.1,T+3,1),p.mat_(g.MARBLE).box(S-.1,T,c*4.5-.6,u/7+.3,.25,1.2)}}p.mat_(g.PAVING).box(u,m-6,-7,9,6,14,"-y")});for(let p of[-1,1])l.at(o+5,s,v+p*9.5,0,x=>ve(x,{r:2.6,h:17,sides:6,stages:2,top:"spire",spireH:12,detail:1,foot:8}));d(l)}{let l=new P,o=66,v=-498,s=_(o,v);l.at(o,s,v,0,i=>{i.mat_(g.PAVING).lathe([[22,-6],[22,.12],[0,.12]],40),i.mat_(g.GOLD).lathe([[14.4,.13],[14,.135]],40);let c=er(i,24);r.spires.push({id:"cantor",x:o,y:s+c,z:v,base:s,h:24}),r.floors.push({x:o,y:s+.12,z:v,r:22});for(let T=0;T<6;T++){let h=T/6*Math.PI*2+.26,A=Math.cos(h)*19.6,y=Math.sin(h)*19.6,b=0;i.at(A,.12,y,0,E=>{b=ke(E,.8)}),r.planters.push([o+A,s+.12+b,v+y])}});let m=96,u=-590;l.at(m,_(m,u),u,0,i=>br(i,{w:50,d:19,h:25,bays:7,detail:1,foot:10}));for(let i of[-31,31])l.at(m+i,_(m+i,u+4),u+4,0,c=>ve(c,{r:4.2,h:44,sides:8,stages:3,top:"spire",spireH:30,detail:1,foot:10}));for(let i of[-13,13])l.at(m+i,_(m+i,u+14),u+14,-Math.PI/2,c=>be(c,30,{bay:5,colH:5.4,detail:1}));for(let i of[.4,1.9,3.5,5])f(l,o+Math.cos(i)*23.5,_(o+Math.cos(i)*23.5,v+Math.sin(i)*23.5),v+Math.sin(i)*23.5);let p=98,x=-336,S=_(p,x);l.at(p,S,x,0,i=>{i.mat_(g.PAVING).box(-9,-8,-5,18,8.15,10),i.mat_(g.ASHLAR),Ke(i,-8,8,.15,17,2.4,0,8.6,6.5,1,16),i.mat_(g.MARBLE),ce(i,0,.15,1.2,8.6,6.5,1,.75,.36,16),i.at(0,0,0,Math.PI,c=>{c.mat_(g.MARBLE),ce(c,0,.15,1.2,8.6,6.5,1,.75,.36,16)});for(let c of[-1,1])i.mat_(g.MARBLE).box(c*8-.7,.15,-1.55,1.4,16.9,3.1),i.mat_(g.GOLD).box(c*8-.8,5.2,-1.65,1.6,.22,3.3),i.box(c*8-.8,11.2,-1.65,1.6,.22,3.3);i.mat_(g.FRIEZE).box(-7.3,15.7,-1.26,14.6,1.15,2.52,"+y-y"),i.mat_(g.GOLD).box(-8.4,17,-1.4,16.8,.5,2.8);for(let c of[-1,1])i.at(c*7,17.5,0,0,T=>ve(T,{r:1.2,h:4,sides:6,stages:1,top:"spire",spireH:7,detail:0,foot:.2,glassEvery:2}))});for(let i of[-1,1])f(l,p+i*6.2,_(p+i*6.2,x-8),x-8);r.gate={x:p,y:S,z:x},r.bridge={from:[p,S+.2,x+4.5],to:[150,_(150,-84)+.3,-84]},d(l)}r.outer=[],r.vines=[],r.banners=[];let a=(l,o,v,s,m)=>{let u=Math.cos(s)*o,p=Math.sin(s)*o,x=Math.cos(m)*o,S=Math.sin(m)*o,i=Math.hypot(x-u,S-p);l.at(u,v,p,Math.atan2(-(S-p),x-u),c=>{c.mat_(g.MARBLE).box(-.7,0,-.5,i+1.4,.55,1),c.mat_(g.FRIEZE).box(-.6,.55,-.44,i+1.2,.5,.88,"-y"),c.mat_(g.MARBLE).box(-.8,1.05,-.58,i+1.6,.22,1.16),c.mat_(g.GOLD).box(-.8,1.27,-.6,i+1.6,.05,1.2,"-y")})};for(let[l,o,v,s,m,u]of[["east",578,-437,24,0,5.5],["south3",517,437,26,1,1.57],["aurel",136,546,28,2,2.9],["south1",-405,435,26,3,3.4],["crown",-1005,-168,34,4,3.93]]){let p=new P,x=_(o,v)+.5,S=m===4?25:21,i=m===4?8.4:6.4,c=m===4?16:12,T=Math.PI*2,h=(E,R,w)=>Math.abs(Math.atan2(Math.sin(E-R),Math.cos(E-R)))<w,A=(E,R=Math.PI/c+.02)=>h(E,u,R)||h(E,u+Math.PI,R),y=E=>Math.atan2(-Math.cos(E),-Math.sin(E));p.at(o,x,v,0,E=>{E.mat_(g.PAVING).lathe([[S,-9],[S,.12],[0,.12]],48);let R=m===4?S+8:S,w=m===4?-.25:.12;m===4&&E.mat_(g.PAVING).lathe([[S+8,-9],[S+8,-.25],[S-.2,-.25]],48),E.mat_(g.MARBLE).lathe([[R+1.5,-9],[R+1.5,w-.38],[R+1,w-.38],[R+1,w-.2],[R+.5,w-.2],[R+.5,w-.02],[R-.05,w-.02]],48),E.mat_(g.ASHLAR).lathe([[R+5.6,w-2.7],[R+1.45,w-.4]],48),E.mat_(g.GOLD).lathe([[S*.64,.13],[S*.62,.135]],48),E.mat_(g.GOLD).lathe([[S*.87,.13],[S*.862,.135]],48);let O=er(E,s);r.spires.push({id:l,x:o,y:x+O,z:v,base:x,h:s}),r.floors.push({x:o,y:x+.12,z:v,r:S});let M=L=>(L+.5)/c*T,z=[];for(let L=0;L<c;L++)z.push(!A(M(L))),z[L]&&E.at(Math.cos(M(L))*(S-2.8),.12,Math.sin(M(L))*(S-2.8),0,F=>Fe(F,.45,i,{sides:12}));for(let L=0;L<c;L++){let F=(L+1)%c;z[L]&&z[F]&&(L*5+m*3)%7!==0&&a(E,S-2.8,.12+i,M(L),M(F))}for(let L=0;L<c;L+=2){let F=L/c*T;if(A(F,.5))continue;let N=Math.cos(F)*(S-1.25),V=Math.sin(F)*(S-1.25),Z=0;E.at(N,.12,V,0,_e=>{Z=ke(_e,.78)}),r.planters.push([o+N,x+.12+Z,v+V])}if(m===2){for(let L of[.3,.46])E.mat_(g.GOLD).lathe([[S*L+.22,.13],[S*L,.135]],48);for(let L of[1.571,-1.571])E.at(Math.cos(u+L)*(S-6),.12,Math.sin(u+L)*(S-6),u+L,F=>kr(F,1.2))}if(m===3)for(let L of[.9,2.2,-.9,-2.2])E.at(Math.cos(u+L)*(S-5.2),.12,Math.sin(u+L)*(S-5.2),y(u+L),F=>Ur(F,2.4));if(m===4){let F=S+5.4;for(let N=0;N<12;N++){let V=N/12*T,Z=(N+1)/12*T;if(A((V+Z)/2,.3))continue;let _e=Math.cos(V)*F,we=Math.sin(V)*F,ge=Math.cos(Z)*F,G=Math.sin(Z)*F,Y=Math.hypot(ge-_e,G-we);E.at(_e,-.25,we,Math.atan2(-(G-we),ge-_e),se=>be(se,Y,{bay:Y/2,colH:8.2,t:1.2,top:2,detail:1,colR:.5,grand:!0}))}}});let b=(E,R)=>[o+Math.cos(E)*R,v+Math.sin(E)*R];for(let E of[u,u+Math.PI])for(let R of[-.2,.2]){let[w,O]=b(E+R,(m===4?S+8:S)+2.6);f(p,w,_(w,O),O)}if(m===0){for(let w=0;w<10;w++){let O=w*.6283+.31;if(A(O,.3))continue;let[M,z]=b(O,S+8.5);f(p,M,_(M,z),z)}for(let w of[.75,1.9,-.75,-1.9]){let[O,M]=b(u+w,S-4.6);f(p,O,x+.12,M)}let[E,R]=b(u,S+13);p.at(E,_(E,R)-.3,R,0,w=>ve(w,{r:3.1,h:23,sides:8,stages:3,top:"spire",spireH:13,detail:1,foot:6}))}if(m===1){let[E,R]=b(5.55,S+11);p.at(E,_(E,R)+.05,R,0,V=>wr(V,{r:4.2,colH:4.8,n:8,detail:1}));let w=18,[O,M]=b(u,S+8.5),z=y(u)+Math.PI/2,L=Math.cos(z),F=-Math.sin(z),N=_(O,M)-.15;p.at(O-L*w/2,N,M-F*w/2,z,V=>be(V,w,{bay:3.6,colH:4.6,detail:1})),r.vines.push([[O-L*w/2,N+6.6,M-F*w/2],[O+L*w/2,N+6.6,M+F*w/2],{drop:2.8,density:1.4}])}if(m===2){let[E,R]=b(u,S+19),w=Math.min(_(E,R),_(...b(u,S+12)))-.2;p.at(E,w,R,y(u),O=>{br(O,{w:30,d:12,h:15,bays:5,detail:1,foot:6});for(let M of[-19,19])O.at(M,0,1,0,z=>ve(z,{r:3.3,h:26,sides:8,stages:3,top:"spire",spireH:14,detail:1,foot:6}))})}if(m===3)for(let E of[.785,2.356,-.785,-2.356]){let R=u+E,w=14,[O,M]=b(R,S+8),z=y(R)+Math.PI/2,L=Math.cos(z),F=-Math.sin(z),N=_(O,M)-.15;p.at(O-L*w/2,N,M-F*w/2,z,V=>be(V,w,{bay:3.5,colH:4.2,detail:1})),r.vines.push([[O-L*w/2,N+6.2,M-F*w/2],[O+L*w/2,N+6.2,M+F*w/2],{drop:3,density:1.6}])}if(m===4){for(let E of[-.36,.36]){let[R,w]=b(u+E,S+15.5);p.at(R,_(R,w)-.3,w,0,O=>ve(O,{r:3.6,h:30,sides:8,stages:4,top:"spire",spireH:17,detail:1,foot:6}))}for(let E=0;E<12;E++){let R=(E+.5)/12*T;if(A(R,.3)||E%2)continue;let[w,O]=b(R,S+4.7);r.banners.push([w,x+8.6,O,y(R),1.5,5.6])}}d(p),this.material.uniforms.uPlazas.value[5+m].set(o,v,S*.56,8+m*2),r.outer.push({id:l,x:o,z:v,y:x,r:S,away:u,style:m})}{let l=new P,o=150,v=-15,s=_(o,v);l.at(o,s,v,0,m=>{m.mat_(g.PAVING).lathe([[40,-8],[40,.1],[0,.1]],48),m.mat_(g.GOLD).lathe([[30.4,.11],[30,.115]],48),m.lathe([[9.3,.11],[9,.115]],32);let u=14,p=34,x=2*p*Math.sin(Math.PI/u);for(let i=0;i<u;i++){if(i===10)continue;let c=i/u*Math.PI*2,T=(i+1)/u*Math.PI*2,h=Math.cos(c)*p,A=Math.sin(c)*p,y=Math.cos(T)*p,b=Math.sin(T)*p;m.at(h,.1,A,Math.atan2(-(b-A),y-h),E=>be(E,x,{bay:x,colH:9.5,t:1.5,top:2.8,detail:1,colR:.72,grand:!0}))}for(let i=0;i<u;i++){if(i===10||i===11)continue;let c=i/u*Math.PI*2,T=Math.cos(c)*37.7,h=Math.sin(c)*37.7,A=0;m.at(T,.1,h,0,y=>{A=ke(y,.85)}),r.planters.push([o+T,s+.1+A,v+h])}let S=er(m,28);r.spires.push({id:"choir",x:o,y:s+S,z:v,base:s,h:28}),r.floors.push({x:o,y:s+.1,z:v,r:40})}),d(l),r.arena={x:o,y:s,z:v,r:31}}let t=["petal","cantor","choir","east","south3","aurel","south1","crown"];return r.spires.sort((l,o)=>t.indexOf(l.id)-t.indexOf(o.id)),r}};var jt=Math.PI*2;function Yt(n,e,_,r,{sides:d=180,teeth:f=0,toothLen:a=0}={}){n.mat_(g.MARBLE).lathe([[e-_,-r],[e+_,-r]],d),n.lathe([[e+_,r],[e-_,r]],d),n.mat_(g.GOLD).lathe([[e+_,-r],[e+_+r*.35,-r*.4],[e+_+r*.35,r*.4],[e+_,r]],d),n.lathe([[e-_,r],[e-_-r*.3,r*.4],[e-_-r*.3,-r*.4],[e-_,-r]],d),n.mat_(g.FRIEZE).lathe([[e-_*.45,-r*1.04],[e+_*.45,-r*1.04]],d),n.lathe([[e+_*.45,r*1.04],[e-_*.45,r*1.04]],d);for(let t=0;t<f;t++){let l=t/f*jt;n.push().rotateY(l).translate(e+_,0,0),n.mat_(g.MARBLE).box(0,-r*.7,-a*.5,a*.9,r*1.4,a),n.mat_(g.GOLD).box(a*.9,-r*.35,-a*.3,a*.3,r*.7,a*.6),n.pop()}}var zr=class{constructor(e,_){this.group=new Q,this.center=new C(3700,430,760),this.rings=[];let r=(d,f,a,t,l,o,v,s)=>{let m=new P;if(Yt(m,d,f,a,t),t.pendants)for(let x=0;x<t.pendants;x++){let S=Math.PI*(.18+.64*(x/(t.pendants-1))),i=120+260*Math.abs(Math.sin(x*2.4+1));m.push().translate(Math.sin(S)*(d-f),0,Math.cos(S)*(d-f)).rotateZ(Math.PI/2),m.mat_(g.GOLD).lathe([[1.2,0],[1.2,i*.82],[5.5,i*.86],[7.5,i*.92],[3,i*.97],[0,i]],8),m.pop()}let u=new k(m.build(),_);u.frustumCulled=!1;let p=new Q;return p.position.copy(this.center),p.rotation.set(l,o,v),p.add(u),this.group.add(p),this.rings.push({mesh:u,pivot:p,spin:s,tris:m.triCount}),u};r(1500,26,15,{sides:220,teeth:72,toothLen:30,pendants:9},0,.32,Math.PI/2,0),r(1010,13,8,{sides:180,teeth:48,toothLen:18},.5,.1,Math.PI/2-.5,.006),r(1840,5,3.4,{sides:220},-.45,.5,Math.PI/2+.35,-.004),r(640,6,4,{sides:140,teeth:36,toothLen:10},.9,-.3,Math.PI/2-.2,.011),this.group.updateMatrixWorld(!0)}update(e){for(let _ of this.rings)_.spin&&(_.mesh.rotation.y+=_.spin*e,_.mesh.updateMatrixWorld())}};function Zt(n,e=9.5,_=1.3){let d=[];for(let l=0;l<=12;l++){let o=l/12,v=Math.sin(Math.PI*o);d.push({x:(o-.5)*e,w:_*Math.pow(Math.sin(Math.PI*(.035+.93*o)),.62),draft:.12+.3*v,sy:.5+1.15*Math.pow(Math.abs(2*o-1),3)})}let f=(l,o,v,s,m)=>{let u=o[0]-l[0],p=o[1]-l[1],x=o[2]-l[2],S=s[0]-l[0],i=s[1]-l[1],c=s[2]-l[2];(p*c-x*i)*m[0]+(x*S-u*c)*m[1]+(u*i-p*S)*m[2]<0?n.quad(l,s,v,o):n.quad(l,o,v,s)},a=.36;for(let l=0;l<12;l++)for(let o of[1,-1]){let v=[d[l],d[l+1]].map(u=>({K:[u.x,-u.draft,0],B:[u.x,-u.draft*.45,o*.74*u.w],G:[u.x,u.sy,o*u.w],Gi:[u.x,u.sy,o*.84*u.w],D:[u.x,u.sy-a,o*.8*u.w],C:[u.x,u.sy-a,0]})),[s,m]=v;n.mat_(g.MARBLE),f(s.K,m.K,m.B,s.B,[0,-1,o*.6]),f(s.B,m.B,m.G,s.G,[0,-.25,o]),n.mat_(g.GOLD),f(s.G,m.G,m.Gi,s.Gi,[0,1,0]),n.mat_(g.MARBLE),f(s.Gi,m.Gi,m.D,s.D,[0,.2,-o]),n.mat_(g.DARK),f(s.D,m.D,m.C,s.C,[0,1,0])}for(let[l,o,v,s]of[[e/2-.1,1,7,.4],[-e/2+.1,-1,5,.34]]){n.push().translate(l,d[0].sy-.1,0),n.mat_(g.GOLD);for(let m=0;m<v;m++)n.rotateZ(-o*(m<2?.16:-.42)),n.box(-.05,0,-.06,.1,s,.12),n.translate(0,s*.94,0);n.lathe([[0,-.02],[.13,.06],[.16,.16],[.1,.27],[0,.32]],8),n.pop()}let t=d[12/2].sy-a;for(let l of[-1,1])for(let o of[-1,1])n.at(l*.95-.3,t,o*.6,0,v=>v.mat_(g.DARK).lathe([[.035,0],[.035,1.55]],6));n.mat_(g.MARBLE).box(-1.45,t+1.55,-.8,2.3,.08,1.6),n.at(-.3,t+1.63,0,Math.PI/4,l=>oe(l,1,.95,{sides:4,mat:g.GOLD})),n.at(e*.33,d[9].sy-a,0,0,l=>{l.mat_(g.DARK).lathe([[.03,0],[.03,1.05]],6),l.mat_(g.GLASS).prism(.09,.12,1.05,1.3,4),l.mat_(g.GOLD).lathe([[.15,1.3],[.05,1.4],[0,1.5]],4,{smooth:!1,phase:Math.PI/4})})}var Fr=class{constructor(e,_,r){let d=[[-262,18,.5,1],[-148,-44,2.6,.9],[-36,74,-.3,1.1],[64,124,.9,1],[248,44,2.2,1],[336,-14,-.6,.9],[522,22,.3,1.15],[118,168,1.7,.9],[176,172,1.4,1],[-420,-30,.2,.9],[700,-40,2.8,1]],f=new P;this.count=0;for(let[t,l,o,v]of d)_.heightAt(t,l)>-1.6||(f.push().translate(t,-.04,l).rotateY(o).scale(v,v,v),Zt(f),f.pop(),this.count++);if(this.group=new Q,!this.count)return;let a=new k(f.build(),r);a.matrixAutoUpdate=!1,a.frustumCulled=!1,this.group.add(a),e.shadows.addCaster(a,ye.depthMaterial(),{dynamic:!1,fixed:!0})}};function $_(n,e){let _=[[[-538,-70],[-551,-100],[-562,-138],[-572,-151]],[[-447,-291],[-427,-320],[-398,-358],[-380,-378]],[[-358,-402],[-300,-424],[-232,-449],[-180,-459]],[[-110,-459],[-60,-470],[8,-488],[46,-496]],[[72,-478],[85,-420],[96,-362],[98,-344]],[[-524,-48],[-536,-30]],[[569,-414],[562,-372]],[[538,425],[572,352]],[[124,524],[92,452]],[[-388,416],[-348,356]],[[-978,-150],[-905,-98],[-878,16]]],r=[[-372,-392,-372,-392,18.7],[66,-498,66,-498,21.7],[150,-15,150,-15,39.7],[94,-336,102,-336,4.9],[-172,-459,-119,-459,5.4],[-178.5,-459,-178.5,-459,6.6],[578,-437,578,-437,23.6],[517,437,517,437,23.6],[136,546,136,546,23.6],[-405,435,-405,435,23.6],[-1005,-168,-1005,-168,35.6],[540,416.4,540,416.4,5.6],[602,-461,602,-461,4.6],[95.25,547.8,99.07,563.34,8.5]];e.bakePaths(_,r);let d=new Or(n,e,L_());d.buildFarCities();let f=d.buildPlayable();n.scene.add(d.group),n.setLamps(f.lanterns);let a=new zr(n,d.material),t=new Fr(n,e,d.material);return n.scene.add(a.group,t.group),{arch:d,sites:f,lattice:a}}var X_={terrain:{size:1024,count:9,names:["grass","soil","rock","moss","pebble","litter","snow","rockFar","meadowFar"],a:{file:"terrain-a-93fde1f9b54d.bin.gz",sha256:"93fde1f9b54dd0d6ef07c5872a26162835f22e6a583da7942fd9f05c5a9c29ea",bytes:37748736,compressedBytes:9570151},b:{file:"terrain-b-e0b91609787f.bin.gz",sha256:"e0b91609787f601bc760c148e63635a17da4ff7bc79287d3171663fee8459f18",bytes:37748736,compressedBytes:15073135}},architecture:{size:1024,count:8,names:["ashlar","marble","gold","roof","paving","frieze","glass","dark"],a:{file:"architecture-a-28c1e49c7d00.bin.gz",sha256:"28c1e49c7d00dac6325af23dfc183ea1dc6233a3ee537cc53a39e987866e8b8e",bytes:33554432,compressedBytes:5141032},b:{file:"architecture-b-0548925c9c91.bin.gz",sha256:"0548925c9c91ab13d55998d87b981d8067478074ed4dd0317437322e1dbdd17c",bytes:33554432,compressedBytes:8648617}},bark:{size:512,count:1,names:["bark"],a:{file:"bark-a-3db458b14feb.bin.gz",sha256:"3db458b14febeb285704ca47299b66b74175ae1c6e3730c18db94c6805a77392",bytes:1048576,compressedBytes:282623},b:{file:"bark-b-e40ec9acace3.bin.gz",sha256:"e40ec9acace3c090f98c96a8401d194acc2a6ac95d6bca55d9203d50c5cb79f2",bytes:1048576,compressedBytes:446662}},foliage:{size:512,count:10,a:{file:"foliage-a-fb455350ab18.bin.gz",sha256:"fb455350ab182edd15d8cc67ab024cd05f841686a7edf1339b4a8453d02702aa",bytes:10485760,compressedBytes:1219846},b:{file:"foliage-b-f114eeeac656.bin.gz",sha256:"f114eeeac656d8cecee65b80947d1d0e9d37f71e4bb25cfa98d5bbc85917f70e",bytes:10485760,compressedBytes:655497}},impostors:{width:2048,height:3072,count:1,a:{file:"impostors-a-bca389de9027.bin.gz",sha256:"bca389de9027d7a7cfbbad5a0177175814ec075a3670e35e72906da40fb8b0f6",bytes:25165824,compressedBytes:3600008},b:{file:"impostors-b-edef518dc4aa.bin.gz",sha256:"edef518dc4aa706f069aacaba63466404269984e38e4e3ffe9893d2217e594c0",bytes:25165824,compressedBytes:4784223}}};async function J_(n,e,_){_?.throwIfAborted();let r=new URL("scenes/vale-materials/",document.baseURI),d=Object.entries(X_).flatMap(([o,v])=>["a","b"].map(s=>({name:o,set:v,kind:s}))),f={},a=[],t=0;function l(){for(let o of Object.values(f))o.a?.dispose(),o.b?.dispose()}try{return await new Promise((o,v)=>{let s=d.length,m=()=>v(_.reason);_?.addEventListener("abort",m,{once:!0});let u=()=>_?.removeEventListener("abort",m),p=x=>{if(t===d.length)return;let S=t++,{set:i,kind:c}=d[S];x.postMessage({slot:S,url:new URL(i[c].file,r).href,width:i.width??i.size,height:i.height??i.size,count:i.count})};try{for(let x=0;x<Math.min(2,navigator.hardwareConcurrency||1);x++){let S=new Worker(new URL("../vale-material-worker.js?layout=2",r),{type:"module"});a.push(S),S.onerror=i=>{u(),v(Error(i.message))},S.onmessage=({data:i})=>{try{if(i.error)throw Error(i.error);let{name:c,set:T,kind:h}=d[i.slot],A=f[c]??={index:Object.fromEntries((T.names??[]).map((b,E)=>[b,E]))},y=c==="impostors"?new n.DataTexture(i.rgba,T.width,T.height):new n.DataArrayTexture(i.rgba,T.size,T.size,T.count);y.colorSpace=h==="a"?n.SRGBColorSpace:n.NoColorSpace,y.wrapS=y.wrapT=["foliage","impostors"].includes(c)?n.ClampToEdgeWrapping:n.RepeatWrapping,y.minFilter=n.LinearMipmapLinearFilter,y.magFilter=n.LinearFilter,y.generateMipmaps=!0,y.anisotropy=c==="impostors"?1:c==="foliage"?4:Math.min(8,e),y.needsUpdate=!0,A[h]=y,--s===0?(u(),o()):p(S)}catch(c){u(),v(c)}},p(S)}}catch(x){u(),v(x)}}),{sets:f,dispose:l}}catch(o){throw l(),o}finally{for(let o of a)o.terminate()}}async function Q_(n,e){let[_,r]=await Promise.allSettled([J_(p_,n.getMaxAnisotropy(),e),Qe.loadData(e)]);if(_.status==="rejected")throw _.reason;if(r.status==="rejected")throw _.value.dispose(),r.reason;return{baked:_.value,...r.value}}async function et(n,e,_,r,d,f,a){let{baked:t,core:l,region:o,meta:v}=a,s=new me,m=new me,u={..._.uniforms,uSunDir:{value:_.sunDir},uSunColor:{value:_.sunColor},uSH:{value:_.sh},uBounce:{value:.07},uTime:{value:0},uFrame:{value:0},uLamps:{value:Array.from({length:8},()=>new H)}},p={scene:s,sky:_,baked:t,renderer:e,depthDefines:{},globals:u,terrainUniforms:{},sceneUniforms:d,time:0,fog:{uniforms:{uHaze:{value:new H(4e-5,900,.025,0)},uMist:{value:new H(2e-4,60,2,0)}}},cloudShadow:new H(0,0,.7,.72),shadows:{uniforms:{},addCaster(){}},setLamps:Pe.prototype.setLamps,lit:Pe.prototype.lit,_updateLamps:Pe.prototype._updateLamps,surface(c,T){let h=T_({name:c,vertex:sr(c+"_VERT"),fragment:sr(c+"_FRAG")},T);return g_(h,T),h.uniforms=T.uniforms,h}},x,S;function i(){let c=new Set;for(let T of[s,m])T.traverse(h=>{c.add(h.geometry),c.add(h.material)});if(c.add(S?.waves),x)for(let T of["texHCore","texHRegion","nCore","nRegion","ao","sCore","sRegion","pathMask","noise","aoBake","shadowBake"])c.add(x[T]);for(let T of c)T?.dispose();s.clear(),m.clear()}try{r.throwIfAborted(),x=new Qe(p,l,o,v),s.add(x.mesh);let{arch:c,lattice:T,sites:h}=$_(p,x);S=new xr(p,x);let A=new Sr(p,x,c.mesas);for(m.add(S.group,A.group),f==="high"&&m.add(new Tr(p,h.floors,c.material.uniforms.uPlazas).group);x._queue.length;)x.bakeStep(32),await e.settled(),r.throwIfAborted();return{scene:s,surfaces:m,dispose:i,async prepare(y){let b=new De(62,1,.3,12e4);b.coordinateSystem=n.coordinateSystem;let E=h.vista;b.position.set(E.x,E.y+3,E.z),b.lookAt(E.x+40,E.y+6,E.z),b.updateProjectionMatrix(),b.updateMatrixWorld(),x.select(b);let R=new me,w=new Set;for(let M of[s,m])M.traverse(z=>{if(!z.isMesh||w.has(z.material))return;let L=z.clone(!1);L.frustumCulled=!1,L.visible=!0,R.add(L),w.add(z.material)});let O=n.getRenderTarget();try{n.setRenderTarget(y),await n.compileAsync(R,b,s)}finally{n.setRenderTarget(O),R.clear()}},update(y,b){p.time+=b,u.uTime.value=p.time,u.uFrame.value=(u.uFrame.value+1)%64,p._updateLamps(y),p.cloudShadow.x=_.cloudTime*14,p.cloudShadow.y=_.cloudTime*5,x.select(y),T.update(b)}}}catch(c){throw i(),c}}async function Sl(n,e,_,r,d=f=>f()){_.throwIfAborted();let f=new vr(n),a=new Ge(f,ie.sun),t=new De(62,1,.3,12e4);t.coordinateSystem=n.coordinateSystem;let l=new Ye(1,1,{type:he,depthTexture:new Oe(1,1)}),o=new Ye(1,1,{count:2,type:he,depthBuffer:!1}),v=o.textures[1];v.type=te,v.format=ae,v.minFilter=v.magFilter=$;let s={uOpaque:{value:o.texture},uLinDepth:{value:v},uProjJ:{value:t.projectionMatrix},uResolution:{value:new I}},m=m_(Ne.x,or.y.sub(1).sub(Ne.y)),u=Br(l.depthTexture,m).r,p=Be(t.near),x=Be(t.far),S=p.mul(x).div(u.oneMinus().mul(x.sub(p)).add(p)),i=new dr;i.fragmentNode=u_(Br(l.texture,m),u.greaterThanEqual(1).select(1e6,S)),i.depthWrite=i.depthTest=i.toneMapped=!1;let c=new fr(i),T=new He,h=new I,A=new D({fragment:"SKY_DRAW",flipY:!0,uniforms:{...a.uniforms,uProjInv:{value:t.projectionMatrixInverse},uCamWorld:{value:t.matrixWorld},uSunDir:{value:a.sunDir},uSunColor:{value:a.sunColor}}}),y=new s_(n),b,E;y.outputColorTransform=!1;let R={uColor:{value:l.texture},uBloom:{value:l.texture},uBloomStrength:{value:.1},uExposure:{value:.29},uSaturation:{value:1.42},uContrast:{value:1.14},uVignette:{value:.22},uSharpen:{value:.5},uTexel:{value:new I}};function w(){n.getDrawingBufferSize(h),!(l.width===h.x&&l.height===h.y&&T.mips)&&(l.setSize(h.x,h.y),o.setSize(h.x,h.y),s.uResolution.value.copy(h),T.setSize(h.x,h.y),R.uTexel.value.set(1/h.x,1/h.y))}function O(){b?.dispose(),E?.dispose();for(let M of[a.noiseBase,a.noiseDetail,a.weather,a.atmo,a.cloudFront,a.cloudBack,a.cloudRaw,a.env,a.tiny,a.atmoBake,a.cloudBake,a.cloudFilter,a.resolve,A,...T.mips??[],...T.ups??[],T.down,T.up,y,l,o,i])M?.dispose()}try{a.setCloudQuality(e==="high"?2048:1024,e==="high"?56:44),a.tilesPerFrame=e==="low"?0:e==="high"?3:1;let[M,z]=await Promise.allSettled([Q_(n,_),a.bakeFull(_)]);if(M.status==="rejected")throw M.reason;if(E=M.value.baked,z.status==="rejected")throw z.reason;return _.throwIfAborted(),b=await et(n,f,a,_,s,e,M.value),w(),await d(()=>(_.throwIfAborted(),b.prepare(l))),_.throwIfAborted(),R.uBloom.value=T.ups[0].texture,y.outputNode=Hr("TONEMAP",R),{camera:t,target:l,sky:a,dispose:O,render(L){w(),t.updateProjectionMatrix(),t.updateMatrixWorld(),a.update(L),b.update(t,L);let F=n.getRenderTarget();try{n.setRenderTarget(l),n.clear(!0,!0,!1),A.render(f,l),f.render(b.scene,t);let N=()=>{p.value=t.near,x.value=t.far,f.setRenderTarget(o),f.render(c,c.camera),f.setRenderTarget(l),f.render(b.surfaces,t)};r?r(l,t,N):N(),R.uBloom.value=T.render(f,l.texture),n.setRenderTarget(F),y.render()}finally{n.setRenderTarget(F)}}}}catch(M){throw O(),M}}export{Sl as openNativeVale};
+}`;function Ya(n,e){let r=n.baked.sets.architecture,_=new k({vertexShader:_l,fragmentShader:al,defines:{...n.depthDefines,SOFT_SHADOWS:1},uniforms:{...n.lit(),uArchA:{value:r.a},uArchB:{value:r.b},uNoise:e.surfaceUniforms.uNoise,uGlow:{value:3.2},uPlazas:{value:Array.from({length:12},()=>new $)},uLattice:{value:new $(3700,430,760,0)}}});return _.userData.layers=r,n.surface("ARCH",_)}var p_=class{constructor(e,r,_){this.pipe=e,this.terrain=r,this.mesas=_,this.material=Ya(e,r),this.depthMaterial=je.depthMaterial(),this.group=new Q,this.stats={meshes:0,tris:0},this.quarters=[],this.farSolids=[]}add(e,{near:r=!1}={}){let _=new P(e.build(),this.material);_.matrixAutoUpdate=!1,this.group.add(_);let l=_.geometry.boundingSphere.center;return Math.max(Math.abs(l.x),Math.abs(l.z))<1150&&this.pipe.shadows.addCaster(_,this.depthMaterial,{dynamic:r,fixed:!0}),this.stats.meshes++,this.stats.tris+=e.triCount,_}citadelOn(e,{seed:r,scale:_=1,detail:l=0,along:f=0,inset:t=.42}={}){let a=Math.sign(qe(e.x)-e.z)||1,d=e.x+f,v=e.z+a*e.r*t,o=this.terrain,p=Math.min(o.heightAt(d,v),o.heightAt(d+20,v),o.heightAt(d-20,v),o.heightAt(d,v+15),o.heightAt(d,v-15)),s=new ve;return s.at(d,p,v,a>0?0:Math.PI,x=>Ua(x,{seed:r,scale:_,detail:l})),this.add(s)}buildFarCities(){let e=new Set(M_.map(a=>a.id)),r=Object.fromEntries(this.mesas.map(a=>[a.id,a]));this.farSolids.push(this.citadelOn(r.aurel,{seed:11,scale:1.35,detail:1,along:70,inset:.3}).geometry),this.farSolids.push(this.citadelOn(r.crown,{seed:12,scale:1.2,detail:1,along:-20,inset:.2}).geometry),this.farSolids.push(this.citadelOn(r.south1,{seed:13,scale:.85,detail:0,along:-60,inset:.4}).geometry),this.farSolids.push(this.citadelOn(r.south3,{seed:14,scale:.95,detail:0,along:20,inset:.35}).geometry),this.citadelOn(r.elder,{seed:15,scale:1.5,detail:0,inset:.55});{let a=new ve,d=[592,-262],v=[628,252],o=Math.min(this.terrain.heightAt(d[0],d[1]),this.terrain.heightAt(v[0],v[1]))-1.5;o_(a,(p,s)=>this.terrain.heightAt(p,s),d[0],d[1],v[0],v[1],o,{width:11,span:46,detail:0}),this.farSolids.push(this.add(a).geometry);for(let p of["pin1","pin3","pin6","pin5"]){let s=r[p],x=new ve,m=this.terrain.heightAt(s.x,s.z);x.at(s.x,m,s.z,0,c=>Le(c,{r:s.r*.22+1.5,h:22+s.r*.6,sides:8,stages:2,top:"spire",spireH:20+s.r*.5,detail:0,foot:12})),this.add(x)}}for(let[a,d,v,o,p,s]of[[150,296,Math.PI,96,4,1],[-330,222,Math.PI,70,3,2],[640,238,Math.PI,72,3,3],[260,-322,0,80,3,4],[600,-248,0,64,3,5],[-826,30,Math.PI/2,80,3,6]]){let x=new ve,m=Math.sin(v),c=Math.cos(v),u=0,i=this.terrain.heightAt(a,d);for(;u<80&&this.terrain.heightAt(a+m*(u+6),d+c*(u+6))>i-8;)u+=2;x.at(a+m*u,i+.4,d+c*u,v,S=>qa(S,{w:o,tiers:p,step:24,out:10,detail:0,seed:s})),this.quarters.push([a+m*u,d+c*u,o/2+10]),this.farSolids.push(this.add(x).geometry)}let _=[];for(let a of this.mesas){if(e.has(a.id)||a.pinnacle||a.r<150)continue;let d=Math.abs(a.z-qe(a.x)),v=d<900?.62:d<2200?.34:.14;if(er(Math.round(a.x),Math.round(a.z),77)>v)continue;let o=.55+.6*er(Math.round(a.x),Math.round(a.z),78);this.citadelOn(a,{seed:100+_.length,scale:o,detail:0}),_.push(a)}let l=this.terrain,f=(a,d)=>l.heightAt(a,d),t=0;for(let a=0;a<_.length&&t<14;a++)for(let d=a+1;d<_.length;d++){let v=_[a],o=_[d],p=Math.hypot(v.x-o.x,v.z-o.z),s=p-v.r-o.r;if(s>260||s<20||Math.abs(v.h-o.h)>45)continue;let x=(o.x-v.x)/p,m=(o.z-v.z)/p,c=Math.min(v.h,o.h)-4,u=new ve;o_(u,f,v.x+x*(v.r*.78),v.z+m*(v.r*.78),o.x-x*(o.r*.78),o.z-m*(o.r*.78),c,{width:9,span:34,detail:0}),this.add(u),t++;break}return _.length}buildPlayable(){let e=this.terrain,r=(d,v)=>e.heightAt(d,v),_={spires:[],solids:[],lanterns:[],planters:[],beds:[],floors:[]};_.plazas=[[-515,-70,9.5,16],[-499,-70,6.6,8],[-372,-392,18.5,12],[66,-498,21.4,12],[150,-15,29.6,14]],_.plazas.forEach((d,v)=>this.material.uniforms.uPlazas.value[v].set(...d));let l=d=>{let v=this.add(d,{near:!0});return _.solids.push(v.geometry),v},f=(d,v,o,p)=>{d.at(v,o,p,0,s=>ka(s)),_.lanterns.push([v,o+2.95,p])};{let d=new ve,v=-512,o=-70,p=210.4;d.at(v,p,o,Math.PI/2,m=>{v_(m,{w:42,d:26,depth:36,rail:"",detail:1});for(let i of[-1,1])m.at(i>0?7.2:-21,0,12.75,0,S=>Ce(S,13.8,{detail:1}));m.at(0,0,13,0,i=>{i.mat_(A.ASHLAR).lathe([[7.4,-36],[7.4,-.75]],24),i.mat_(A.MARBLE).lathe([[7.4,-.75],[7.8,-.6],[7.8,-.3],[7.4,-.3]],24),i.mat_(A.PAVING).lathe([[7.4,-.3],[7.4,0],[0,0]],24),i.mat_(A.GOLD).lathe([[4.6,.012],[4.3,.014]],32),i.lathe([[2.2,.012],[2,.014]],24);for(let S=0;S<7;S++){let T=S/7*Math.PI,h=(S+1)/7*Math.PI,g=Math.cos(T)*7.05,R=Math.sin(T)*7.05,b=Math.cos(h)*7.05,y=Math.sin(h)*7.05;i.at(g,0,R,Math.atan2(-(y-R),b-g),E=>Ce(E,Math.hypot(b-g,y-R),{detail:1}))}});for(let i of[-1,1])m.at(i*17.5,0,-11,-Math.PI/2,S=>$e(S,20,{bay:5,colH:5.2,detail:1,colR:.36,grand:!0}));for(let i of[-1,1])for(let S of[-8.5,-3.5,1.5,6.5])m.at(i*19.2,0,S,Math.PI/2,T=>D_(T,2.4));for(let i of[-1,1])m.at(i*12.6,0,7.4,i*.5,S=>C_(S,1.25));for(let[i,S]of[[-20,11.4],[20,11.4],[-8.6,11.4],[8.6,11.4],[-7.2,-11.6],[7.2,-11.6],[-13.4,-2.5],[13.4,-2.5]]){let T=0;m.at(i,0,S,0,h=>{T=ir(h,.72)}),_.planters.push([v+S,p+T,o-i])}for(let i of[-1,1]){let S=0;m.at(i*14.3,0,11.95,0,T=>{S=Ka(T,8.4)});for(let T=0;T<6;T++)_.beds.push([v+11.95,p+S,o-i*(10.8+T*1.4),T])}let c=p-r(v-13-7,o)+.3,u=c*2.3;m.at(0,-c,-13-u,-Math.PI/2,i=>z_(i,u,c,18));for(let i of[-1,1])m.mat_(A.ASHLAR).box(i*9.6-.5,-c-2,-13-u,1,c+2.9,u)});for(let[m,c]of[[12.5,20],[12.5,-20],[-12.5,20],[-12.5,-20],[14.7,6.3],[14.7,-6.3]])f(d,v+m,p,o+c);let s=-540,x=-22;d.at(s,r(s,x)+.05,x,0,m=>f_(m,{r:4.6,colH:5.2,n:8,detail:1})),l(d),_.floors.push({x:v,y:p,z:o,w:26,d:42},{x:v+13,y:p,z:o,r:7.4,half:!0}),_.spawn={x:v-7,y:p+.1,z:o,yaw:Math.PI/2},_.vista={x:v+14,y:p+1.7,z:o}}{let d=new ve,v=[-573.5,-152.9],o=[-446.6,-289.7],p=r(v[0],v[1])+.3,s=r(o[0],o[1])+.3,x=Math.hypot(o[0]-v[0],o[1]-v[1]);o_(d,r,v[0],v[1],o[0],o[1],p,{width:6.4,span:28,detail:1,slope:(s-p)/x,balusters:!0}),_.viaduct={a:v,c:o,ya:p,yc:s},l(d)}{let d=new ve,v=-372,o=-392,p=r(v,o);d.at(v,p,o,0,s=>{s.mat_(A.PAVING).lathe([[19,-6],[19,.12],[0,.12]],36),s.mat_(A.GOLD).lathe([[12.4,.13],[12,.135]],36);let x=wr(s,22);_.spires.push({id:"petal",x:v,y:p+x,z:o,base:p,h:22}),_.floors.push({x:v,y:p+.12,z:o,r:19});for(let m=0;m<12;m++){if(m===3||m===8)continue;let c=m/12*Math.PI*2;s.at(Math.cos(c)*16.5,.12,Math.sin(c)*16.5,0,u=>rr(u,.42,m%5===0?3.2:6.4,{sides:12}))}for(let m of[.5,1.3,3,3.9,4.8]){let c=Math.cos(m)*17.8,u=Math.sin(m)*17.8,i=0;s.at(c,.12,u,0,S=>{i=ir(S,.8)}),_.planters.push([v+c,p+.12+i,o+u])}for(let m of[1,6]){let c=m/12*Math.PI*2,u=(m+1)/12*Math.PI*2,i=Math.cos(c)*16.5,S=Math.sin(c)*16.5,T=Math.cos(u)*16.5,h=Math.sin(u)*16.5;s.at(i,6.52,S,Math.atan2(-(h-S),T-i),g=>{let R=Math.hypot(T-i,h-S);g.mat_(A.MARBLE).box(-.7,0,-.5,R+1.4,.55,1),g.mat_(A.FRIEZE).box(-.6,.55,-.44,R+1.2,.5,.88,"-y"),g.mat_(A.MARBLE).box(-.8,1.05,-.58,R+1.6,.22,1.16)})}for(let[m,c]of[[3,.5],[8,-.35]]){let u=m/12*Math.PI*2,i=Math.cos(u)*17.2,S=Math.sin(u)*17.2;for(let T=0;T<3;T++)s.push().translate(i+Math.cos(u+1.57)*(T*1.9-1.6),.5,S+Math.sin(u+1.57)*(T*1.9-1.6)+T*.4).rotateY(u+c+T*.3).rotateZ(Math.PI/2),s.mat_(A.MARBLE).lathe([[0,-.75],[.42,-.75],[.42,.75],[0,.75]],12),s.pop()}});for(let s of[.6,2.2,3.8,5.4])f(d,v+Math.cos(s)*20.5,r(v+Math.cos(s)*20.5,o+Math.sin(s)*20.5),o+Math.sin(s)*20.5);l(d)}{let d=new ve,v=-118,o=-459,p=r(v,o)-.1,s=25.4,x=56;d.at(v,p,o,Math.PI,m=>{z_(m,x,s,9);for(let c=0;c<7;c++){let u=c*x/7,i=(c+1)*s/7;for(let S of[-1,1]){let T=i+1.2;for(let h=0;h<=5;h++)for(let g of[3.8,4.5,5.2,6])T=Math.max(T,r(v-(u+h/5*(x/7)),o-S*g)-p+.6);T=Math.min(T,i+9),m.mat_(A.ASHLAR).box(u,-3,S*4.5-.5,x/7+.1,T+3,1),m.mat_(A.MARBLE).box(u-.1,T,S*4.5-.6,x/7+.3,.25,1.2)}}m.mat_(A.PAVING).box(x,s-6,-7,9,6,14,"-y")});for(let m of[-1,1])d.at(v+5,p,o+m*9.5,0,c=>Le(c,{r:2.6,h:17,sides:6,stages:2,top:"spire",spireH:12,detail:1,foot:8}));l(d)}{let d=new ve,v=66,o=-498,p=r(v,o);d.at(v,p,o,0,i=>{i.mat_(A.PAVING).lathe([[22,-6],[22,.12],[0,.12]],40),i.mat_(A.GOLD).lathe([[14.4,.13],[14,.135]],40);let S=wr(i,24);_.spires.push({id:"cantor",x:v,y:p+S,z:o,base:p,h:24}),_.floors.push({x:v,y:p+.12,z:o,r:22});for(let T=0;T<6;T++){let h=T/6*Math.PI*2+.26,g=Math.cos(h)*19.6,R=Math.sin(h)*19.6,b=0;i.at(g,.12,R,0,y=>{b=ir(y,.8)}),_.planters.push([v+g,p+.12+b,o+R])}});let s=96,x=-590;d.at(s,r(s,x),x,0,i=>d_(i,{w:50,d:19,h:25,bays:7,detail:1,foot:10}));for(let i of[-31,31])d.at(s+i,r(s+i,x+4),x+4,0,S=>Le(S,{r:4.2,h:44,sides:8,stages:3,top:"spire",spireH:30,detail:1,foot:10}));for(let i of[-13,13])d.at(s+i,r(s+i,x+14),x+14,-Math.PI/2,S=>$e(S,30,{bay:5,colH:5.4,detail:1}));for(let i of[.4,1.9,3.5,5])f(d,v+Math.cos(i)*23.5,r(v+Math.cos(i)*23.5,o+Math.sin(i)*23.5),o+Math.sin(i)*23.5);let m=98,c=-336,u=r(m,c);d.at(m,u,c,0,i=>{i.mat_(A.PAVING).box(-9,-8,-5,18,8.15,10),i.mat_(A.ASHLAR),xr(i,-8,8,.15,17,2.4,0,8.6,6.5,1,16),i.mat_(A.MARBLE),ze(i,0,.15,1.2,8.6,6.5,1,.75,.36,16),i.at(0,0,0,Math.PI,S=>{S.mat_(A.MARBLE),ze(S,0,.15,1.2,8.6,6.5,1,.75,.36,16)});for(let S of[-1,1])i.mat_(A.MARBLE).box(S*8-.7,.15,-1.55,1.4,16.9,3.1),i.mat_(A.GOLD).box(S*8-.8,5.2,-1.65,1.6,.22,3.3),i.box(S*8-.8,11.2,-1.65,1.6,.22,3.3);i.mat_(A.FRIEZE).box(-7.3,15.7,-1.26,14.6,1.15,2.52,"+y-y"),i.mat_(A.GOLD).box(-8.4,17,-1.4,16.8,.5,2.8);for(let S of[-1,1])i.at(S*7,17.5,0,0,T=>Le(T,{r:1.2,h:4,sides:6,stages:1,top:"spire",spireH:7,detail:0,foot:.2,glassEvery:2}))});for(let i of[-1,1])f(d,m+i*6.2,r(m+i*6.2,c-8),c-8);_.gate={x:m,y:u,z:c},_.bridge={from:[m,u+.2,c+4.5],to:[150,r(150,-84)+.3,-84]},l(d)}_.outer=[],_.vines=[],_.banners=[];let t=(d,v,o,p,s)=>{let x=Math.cos(p)*v,m=Math.sin(p)*v,c=Math.cos(s)*v,u=Math.sin(s)*v,i=Math.hypot(c-x,u-m);d.at(x,o,m,Math.atan2(-(u-m),c-x),S=>{S.mat_(A.MARBLE).box(-.7,0,-.5,i+1.4,.55,1),S.mat_(A.FRIEZE).box(-.6,.55,-.44,i+1.2,.5,.88,"-y"),S.mat_(A.MARBLE).box(-.8,1.05,-.58,i+1.6,.22,1.16),S.mat_(A.GOLD).box(-.8,1.27,-.6,i+1.6,.05,1.2,"-y")})};for(let[d,v,o,p,s,x]of[["east",578,-437,24,0,5.5],["south3",517,437,26,1,1.57],["aurel",136,546,28,2,2.9],["south1",-405,435,26,3,3.4],["crown",-1005,-168,34,4,3.93]]){let m=new ve,c=r(v,o)+.5,u=s===4?25:21,i=s===4?8.4:6.4,S=s===4?16:12,T=Math.PI*2,h=(y,E,F)=>Math.abs(Math.atan2(Math.sin(y-E),Math.cos(y-E)))<F,g=(y,E=Math.PI/S+.02)=>h(y,x,E)||h(y,x+Math.PI,E),R=y=>Math.atan2(-Math.cos(y),-Math.sin(y));m.at(v,c,o,0,y=>{y.mat_(A.PAVING).lathe([[u,-9],[u,.12],[0,.12]],48);let E=s===4?u+8:u,F=s===4?-.25:.12;s===4&&y.mat_(A.PAVING).lathe([[u+8,-9],[u+8,-.25],[u-.2,-.25]],48),y.mat_(A.MARBLE).lathe([[E+1.5,-9],[E+1.5,F-.38],[E+1,F-.38],[E+1,F-.2],[E+.5,F-.2],[E+.5,F-.02],[E-.05,F-.02]],48),y.mat_(A.ASHLAR).lathe([[E+5.6,F-2.7],[E+1.45,F-.4]],48),y.mat_(A.GOLD).lathe([[u*.64,.13],[u*.62,.135]],48),y.mat_(A.GOLD).lathe([[u*.87,.13],[u*.862,.135]],48);let M=wr(y,p);_.spires.push({id:d,x:v,y:c+M,z:o,base:c,h:p}),_.floors.push({x:v,y:c+.12,z:o,r:u});let L=w=>(w+.5)/S*T,O=[];for(let w=0;w<S;w++)O.push(!g(L(w))),O[w]&&y.at(Math.cos(L(w))*(u-2.8),.12,Math.sin(L(w))*(u-2.8),0,G=>rr(G,.45,i,{sides:12}));for(let w=0;w<S;w++){let G=(w+1)%S;O[w]&&O[G]&&(w*5+s*3)%7!==0&&t(y,u-2.8,.12+i,L(w),L(G))}for(let w=0;w<S;w+=2){let G=w/S*T;if(g(G,.5))continue;let V=Math.cos(G)*(u-1.25),D=Math.sin(G)*(u-1.25),W=0;y.at(V,.12,D,0,N=>{W=ir(N,.78)}),_.planters.push([v+V,c+.12+W,o+D])}if(s===2){for(let w of[.3,.46])y.mat_(A.GOLD).lathe([[u*w+.22,.13],[u*w,.135]],48);for(let w of[1.571,-1.571])y.at(Math.cos(x+w)*(u-6),.12,Math.sin(x+w)*(u-6),x+w,G=>C_(G,1.2))}if(s===3)for(let w of[.9,2.2,-.9,-2.2])y.at(Math.cos(x+w)*(u-5.2),.12,Math.sin(x+w)*(u-5.2),R(x+w),G=>D_(G,2.4));if(s===4){let G=u+5.4;for(let V=0;V<12;V++){let D=V/12*T,W=(V+1)/12*T;if(g((D+W)/2,.3))continue;let N=Math.cos(D)*G,B=Math.sin(D)*G,ne=Math.cos(W)*G,I=Math.sin(W)*G,X=Math.hypot(ne-N,I-B);y.at(N,-.25,B,Math.atan2(-(I-B),ne-N),se=>$e(se,X,{bay:X/2,colH:8.2,t:1.2,top:2,detail:1,colR:.5,grand:!0}))}}});let b=(y,E)=>[v+Math.cos(y)*E,o+Math.sin(y)*E];for(let y of[x,x+Math.PI])for(let E of[-.2,.2]){let[F,M]=b(y+E,(s===4?u+8:u)+2.6);f(m,F,r(F,M),M)}if(s===0){for(let F=0;F<10;F++){let M=F*.6283+.31;if(g(M,.3))continue;let[L,O]=b(M,u+8.5);f(m,L,r(L,O),O)}for(let F of[.75,1.9,-.75,-1.9]){let[M,L]=b(x+F,u-4.6);f(m,M,c+.12,L)}let[y,E]=b(x,u+13);m.at(y,r(y,E)-.3,E,0,F=>Le(F,{r:3.1,h:23,sides:8,stages:3,top:"spire",spireH:13,detail:1,foot:6}))}if(s===1){let[y,E]=b(5.55,u+11);m.at(y,r(y,E)+.05,E,0,D=>f_(D,{r:4.2,colH:4.8,n:8,detail:1}));let F=18,[M,L]=b(x,u+8.5),O=R(x)+Math.PI/2,w=Math.cos(O),G=-Math.sin(O),V=r(M,L)-.15;m.at(M-w*F/2,V,L-G*F/2,O,D=>$e(D,F,{bay:3.6,colH:4.6,detail:1})),_.vines.push([[M-w*F/2,V+6.6,L-G*F/2],[M+w*F/2,V+6.6,L+G*F/2],{drop:2.8,density:1.4}])}if(s===2){let[y,E]=b(x,u+19),F=Math.min(r(y,E),r(...b(x,u+12)))-.2;m.at(y,F,E,R(x),M=>{d_(M,{w:30,d:12,h:15,bays:5,detail:1,foot:6});for(let L of[-19,19])M.at(L,0,1,0,O=>Le(O,{r:3.3,h:26,sides:8,stages:3,top:"spire",spireH:14,detail:1,foot:6}))})}if(s===3)for(let y of[.785,2.356,-.785,-2.356]){let E=x+y,F=14,[M,L]=b(E,u+8),O=R(E)+Math.PI/2,w=Math.cos(O),G=-Math.sin(O),V=r(M,L)-.15;m.at(M-w*F/2,V,L-G*F/2,O,D=>$e(D,F,{bay:3.5,colH:4.2,detail:1})),_.vines.push([[M-w*F/2,V+6.2,L-G*F/2],[M+w*F/2,V+6.2,L+G*F/2],{drop:3,density:1.6}])}if(s===4){for(let y of[-.36,.36]){let[E,F]=b(x+y,u+15.5);m.at(E,r(E,F)-.3,F,0,M=>Le(M,{r:3.6,h:30,sides:8,stages:4,top:"spire",spireH:17,detail:1,foot:6}))}for(let y=0;y<12;y++){let E=(y+.5)/12*T;if(g(E,.3)||y%2)continue;let[F,M]=b(E,u+4.7);_.banners.push([F,c+8.6,M,R(E),1.5,5.6])}}l(m),this.material.uniforms.uPlazas.value[5+s].set(v,o,u*.56,8+s*2),_.outer.push({id:d,x:v,z:o,y:c,r:u,away:x,style:s})}{let d=new ve,v=150,o=-15,p=r(v,o);d.at(v,p,o,0,s=>{s.mat_(A.PAVING).lathe([[40,-8],[40,.1],[0,.1]],48),s.mat_(A.GOLD).lathe([[30.4,.11],[30,.115]],48),s.lathe([[9.3,.11],[9,.115]],32);let x=14,m=34,c=2*m*Math.sin(Math.PI/x);for(let i=0;i<x;i++){if(i===10)continue;let S=i/x*Math.PI*2,T=(i+1)/x*Math.PI*2,h=Math.cos(S)*m,g=Math.sin(S)*m,R=Math.cos(T)*m,b=Math.sin(T)*m;s.at(h,.1,g,Math.atan2(-(b-g),R-h),y=>$e(y,c,{bay:c,colH:9.5,t:1.5,top:2.8,detail:1,colR:.72,grand:!0}))}for(let i=0;i<x;i++){if(i===10||i===11)continue;let S=i/x*Math.PI*2,T=Math.cos(S)*37.7,h=Math.sin(S)*37.7,g=0;s.at(T,.1,h,0,R=>{g=ir(R,.85)}),_.planters.push([v+T,p+.1+g,o+h])}let u=wr(s,28);_.spires.push({id:"choir",x:v,y:p+u,z:o,base:p,h:28}),_.floors.push({x:v,y:p+.1,z:o,r:40})}),l(d),_.arena={x:v,y:p,z:o,r:31}}let a=["petal","cantor","choir","east","south3","aurel","south1","crown"];return _.spires.sort((d,v)=>a.indexOf(d.id)-a.indexOf(v.id)),_}};var tl=Math.PI*2;function ll(n,e,r,_,{sides:l=180,teeth:f=0,toothLen:t=0}={}){n.mat_(A.MARBLE).lathe([[e-r,-_],[e+r,-_]],l),n.lathe([[e+r,_],[e-r,_]],l),n.mat_(A.GOLD).lathe([[e+r,-_],[e+r+_*.35,-_*.4],[e+r+_*.35,_*.4],[e+r,_]],l),n.lathe([[e-r,_],[e-r-_*.3,_*.4],[e-r-_*.3,-_*.4],[e-r,-_]],l),n.mat_(A.FRIEZE).lathe([[e-r*.45,-_*1.04],[e+r*.45,-_*1.04]],l),n.lathe([[e+r*.45,_*1.04],[e-r*.45,_*1.04]],l);for(let a=0;a<f;a++){let d=a/f*tl;n.push().rotateY(d).translate(e+r,0,0),n.mat_(A.MARBLE).box(0,-_*.7,-t*.5,t*.9,_*1.4,t),n.mat_(A.GOLD).box(t*.9,-_*.35,-t*.3,t*.3,_*.7,t*.6),n.pop()}}var m_=class{constructor(e,r){this.group=new Q,this.center=new z(3700,430,760),this.rings=[];let _=(l,f,t,a,d,v,o,p)=>{let s=new ve;if(ll(s,l,f,t,a),a.pendants)for(let c=0;c<a.pendants;c++){let u=Math.PI*(.18+.64*(c/(a.pendants-1))),i=120+260*Math.abs(Math.sin(c*2.4+1));s.push().translate(Math.sin(u)*(l-f),0,Math.cos(u)*(l-f)).rotateZ(Math.PI/2),s.mat_(A.GOLD).lathe([[1.2,0],[1.2,i*.82],[5.5,i*.86],[7.5,i*.92],[3,i*.97],[0,i]],8),s.pop()}let x=new P(s.build(),r);x.frustumCulled=!1;let m=new Q;return m.position.copy(this.center),m.rotation.set(d,v,o),m.add(x),this.group.add(m),this.rings.push({mesh:x,pivot:m,spin:p,tris:s.triCount}),x};_(1500,26,15,{sides:220,teeth:72,toothLen:30,pendants:9},0,.32,Math.PI/2,0),_(1010,13,8,{sides:180,teeth:48,toothLen:18},.5,.1,Math.PI/2-.5,.006),_(1840,5,3.4,{sides:220},-.45,.5,Math.PI/2+.35,-.004),_(640,6,4,{sides:140,teeth:36,toothLen:10},.9,-.3,Math.PI/2-.2,.011),this.group.updateMatrixWorld(!0)}update(e){for(let r of this.rings)r.spin&&(r.mesh.rotation.y+=r.spin*e,r.mesh.updateMatrixWorld())}};function nl(n,e=9.5,r=1.3){let l=[];for(let d=0;d<=12;d++){let v=d/12,o=Math.sin(Math.PI*v);l.push({x:(v-.5)*e,w:r*Math.pow(Math.sin(Math.PI*(.035+.93*v)),.62),draft:.12+.3*o,sy:.5+1.15*Math.pow(Math.abs(2*v-1),3)})}let f=(d,v,o,p,s)=>{let x=v[0]-d[0],m=v[1]-d[1],c=v[2]-d[2],u=p[0]-d[0],i=p[1]-d[1],S=p[2]-d[2];(m*S-c*i)*s[0]+(c*u-x*S)*s[1]+(x*i-m*u)*s[2]<0?n.quad(d,p,o,v):n.quad(d,v,o,p)},t=.36;for(let d=0;d<12;d++)for(let v of[1,-1]){let o=[l[d],l[d+1]].map(x=>({K:[x.x,-x.draft,0],B:[x.x,-x.draft*.45,v*.74*x.w],G:[x.x,x.sy,v*x.w],Gi:[x.x,x.sy,v*.84*x.w],D:[x.x,x.sy-t,v*.8*x.w],C:[x.x,x.sy-t,0]})),[p,s]=o;n.mat_(A.MARBLE),f(p.K,s.K,s.B,p.B,[0,-1,v*.6]),f(p.B,s.B,s.G,p.G,[0,-.25,v]),n.mat_(A.GOLD),f(p.G,s.G,s.Gi,p.Gi,[0,1,0]),n.mat_(A.MARBLE),f(p.Gi,s.Gi,s.D,p.D,[0,.2,-v]),n.mat_(A.DARK),f(p.D,s.D,s.C,p.C,[0,1,0])}for(let[d,v,o,p]of[[e/2-.1,1,7,.4],[-e/2+.1,-1,5,.34]]){n.push().translate(d,l[0].sy-.1,0),n.mat_(A.GOLD);for(let s=0;s<o;s++)n.rotateZ(-v*(s<2?.16:-.42)),n.box(-.05,0,-.06,.1,p,.12),n.translate(0,p*.94,0);n.lathe([[0,-.02],[.13,.06],[.16,.16],[.1,.27],[0,.32]],8),n.pop()}let a=l[12/2].sy-t;for(let d of[-1,1])for(let v of[-1,1])n.at(d*.95-.3,a,v*.6,0,o=>o.mat_(A.DARK).lathe([[.035,0],[.035,1.55]],6));n.mat_(A.MARBLE).box(-1.45,a+1.55,-.8,2.3,.08,1.6),n.at(-.3,a+1.63,0,Math.PI/4,d=>we(d,1,.95,{sides:4,mat:A.GOLD})),n.at(e*.33,l[9].sy-t,0,0,d=>{d.mat_(A.DARK).lathe([[.03,0],[.03,1.05]],6),d.mat_(A.GLASS).prism(.09,.12,1.05,1.3,4),d.mat_(A.GOLD).lathe([[.15,1.3],[.05,1.4],[0,1.5]],4,{smooth:!1,phase:Math.PI/4})})}var s_=class{constructor(e,r,_){let l=[[-262,18,.5,1],[-148,-44,2.6,.9],[-36,74,-.3,1.1],[64,124,.9,1],[248,44,2.2,1],[336,-14,-.6,.9],[522,22,.3,1.15],[118,168,1.7,.9],[176,172,1.4,1],[-420,-30,.2,.9],[700,-40,2.8,1]],f=new ve;this.count=0;for(let[a,d,v,o]of l)r.heightAt(a,d)>-1.6||(f.push().translate(a,-.04,d).rotateY(v).scale(o,o,o),nl(f),f.pop(),this.count++);if(this.group=new Q,!this.count)return;let t=new P(f.build(),_);t.matrixAutoUpdate=!1,t.frustumCulled=!1,this.group.add(t),e.shadows.addCaster(t,je.depthMaterial(),{dynamic:!1,fixed:!0})}};var We=[0,1,0],W_=2.399963,ae=(n,e)=>[n[0]+e[0],n[1]+e[1],n[2]+e[2]],Ze=(n,e)=>[n[0]-e[0],n[1]-e[1],n[2]-e[2]],q=(n,e)=>[n[0]*e,n[1]*e,n[2]*e],ja=(n,e)=>n[0]*e[0]+n[1]*e[1]+n[2]*e[2],cr=(n,e)=>[n[1]*e[2]-n[2]*e[1],n[2]*e[0]-n[0]*e[2],n[0]*e[1]-n[1]*e[0]],Lr=n=>Math.hypot(n[0],n[1],n[2]),le=n=>{let e=Lr(n)||1;return[n[0]/e,n[1]/e,n[2]/e]},Oe=(n,e,r)=>n+(e-n)*r;function ar(n){let e=Math.abs(n[1])<.9?We:[1,0,0];return le(cr(n,e))}function _r(n,e,r){let _=Math.cos(r),l=Math.sin(r),f=ja(n,e),t=cr(e,n);return[n[0]*_+t[0]*l+e[0]*f*(1-_),n[1]*_+t[1]*l+e[1]*f*(1-_),n[2]*_+t[2]*l+e[2]*f*(1-_)]}var Or={ember:{height:[11,17],trunkR:.42,lean:.12,branchStart:.28,n1:[10,13],n2:[6,8],n3:[4,5],spread:.62,crown:n=>Math.pow(Math.sin(Math.PI*Math.min(1,n*.92+.08)),.55),tropism:.1,droop:0,wiggle:.34,cardSize:[1.3,2],cardsPerTwig:5,leaf:0},blossom:{height:[6.5,10],trunkR:.3,lean:.22,branchStart:.3,n1:[9,12],n2:[6,8],n3:[4,5],spread:.82,crown:n=>Math.pow(Math.sin(Math.PI*Math.min(1,n*.8+.2)),.45),tropism:.02,droop:.42,wiggle:.42,cardSize:[1.05,1.6],cardsPerTwig:5,leaf:1},elder:{height:[15,23],trunkR:.55,lean:.08,branchStart:.36,n1:[12,15],n2:[6,8],n3:[4,5],spread:.5,crown:n=>Math.pow(Math.sin(Math.PI*Math.min(1,n*.9+.1)),.7),tropism:.16,droop:.12,wiggle:.3,cardSize:[1.5,2.2],cardsPerTwig:5,leaf:2},cypress:{height:[13,24],trunkR:.26,lean:.03,branchStart:.06,n1:[26,34],n2:[2,3],n3:[0,0],spread:.085,crown:n=>.35+.65*Math.pow(Math.sin(Math.PI*Math.min(1,n*.78+.2)),.6)*(1-n*.55),tropism:.55,droop:0,wiggle:.12,cardSize:[1.3,1.9],cardsPerTwig:3,leaf:3},great:{height:[470,470],trunkR:30,lean:.05,branchStart:.34,n1:[26,26],n2:[9,10],n3:[4,5],spread:.7,crown:n=>Math.pow(Math.sin(Math.PI*Math.min(1,n*.86+.14)),.5),tropism:.1,droop:.1,wiggle:.3,cardSize:[30,48],cardsPerTwig:5,leaf:1},shrub:{height:[1.3,2.2],trunkR:.055,lean:.25,branchStart:.04,n1:[8,10],n2:[3,4],n3:[0,0],spread:.8,crown:n=>Math.pow(Math.sin(Math.PI*Math.min(1,n*.8+.2)),.5),tropism:.04,droop:.22,wiggle:.5,cardSize:[.75,1.1],cardsPerTwig:3,leaf:4},green:{height:[10,16],trunkR:.4,lean:.1,branchStart:.3,n1:[10,13],n2:[6,7],n3:[4,5],spread:.56,crown:n=>Math.pow(Math.sin(Math.PI*Math.min(1,n*.9+.1)),.6),tropism:.12,droop:.05,wiggle:.34,cardSize:[1.3,1.95],cardsPerTwig:5,leaf:4}};function x_(n,e){let r=Or[n],_=re(e*7919+13),l=E=>Oe(E[0],E[1],_()),f=E=>Math.round(Oe(E[0],E[1],_())),t=l(r.height),a=t*r.spread,d=[],v=[];function o(E,F,M,L,O,w,G,V){let D=[E],W=[L],N=F,B=E,ne=M/w;for(let I=1;I<=w;I++){let X=I/w,se=ar(N),Re=r.wiggle*(O===0?.35:1);N=le(ae(ae(N,q(_r(se,N,_()*6.283),(_()-.2)*Re)),q(We,G(X)))),B=ae(B,q(N,ne)),D.push(B),W.push(Math.max(.012,L*Math.pow(1-X*.82,O===0?.9:1.15)))}return d.push({pts:D,radii:W,level:O,phase:V}),D}let p=(E,F)=>{let M=F*(E.length-1),L=Math.min(E.length-2,Math.floor(M)),O=M-L;return{p:ae(q(E[L],1-O),q(E[L+1],O)),d:le(Ze(E[L+1],E[L]))}},s=_r([1,0,0],We,_()*6.283),x=o([0,-.4,0],le(ae(We,q(s,r.lean*(.4+_())))),t*.96+.4,r.trunkR*(t/Oe(r.height[0],r.height[1],.5)),0,9,()=>.05,0),m=E=>d[0].radii[Math.min(d[0].radii.length-1,Math.round(E*(d[0].radii.length-1)))],c=t*r.branchStart,u=t-c,i=[x[x.length-1][0]*.6,c+u*.55,x[x.length-1][2]*.6];function S(E,F,M,L,O=null){for(let w=0;w<F;w++){let{p:G,d:V}=p(E,F===1?1:.45+.55*(w/(F-1))),D=le(Ze(G,i)),W=le(ae(ae(q(D,.6),q(We,.35+.5*_())),q(_r(ar(V),V,_()*6.283),.75)));r.leaf===3&&(W=le(ae(q(D,1),q(_r(ar(V),V,_()*6.283),.35))));let N=r.leaf===3?le(ae(We,q(D,.25))):le(cr(W,ae(V,[.01,.02,.03]))),B=l(r.cardSize)*M,ne=ae(G,q(D,B*.18));r.droop>0&&(ne[1]-=B*.25*r.droop),v.push({c:ne,n:W,t:N,size:B,phase:L,lobe:O}),r.leaf!==3&&w%2===0&&v.push({c:ae(ne,q(W,B*.12)),n:le(cr(W,N)),t:N,size:B*.9,phase:L,lobe:O})}}let T=f(r.n1);for(let E=0;E<T;E++){let F=(E+.3+_()*.5)/T,M=Oe(r.branchStart,.97,Math.pow(F,.85)),{p:L,d:O}=p(x,M),w=E*W_+_()*.6,G=_r(ar(O),O,w),V=(M-r.branchStart)/(1-r.branchStart),D=r.leaf===3?Oe(.9,.5,V):Oe(1.35,.35,Math.pow(V,.9)),W=le(ae(q(O,Math.cos(D)),q(G,Math.sin(D)))),N=Math.max(.6,a*r.crown(V)*(r.leaf===3?.75+.5*_():.6+.75*_())),B=_()*6.283,ne=Math.min(m(M)*.6,.05+N*.028),I=r.droop,X=o(L,W,N,ne,1,r.leaf===3?4:7,oe=>r.tropism*(1-oe)*.5-I*oe*oe*.6,B),se=r.leaf===3?null:{c:p(X,.72).p,r:Math.max(1,N*.55)};if(r.leaf===3)S(X,3,1,B);else for(let oe of[.55,.85]){let Se=p(X,oe);v.push({c:Se.p,n:le(ae(We,q(G,.4))),t:Se.d,size:l(r.cardSize)*2.1,phase:B,fill:!0,lobe:se})}let Re=f(r.n2);for(let oe=0;oe<Re;oe++){let Se=Oe(.28,.98,(oe+_()*.6)/Re),Te=p(X,Se),at=_r(ar(Te.d),Te.d,oe*W_*1.7+_()),K_=Oe(.5,.95,_()),tt=le(ae(ae(q(Te.d,Math.cos(K_)),q(at,Math.sin(K_))),q(We,.12))),q_=N*(1-Se*.55)*Oe(.42,.7,_()),E_=o(Te.p,tt,q_,ne*(1-Se*.7)*.6,2,5,Pe=>r.tropism*.3-I*Pe*.75,B+oe);r.leaf!==3&&S(E_,2,1.15,B+oe,se);let A_=f(r.n3);if(A_===0){S(E_,r.cardsPerTwig,1,B+oe,se);continue}for(let Pe=0;Pe<A_;Pe++){let lt=Oe(.3,1,(Pe+_()*.5)/A_),Nr=p(E_,lt),nt=_r(ar(Nr.d),Nr.d,Pe*W_*2.1+_()),dt=le(ae(ae(q(Nr.d,.75),q(nt,.7)),q(We,.1-I*.9))),ft=o(Nr.p,dt,q_*Oe(.3,.5,_()),.03,3,3,vt=>-I*vt*.9,B+oe+Pe*.3);S(ft,r.cardsPerTwig,1,B+oe+Pe*.3,se)}}}let h=0,g=0,R=0;for(let E of v)h+=E.c[0],g+=E.c[1],R+=E.c[2];let b=[h/v.length,g/v.length,R/v.length],y=0;for(let E of v)y=Math.max(y,Lr(Ze(E.c,b)));return{species:n,height:t,crownCenter:b,crownRadius:y,branches:d,cards:v,leafKind:r.leaf}}function Mr(n,e=3,r=[9,6,4,3]){let _=[],l=[],f=[],t=[],a=[],d=n.height;for(let v of n.branches){if(v.level>e)continue;let o=r[v.level],p=_.length/3,s=null,x=0;for(let m=0;m<v.pts.length;m++){let c=v.pts[m],u=le(Ze(v.pts[Math.min(m+1,v.pts.length-1)],v.pts[Math.max(m-1,0)])),i=s?le(Ze(s,q(u,ja(s,u)))):ar(u);s=i;let S=cr(u,i),T=v.radii[m];v.level===0&&(T*=1+1.1*Math.exp(-Math.max(0,c[1])*1.6)),m>0&&(x+=Lr(Ze(c,v.pts[m-1])));for(let h=0;h<=o;h++){let g=h/o*6.283185,R=ae(q(i,Math.cos(g)),q(S,Math.sin(g))),b=v.level===0?1+.07*Math.sin(g*3+c[1]*.9)+.05*Math.sin(g*5-c[1]*1.7):1;_.push(c[0]+R[0]*T*b,c[1]+R[1]*T*b,c[2]+R[2]*T*b),l.push(R[0],R[1],R[2]),f.push(h/o*Math.max(1,Math.round(T*6.283/.9)),x/.9);let y=Math.pow(Math.max(0,c[1])/d,1.5);t.push(y,v.phase,v.level>=2?m/(v.pts.length-1):0)}}for(let m=0;m<v.pts.length-1;m++)for(let c=0;c<o;c++){let u=p+m*(o+1)+c,i=u+o+1;a.push(u,u+1,i,u+1,i+1,i)}}return{position:new Float32Array(_),normal:new Float32Array(l),uv:new Float32Array(f),wind:new Float32Array(t),index:new Uint32Array(a)}}function Gr(n,e=1,r=1){let _=[],l=[],f=[],t=[],a=[],d=[],v=n.height,o=n.crownCenter,p=re(991),s=1/e,x=0;for(let m of n.cards){if(x+=1,x<s)continue;x-=s;let c=m.size*r*.5,u=m.t,i=le(cr(m.n,u)),S=p(),T=p()<.5?-1:1,h=_.length/3,g=[[-1,-1],[1,-1],[1,1],[-1,1]];for(let[R,b]of g){let y=[m.c[0]+(u[0]*R+i[0]*b)*c,m.c[1]+(u[1]*R+i[1]*b)*c,m.c[2]+(u[2]*R+i[2]*b)*c],E=Ze(y,o),F=Lr(E),M=q(le(E),.45),L=1-Math.min(1,F/n.crownRadius);if(m.lobe){let O=Ze(y,m.lobe.c),w=Lr(O);M=ae(M,q(le(O),.8)),L=Math.min(1,L*.75+(1-Math.min(1,w/m.lobe.r))*.45)}else M=ae(M,q(le(E),.55));M=le(ae(M,q(m.n,.14))),m.fill&&(L=Math.max(L,.72)),_.push(y[0],y[1],y[2]),l.push(M[0],M[1],M[2]),f.push(T*R*.5+.5,b*.5+.5),t.push(Math.pow(Math.max(0,m.c[1])/v,1.5),m.phase,1),a.push(L,S)}d.push(h,h+1,h+2,h,h+2,h+3)}return{position:new Float32Array(_),normal:new Float32Array(l),uv:new Float32Array(f),wind:new Float32Array(t),leaf:new Float32Array(a),index:new Uint32Array(d)}}var B_=typeof location<"u"?new URLSearchParams(location.search):null,Ve=!!B_&&(B_.has("capture")||B_.has("film"));var dl=[["ember",1],["ember",2],["ember",3],["blossom",1],["blossom",2],["elder",1],["elder",2],["cypress",1],["cypress",2],["green",1],["green",2],["green",3]],zr=Ve?96:56,i_=Ve?300:160,I_=8;var S_=`
+in vec4 iTree;     // xyz position, w scale
+in vec4 iParam;    // x yaw, y seed, z leaf layer, w unused
+in vec3 aWind;
+uniform float uTime;
+uniform vec3 uWind;   // xz = direction * strength
+vec3 treeRotate(vec3 p) { float c = cos(iParam.x), s = sin(iParam.x); return vec3(c * p.x + s * p.z, p.y, -s * p.x + c * p.z); }
+vec3 windOffset(vec3 wp) {
+  float ph = dot(iTree.xz, vec2(0.031, 0.047));
+  float gust = 0.55 + 0.3 * sin(uTime * 0.55 + ph) + 0.15 * sin(uTime * 1.3 + ph * 2.3);
+  vec3 off = vec3(uWind.x, 0.0, uWind.z) * aWind.x * gust * 0.5;
+  float b = aWind.y;
+  off += vec3(sin(uTime * 1.7 + b), 0.4 * sin(uTime * 2.1 + b * 1.3), cos(uTime * 1.5 + b)) * aWind.x * 0.07 * length(uWind);
+  off += vec3(sin(uTime * 5.1 + wp.x * 2.1 + b * 3.0), sin(uTime * 6.3 + wp.z * 1.7), sin(uTime * 4.6 + wp.y * 2.3)) * aWind.z * 0.03 * length(uWind);
+  return off * iTree.w;
+}`,$a=`
+uniform vec2 uFade;   // x: fade-in end distance (0 = none), y: fade-out start distance
+uniform float uFrame;
+in float vTreeDist;
+// Screen-door fade between levels of detail. The two neighbouring levels use complementary
+// tests so every pixel is covered by exactly one of them.
+void lodFade() {
+  float dist = vTreeDist;
+  float n = ign(gl_FragCoord.xy + uFrame * 5.588);
+  if (uFade.x > 0.0 && n > (dist - uFade.x + 10.0) / 10.0) discard;
+  if (uFade.y > 0.0 && n <= (dist - uFade.y) / 10.0) discard;
+}`,fl=`
+${S_}
+out vec3 vWorld; out vec3 vNormal; out vec2 vUv; out float vH; out float vTreeDist;
+void main() {
+  vTreeDist = distance(iTree.xyz, cameraPosition);
+  vec3 wp = treeRotate(position) * iTree.w + iTree.xyz;
+  wp += windOffset(wp);
+  vWorld = wp; vNormal = treeRotate(normal); vUv = uv; vH = aWind.x;
+  gl_Position = projectionMatrix * viewMatrix * vec4(wp, 1.0);
+}`,vl=`
+${C}
+${K}
+${Y}
+${Z}
+${J}
+${_e}
+${$a}
+uniform sampler2DArray uBarkA;
+uniform sampler2DArray uBarkB;
+uniform vec3 uBarkTint;
+in vec3 vWorld; in vec3 vNormal; in vec2 vUv; in float vH;
+void main() {
+  lodFade();
+  vec4 a = texture(uBarkA, vec3(vUv, 0.0)), b = texture(uBarkB, vec3(vUv, 0.0));
+  vec3 N = normalize(vNormal);
+  vec3 alb = a.rgb * uBarkTint;
+#ifdef BAKE_ALBEDO
+  gl_FragColor = vec4(alb, 1.0); return;
+#endif
+#ifdef BAKE_NORMAL
+  gl_FragColor = vec4(N * 0.5 + 0.5, 0.75); return;
+#endif
+  vec3 V = normalize(cameraPosition - vWorld);
+  // Under the canopy the wood sits in the crown's shade.
+  float ao = b.a * mix(1.0, 0.45, smoothstep(0.1, 0.5, vH));
+  float vis = sunVisibility(vWorld + N * 0.08 + uSunDir * 0.15) * mix(1.0, 0.5, smoothstep(0.08, 0.4, vH));
+  gl_FragColor = vec4(shadeSurface(alb, b.b, 0.0, N, V, vis, ao, 0.0), 1.0);
+}`,ol=`
+${S_}
+in vec2 aLeaf;
+out vec3 vWorld; out vec3 vNormal; out vec2 vUv; out vec3 vLeaf; out float vTreeDist;
+void main() {
+  vTreeDist = distance(iTree.xyz, cameraPosition);
+  vec3 wp = treeRotate(position) * iTree.w + iTree.xyz;
+  wp += windOffset(wp);
+  vWorld = wp; vNormal = treeRotate(normal); vUv = uv; vLeaf = vec3(aLeaf, iParam.y);
+  gl_Position = projectionMatrix * viewMatrix * vec4(wp, 1.0);
+}`,Za=`
+vec3 shadeLeaves(vec3 alb, vec3 Nc, vec3 N, vec3 V, vec3 wp, float inner, float thin) {
+  float ao = mix(1.0, 0.24, inner);
+  float tv = sunVisibility(wp + uSunDir * 0.7);
+  // The crown shades its own far side and its core; the rim stays bright.
+  float self = smoothstep(-0.55, 0.45, dot(Nc, uSunDir));
+  float vis = tv * mix(1.0, self, 0.85) * mix(1.0, 0.3, inner);
+  vec3 col = shadeSurface(alb, 0.52, 0.0, N, V, vis, ao, 0.0);
+  // Thin leaves glow when the sun is behind them, mostly around the edge of the crown. The
+  // light that comes through a leaf is yellower and more saturated than what it reflects.
+  float back = pow(saturate(dot(-V, uSunDir)), 3.0) * 0.9 + saturate(dot(-N, uSunDir)) * 0.4;
+  vec3 through = mix(alb, sqrt(alb) * 0.5, 0.5) * vec3(1.1, 1.0, 0.7);
+  col += through * uSunColor * 0.3183 * back * tv * (1.0 - inner * 0.85) * 0.6 * thin;
+  return col;
+}`,pl=`
+${C}
+${K}
+${Y}
+${Z}
+${J}
+${_e}
+${$a}
+${Za}
+uniform sampler2DArray uLeaves;
+uniform sampler2DArray uLeavesB;
+uniform float uLeafLayer;
+uniform float uLeafTile;     // sprays per card edge: 1 for ordinary trees, more for the colossal one
+in vec3 vWorld; in vec3 vNormal; in vec2 vUv; in vec3 vLeaf;
+void main() {
+  vec2 uvt = vUv * uLeafTile, dux = dFdx(uvt), duy = dFdy(uvt);
+  vec4 t = textureGrad(uLeaves, vec3(fract(uvt), uLeafLayer), dux, duy);
+  vec4 tb = textureGrad(uLeavesB, vec3(fract(uvt), uLeafLayer), dux, duy);
+#ifdef LEAF_TILED
+  // A second layer of sprays, turned and shifted half a tile, fills the gaps between the
+  // first so the tiles never line up into rows of dots.
+  vec2 uv2 = uvt.yx * 1.31 + 0.5;
+  vec4 t2 = textureGrad(uLeaves, vec3(fract(uv2), uLeafLayer), dux.yx * 1.31, duy.yx * 1.31);
+  if (t2.a > t.a) { t = t2; tb = textureGrad(uLeavesB, vec3(fract(uv2), uLeafLayer), dux.yx * 1.31, duy.yx * 1.31); tb.rg = tb.gr; }
+#endif
+  vec3 dpx = dFdx(vWorld), dpy = dFdy(vWorld);
+  // Far crowns keep more of each card so they stay full instead of thinning into specks.
+#if defined(BAKE_ALBEDO) || defined(BAKE_NORMAL)
+  if (t.a < 0.22) discard;
+#elif defined(FIXED_ALPHA)
+  // Hanging curtains: the outline is torn by noise in world space rather than by the texture,
+  // so with distance the sprays can fill in (no speckle from minified cut-outs) without the
+  // ribbon turning into a rectangle.
+  float tilesPerPixel = length(dux) + length(duy);
+  float side = min(vUv.x - 0.1, 0.9 - vUv.x) * 2.5;
+  float rag = vnoise(vWorld.xy * 0.9 + vWorld.z * 0.7);
+  if (side < 0.12 + 0.55 * rag * rag) discard;
+  if (t.a < mix(0.36, 0.08, smoothstep(0.006, 0.03, tilesPerPixel))) discard;
+#else
+  if (t.a < mix(0.4, 0.2, saturate(vTreeDist / 110.0))) discard;
+#endif
+  lodFade();
+  // Per-tree and per-card colour drift.
+  vec3 alb = t.rgb * mix(vec3(0.8, 0.86, 0.92), vec3(1.18, 1.07, 0.94), vLeaf.z) * (0.84 + 0.3 * vLeaf.y);
+  // Some sprays of a red or pink crown turn toward orange and peach, as real crowns do.
+  alb.g += 0.3 * alb.r * step(alb.g, alb.r * 0.62) * smoothstep(0.58, 0.95, fract(vLeaf.y * 7.31 + vLeaf.z));
+#ifdef LEAF_ROSE
+  alb *= vec3(1.1, 0.8, 0.98);       // the great tree: a deeper rose that stays pink in warm light
+#endif
+  vec3 Nc = normalize(vNormal);
+  // Each leaf leans its own way: tilt the crown normal by the baked leaf normal, using the
+  // card's frame rebuilt from screen-space derivatives.
+  float det = dux.x * duy.y - duy.x * dux.y;
+  vec3 T = (dpx * duy.y - dpy * dux.y) * sign(det), Bt = (dpy * dux.x - dpx * duy.x) * sign(det);
+  vec2 tl = (tb.rg - 0.5) * 2.0;
+  vec3 N = normalize(Nc + (normalize(T + 1e-9) * tl.x + normalize(Bt + 1e-9) * tl.y) * 0.85);
+#ifdef BAKE_ALBEDO
+  gl_FragColor = vec4(alb, 1.0); return;
+#endif
+#ifdef BAKE_NORMAL
+  gl_FragColor = vec4(normalize(mix(Nc, N, 0.6)) * 0.5 + 0.5, 1.0 - vLeaf.x * 0.9); return;
+#endif
+  vec3 V = normalize(cameraPosition - vWorld);
+  gl_FragColor = vec4(shadeLeaves(alb, Nc, N, V, vWorld, vLeaf.x, tb.b), 1.0);
+}`,ml=`
+in vec4 iTree;     // xyz position, w scale
+in vec4 iParam;    // x yaw, y seed, z atlas row, w quad size (m, unscaled)
+out vec2 vUv; out vec3 vWorld; out vec4 vInfo; out float vTreeDist;
+void main() {
+  vec3 toCam = cameraPosition - iTree.xyz;
+  vTreeDist = length(toCam);
+  vec2 dir = normalize(toCam.xz);
+  vec3 right = vec3(dir.y, 0.0, -dir.x);
+  float size = iParam.w * iTree.w;
+  vec3 wp = iTree.xyz + right * position.x * size * 0.5 + vec3(0.0, position.y * size, 0.0);
+  // Pick the baked view closest to where the camera sits in the tree's own frame.
+  float phi = atan(dir.y, dir.x) + iParam.x;
+  float frame = mod(floor(phi / 6.2831853 * ${I_}.0 + 0.5), ${I_}.0);
+  vUv = vec2((frame + position.x * 0.5 + 0.5) / ${I_}.0, position.y);
+  vWorld = wp;
+  vInfo = vec4(iParam.x, iParam.y, iParam.z, frame);
+  gl_Position = projectionMatrix * viewMatrix * vec4(wp, 1.0);
+}`,sl=`
+${C}
+${K}
+${Y}
+${Z}
+${J}
+${_e}
+${Za}
+uniform sampler2D uImpA;
+uniform sampler2D uImpB;
+uniform float uRows;
+uniform float uFrame;
+in vec2 vUv; in vec3 vWorld; in vec4 vInfo; in float vTreeDist;
+void main() {
+  vec2 uv = vec2(vUv.x, (vInfo.z + clamp(vUv.y, 0.004, 0.996)) / uRows);
+  vec4 a = texture(uImpA, uv);
+  if (a.a < 0.5) discard;
+  // Hand over from the mid-detail mesh.
+  if (ign(gl_FragCoord.xy + uFrame * 5.588) > (vTreeDist - ${(i_-10).toFixed(1)}) / 10.0) discard;
+  vec4 b = texture(uImpB, uv);
+  vec3 n = normalize(b.xyz * 2.0 - 1.0);
+  float c = cos(vInfo.x), s = sin(vInfo.x);
+  vec3 N = vec3(c * n.x + s * n.z, n.y, -s * n.x + c * n.z);
+  vec3 V = normalize(cameraPosition - vWorld);
+  vec3 alb = a.rgb * mix(vec3(0.78, 0.84, 0.92), vec3(1.2, 1.08, 0.94), vInfo.y);
+  gl_FragColor = vec4(shadeLeaves(alb, N, N, V, vWorld, 1.0 - b.a, 0.8), 1.0);
+}`,xl=`
+${S_}
+void main() {
+  vec3 wp = treeRotate(position) * iTree.w + iTree.xyz;
+  gl_Position = projectionMatrix * viewMatrix * vec4(wp + windOffset(wp), 1.0);
+}`,ul=`
+${S_}
+out vec2 vUv;
+void main() {
+  vec3 wp = treeRotate(position) * iTree.w + iTree.xyz;
+  vUv = uv;
+  gl_Position = projectionMatrix * viewMatrix * vec4(wp + windOffset(wp), 1.0);
+}`,il=`
+precision highp sampler2DArray;
+uniform sampler2DArray uLeaves;
+uniform float uLeafLayer;
+in vec2 vUv;
+void main() { if (texture(uLeaves, vec3(vUv, uLeafLayer)).a < 0.4) discard; }`,cl=`
+in vec4 iTree; in vec4 iParam;
+uniform vec3 uSunDir;
+uniform vec3 uCamPos;
+uniform float uSkipNear;
+out vec2 vUv; out float vRow;
+void main() {
+  // In the camera cascades, trees close enough to be real meshes are left out here.
+  if (uSkipNear > 0.0 && distance(iTree.xyz, uCamPos) < uSkipNear) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
+  vec2 dir = normalize(uSunDir.xz);
+  vec3 right = vec3(dir.y, 0.0, -dir.x);
+  float size = iParam.w * iTree.w;
+  vec3 wp = iTree.xyz + right * position.x * size * 0.5 + vec3(0.0, position.y * size, 0.0);
+  float phi = atan(dir.y, dir.x) + iParam.x;
+  float frame = mod(floor(phi / 6.2831853 * 8.0 + 0.5), 8.0);
+  vUv = vec2((frame + position.x * 0.5 + 0.5) / 8.0, position.y);
+  vRow = iParam.z;
+  gl_Position = projectionMatrix * viewMatrix * vec4(wp, 1.0);
+}`,Sl=`
+uniform sampler2D uImpA;
+uniform float uRows;
+in vec2 vUv; in float vRow;
+void main() { if (texture(uImpA, vec2(vUv.x, (vRow + clamp(vUv.y, 0.004, 0.996)) / uRows)).a < 0.5) discard; }`;function H_(n,e={}){let r=new pe;return r.setAttribute("position",new ke(n.position,3)),r.setAttribute("normal",new ke(n.normal,3)),r.setAttribute("uv",new ke(n.uv,2)),r.setAttribute("aWind",new ke(n.wind,3)),n.leaf&&r.setAttribute("aLeaf",new ke(n.leaf,2)),r.setIndex(new ke(n.index,1)),Object.assign(r,e),r}var P_=Ve?150:84,u_=48,U_={ember:[.8,.72,.7],blossom:[.62,.52,.52],elder:[1.25,1.2,1.15],cypress:[.95,.72,.6],green:[.9,.85,.75]},c_=class{constructor(e,r){this.pipe=e,this.terrain=r;let _=e.renderer,l=e.globals;this.group=new Q,this.wind=new z(.7,0,.35);let f=e.baked.sets.foliage;this.leafAtlas=f.a,this.leafAtlasB=f.b,this.bark=e.baked.sets.bark;let t={...e.lit(),uWind:{value:this.wind}},a=e.depthDefines;this.shared=t;let d=(x,m,c={})=>new k({name:"WOOD",vertexShader:fl,fragmentShader:vl,defines:{...a,...c},uniforms:{...t,uBarkA:{value:this.bark.a},uBarkB:{value:this.bark.b},uBarkTint:{value:new z(...x)},uFade:{value:new j(...m)}}}),v=(x,m,c={},u=1)=>new k({name:"LEAF",vertexShader:ol,fragmentShader:pl,defines:{...a,...c},side:ce,uniforms:{...t,uLeaves:{value:this.leafAtlas},uLeavesB:{value:this.leafAtlasB},uLeafLayer:{value:x},uLeafTile:{value:u},uFade:{value:new j(...m)}}}),o=new k({vertexShader:xl,fragmentShader:"void main() {}",uniforms:t,colorWrite:!1}),p={},s=x=>p[x]??=new k({name:"LEAF_DEPTH",vertexShader:ul,fragmentShader:il,side:ce,colorWrite:!1,uniforms:{...t,uLeaves:{value:this.leafAtlas},uLeafLayer:{value:x}}});this._mkWood=d,this._mkLeaf=v,this.variants=dl.map(([x,m],c)=>{let u=x_(x,m*17+c),i=Or[x].leaf,S=[{max:Ve?260:96,wood:Mr(u,2,[9,6,4,3]),leaves:Gr(u,1,1),fade:[0,zr-10]},{max:Ve?2400:768,wood:Mr(u,1,[6,4,3,3]),leaves:Gr(u,.2,1.75),fade:[zr,i_-10]}].map((g,R)=>{let b=new ee(new Float32Array(g.max*4),4),y=new ee(new Float32Array(g.max*4),4);b.setUsage(Je),y.setUsage(Je);let E=[[g.wood,d(U_[x],g.fade)],[g.leaves,v(i,g.fade)]].map(([F,M],L)=>{let O=H_(F);O.setAttribute("iTree",b),O.setAttribute("iParam",y),O.instanceCount=0;let w=new P(O,M);return w.frustumCulled=!1,w.matrixAutoUpdate=!1,this.group.add(w),R===0&&e.shadows.addCaster(w,L===0?o:s(i)),w});return{...g,iTree:b,iParam:y,meshes:E,count:0}}),T=Math.max(u.crownRadius*1.05,1.5),h=Math.max(u.height+1.2,T*2)*1.04;return{species:x,tree:u,layer:i,lods:S,size:h}}),this._bakeImpostors(d,v),this.trees=[],this.chunks=new Map}_bakeImpostors(e,r){let _=this.pipe.renderer,l=this.variants.length,f=this.pipe.baked.sets.impostors;this.impA={texture:f.a},this.impB={texture:f.b},this.impMaterial=new k({name:"IMP",vertexShader:ml,fragmentShader:sl,defines:this.pipe.depthDefines,uniforms:{...this.shared,uImpA:{value:this.impA.texture},uImpB:{value:this.impB.texture},uRows:{value:l}}});let t=d=>new k({name:"IMP_DEPTH",vertexShader:cl,fragmentShader:Sl,colorWrite:!1,uniforms:{uSunDir:this.pipe.globals.uSunDir,uImpA:{value:this.impA.texture},uRows:{value:l},uCamPos:this.pipe.camUniforms.uCamPos,uSkipNear:{value:d}}});this.impDepth=t(0),this.impDepthCsm=t(zr-6);let a=new Me;a.setAttribute("position",new ke(new Float32Array([-1,0,0,1,0,0,1,1,0,-1,1,0]),3)),a.setIndex([0,1,2,0,2,3]),this.impQuad=a}addGreatTree(e,r,_){let l=x_("great",4),f=v=>new ee(new Float32Array(v),4),t=f([e,r,_,1]),a=f([.6,.35,Or.great.leaf,0]),d=[[Mr(l,3,[14,9,6,4]),this._mkWood(U_.elder,[0,0])],[Gr(l,1,1),this._mkLeaf(Or.great.leaf,[0,0],{LEAF_TILED:1,LEAF_ROSE:1},4)]];for(let[v,o]of d){let p=H_(v);p.setAttribute("iTree",t),p.setAttribute("iParam",a),p.instanceCount=1;let s=new P(p,o);s.frustumCulled=!1,s.matrixAutoUpdate=!1,this.group.add(s)}return l}trunkColliders(e,r=1100){let _=0;for(let l of this.trees){if(Math.abs(l.x)>r||Math.abs(l.z)>r)continue;let f=this.variants[l.v],t=f.tree.branches[0],a=Math.cos(l.yaw),d=Math.sin(l.yaw),v=o=>[l.x+(a*o[0]+d*o[2])*l.s,l.y+o[1]*l.s,l.z+(-d*o[0]+a*o[2])*l.s];for(let o=0;o<t.pts.length-1&&!(t.pts[o][1]*l.s>5);o++)e(v(t.pts[o]),v(t.pts[o+1]),Math.max(t.radii[o],t.radii[o+1])*l.s*.94),_++;f.species==="cypress"&&(e([l.x,l.y+.4,l.z],[l.x,l.y+5,l.z],.62*l.s),_++)}return _}populate(e=()=>!1,r=[]){let _=this.terrain,l=re(90210),f={};this.variants.forEach((v,o)=>{(f[v.species]??=[]).push(o)});let t=v=>{let o=f[v];return o[Math.floor(l()*o.length)]},a=this.trees,d=(v,o,p,s)=>{for(let x=-v;x<v;x+=o)for(let m=-v;m<v;m+=o){let c=m+l()*o,u=x+l()*o,i=l(),S=l(),T=l(),h=l();if(Math.max(Math.abs(c),Math.abs(u))<p||s&&c*c+u*u>v*v)continue;let g=_.heightAt(c,u);if(g<1.3||g>900)continue;let R=s?6:1.6,b=_.heightAt(c+R,u)-_.heightAt(c-R,u),y=_.heightAt(c,u+R)-_.heightAt(c,u-R);if(Math.hypot(b,y)/(2*R)>.42)continue;let E=Fe(c/170,u/170,3,501)*.5+.5,F=g<62,M=F?ie(.4,.62,E)*.7:ie(.5,.7,E)*.5;if(M=Math.max(M,.03)*(s?1.6:1),i>M||e(c,u))continue;let L=Fe(c/290,u/290,2,777)*.5+.5,O;S<.12?O="cypress":F?O=T<.9?"green":T<.94?"ember":T<.97?"elder":"blossom":L<.4?O=T<.5?"ember":T<.88?"green":"elder":L<.55?O=T<.5?"blossom":T<.8?"green":"ember":O=T<.68?"green":T<.86?"elder":"blossom",a.push({x:c,y:g-.15,z:u,s:.8+.5*h,yaw:l()*6.283,seed:l(),v:t(O)})}};d(1e3,7.5,0,!1),d(4600,15,1e3,!0);for(let v of r)a.push({x:v.x,y:_.heightAt(v.x,v.z)-.15,z:v.z,s:v.scale??1,yaw:l()*6.283,seed:l(),v:t(v.species)});return this._buildChunks(),a.length}_buildChunks(){this.chunkSize=128;for(let _ of this.trees){let l=Math.floor(_.x/128)+","+Math.floor(_.z/128),f=this.chunks.get(l);f||(f={cx:Math.floor(_.x/128),cz:Math.floor(_.z/128),list:[]},this.chunks.set(l,f)),f.list.push(_)}let r=new Map;for(let _ of this.trees){let l=Math.max(Math.abs(_.x),Math.abs(_.z))<1024?512:1536,f=l+":"+Math.floor(_.x/l)+","+Math.floor(_.z/l);(r.get(f)??r.set(f,[]).get(f)).push(_)}for(let _ of r.values()){let l=_.length,f=new Float32Array(l*4),t=new Float32Array(l*4),a=new lr;_.forEach((o,p)=>{let s=this.variants[o.v];f.set([o.x,o.y,o.z,o.s],p*4),t.set([o.yaw,o.seed,o.v,s.size],p*4),a.expandByPoint(k_.set(o.x,o.y,o.z)),a.expandByPoint(k_.set(o.x,o.y+s.size*o.s,o.z))});let d=new pe;d.setAttribute("position",this.impQuad.getAttribute("position")),d.setIndex(this.impQuad.getIndex()),d.setAttribute("iTree",new ee(f,4)),d.setAttribute("iParam",new ee(t,4)),d.instanceCount=l,d.boundingSphere=a.getBoundingSphere(new Rr),d.boundingSphere.radius+=30;let v=new P(d,this.impMaterial);v.matrixAutoUpdate=!1,this.group.add(v),this.pipe.shadows.addCaster(v,this.impDepthCsm,{dynamic:!0,fixed:!0,staticMat:this.impDepth})}}addShrubs(e){let r=this.terrain,_=re(60611),l=u_,f=[[4,.62],[1,.2],[2,.18]];this.shrubs=f.map(([v],o)=>{let p=x_("shrub",301+o*7),s=Ve?900:320,x=new ee(new Float32Array(s*4),4),m=new ee(new Float32Array(s*4),4);x.setUsage(Je),m.setUsage(Je);let c=[0,P_-12],u=[[Mr(p,1,[5,4,3,3]),this._mkWood(U_.green,c)],[Gr(p,1,1),this._mkLeaf(v,c)]].map(([i,S])=>{let T=H_(i);T.setAttribute("iTree",x),T.setAttribute("iParam",m),T.instanceCount=0;let h=new P(T,S);return h.frustumCulled=!1,h.matrixAutoUpdate=!1,h.visible=!1,this.group.add(h),h});return{layer:v,iTree:x,iParam:m,meshes:u,count:0,max:s}}),this.shrubCells=new Map,this._listPos=null;let t=6.5,a=1e3,d=0;for(let v=-a;v<a;v+=t)for(let o=-a;o<a;o+=t){let p=o+_()*t,s=v+_()*t,x=_(),m=_(),c=_(),u=r.heightAt(p,s);if(u<1.6||u>300)continue;let i=1.5,S=r.heightAt(p+i,s)-r.heightAt(p-i,s),T=r.heightAt(p,s+i)-r.heightAt(p,s-i);if(Math.hypot(S,T)/(2*i)>.4)continue;let h=Fe(p/170,s/170,3,501)*.5+.5,g=ie(.36,.5,h)*(1-ie(.6,.8,h));if(x>.03+.3*g||e(p,s))continue;let R=m<f[0][1]?0:m<f[0][1]+f[1][1]?1:2,b=Math.floor(p/l)+","+Math.floor(s/l),y=this.shrubCells.get(b);y||this.shrubCells.set(b,y=[]),y.push({x:p,y:u-.06,z:s,s:.7+.75*c,yaw:_()*6.283,seed:_(),k:R}),d++}return d}addShrubAt(e,r,_,l=.6,f=1){let t=Math.floor(e/u_)+","+Math.floor(_/u_),a=this.shrubCells.get(t);a||this.shrubCells.set(t,a=[]),a.push({x:e,y:r,z:_,s:l,yaw:(e*12.9898+_*78.233)%6.283,seed:Math.abs(Math.sin(e*3.7+_*1.3)),k:f}),this._listPos=null}_updateShrubs(e){for(let t of this.shrubs)t.count=0;let r=u_,_=Math.ceil((P_+4)/r),l=Math.floor(e.x/r),f=Math.floor(e.z/r);for(let t=-_;t<=_;t++)for(let a=-_;a<=_;a++){let d=this.shrubCells.get(l+a+","+(f+t));if(d)for(let v of d){if(Math.hypot(v.x-e.x,v.y-e.y,v.z-e.z)>P_+2)continue;let o=this.shrubs[v.k];if(o.count>=o.max)continue;let p=o.count*4;o.iTree.array[p]=v.x,o.iTree.array[p+1]=v.y,o.iTree.array[p+2]=v.z,o.iTree.array[p+3]=v.s,o.iParam.array[p]=v.yaw,o.iParam.array[p+1]=v.seed,o.iParam.array[p+2]=o.layer,o.iParam.array[p+3]=0,o.count++}}for(let t of this.shrubs){for(let a of t.meshes)a.geometry.instanceCount=t.count,a.visible=t.count>0;if(t.count)for(let a of[t.iTree,t.iParam])a.clearUpdateRanges(),a.addUpdateRange(0,t.count*4),a.needsUpdate=!0}}update(e){let r=k_.setFromMatrixPosition(e.matrixWorld);if(this._listPos&&r.distanceToSquared(this._listPos)<1.44&&this._listTrees===this.trees.length)return;(this._listPos??=new z).copy(r),this._listTrees=this.trees.length,this.shrubs&&this._updateShrubs(r);for(let a of this.variants)for(let d of a.lods)d.count=0;let _=this.chunkSize,l=Math.ceil((i_+10)/_),f=Math.floor(r.x/_),t=Math.floor(r.z/_);for(let a=-l;a<=l;a++)for(let d=-l;d<=l;d++){let v=this.chunks.get(f+d+","+(t+a));if(v)for(let o of v.list){let p=Math.hypot(o.x-r.x,o.y-r.y,o.z-r.z);if(p>i_+4)continue;let s=this.variants[o.v];for(let x=0;x<2;x++){if(x===0?p>zr+2:p<zr-12)continue;let m=s.lods[x];if(m.count>=m.max)continue;let c=m.count*4;m.iTree.array[c]=o.x,m.iTree.array[c+1]=o.y,m.iTree.array[c+2]=o.z,m.iTree.array[c+3]=o.s,m.iParam.array[c]=o.yaw,m.iParam.array[c+1]=o.seed,m.iParam.array[c+2]=s.layer,m.iParam.array[c+3]=0,m.count++}}}for(let a of this.variants)for(let d of a.lods){for(let v of d.meshes)v.geometry.instanceCount=d.count,v.visible=d.count>0;if(d.count)for(let v of[d.iTree,d.iParam])v.clearUpdateRanges(),v.addUpdateRange(0,d.count*4),v.needsUpdate=!0}}},k_=new z;var Be=16,Ie=32,Xa=`
+uniform sampler2D uNCore;
+uniform sampler2D uNoise;
+uniform sampler2D uPathTex;
+uniform vec3 uWind;
+uniform float uTime;
+uniform float uFadeDist;
+uniform vec4 uPools[7];     // xz: centre, z: radius, w: water level of each mesa-top pool
+${Xr}
+// x: height above sea level, y: growth 0..1 (0 = nothing grows here), z: macro tone,
+// w: meadow family (lush to dry). clover is set to how much of a low clover patch this is.
+float gClover;
+vec3 gShade;
+vec4 groundInfo(vec2 xz) {
+  float h = terrainHeight(xz);
+  vec4 nm = textureLod(uNCore, xz / CORE_SIZE + 0.5, 0.0);
+  vec4 n1 = textureLod(uNoise, xz / 410.0, 0.0);
+  vec4 n2 = textureLod(uNoise, xz / 57.0 + 0.31, 0.0);
+  float cliff = smoothstep(0.3, 0.7, nm.a + (n2.r - 0.5) * 0.35);
+  float soil = smoothstep(0.66, 0.8, n2.r);
+  // Grass comes down close to the lake shore; nothing grows under the water of a pool.
+  float grow = (1.0 - smoothstep(0.02, 0.2, cliff)) * smoothstep(0.7, 1.5, h) * (1.0 - soil * 0.85);
+  for (int i = 0; i < 7; i++) {
+    if (h < uPools[i].w + 0.25 && distance(xz, uPools[i].xy) < uPools[i].z + 8.0) grow = 0.0;
+  }
+  grow *= step(max(abs(xz.x), abs(xz.y)), CORE_SIZE * 0.45);
+  grow *= 1.0 - smoothstep(0.25, 0.7, textureLod(uPathTex, xz / CORE_SIZE + 0.5, 0.0).r);
+  vec4 pn = textureLod(uNoise, xz / 13.0 + 0.7, 0.0);
+  gClover = meadowClover(pn.g);
+  gShade = meadowShade(pn.b, n2.g);
+  return vec4(h, grow, n1.r, meadowFamily(n1, n2, pn.r));
+}
+// One unfiltered shadow lookup is plenty for a blade of grass.
+float coverShadow(vec3 p) {
+  float v = terrainSunVis(p) * cloudShadow(p);
+  for (int i = 0; i < 2; i++) {
+    vec4 c = uCsmMat[i] * vec4(p, 1.0);
+    if (max(abs(c.x), abs(c.y)) < 0.96) { vec2 uv = c.xy * 0.5 + 0.5; uv.x = (uv.x + float(i)) * 0.5; return v * shadowTap(uShadowCsm, vec3(uv, c.z + 0.002)); }
+  }
+  vec4 c = uStaticMat * vec4(p, 1.0);
+  if (max(abs(c.x), abs(c.y)) < 0.995) v *= shadowTap(uShadowStatic, vec3(c.xy * 0.5 + 0.5, c.z + 0.003));
+  return v;
+}
+vec2 windBend(vec2 xz, float stiff) {
+  vec2 wd = uWind.xz;
+  float wave = sin(uTime * 1.1 - dot(xz, wd) * 0.22) * 0.5 + sin(uTime * 2.3 + dot(xz, vec2(0.31, 0.17))) * 0.25;
+  return wd * (0.22 + 0.3 * wave) * stiff + vec2(sin(uTime * 3.1 + xz.x * 1.7), cos(uTime * 2.7 + xz.y * 1.9)) * 0.04;
+}`,Tl=`
+${C}
+${K}
+${Y}
+${Z}
+${J}
+${_e}
+${Xa}
+in vec4 iBlade;     // xy: position inside the cell, zw: random
+out vec3 vColor;
+void main() {
+  vec3 origin = modelMatrix[3].xyz;
+  vec2 xz = origin.xz + iBlade.xy;
+  float bi = position.z;
+  vec2 rr = hash22(xz * 3.17 + bi * 7.1);
+  xz += (hash22(xz + bi * 1.9) - 0.5) * 0.5;
+  vec4 gi = groundInfo(xz);
+  float dist = distance(vec3(xz.x, gi.x, xz.y), cameraPosition);
+  float fade = 1.0 - smoothstep(uFadeDist * 0.72, uFadeDist, dist);
+  float scale = gi.y * fade * step(iBlade.z, gi.y + 0.15);
+  if (scale < 0.02) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); vColor = vec3(0.0); return; }
+
+  float t = position.y;
+  // Taller where the meadow is lush, cropped short in the clover.
+  float height = (0.13 + 0.2 * gi.z + 0.2 * smoothstep(0.35, 0.8, gi.w) + 0.3 * rr.x * rr.x * rr.x) * (0.55 + 0.45 * scale) * mix(1.0, 0.6, gClover);
+  float width = 0.019 * (1.0 + dist * 0.11) * mix(1.0, 1.6, gClover);
+  float yaw = rr.y * 6.2831853;
+  vec2 dir = vec2(cos(yaw), sin(yaw));
+  // Blades arch over under their own weight, the tall ones most.
+  vec2 bend = (dir * (0.28 + 0.6 * rr.x) + windBend(xz, 1.0)) * t * t;
+  float droop = 1.0 - 0.3 * min(dot(bend, bend), 1.6);
+  vec3 p = vec3(xz.x, gi.x, xz.y) + vec3(bend.x, t * droop, bend.y) * height;
+  // Full for most of its length, drawn to a point only at the tip.
+  p += vec3(-dir.y, 0.0, dir.x) * position.x * width * (1.0 - t * t * 0.9);
+
+  // Lighting per vertex: sun through and onto the blade, sky from above, dark at the root.
+  vec3 base = vec3(xz.x, gi.x + 0.15, xz.y);
+  vec3 V = normalize(cameraPosition - p);
+  float vis = coverShadow(base + uSunDir * 0.3);
+  vec3 tip = meadowTip(gi.w, rr);
+  // A few dry straws stand in any patch; clover is darker and bluer.
+  tip = mix(tip, vec3(0.36, 0.31, 0.14), step(0.94, rr.x) * 0.8);
+  tip = mix(tip, tip * vec3(0.62, 0.92, 0.78), gClover) * gShade;
+  vec3 root = tip * vec3(0.58, 0.66, 0.6);
+  vec3 alb = mix(root, tip, t) * mix(vec3(0.82, 0.9, 0.8), vec3(1.16, 1.08, 0.94), gi.z);
+  vec3 N = normalize(vec3(bend.x * 0.6, 1.0, bend.y * 0.6));
+  float ndl = saturate(dot(N, uSunDir)) * 0.55 + 0.25;
+  float back = pow(saturate(dot(-V, uSunDir)), 2.0) * t;
+  vec3 col = alb * uSunColor * 0.3183 * vis * (ndl + back * 1.3);
+  col += alb * (shIrradiance(vec3(0.0, 1.0, 0.0)) + bounceLight(vec3(0.0, 1.0, 0.0))) * mix(0.74, 1.0, t);
+  col += alb * lampLight(p, vec3(0.0, 1.0, 0.0));
+  vColor = col;
+  gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0);
+}`,gl=`
+in vec3 vColor;
+void main() { gl_FragColor = vec4(vColor, 1.0); }`,hl=`
+${C}
+${K}
+${Y}
+${Z}
+${J}
+${_e}
+${Xa}
+in vec4 iBlade;
+out vec3 vLight; out vec3 vTint; out vec3 vUvl; out float vBack;
+void main() {
+  vec3 origin = modelMatrix[3].xyz;
+  vec2 xz = origin.xz + iBlade.xy;
+  vec4 gi = groundInfo(xz);
+  vec3 rr = hash32(xz * 2.31);
+  // Flowers gather in drifts; a few strays grow everywhere.
+  float drift = smoothstep(0.5, 0.68, textureLod(uNoise, xz / 73.0 + 0.6, 0.0).b);
+  float want = max(drift, 0.06);
+  float dist = distance(vec3(xz.x, gi.x, xz.y), cameraPosition);
+  float fade = 1.0 - smoothstep(uFadeDist * 0.75, uFadeDist, dist);
+  if (gi.y < 0.5 || iBlade.z > want || fade < 0.02) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
+
+  // Colour families share whole drifts: lupin, poppy, daisy, bellflower.
+  float fam = fract(textureLod(uNoise, xz / 131.0 + 0.2, 0.0).g * 3.7 + rr.z * 0.25);
+  float layer = fam < 0.34 ? 5.0 : fam < 0.6 ? 7.0 : fam < 0.82 ? 6.0 : 8.0;
+  float size = (layer == 5.0 ? 0.62 + 0.4 * rr.x : 0.38 + 0.3 * rr.x) * fade;
+  float yaw = rr.y * 6.2831853 + position.z * 1.5708;      // second card at right angles
+  vec2 dir = vec2(cos(yaw), sin(yaw));
+  float t = position.y;
+  vec2 bend = windBend(xz, 0.6) * t * t * 0.5;
+  vec3 p = vec3(xz.x, gi.x - 0.03, xz.y) + vec3(dir.x * position.x * 0.5, t, dir.y * position.x * 0.5) * size + vec3(bend.x, 0.0, bend.y);
+
+  vTint = vec3(0.9 + 0.2 * rr.z);
+  vUvl = vec3(position.x * 0.5 + 0.5, t, layer);
+  vec3 base = vec3(xz.x, gi.x + 0.2, xz.y);
+  vec3 V = normalize(cameraPosition - p);
+  float vis = coverShadow(base + uSunDir * 0.3);
+  vLight = uSunColor * 0.3183 * vis * 0.75 + shIrradiance(vec3(0.0, 1.0, 0.0)) * mix(0.45, 1.0, t);
+  vBack = pow(saturate(dot(-V, uSunDir)), 2.0) * vis;
+  gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0);
+}`,Rl=`
+precision highp sampler2DArray;
+uniform sampler2DArray uLeaves;
+uniform vec3 uSunColor;
+in vec3 vLight; in vec3 vTint; in vec3 vUvl; in float vBack;
+void main() {
+  vec4 t = texture(uLeaves, vUvl);
+  if (t.a < 0.42) discard;
+  vec3 alb = t.rgb * vTint;
+  gl_FragColor = vec4(alb * (vLight + uSunColor * 0.3183 * vBack * 0.7), 1.0);
+}`,T_=class{constructor(e,r,_,l,f={}){this.pipe=e,this.radius=f.radius??72,this.n=Math.ceil(this.radius*2/Be);let t=re(4242),a=e.depthDefines;this.fade={value:this.radius};let d={...e.lit(),uNCore:r.surfaceUniforms.uNCore,uNoise:r.surfaceUniforms.uNoise,uPathTex:r.surfaceUniforms.uPathTex,uWind:{value:l},uFadeDist:this.fade,uPools:{value:De.map(g=>new $(g.x,g.z,g.r,g.level))}},v=[],o=[];for(let g=0;g<3;g++){let R=g*5;v.push(-1,0,g,1,0,g,-1,.58,g,1,.58,g,0,1,g),o.push(R,R+1,R+2,R+1,R+3,R+2,R+2,R+3,R+4)}let p=Math.round(Be*Be*(f.density??15)),s=new Float32Array(p*4);for(let g=0;g<p;g++)s.set([t()*Be,t()*Be,t(),t()],g*4);let x=new ee(s,4),m=g=>{let R=new pe;return R.setAttribute("position",new H(v,3)),R.setIndex(o),R.setAttribute("iBlade",x),R.instanceCount=g,R.boundingSphere=new Rr(new z(Be/2,0,Be/2),Be),R};this.grassGeo=[m(p),m(Math.round(p*.42)),m(Math.round(p*.17))],this.grassMat=new k({name:"GRASS",vertexShader:Tl,fragmentShader:gl,uniforms:d,defines:a,side:ce});let c=[],u=[];for(let g=0;g<2;g++){let R=g*4;c.push(-1,0,g,1,0,g,1,1,g,-1,1,g),u.push(R,R+1,R+2,R,R+2,R+3)}let i=Math.round(Ie*Ie*(f.flowerDensity??1.6)),S=new Float32Array(i*4);for(let g=0;g<i;g++)S.set([t()*Ie,t()*Ie,t(),t()],g*4);let T=new pe;T.setAttribute("position",new H(c,3)),T.setIndex(u),T.setAttribute("iBlade",new ee(S,4)),T.instanceCount=i,T.boundingSphere=new Rr(new z(Ie/2,0,Ie/2),Ie),this.flowerMat=new k({name:"FLOWER",vertexShader:hl,fragmentShader:Rl,defines:a,side:ce,uniforms:{...d,uLeaves:{value:_}}}),this.group=new Q,this.cells=[];for(let g=0;g<this.n;g++)for(let R=0;R<this.n;R++){let b=new P(this.grassGeo[0],this.grassMat);this.group.add(b),this.cells.push({i:R,j:g,mesh:b,size:Be,n:this.n,grass:!0})}let h=Math.ceil(this.radius*2/Ie)+1;for(let g=0;g<h;g++)for(let R=0;R<h;R++){let b=new P(T,this.flowerMat);this.group.add(b),this.cells.push({i:R,j:g,mesh:b,size:Ie,n:h,grass:!1})}this.terrain=r}update(e){let r=El.setFromMatrixPosition(e.matrixWorld),_=this.scale??1;for(let l of this.cells){let f=l.size,t=l.n,a=Math.floor(r.x/f)-(t>>1),d=Math.floor(r.z/f)-(t>>1),v=a+((l.i-a)%t+t)%t,o=d+((l.j-d)%t+t)%t,p=v*f,s=o*f,x=p+f/2,m=s+f/2,c=this.terrain.heightAt(x,m),u=Math.hypot(x-r.x,m-r.z,c-r.y),i=u<this.radius*_+f&&c>.5;l.mesh.visible=i,i&&(l.grass&&(l.mesh.geometry=this.grassGeo[u<30*_?0:u<52*_?1:2]),l.mesh.position.set(p,c,s),l.mesh.updateMatrixWorld())}}},El=new z;var g_=class{constructor(e,r,_=()=>!1){let l=(o,p)=>e.heightAt(o,p),f=re(4711),t={4:[],9:[],1:[]},a=1010,d=2.5,v=0;for(let o=-a;o<a;o+=d)for(let p=-a;p<a;p+=d){let s=p+f()*d,x=o+f()*d,m=f(),c=f(),u=f(),i=f(),S=f(),T=l(s,x);if(T<24)continue;let h=3,g=l(s-h,x)-l(s+h,x),R=l(s,x-h)-l(s,x+h),b=Math.hypot(g,R);if(b<7)continue;let y=g/b,E=R/b;if(Math.abs(l(s-y*2.5,x-E*2.5)-T)>1.1)continue;let F=Fe(s/46,x/46,3,913)*.5+.5;if(m>(F>.43?.9:.12)||_(s,x))continue;let M=-1;for(let N=0;N<=4.5;N+=.25)if(l(s+y*N,x+E*N)<T-.9){M=N;break}if(M<0)continue;let L=l(s+y*Math.max(0,M-.5),x+E*Math.max(0,M-.5)),O=2.4+5.2*c*c,w=O*(.9+.3*u),G=2+Math.floor(i*4.2),V=[{s:M-.9,y:L+.3}],D=M;for(let N=1;N<=G;N++){let B=L-N*w+.2,ne=!1;for(let I=0;I<40;I++,D+=.2)if(l(s+y*D,x+E*D)<=B){ne=!0;break}if(!ne)break;V.push({s:D+.32,y:B})}if(V.length<2)continue;let W=S<.8?4:S<.93?9:1;W!==4&&V.length>3&&(V.length=3),t[W].push({x:s,z:x,nx:y,nz:E,w:O,rows:V,ph:f()*6.283,r:f()}),v++}this.count=v,this.group=new Q;for(let o of[4,9,1]){let p=t[o];if(!p.length)continue;let s=[],x=[],m=[],c=[],u=[],i=[];for(let g of p){let R=-g.nz,b=g.nx,y=g.rows.length-1,E=new z(g.nx*.75,.62,g.nz*.75).normalize();for(let F=0;F<y;F++){let M=g.rows[F],L=g.rows[F+1],O=g.w*.5*(1-.42*(F/y)),w=g.w*.5*(1-.42*((F+1)/y)),G=s.length/3;for(let[V,D,W,N,B]of[[L,-1,0,w,F+1],[L,1,0,w,F+1],[M,1,1,O,F],[M,-1,1,O,F]])s.push(g.x+g.nx*V.s+R*D*N,V.y,g.z+g.nz*V.s+b*D*N),x.push(E.x,E.y,E.z),m.push(.5+D*.4,.08+W*.86),c.push(0,g.ph,B/y*1.6),u.push(.12+.22*(B/y),g.r);i.push(G,G+1,G+2,G,G+2,G+3)}}let S=g=>new ee(new Float32Array(g),4),T=new pe;T.setAttribute("position",new H(s,3)),T.setAttribute("normal",new H(x,3)),T.setAttribute("uv",new H(m,2)),T.setAttribute("aWind",new H(c,3)),T.setAttribute("aLeaf",new H(u,2)),T.setIndex(i),T.setAttribute("iTree",S([0,0,0,1])),T.setAttribute("iParam",S([0,.45,o,0])),T.instanceCount=1;let h=new P(T,r._mkLeaf(o,[0,0],{FIXED_ALPHA:1,LEAF_TILED:1},2));h.frustumCulled=!1,h.matrixAutoUpdate=!1,this.group.add(h)}}};var He=128,Al=340,yl=110;function Vr(n,e){let r=new la(1,e),_=re(n),l=r.attributes.position,f=new z,t=new z,a=[];for(let d=0;d<7;d++)t.set(_()*2-1,_()*1.4-.5,_()*2-1).normalize(),a.push([t.clone(),.55+.35*_()]);for(let d=0;d<l.count;d++){f.fromBufferAttribute(l,d);let v=f.clone().normalize();f.multiplyScalar(.86+.2*Fe(v.x*1.7+n,v.y*1.7+v.z*2.3,2,n+3));for(let[o,p]of a){let s=f.dot(o)-p;s>0&&f.addScaledVector(o,-s)}l.setXYZ(d,f.x,f.y,f.z)}return r.computeVertexNormals(),r.computeBoundingSphere(),r}var bl=`
+out vec3 vWorld; out vec3 vNormal; out float vUp;
+void main() {
+  vec4 w = modelMatrix * instanceMatrix * vec4(position, 1.0);
+  vWorld = w.xyz;
+  vNormal = normalize(mat3(modelMatrix) * mat3(instanceMatrix) * normal);
+  vUp = position.y * 0.5 + 0.5;
+  gl_Position = projectionMatrix * viewMatrix * w;
+}`,Sr=br.findIndex(n=>n.name==="rock").toFixed(1),Fl=br.findIndex(n=>n.name==="moss").toFixed(1),wl=`
+${C}
+${K}
+${Y}
+${Z}
+${J}
+${_e}
+uniform sampler2DArray uTA;
+uniform sampler2DArray uTB;
+uniform sampler2D uNoise;
+in vec3 vWorld; in vec3 vNormal; in float vUp;
+void main() {
+  vec3 N = normalize(vNormal);
+  vec3 V = normalize(cameraPosition - vWorld);
+  // Fracture detail from the cliff's close-up layer, projected on the two steepest axes.
+  vec3 w = pow(abs(N), vec3(4.0)); w /= w.x + w.y + w.z;
+  vec2 ux = vWorld.zy / 3.4, uy = vWorld.xz / 3.4, uz = vWorld.xy / 3.4;
+  vec4 a = textureGrad(uTA, vec3(ux, ${Sr}), dFdx(ux), dFdy(ux)) * w.x + textureGrad(uTA, vec3(uy, ${Sr}), dFdx(uy), dFdy(uy)) * w.y + textureGrad(uTA, vec3(uz, ${Sr}), dFdx(uz), dFdy(uz)) * w.z;
+  vec4 b = textureGrad(uTB, vec3(ux, ${Sr}), dFdx(ux), dFdy(ux)) * w.x + textureGrad(uTB, vec3(uy, ${Sr}), dFdx(uy), dFdy(uy)) * w.y + textureGrad(uTB, vec3(uz, ${Sr}), dFdx(uz), dFdy(uz)) * w.z;
+  vec4 n1 = texture(uNoise, vWorld.xz / 37.0 + vWorld.y * 0.02);
+  // The same limestone as the cliffs: cream to grey, stained warm in places.
+  vec3 stone = mix(vec3(0.17, 0.17, 0.165), vec3(0.33, 0.3, 0.24), n1.r);
+  stone = mix(stone, vec3(0.27, 0.19, 0.12), smoothstep(0.6, 0.85, n1.b) * 0.4);
+  vec3 alb = stone * a.rgb * 2.0;
+  // Moss and lichen settle on the tops; the foot stays dark and damp.
+  float top = smoothstep(0.35, 0.75, N.y + (n1.g - 0.5) * 0.5) * smoothstep(0.25, 0.5, n1.a);
+  vec2 um = vWorld.xz / 2.6;
+  vec3 moss = textureGrad(uTA, vec3(um, ${Fl}), dFdx(um), dFdy(um)).rgb;
+  alb = mix(alb, moss, top * 0.8);
+  float foot = smoothstep(0.02, 0.45, vUp);
+  alb *= mix(0.4, 1.0, foot);
+  float wet = 1.0 - smoothstep(-0.2, 0.7, vWorld.y);
+  alb *= mix(1.0, 0.5, wet);
+  float rough = mix(mix(b.b, 0.95, top), 0.3, wet);
+  float ao = b.a * mix(0.35, 1.0, foot);
+  float vis = sunVisibility(vWorld + N * 0.15 + uSunDir * 0.15);
+  vec3 col = shadeSurface(alb, rough, 0.0, N, V, vis, ao, 0.0);
+  col += alb * lampLight(vWorld, N) * ao;
+  gl_FragColor = vec4(col, 1.0);
+}`,h_=class{constructor(e,r,_=()=>!1){this.terrain=r,this.group=new Q;let l=new k({vertexShader:"void main() { gl_Position = projectionMatrix * viewMatrix * modelMatrix * instanceMatrix * vec4(position, 1.0); }",fragmentShader:"void main() {}",colorWrite:!1}),f=new k({name:"ROCK",vertexShader:bl,fragmentShader:wl,defines:e.depthDefines,uniforms:{...e.lit(),uTA:r.surfaceUniforms.uTA,uTB:r.surfaceUniforms.uTB,uNoise:r.surfaceUniforms.uNoise}}),t=[Vr(11,2),Vr(23,2),Vr(37,2)],a=[Vr(41,1),Vr(53,1)],d=r,v=(h,g)=>d.heightAt(h,g),o=re(9041),p=new Map,s=(h,g,R,b)=>{let y=Math.floor(h/He)+","+Math.floor(g/He)+(b?"b":"s"),E=p.get(y);E||p.set(y,E={big:b,cx:(Math.floor(h/He)+.5)*He,cz:(Math.floor(g/He)+.5)*He,list:[]}),E.list.push([h,g,R])},x=1e3;for(let h=0;h<52e3;h++){let g=(o()*2-1)*x,R=(o()*2-1)*x,b=o(),y=o(),E=v(g,R);if(E<-2.2||E>280)continue;let F=2,M=v(g+F,R)-v(g-F,R),L=v(g,R+F)-v(g,R-F),O=Math.hypot(M,L)/(2*F);if(!(O>.75)){if(E<70){let w=0,G=0;for(let[D,W]of[[14,0],[-14,0],[0,14],[0,-14],[10,10],[-10,10],[10,-10],[-10,-10]])w=Math.max(w,v(g+D,R+W)-E),G=Math.max(G,v(g+D*2.2,R+W*2.2)-E);let V=E<2.2?1:0;w>22?s(g,R,.8+3*y*y,!0):G>22?b<.5&&s(g,R,.5+1.8*y*y,!0):V&&b<.16*(Fe(g/60,R/60,2,31)*.5+.9)?s(g,R,.45+1.6*y*y,!0):b<.012&&s(g,R,.5+1.2*y,!0)}else if(O<.2&&!_(g,R)){let w=Fe(g/46,R/46,3,77)*.5+.5;w>.62&&b<.22*(w-.62)/.38&&s(g,R,.32+.75*y*y,!1)}}}let m=new te,c=new X_,u=new Q_,i=new z,S=new z;this.cells=[];let T=0;for(let h of p.values()){let g=h.big?t:a,R=new b_(g[Math.floor(o()*g.length)],f,h.list.length);h.list.forEach(([y,E,F],M)=>{let L=.55+.4*o();u.set((o()-.5)*.7,o()*6.283,(o()-.5)*.7),i.set(y,v(y,E)+F*L*.3,E),S.set(F*(.8+.5*o()),F*L,F*(.8+.5*o())),R.setMatrixAt(M,m.compose(i,c.setFromEuler(u),S))}),R.instanceMatrix.needsUpdate=!0,R.frustumCulled=!1,R.matrixAutoUpdate=!1,this.group.add(R);let b=new b_(R.geometry,l,h.list.length);b.instanceMatrix=R.instanceMatrix,b.frustumCulled=!1,b.matrixAutoUpdate=!1,b.visible=!1,e.shadows.scene.add(b),this.cells.push({mesh:R,twin:b,cx:h.cx,cz:h.cz,y:v(h.cx,h.cz),reach:h.big?Al:yl,sizes:h.list.map(y=>y[2])}),T+=h.list.length}this.count=T,this.group.updateMatrixWorld(!0)}colliders(){let e=new z,r=new te;return this.cells.map(_=>({cx:_.cx,cz:_.cz,r:He*.75,build:()=>{let l=_.mesh.geometry.attributes.position,f=[];for(let a=0;a<_.mesh.count;a++)if(!(_.sizes[a]<.42)){_.mesh.getMatrixAt(a,r);for(let d=0;d<l.count;d++)e.fromBufferAttribute(l,d).applyMatrix4(r),f.push(e.x,e.y,e.z)}if(!f.length)return null;let t=new Me;return t.setAttribute("position",new H(f,3)),t.setIndex(Array.from({length:f.length/3},(a,d)=>d)),t.computeBoundingBox(),t}}))}update(e){let r=Ll.setFromMatrixPosition(e.matrixWorld);for(let _ of this.cells){let l=Math.hypot(_.cx-r.x,_.cz-r.z);_.mesh.visible=l<_.reach+He*.75,_.twin.visible=l<96+He*.75}}},Ll=new z;var Ol=`${C}
+${K}
+${Y}
+${Z}
+${J}
+${_e}`,Ml=`
+in vec3 aInfo;      // x: phase, y: hang (0 at the rod, 1 at the tip), z: unused
+uniform float uTime; uniform vec3 uWind;
+out vec3 vWorld; out vec3 vNormal; out vec2 vUv;
+vec3 sway(vec3 p, float hang, float ph) {
+  float w = hang * hang;
+  float a = uTime * 1.6 + ph + hang * 2.6;
+  return p + vec3(uWind.x, 0.0, uWind.z) * w * (0.22 + 0.16 * sin(a)) + vec3(sin(a * 1.3 + p.y) * 0.05, 0.0, cos(a * 0.9) * 0.06) * w;
+}
+void main() {
+  vec3 p = sway(position, aInfo.y, aInfo.x);
+  // Rebuild the normal from the displaced cloth so the folds catch the light.
+  vec3 px = sway(position + normal.zyx * vec3(0.05, 0.0, -0.05), aInfo.y, aInfo.x);
+  vec3 py = sway(position - vec3(0.0, 0.05, 0.0), min(1.0, aInfo.y + 0.0125), aInfo.x);
+  vNormal = normalize(cross(py - p, px - p));
+  vWorld = p; vUv = uv;
+  gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0);
+}`,Gl=`
+${Ol}
+in vec3 vWorld; in vec3 vNormal; in vec2 vUv;
+void main() {
+  vec3 N = normalize(vNormal); vec3 V = normalize(cameraPosition - vWorld);
+  if (dot(N, V) < 0.0) N = -N;
+  // Swallow-tail cut at the bottom edge.
+  float tail = 1.0 - vUv.y;
+  if (tail < 0.1 * (1.0 - abs(vUv.x - 0.5) * 2.0)) discard;
+  vec2 q = vUv - vec2(0.5, 0.62);
+  q.y *= 4.0;
+  float ring = smoothstep(0.03, 0.0, abs(length(q) - 0.3)) + smoothstep(0.02, 0.0, abs(length(q) - 0.16));
+  float ray = smoothstep(0.012, 0.0, abs(q.x)) * step(abs(q.y), 0.62) + smoothstep(0.05, 0.0, abs(q.y)) * step(abs(q.x), 0.3);
+  float border = step(abs(vUv.x - 0.5), 0.5) * (1.0 - step(abs(vUv.x - 0.5), 0.42)) + (1.0 - step(0.03, vUv.y));
+  float gold = saturate(max(max(ring, ray * 0.9), border));
+  float weave = 0.9 + 0.1 * sin(vUv.x * 240.0) * sin(vUv.y * 900.0);
+  vec3 alb = mix(vec3(0.3, 0.022, 0.035) * weave, vec3(0.95, 0.7, 0.3), gold);
+  float vis = sunVisibility(vWorld + uSunDir * 0.2);
+  vec3 col = shadeSurface(alb, mix(0.85, 0.35, gold), gold, N, V, vis, 1.0, 0.0);
+  // Thin cloth lets the low sun through.
+  col += alb * uSunColor * 0.3183 * saturate(dot(-N, uSunDir)) * 0.55 * vis * (1.0 - gold);
+  gl_FragColor = vec4(col, 1.0);
+}`,zl=`
+in vec4 iSeed;
+uniform float uTime; uniform vec3 uWind; uniform vec3 uCenter; uniform float uBox;
+out vec2 vUv; out vec3 vLight; out float vShade;
+${C.replace(/vec3 srgbToLinear[\s\S]*$/,"")}
+${Z}
+${J}
+uniform vec3 uSunDir; uniform vec3 uSunColor;
+void main() {
+  float t = uTime;
+  // Each petal falls slowly, pushed along by the wind, and wraps inside the box.
+  vec3 base = iSeed.xyz * uBox + vec3(uWind.x * 1.6, -0.55 - iSeed.w * 0.5, uWind.z * 1.6) * t;
+  base.xz += vec2(sin(t * 0.7 + iSeed.w * 40.0), cos(t * 0.5 + iSeed.x * 31.0)) * 0.6;
+  vec3 c = uCenter + mod(base - uCenter + uBox * 0.5, uBox) - uBox * 0.5;
+  float ground = terrainHeight(c.xz);
+  float fade = smoothstep(0.0, 0.6, c.y - ground) * (1.0 - smoothstep(0.42, 0.5, length(c - uCenter) / uBox));
+  float a = t * (2.0 + iSeed.w * 3.0) + iSeed.x * 50.0, b = t * 1.3 + iSeed.z * 20.0;
+  vec3 ax = normalize(vec3(cos(a) * cos(b), sin(b), sin(a) * cos(b))), ay = normalize(cross(ax, vec3(0.3, 1.0, 0.2)));
+  vec3 wp = c + (ax * position.x + ay * position.y) * (0.035 + 0.03 * iSeed.w) * fade;
+  vUv = position.xy;
+  vShade = 0.75 + 0.25 * sin(a);
+  vLight = uSunColor * 0.3183 * terrainSunVis(c) * 0.9 + shIrradiance(vec3(0.0, 1.0, 0.0));
+  gl_Position = projectionMatrix * viewMatrix * vec4(wp, 1.0);
+}`,Vl=`
+in vec2 vUv; in vec3 vLight; in float vShade;
+void main() {
+  // A rounded petal with a notch.
+  float d = length(vUv * vec2(1.0, 1.25) + vec2(0.0, 0.15));
+  if (d > 0.9 || (vUv.y > 0.55 && abs(vUv.x) < 0.12)) discard;
+  vec3 alb = mix(vec3(0.86, 0.5, 0.6), vec3(0.95, 0.78, 0.82), vUv.y * 0.5 + 0.5) * vShade;
+  gl_FragColor = vec4(alb * vLight, 1.0);
+}`,Nl=`
+in vec4 iSeed;
+uniform float uTime; uniform vec3 uWind; uniform vec3 uCenter; uniform float uBox;
+out vec2 vUv; out float vGlow;
+${C.replace(/vec3 srgbToLinear[\s\S]*$/,"")}
+${J}
+uniform vec3 uSunDir;
+void main() {
+  float t = uTime;
+  // Carried slowly along by the wind, wandering a little, wrapped inside a box around the camera.
+  vec3 base = iSeed.xyz * uBox + vec3(uWind.x * 0.45, 0.0, uWind.z * 0.45) * t;
+  base += vec3(sin(t * 0.4 + iSeed.w * 40.0), sin(t * 0.33 + iSeed.x * 17.0), cos(t * 0.37 + iSeed.y * 31.0)) * 0.6;
+  vec3 c = uCenter + mod(base - uCenter + uBox * 0.5, uBox) - uBox * 0.5;
+  vec3 toC = cameraPosition - c;
+  float d = length(toC);
+  float fade = smoothstep(0.1, 0.8, c.y - terrainHeight(c.xz)) * (1.0 - smoothstep(0.38, 0.5, length(c - uCenter) / uBox)) * smoothstep(0.7, 2.5, d);
+  // Forward scattering: they blaze when the sun is behind them and all but vanish otherwise.
+  float mu = dot(-toC / d, uSunDir);
+  float phase = 0.14 + 2.9 * pow(max(mu, 0.0), 6.0);
+  float twinkle = 0.55 + 0.45 * sin(t * (1.5 + iSeed.w * 3.0) + iSeed.x * 60.0);
+  vGlow = fade * terrainSunVis(c) * phase * twinkle;
+  float size = (0.011 + 0.012 * iSeed.w) * (1.0 + d * 0.09);
+  vec3 right = normalize(cross(vec3(0.0, 1.0, 0.0), toC)), up = normalize(cross(toC, right));
+  vUv = position.xy;
+  gl_Position = projectionMatrix * viewMatrix * vec4(c + (right * position.x + up * position.y) * size, 1.0);
+}`,Dl=`
+uniform vec3 uSunColor;
+in vec2 vUv; in float vGlow;
+void main() {
+  float a = exp(-dot(vUv, vUv) * 3.6) - 0.027;
+  if (a <= 0.0 || vGlow <= 0.002) discard;
+  gl_FragColor = vec4(uSunColor * (0.13 * a * vGlow), 0.0);
+}`,Cl=`
+in vec4 iSeed;
+uniform float uTime; uniform vec3 uCenter; uniform float uBox;
+out vec2 vUv; out vec3 vLight; out float vKind;
+${C.replace(/vec3 srgbToLinear[sS]*$/,"")}
+${Z}
+${J}
+uniform vec3 uSunDir; uniform vec3 uSunColor;
+void main() {
+  float t = uTime, s = iSeed.w;
+  // Each one wanders a slow loop with a quicker flutter on top, wrapped around the camera.
+  float ang = t * (0.2 + 0.22 * s) + s * 40.0;
+  vec2 base = (iSeed.xz - 0.5) * uBox + vec2(sin(ang), cos(ang * 0.83 + s * 9.0)) * 3.4 + vec2(sin(t * 1.3 + s * 9.0), cos(t * 1.7 + s * 5.0)) * 0.45;
+  vec2 c = uCenter.xz + mod(base - uCenter.xz + uBox * 0.5, uBox) - uBox * 0.5;
+  float ground = terrainHeight(c);
+  float y = ground + 0.6 + 1.5 * iSeed.y + 0.3 * sin(t * 2.3 + s * 30.0);
+  // Only over the high meadows, and fading out toward the edge of their box.
+  float fade = (1.0 - smoothstep(0.4, 0.5, length(c - uCenter.xz) / uBox)) * step(60.0, ground);
+  vec2 fw = normalize(vec2(cos(ang), -0.83 * sin(ang * 0.83 + s * 9.0)) + 1e-3);
+  vec3 F = vec3(fw.x, 0.0, fw.y), R = vec3(-F.z, 0.0, F.x);
+  float flap = sin(t * (15.0 + 9.0 * s) + s * 50.0);
+  float size = (0.06 + 0.035 * fract(s * 3.1)) * fade;
+  // Wings hinge on the body: the tips swing up and in on every beat.
+  vec3 wing = R * position.x * (1.0 - 0.5 * abs(flap)) + vec3(0.0, abs(position.x) * flap * 0.8, 0.0) + F * position.y;
+  vec3 wp = vec3(c.x, y, c.y) + wing * size;
+  vUv = position.xy;
+  vKind = fract(s * 5.7);
+  vLight = uSunColor * 0.3183 * terrainSunVis(vec3(c.x, y, c.y)) * (0.75 + 0.25 * flap) + shIrradiance(vec3(0.0, 1.0, 0.0));
+  gl_Position = projectionMatrix * viewMatrix * vec4(wp, 1.0);
+}`,Wl=`
+in vec2 vUv; in vec3 vLight; in float vKind;
+void main() {
+  // Two rounded wings with a darker margin.
+  vec2 p = vec2(abs(vUv.x), vUv.y);
+  float d = length((p - vec2(0.48, 0.08)) * vec2(1.0, 0.85));
+  if (d > 0.52 || p.x < 0.03) discard;
+  vec3 alb = vKind < 0.34 ? vec3(0.9, 0.9, 0.82) : vKind < 0.6 ? vec3(0.95, 0.72, 0.16) : vKind < 0.82 ? vec3(0.22, 0.4, 0.9) : vec3(0.9, 0.36, 0.1);
+  alb *= mix(1.0, 0.25, smoothstep(0.36, 0.5, d));
+  gl_FragColor = vec4(alb * vLight, 1.0);
+}`,Bl=`
+in vec4 iBird;     // x: flock, y: place in flock, z: phase, w: size
+uniform float uTime;
+out float vShade;
+void main() {
+  float f = iBird.x, t = uTime * (0.045 + 0.012 * f) + f * 2.1;
+  vec3 centre = vec3(60.0 + 260.0 * sin(f * 1.7), 150.0 + 46.0 * f + 14.0 * sin(t * 2.0), -30.0 + 150.0 * cos(f * 2.3));
+  float R = 230.0 + 90.0 * f;
+  vec3 c = centre + vec3(cos(t) * R, 0.0, sin(t) * R * 0.7);
+  vec3 fwd = normalize(vec3(-sin(t) * R, 0.0, cos(t) * R * 0.7)), right = vec3(-fwd.z, 0.0, fwd.x);
+  // Loose V formation that breathes a little.
+  float k = iBird.y, side = mod(k, 2.0) * 2.0 - 1.0, row = floor((k + 1.0) * 0.5);
+  c += -fwd * row * 5.0 + right * side * row * 3.6 + vec3(0.0, sin(uTime * 0.6 + iBird.z) * 1.6, 0.0);
+  float flap = sin(uTime * (5.5 + iBird.z) + iBird.z * 6.0);
+  vec3 p = position * iBird.w;
+  p.y += abs(position.x) * flap * 0.55 * iBird.w;
+  vec3 wp = c + right * p.x + vec3(0.0, p.y, 0.0) + fwd * p.z;
+  vShade = 0.5 + 0.5 * flap;
+  gl_Position = projectionMatrix * viewMatrix * vec4(wp, 1.0);
+}`,Il=`
+in float vShade;
+void main() { gl_FragColor = vec4(vec3(0.035, 0.035, 0.045) * (0.7 + 0.5 * vShade), 1.0); }`,R_=class{constructor(e,r,_){this.pipe=e,this.group=new Q,this.wind=_.wind;let l={...e.lit(),uWind:{value:this.wind}};this._b={pos:[],nrm:[],uv:[],info:[],idx:[]},this.bannerMat=new k({name:"BANNER",vertexShader:Ml,fragmentShader:Gl,uniforms:l,defines:e.depthDefines,side:ce}),this._v={9:[],4:[]},this.forest=_,this.rnd=re(8675309);let f=520,t=new Float32Array(f*4),a=re(99);for(let S=0;S<f*4;S++)t[S]=a();let d=new pe;d.setAttribute("position",new H([-1,-1,0,1,-1,0,1,1,0,-1,1,0],3)),d.setIndex([0,1,2,0,2,3]),d.setAttribute("iSeed",new ee(t,4)),d.instanceCount=f,this.petalCenter=new z,this.petals=new P(d,new k({name:"PETAL",vertexShader:zl,fragmentShader:Vl,side:ce,uniforms:{...l,uCenter:{value:this.petalCenter},uBox:{value:46}}})),this.petals.frustumCulled=!1,this.group.add(this.petals);let v=700,o=new Float32Array(v*4);for(let S=0;S<v*4;S++)o[S]=a();let p=new pe;p.setAttribute("position",new H([-1,-1,0,1,-1,0,1,1,0,-1,1,0],3)),p.setIndex([0,1,2,0,2,3]),p.setAttribute("iSeed",new ee(o,4)),p.instanceCount=v,this.motes=new P(p,new k({name:"MOTE",vertexShader:Nl,fragmentShader:Dl,uniforms:{...l,uCenter:{value:this.petalCenter},uBox:{value:34}},transparent:!0,depthWrite:!1,blending:Dr,blendEquation:Cr,blendSrc:tr,blendDst:tr})),this.motes.frustumCulled=!1,this.groupT=new Q,this.groupT.add(this.motes);let s=56,x=new Float32Array(s*4);for(let S=0;S<s*4;S++)x[S]=a();let m=new pe;m.setAttribute("position",new H([-1,-.5,0,-1,.7,0,0,-.3,0,0,.45,0,1,-.5,0,1,.7,0],3)),m.setIndex([0,2,1,1,2,3,2,4,3,3,4,5]),m.setAttribute("iSeed",new ee(x,4)),m.instanceCount=s,this.butterflies=new P(m,new k({name:"FLY",vertexShader:Cl,fragmentShader:Wl,side:ce,uniforms:{...l,uCenter:{value:this.petalCenter},uBox:{value:44}}})),this.butterflies.frustumCulled=!1,this.group.add(this.butterflies);let c=33,u=new Float32Array(c*4);for(let S=0;S<c;S++)u.set([Math.floor(S/11),S%11,a()*3,.9+a()*.5],S*4);let i=new pe;i.setAttribute("position",new H([0,0,.5,-1.6,0,-.1,-.5,0,-.35,0,0,.5,.5,0,-.35,1.6,0,-.1],3)),i.setAttribute("iBird",new ee(u,4)),i.instanceCount=c,this.birds=new P(i,new k({name:"BIRD",vertexShader:Bl,fragmentShader:Il,uniforms:{uTime:e.globals.uTime},side:ce})),this.birds.frustumCulled=!1,this.group.add(this.birds)}banner(e,r,_,l,f=1.3,t=4.2){let a=this._b,d=4,v=16,o=a.pos.length/3,p=this.rnd()*6.283,s=Math.cos(l),x=Math.sin(l);for(let m=0;m<=v;m++)for(let c=0;c<=d;c++){let u=c/d,i=m/v,S=(u-.5)*f;a.pos.push(e+S*s,r-i*t,_-S*x),a.nrm.push(x,0,s),a.uv.push(u,i),a.info.push(p,i,0)}for(let m=0;m<v;m++)for(let c=0;c<d;c++){let u=o+m*(d+1)+c,i=u+d+1;a.idx.push(u,i,u+1,u+1,i,i+1)}}vines(e,r,{drop:_=2.2,density:l=1.6}={}){let f=Math.hypot(r[0]-e[0],r[2]-e[2]),t=Math.round(f*l),a=this.rnd,d=(r[0]-e[0])/f,v=(r[2]-e[2])/f;for(let o=0;o<t;o++){let p=a(),s=e[0]+(r[0]-e[0])*p,x=e[2]+(r[2]-e[2])*p,m=e[1]+(r[1]-e[1])*p,c=_*(.45+.75*a()),u=.5+.35*a(),i=a()*Math.PI,S=(a()-.5)*.7,T=Math.cos(i),h=Math.sin(i);this._v[9].push({x:s-v*S,y:m,z:x+d*S,ux:T*u*.5,uz:h*u*.5,len:c,ph:a()*6.283,r:a()}),o%2===0&&this._v[4].push({x:s-v*S*1.3,y:m+.55,z:x+d*S*1.3,ux:d*.75,uz:v*.75,len:1+.5*a(),ph:a()*6.283,r:a()})}}finish(){let e=this._b;if(e.pos.length){let r=new Me;r.setAttribute("position",new H(e.pos,3)),r.setAttribute("normal",new H(e.nrm,3)),r.setAttribute("uv",new H(e.uv,2)),r.setAttribute("aInfo",new H(e.info,3)),r.setIndex(e.idx);let _=new P(r,this.bannerMat);_.frustumCulled=!1,this.group.add(_)}for(let r of[9,4]){let _=this._v[r];if(!_.length)continue;let l=[],f=[],t=[],a=[],d=[],v=[];for(let x of _){let m=l.length/3;for(let[c,u]of[[-1,0],[1,0],[1,1],[-1,1]])l.push(x.x+x.ux*c,x.y-x.len*(1-u),x.z+x.uz*c),f.push(-x.uz*.5,.75,x.ux*.5),t.push(c*.5+.5,u),a.push(0,x.ph,(1-u)*2.2),d.push(.25*(1-u),x.r);v.push(m,m+1,m+2,m,m+2,m+3)}let o=x=>new ee(new Float32Array(x),4),p=new pe;p.setAttribute("position",new H(l,3)),p.setAttribute("normal",new H(f,3)),p.setAttribute("uv",new H(t,2)),p.setAttribute("aWind",new H(a,3)),p.setAttribute("aLeaf",new H(d,2)),p.setIndex(v),p.setAttribute("iTree",o([0,0,0,1])),p.setAttribute("iParam",o([0,.5,r,0])),p.instanceCount=1;let s=new P(p,this.forest._mkLeaf(r,[0,0]));s.frustumCulled=!1,this.group.add(s)}}update(e){this.petalCenter.setFromMatrixPosition(e.matrixWorld)}};function Ja(n,e){let r=[[[-538,-70],[-551,-100],[-562,-138],[-572,-151]],[[-447,-291],[-427,-320],[-398,-358],[-380,-378]],[[-358,-402],[-300,-424],[-232,-449],[-180,-459]],[[-110,-459],[-60,-470],[8,-488],[46,-496]],[[72,-478],[85,-420],[96,-362],[98,-344]],[[-524,-48],[-536,-30]],[[569,-414],[562,-372]],[[538,425],[572,352]],[[124,524],[92,452]],[[-388,416],[-348,356]],[[-978,-150],[-905,-98],[-878,16]]],_=[[-372,-392,-372,-392,18.7],[66,-498,66,-498,21.7],[150,-15,150,-15,39.7],[94,-336,102,-336,4.9],[-172,-459,-119,-459,5.4],[-178.5,-459,-178.5,-459,6.6],[578,-437,578,-437,23.6],[517,437,517,437,23.6],[136,546,136,546,23.6],[-405,435,-405,435,23.6],[-1005,-168,-1005,-168,35.6],[540,416.4,540,416.4,5.6],[602,-461,602,-461,4.6],[95.25,547.8,99.07,563.34,8.5]];e.bakePaths(r,_);let l=new p_(n,e,wa());l.buildFarCities();let f=l.buildPlayable();n.scene.add(l.group),n.setLamps(f.lanterns);let t=new m_(n,l.material),a=new s_(n,e,l.material);n.scene.add(t.group,a.group);let d=new c_(n,e),v=[...De.map(u=>[u.x,u.z,u.r+5]),[-512,-70,34],[-540,-22,9],[-372,-392,24],[66,-498,27],[96,-590,34],[98,-336,13],[150,-15,44],[-146,-459,34],[578,-437,27],[517,437,27],[136,546,27],[-405,435,33],[-1005,-168,47],[540,416.4,9],[602,-461,8],[517,466.5,12],[97,556,25]],o=(u,i)=>r.some(S=>S.some((T,h)=>{if(h===0)return!1;let g=S[h-1],R=T[0]-g[0],b=T[1]-g[1],y=Math.max(0,Math.min(1,((u-g[0])*R+(i-g[1])*b)/(R*R+b*b)));return Math.hypot(u-g[0]-R*y,i-g[1]-b*y)<6}));d.populate((u,i)=>o(u,i)||v.some(([S,T,h])=>(u-S)*(u-S)+(i-T)*(i-T)<h*h),[{x:-531,z:-93,species:"ember",scale:1.3},{x:-533,z:-46,species:"blossom",scale:1.25},{x:-549,z:-34,species:"elder",scale:1},{x:-356,z:-420,species:"blossom",scale:1.2},{x:-392,z:-376,species:"ember",scale:1.15},{x:40,z:-520,species:"blossom",scale:1.2},{x:-582,z:-96,species:"elder",scale:1.9},{x:-604,z:-28,species:"blossom",scale:2},{x:-300,z:-452,species:"elder",scale:1.8},{x:18,z:-562,species:"blossom",scale:2},{x:192,z:22,species:"blossom",scale:1.8},{x:100,z:-30,species:"elder",scale:1.7},{x:40,z:600,species:"elder",scale:2.4},{x:-420,z:360,species:"blossom",scale:2.6},{x:-330,z:470,species:"elder",scale:2.3},{x:600,z:-400,species:"elder",scale:2.4},{x:600,z:470,species:"blossom",scale:2.6},{x:-900,z:-160,species:"elder",scale:2.6},...f.outer.flatMap(u=>Array.from({length:11},(i,S)=>{let T=S*.571+.3+u.style,h=u.r+(u.style===4?21:13)+S%3*3.5;if(Math.abs(Math.atan2(Math.sin(T-u.away),Math.cos(T-u.away)))<(u.style===2?1:.6))return null;let g=[["ember","ember","blossom"],["green","cypress","green"],["elder","elder","blossom"],["blossom","ember","blossom"],["blossom","elder","blossom"]][u.style][S%3];return{x:u.x+Math.cos(T)*h,z:u.z+Math.sin(T)*h,species:g,scale:1+.14*(S%3)+(u.style===4?.25:0)}}).filter(Boolean))]),d.addGreatTree(2750,e.heightAt(2750,1480)-6,1480),n.scene.add(d.group);let p=new T_(n,e,d.leafAtlas,d.wind,Ve?{radius:120}:{});Ve&&(p.lodBoost=1.6),n.scene.add(p.group);let s=(u,i)=>o(u,i)||v.some(([S,T,h])=>(u-S)*(u-S)+(i-T)*(i-T)<(h+4)*(h+4)),x=new h_(n,e,s);d.addShrubs(s),f.planters.forEach(([u,i,S],T)=>d.addShrubAt(u,i-.1,S,.55+.1*(T%3),1+T%2)),f.beds.forEach(([u,i,S,T])=>d.addShrubAt(u,i-.12,S,.34+.06*(T%3),1+T%2)),n.scene.add(x.group);let m=new g_(e,d,(u,i)=>s(u,i)||l.quarters.some(([S,T,h])=>(u-S)*(u-S)+(i-T)*(i-T)<h*h)||De.some(S=>{let T=(u-S.x)*S.out[0]+(i-S.z)*S.out[1],h=Math.abs(-(u-S.x)*S.out[1]+(i-S.z)*S.out[0]);return T>0&&T<160&&h<13}));n.scene.add(m.group);let c=new R_(n,e,d);for(let[u,i]of[[-87.5,1],[-52.5,-1]]){for(let S of[-.6,.6])c.vines([-523,219.2,u+S],[-503,219.2,u+S],{drop:3.4,density:1.5});for(let S=1;S<=3;S++)c.banner(-523+5*S,215.4,u+i*.62,i>0?0:Math.PI,1.25,3.8)}for(let u of[-1,1])for(let[i,S]of[[1.3,0],[-1.3,Math.PI]])c.banner(f.gate.x+u*5.9,f.gate.y+14.6,f.gate.z+i,S,1.5,7.2);for(let[u,i,S]of f.vines??[])for(let T of[-.45,.45])c.vines([u[0],u[1],u[2]+T],[i[0],i[1],i[2]+T],S);for(let u of f.banners??[])c.banner(...u);return c.finish(),n.scene.add(c.group),n.sceneT.add(c.groupT),{arch:l,sites:f,lattice:t,forest:d,cover:p,rocks:x,dressing:c}}var Qa={terrain:{size:1024,count:9,names:["grass","soil","rock","moss","pebble","litter","snow","rockFar","meadowFar"],a:{file:"terrain-a-93fde1f9b54d.bin.gz",sha256:"93fde1f9b54dd0d6ef07c5872a26162835f22e6a583da7942fd9f05c5a9c29ea",bytes:37748736,compressedBytes:9570151},b:{file:"terrain-b-e0b91609787f.bin.gz",sha256:"e0b91609787f601bc760c148e63635a17da4ff7bc79287d3171663fee8459f18",bytes:37748736,compressedBytes:15073135}},architecture:{size:1024,count:8,names:["ashlar","marble","gold","roof","paving","frieze","glass","dark"],a:{file:"architecture-a-28c1e49c7d00.bin.gz",sha256:"28c1e49c7d00dac6325af23dfc183ea1dc6233a3ee537cc53a39e987866e8b8e",bytes:33554432,compressedBytes:5141032},b:{file:"architecture-b-0548925c9c91.bin.gz",sha256:"0548925c9c91ab13d55998d87b981d8067478074ed4dd0317437322e1dbdd17c",bytes:33554432,compressedBytes:8648617}},bark:{size:512,count:1,names:["bark"],a:{file:"bark-a-3db458b14feb.bin.gz",sha256:"3db458b14febeb285704ca47299b66b74175ae1c6e3730c18db94c6805a77392",bytes:1048576,compressedBytes:282623},b:{file:"bark-b-e40ec9acace3.bin.gz",sha256:"e40ec9acace3c090f98c96a8401d194acc2a6ac95d6bca55d9203d50c5cb79f2",bytes:1048576,compressedBytes:446662}},foliage:{size:512,count:10,a:{file:"foliage-a-fb455350ab18.bin.gz",sha256:"fb455350ab182edd15d8cc67ab024cd05f841686a7edf1339b4a8453d02702aa",bytes:10485760,compressedBytes:1219846},b:{file:"foliage-b-f114eeeac656.bin.gz",sha256:"f114eeeac656d8cecee65b80947d1d0e9d37f71e4bb25cfa98d5bbc85917f70e",bytes:10485760,compressedBytes:655497}},impostors:{width:2048,height:3072,count:1,a:{file:"impostors-a-bca389de9027.bin.gz",sha256:"bca389de9027d7a7cfbbad5a0177175814ec075a3670e35e72906da40fb8b0f6",bytes:25165824,compressedBytes:3600008},b:{file:"impostors-b-edef518dc4aa.bin.gz",sha256:"edef518dc4aa706f069aacaba63466404269984e38e4e3ffe9893d2217e594c0",bytes:25165824,compressedBytes:4784223}}};async function et(n,e,r){r?.throwIfAborted();let _=new URL("scenes/vale-materials/",document.baseURI),l=Object.entries(Qa).flatMap(([v,o])=>["a","b"].map(p=>({name:v,set:o,kind:p}))),f={},t=[],a=0;function d(){for(let v of Object.values(f))v.a?.dispose(),v.b?.dispose()}try{return await new Promise((v,o)=>{let p=l.length,s=()=>o(r.reason);r?.addEventListener("abort",s,{once:!0});let x=()=>r?.removeEventListener("abort",s),m=c=>{if(a===l.length)return;let u=a++,{set:i,kind:S}=l[u];c.postMessage({slot:u,url:new URL(i[S].file,_).href,width:i.width??i.size,height:i.height??i.size,count:i.count})};try{for(let c=0;c<Math.min(2,navigator.hardwareConcurrency||1);c++){let u=new Worker(new URL("../vale-material-worker.js?layout=2",_),{type:"module"});t.push(u),u.onerror=i=>{x(),o(Error(i.message))},u.onmessage=({data:i})=>{try{if(i.error)throw Error(i.error);let{name:S,set:T,kind:h}=l[i.slot],g=f[S]??={index:Object.fromEntries((T.names??[]).map((b,y)=>[b,y]))},R=S==="impostors"?new n.DataTexture(i.rgba,T.width,T.height):new n.DataArrayTexture(i.rgba,T.size,T.size,T.count);R.colorSpace=h==="a"?n.SRGBColorSpace:n.NoColorSpace,R.wrapS=R.wrapT=["foliage","impostors"].includes(S)?n.ClampToEdgeWrapping:n.RepeatWrapping,R.minFilter=n.LinearMipmapLinearFilter,R.magFilter=n.LinearFilter,R.generateMipmaps=!0,R.anisotropy=S==="impostors"?1:S==="foliage"?4:Math.min(8,e),R.needsUpdate=!0,g[h]=R,--p===0?(x(),v()):m(u)}catch(S){x(),o(S)}},m(u)}}catch(c){x(),o(c)}}),{sets:f,dispose:d}}catch(v){throw d(),v}finally{for(let v of t)v.terminate()}}async function rt(n,e){let[r,_]=await Promise.allSettled([et(oa,n.getMaxAnisotropy(),e),Fr.loadData(e)]);if(r.status==="rejected")throw r.reason;if(_.status==="rejected")throw r.value.dispose(),_.reason;return{baked:r.value,..._.value}}async function _t(n,e,r,_,l,f,t){let{baked:a,core:d,region:v,meta:o}=t,p=new be,s=new be,x={...r.uniforms,uSunDir:{value:r.sunDir},uSunColor:{value:r.sunColor},uSH:{value:r.sh},uBounce:{value:.07},uTime:{value:0},uFrame:{value:0},uLamps:{value:Array.from({length:8},()=>new $)}},m={scene:p,sceneT:s,sky:r,baked:a,renderer:e,depthDefines:{},globals:x,terrainUniforms:{},sceneUniforms:l,time:0,camUniforms:{uCamPos:{value:new z}},fog:{uniforms:{uHaze:{value:new $(4e-5,900,.025,0)},uMist:{value:new $(2e-4,60,2,0)}}},cloudShadow:new $(0,0,.7,.72),shadows:{scene:new be,uniforms:{},addCaster(){}},setLamps:mr.prototype.setLamps,lit:mr.prototype.lit,_updateLamps:mr.prototype._updateLamps,surface(S,T){let h=ca({name:S,vertex:Kr(S+"_VERT"),fragment:Kr(S+"_FRAG")},T);return Sa(h,T),h.uniforms=T.uniforms,h}},c,u;function i(){let S=new Set;for(let T of[p,s,m.shadows.scene])T.traverse(h=>{S.add(h.geometry),S.add(h.material),h.isInstancedMesh&&h.dispose()});if(S.add(u?.waves),c)for(let T of["texHCore","texHRegion","nCore","nRegion","ao","sCore","sRegion","pathMask","noise","aoBake","shadowBake"])S.add(c[T]);for(let T of S)T?.dispose();p.clear(),s.clear(),m.shadows.scene.clear()}try{_.throwIfAborted(),c=new Fr(m,d,v,o),p.add(c.mesh);let{arch:S,lattice:T,sites:h,forest:g,cover:R,rocks:b,dressing:y}=Ja(m,c),E=f==="high"?1:f==="medium"?.75:.55;R.scale=E,R.fade.value=R.radius*E;let F=new Map;for(let L of[p,s])L.traverse(O=>{let w=O.material;if(w?.isShaderMaterial){if(!F.has(w)){let G=w.defines.LEAF_ROSE?"LEAF_ROSE":w.defines.FIXED_ALPHA?"LEAF_VINE":w.name;F.set(w,m.surface(G,w))}O.material=F.get(w)}});u=new Jr(m,c);let M=new Qr(m,c,S.mesas);for(s.add(u.group,M.group),f==="high"&&s.add(new e_(m,h.floors,S.material.uniforms.uPlazas).group);c._queue.length;)c.bakeStep(32),await e.settled(),_.throwIfAborted();return{scene:p,surfaces:s,dispose:i,async prepare(L){let O=new nr(62,1,.3,12e4);O.coordinateSystem=n.coordinateSystem;let w=h.vista;O.position.set(w.x,w.y+3,w.z),O.lookAt(w.x+40,w.y+6,w.z),O.updateProjectionMatrix(),O.updateMatrixWorld(),c.select(O),g.update(O),R.update(O);let G=new be,V=new Set;for(let W of[p,s])W.traverse(N=>{if(!N.isMesh||V.has(N.material))return;let B=N.clone(!1);B.frustumCulled=!1,B.visible=!0,G.add(B),V.add(N.material)});let D=n.getRenderTarget();try{n.setRenderTarget(L),await n.compileAsync(G,O,p)}finally{n.setRenderTarget(D),G.clear()}},update(L,O){m.time+=O,x.uTime.value=m.time,x.uFrame.value=(x.uFrame.value+1)%64,m._updateLamps(L),m.cloudShadow.x=r.cloudTime*14,m.cloudShadow.y=r.cloudTime*5,m.camUniforms.uCamPos.value.copy(L.position),c.select(L),T.update(O),g.update(L),R.update(L),b.update(L),y.update(L)}}}catch(S){throw i(),S}}async function X2(n,e,r,_,l=f=>f()){r.throwIfAborted();let f=new kr(n),t=new vr(f,Ge.sun),a=new nr(62,1,.3,12e4);a.coordinateSystem=n.coordinateSystem;let d=new hr(1,1,{type:Ue,depthTexture:new Qe(1,1)}),v=new hr(1,1,{count:2,type:Ue,depthBuffer:!1}),o=v.textures[1];o.type=ge,o.format=he,o.minFilter=o.magFilter=ue;let p={uOpaque:{value:v.texture},uLinDepth:{value:o},uProjJ:{value:a.projectionMatrix},uResolution:{value:new j}},s=pa(dr.x,Ur.y.sub(1).sub(dr.y)),x=w_(d.depthTexture,s).r,m=fr(a.near),c=fr(a.far),u=m.mul(c).div(x.oneMinus().mul(c.sub(m)).add(m)),i=new Hr;i.fragmentNode=ma(w_(d.texture,s),x.greaterThanEqual(1).select(1e6,u)),i.depthWrite=i.depthTest=i.toneMapped=!1;let S=new Pr(i),T=new or,h=new j,g=new U({fragment:"SKY_DRAW",flipY:!0,uniforms:{...t.uniforms,uProjInv:{value:a.projectionMatrixInverse},uCamWorld:{value:a.matrixWorld},uSunDir:{value:t.sunDir},uSunColor:{value:t.sunColor}}}),R=new va(n),b,y;R.outputColorTransform=!1;let E={uColor:{value:d.texture},uBloom:{value:d.texture},uBloomStrength:{value:.1},uExposure:{value:.29},uSaturation:{value:1.42},uContrast:{value:1.14},uVignette:{value:.22},uSharpen:{value:.5},uTexel:{value:new j}};function F(){n.getDrawingBufferSize(h),!(d.width===h.x&&d.height===h.y&&T.mips)&&(d.setSize(h.x,h.y),v.setSize(h.x,h.y),p.uResolution.value.copy(h),T.setSize(h.x,h.y),E.uTexel.value.set(1/h.x,1/h.y))}function M(){b?.dispose(),y?.dispose();for(let L of[t.noiseBase,t.noiseDetail,t.weather,t.atmo,t.cloudFront,t.cloudBack,t.cloudRaw,t.env,t.tiny,t.atmoBake,t.cloudBake,t.cloudFilter,t.resolve,g,...T.mips??[],...T.ups??[],T.down,T.up,R,d,v,i])L?.dispose()}try{t.setCloudQuality(e==="high"?2048:1024,e==="high"?56:44),t.tilesPerFrame=e==="low"?0:e==="high"?3:1;let[L,O]=await Promise.allSettled([rt(n,r),t.bakeFull(r)]);if(L.status==="rejected")throw L.reason;if(y=L.value.baked,O.status==="rejected")throw O.reason;return r.throwIfAborted(),b=await _t(n,f,t,r,p,e,L.value),F(),await l(()=>(r.throwIfAborted(),b.prepare(d))),r.throwIfAborted(),E.uBloom.value=T.ups[0].texture,R.outputNode=O_("TONEMAP",E),{camera:a,target:d,sky:t,dispose:M,render(w){F(),a.updateProjectionMatrix(),a.updateMatrixWorld(),t.update(w),b.update(a,w);let G=n.getRenderTarget();try{n.setRenderTarget(d),n.clear(!0,!0,!1),g.render(f,d),f.render(b.scene,a);let V=()=>{m.value=a.near,c.value=a.far,f.setRenderTarget(v),f.render(S,S.camera),f.setRenderTarget(d),f.render(b.surfaces,a)};_?_(d,a,V):V(),E.uBloom.value=T.render(f,d.texture),n.setRenderTarget(G),R.render()}finally{n.setRenderTarget(G)}}}}catch(L){throw M(),L}}export{X2 as openNativeVale};

@@ -3,6 +3,7 @@ import {createRequire} from 'node:module';
 import {mkdir,readFile,writeFile} from 'node:fs/promises';
 import {resolve} from 'node:path';
 import {materialStage} from '../reference-fx/material-stage.mjs';
+import {useBakedImpostors} from './vale-forest.mjs';
 
 const project=resolve('references/unsung-vale/src');
 const stages={
@@ -13,6 +14,10 @@ const stages={
   'world/water':['WAVE_BAKE','WATER_VERT','WATER_FRAG'],
   'world/waterfalls':['FALL_VERT','FALL_FRAG','MIST_VERT','MIST_FRAG'],
   'world/arch/floorGloss':['VERT','FRAG'],
+  'world/flora/forest':['WOOD_VERT','WOOD_FRAG','LEAF_VERT','LEAF_FRAG','IMP_VERT','IMP_FRAG'],
+  'world/flora/grass':['GRASS_VERT','GRASS_FRAG','FLOWER_VERT','FLOWER_FRAG'],
+  'world/rocks':['ROCK_VERT','ROCK_FRAG'],
+  'world/dressing':['BANNER_VERT','BANNER_FRAG','PETAL_VERT','PETAL_FRAG','MOTE_VERT','MOTE_FRAG','FLY_VERT','FLY_FRAG','BIRD_VERT','BIRD_FRAG'],
 };
 // Specialize the two calls by texture. GLSL permits a combined sampler argument,
 // whereas the translated function receives separate WGSL texture and sampler handles.
@@ -41,9 +46,12 @@ await build({stdin:{resolveDir:project,contents:Object.entries(stages).map(([fil
 const original=createRequire(import.meta.url)(cache);
 const compiled={};
 const stageNames=new Map();
-for(const [name,fragment] of Object.entries(original)){
+const variants={LEAF_ROSE:{LEAF_TILED:1,LEAF_ROSE:1},LEAF_VINE:{LEAF_TILED:1,FIXED_ALPHA:1}};
+const sources={...original};
+for(const variant of Object.keys(variants))for(const stage of ['VERT','FRAG'])sources[variant+'_'+stage]=original['LEAF_'+stage];
+for(const [name,fragment] of Object.entries(sources)){
   const vertex=name.endsWith('_VERT'),surface=vertex||name.endsWith('_FRAG');
-  let source=specializeClouds(fragment);
+  let source=specializeClouds(fragment).replace(/\bprecision\s+(?:lowp|mediump|highp)\s+\w+\s*;/g,'');
   source=source.replaceAll('gl_FragCoord.yx','gl_FragCoord.xy.yx');
   if(source.includes('uniform sampler2D uLinDepth;')){
     // The source reads the nearest linear-depth texel. Keep the R32F texture unfiltered,
@@ -58,12 +66,14 @@ vec4 valeZLod(vec2 uv,float lod){return valeZ(uv);}`);
     // The low preset disables object shadows. Specialize the same early-out
     // before translating so unused shadow maps consume no fragment bindings.
     source=source.replace(/float objectShadow\(vec3 p\) \{[\s\S]*?\n\}/,'float objectShadow(vec3 p){return 1.0;}');
+    source=source.replace(/float coverShadow\(vec3 p\) \{[\s\S]*?\n\}/,'float coverShadow(vec3 p){return terrainSunVis(p)*cloudShadow(p);}');
   }else source='varying vec2 vUv;\n'+source.replace(/\boutColor\b/g,'gl_FragColor');
   const stage=vertex?'vert':'frag';
-  const key=stage+'\n'+source.replace(/\/\*[\s\S]*?\*\/|\/\/[^\n]*/g,'').trim();
+  const defines=vertex?{}:variants[name.slice(0,-5)]??{};
+  const key=stage+JSON.stringify(defines)+'\n'+source.replace(/\/\*[\s\S]*?\*\/|\/\/[^\n]*/g,'').trim();
   if(stageNames.has(key)){compiled[name]=stageNames.get(key);continue;}
   stageNames.set(key,name);
-  compiled[name]=materialStage('vale'+name,stage,source,{},surface||name.endsWith('_BAKE')&&name!=='ATMO_BAKE'&&name!=='CLOUD_BAKE');
+  compiled[name]=materialStage('vale'+name,stage,source,defines,surface||name.endsWith('_BAKE')&&name!=='ATMO_BAKE'&&name!=='CLOUD_BAKE');
 }
 await writeFile('src/view/webgpu/generated/vale-passes.json',JSON.stringify(compiled)+'\n');
 
@@ -72,18 +82,34 @@ export const nativeValePlugin={name:'native-vale',setup(api){
   api.onResolve({filter:/^vale-build-sites$/},()=>({path:project+'/main.js',namespace:'vale-build-sites'}));
   api.onLoad({filter:/.*/,namespace:'vale-build-sites'},async({path})=>{
     const main=await readFile(path,'utf8'),start=main.indexOf('const routes ='),end=main.indexOf('// What stands on the polished floors');
-    if(start<0||end<=start)throw Error('Unknown Vale site setup');
+    const grow=main.indexOf('const forest = new Forest'),finish=main.indexOf('await stage(0.82',grow);
+    if(start<0||end<=start||grow<end||finish<=grow)throw Error('Unknown Vale site setup');
     return {resolveDir:project,contents:`
       import {Architecture} from './world/arch/sites.js';
-      import {buildMesas} from './world/layout.js';
+      import {buildMesas,POOLS} from './world/layout.js';
       import {Lattice} from './world/landmarks.js';
       import {Boats} from './world/boats.js';
+      import {Forest} from './world/flora/forest.js';
+      import {GroundCover} from './world/flora/grass.js';
+      import {CliffVines} from './world/flora/cliffVines.js';
+      import {Rocks} from './world/rocks.js';
+      import {Dressing} from './world/dressing.js';
+      import {FILM} from './engine/quality.js';
       export function buildSites(pipe,terrain){
         ${main.slice(start,end).replace(/^await stage\(.+\);|^window\.__arch = arch;/gm,'')}
         const lattice=new Lattice(pipe,arch.material),boats=new Boats(pipe,terrain,arch.material);
         pipe.scene.add(lattice.group,boats.group);
-        return {arch,sites,lattice};
+        ${main.slice(grow,finish).replace(/^window\.__\w+ = .+;/gm,'')}
+        return {arch,sites,lattice,forest,cover,rocks,dressing};
       }`};
+  });
+  api.onLoad({filter:/unsung-vale[/\\]src[/\\]world[/\\](flora[/\\](forest|grass)|rocks|dressing)\.js$/},async({path})=>{
+    let contents=await readFile(path,'utf8');
+    if(path.endsWith('forest.js'))contents=useBakedImpostors(contents,true)
+      .replace('bakeLeafAtlas(r, FILM ? 1024 : 512)','pipe.baked.sets.foliage')
+      .replace(/new TextureForge\(r\)\.bake\(\[\{ name: 'bark'.*?\], 512\)/,'pipe.baked.sets.bark');
+    return {contents:contents.replace(/vertexShader: (\w+)_VERT,\s*fragmentShader: \1_FRAG/g,
+      (text,name)=>`name:'${name}',${text}`)};
   });
   api.onLoad({filter:/unsung-vale[/\\]src[/\\]world[/\\]terrain\.js$/},async({path})=>{
     let contents=(await readFile(path,'utf8'))
