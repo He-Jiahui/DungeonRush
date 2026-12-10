@@ -246,8 +246,6 @@ function cloneDeep<T>(v: T): T {
     for (const [k, x] of Object.entries(v as Record<string, unknown>)) out[k] = cloneDeep(x);
     const timelineKey=effectKeys.get(v);
     if(timelineKey)effectKeys.set(out,timelineKey);
-    const timelineKey=effectKeys.get(v);
-    if(timelineKey)effectKeys.set(out,timelineKey);
     return out as T;
   }
   return v;
