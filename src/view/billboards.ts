@@ -318,8 +318,7 @@ function drawGlyphAtlas(): HTMLCanvasElement {
 /** tinted icon billboards: primer markers above heads, stun stars, alert marks */
 export class GlyphLayer extends BillboardLayer {
   private readonly tex: THREE.CanvasTexture;
-  constructor(cap = 160) {
-    const tex = new THREE.CanvasTexture(drawGlyphAtlas());
+  constructor(cap = 160, tex = new THREE.CanvasTexture(drawGlyphAtlas())) {
     tex.colorSpace = THREE.SRGBColorSpace;
     super(cap, [['iPos', 3], ['iCol', 4], ['iMisc', 4]], new THREE.ShaderMaterial({
       uniforms: { uAtlas: { value: tex } },

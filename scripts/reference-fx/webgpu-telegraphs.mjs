@@ -9,6 +9,11 @@ import { resolve, sep } from 'node:path';
 const probe=(await build({stdin:{resolveDir:process.cwd(),contents:`
 import * as T from 'three';
 import {DecalPool,DS} from './src/view/decals';
+import {GlyphLayer} from './src/view/billboards';
+import {ContactLayer} from './src/view/vfx/contactLayer';
+import {BurstSystem} from './src/view/vfx/upstream/linear-extended/effects/BurstSphere.js';
+import {DecalSystem} from './src/view/vfx/upstream/linear-extended/effects/GroundDecals.js';
+import {frame as clock} from './src/view/vfx/upstream/linear-extended/core/FrameUniforms.js';
 const native=location.search==='?native',width=160,height=128;
 const scene=new T.Scene(),camera=new T.PerspectiveCamera(45,width/height,.1,60);
 camera.position.set(0,8,6);camera.lookAt(0,0,0);camera.updateMatrixWorld();
@@ -31,11 +36,37 @@ wall.position.y=.55;scene.add(wall);
 pool.setMasks([{shape:shapes.circle,priority:0}]);
 await frame?.prepare(scene,camera,[pool.shaderSample]);
 window.warmPipelines=window.decalPipelines;
+const extra=new T.Group(),glyph=new GlyphLayer(1),contact=new ContactLayer(extra);
+extra.add(glyph.mesh);
+const bursts=new BurstSystem(extra),residue=new DecalSystem(extra);
+scene.add(extra);extra.visible=false;
+camera.layers.enable(1);
+const depth=new T.DataTexture(new Uint8Array([255,255,255,255]),1,1);depth.needsUpdate=true;
+clock.uSceneDepth.value=depth;clock.uResolution.value.set(width,height);clock.uCameraNear.value=camera.near;clock.uCameraFar.value=camera.far;
+clock.uTime.value=.42;
+const atlas=await new T.TextureLoader().loadAsync('/scenes/contact-accents.webp');
+atlas.colorSpace=T.SRGBColorSpace;atlas.generateMipmaps=false;atlas.minFilter=T.LinearFilter;
+contact.mesh.material.uniforms.atlas.value=atlas;
+window.accent=async kind=>{
+  pool.begin();pool.end();wall.visible=false;extra.visible=true;
+  glyph.begin();contact.reset();bursts.clear();residue.clear();
+  const at=new T.Vector3();Math.random=()=>.327;
+  if(kind==='glyph')glyph.add(0,0,0,2.4,3,new T.Color(.3,.68,.9),.91,.23);
+  if(kind==='contact'){contact.spawn('spark',0,0,0,6,.45,1,1);contact.update(.03);contact.update(.01);}
+  if(kind==='burst'){bursts.spawn(4,at,{radius:1.5,endRadius:2.2,life:1});bursts.update(.25);}
+  if(kind==='residue'){residue.spawn(7,at,{radius:2.4,life:1});residue.update(.3);}
+  glyph.end();
+  return read();
+};
 window.capture=async({kind,progress,blocked,style})=>{
+  extra.visible=false;
   wall.visible=blocked;pool.begin();
   pool.next().look(DS[style],new T.Color(.61,.13,.04),new T.Color(1.,.85,.47),progress,.95,
     {verb:'avoid',urgent:true,fill:1}).resolved(shapes[kind]);
   pool.end();
+  return read();
+};
+async function read(){
   let pixels;
   if(frame){
     frame.draw(scene,camera,()=>{});
@@ -51,7 +82,7 @@ window.capture=async({kind,progress,blocked,style})=>{
     rgb[(y*width+x)*3+c]=Math.min(255,Math.round(255*T.DataUtils.fromHalfFloat(raw)));
   }
   return btoa(String.fromCharCode(...rgb));
-};`},external:['/hd/*'],bundle:true,format:'esm',write:false})).outputFiles[0].contents;
+}`},external:['/hd/*'],bundle:true,format:'esm',write:false})).outputFiles[0].contents;
 const root=resolve('public');
 const server=createServer(async(req,res)=>{
   const path=new URL(req.url,'http://localhost').pathname;
@@ -61,7 +92,7 @@ const server=createServer(async(req,res)=>{
   if(!file.startsWith(root+sep))return res.writeHead(403).end();
   try {
     const body=await readFile(file);
-    res.writeHead(200,{'content-type':'text/javascript'}).end(body);
+    res.writeHead(200,{'content-type':file.endsWith('.webp')?'image/webp':'text/javascript'}).end(body);
   } catch {res.writeHead(404).end();}
 });
 await new Promise(done=>server.listen(0,'127.0.0.1',done));
@@ -129,5 +160,12 @@ try {
   const pipelines=await pages[1].evaluate(()=>({warm:window.warmPipelines,final:window.decalPipelines}));
   console.log({pipelines});
   assert.ok(pipelines.warm>0 && pipelines.warm===pipelines.final);
+  for(const kind of ['glyph','contact','burst','residue']){
+    const [a,b]=await Promise.all(pages.map(async page=>Buffer.from(await page.evaluate(k=>window.accent(k),kind),'base64')));
+    let energy=0,delta=0;
+    for(let i=0;i<a.length;i++){energy+=a[i];delta+=Math.abs(a[i]-b[i]);}
+    console.log({kind,energy,relativeError:delta/energy});
+    assert.ok(energy>100 && delta/energy<.04,kind);
+  }
   assert.deepEqual(errors,[]);
 } finally {await browser?.close();server.closeAllConnections();server.close();}

@@ -1,12 +1,14 @@
-import { MeshBasicNodeMaterial } from 'three/webgpu';
+import { DataTexture, MeshBasicNodeMaterial } from 'three/webgpu';
 import { Fn, attribute, cameraPosition, cameraProjectionMatrix, cameraViewMatrix, expression, modelNormalMatrix, modelViewMatrix,
-  modelWorldMatrix, texture, uniform, varyingProperty, wgslFn } from 'three/tsl';
+  modelWorldMatrix, screenCoordinate, screenSize, texture, uniform, varyingProperty, vec2, wgslFn } from 'three/tsl';
 import programs from './generated/combat-programs.json';
 import { shaderKey } from './shader-key';
 
 const matrices={modelMatrix:modelWorldMatrix,viewMatrix:cameraViewMatrix,modelViewMatrix,normalMatrix:modelNormalMatrix,
   projectionMatrix:cameraProjectionMatrix,cameraPosition};
 const stages=new WeakMap();
+const transparentPixel=new DataTexture(new Uint8Array([0,0,0,0]),1,1);
+transparentPixel.needsUpdate=true;
 function nativeStage(stage) {
   if(!stages.has(stage))stages.set(stage,wgslFn(stage.wgsl));
   return stages.get(stage);
@@ -25,7 +27,9 @@ function bindings(stage, source) {
   }
   for(const [i,t] of stage.textures.entries()){
     const box=source.uniforms[t.name];
-    const map=texture(box.value).onRenderUpdate(()=>box.value);
+    // r185 normally replaces nearest sampling with textureLoad and drops its
+    // sampler binding. The imported WGSL explicitly takes both handles.
+    const map=texture(box.value??transparentPixel).gather(0).onRenderUpdate(()=>box.value??transparentPixel);
     args[`drTex${i}`]=map;
     args[`drSampler${i}`]=map;
   }
@@ -42,7 +46,8 @@ export function combatMaterial(source) {
   const va=bindings(vertex,source),fa=bindings(fragment,source);
   for(const input of vertex.inputs)va['in_'+input.name]=attribute(input.name,input.type);
   const varyings=new Map(vertex.outputs.map(o=>[o.name,varyingProperty(o.type,'drV_'+o.name)]));
-  for(const input of fragment.inputs)fa['in_'+input.name]=varyings.get(input.name);
+  for(const input of fragment.inputs)fa['in_'+input.name]=input.name==='drWindowXY'
+    ? vec2(screenCoordinate.x,screenSize.y.sub(screenCoordinate.y)) : varyings.get(input.name);
   material.vertexNode=Fn(()=>{
     const clip=nativeStage(vertex)(va).toVar('drClip');
     for(const o of vertex.outputs)varyings.get(o.name).assign(expression(o.read,o.type));

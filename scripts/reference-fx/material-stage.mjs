@@ -1,4 +1,6 @@
 import { compileGLSL } from './compile-glsl.mjs';
+import preprocess from '@shaderfrog/glsl-parser/preprocessor/index.js';
+import { ShaderChunk } from 'three';
 
 const wgslTypes={float:'f32',int:'i32',vec2:'vec2f',vec3:'vec3f',vec4:'vec4f',mat3:'mat3x3f',mat4:'mat4x4f'};
 const builtins={modelMatrix:'mat4',viewMatrix:'mat4',modelViewMatrix:'mat4',projectionMatrix:'mat4',normalMatrix:'mat3',cameraPosition:'vec3'};
@@ -10,7 +12,18 @@ export function materialStage(name,stage,source,defines={}) {
   const vertex=stage==='vert', prefix='dr_'+name+'_'+stage;
   const inputs=[], outputs=[], uniforms=[], textures=[];
   let glsl=source.replace(/\/\*[\s\S]*?\*\/|\/\/[^\n]*/g,'')
+    .replace(/#include <packing>/g,ShaderChunk.packing)
     .replace(/#include <(?:tonemapping_fragment|colorspace_fragment)>/g,'');
+  if(/^\s*#(?:if|define)/m.test(glsl))glsl=preprocess(glsl,{
+    defines:Object.fromEntries(Object.entries(defines).map(([key,value])=>[key,String(value)])),
+  });
+  glsl=glsl.replace(/\bconst\s+in\s+/g,'in ');
+  if(/\bmodf\(/.test(glsl))glsl='float drSplitFraction(float value, out float whole){whole=trunc(value);return value-whole;}\n'+
+    glsl.replace(/\bmodf\(/g,'drSplitFraction(');
+  // The caster's depth helpers use GL window coordinates, with the origin at the bottom left.
+  if(glsl.includes('gl_FragCoord.xy')){
+    glsl='varying vec2 drWindowXY;\n'+glsl.replaceAll('gl_FragCoord.xy','drWindowXY');
+  }
   glsl=glsl.replace(/\b(uniform|varying|attribute)\s+(\w+)\s+([^;]+);/g,(_,kind,type,list)=>{
     const dest=kind==='uniform' ? (type==='sampler2D'?textures:uniforms) : (kind==='varying' && vertex ? outputs : inputs);
     for(const item of list.split(',')){
@@ -27,6 +40,14 @@ export function materialStage(name,stage,source,defines={}) {
   const field=f=>`${f.type} ${f.name}${f.count?`[${f.count}]`:''};`;
   const handles=textures.flatMap((_,i)=>[`drTex${i}`,`drSampler${i}`]);
   const handleDecl=handles.map((name,i)=>name+': '+(i%2?'sampler':'texture_2d<f32>'));
+  // GLSL ES allows a combined sampler as a function parameter. Split its
+  // texture/sampler pair for Vulkan GLSL (the input language of Naga).
+  glsl=glsl.replace(/(\w+\s+\w+\s*\()sampler2D\s+(\w+)(\s*,)/g,(_,head,arg,comma)=>
+    `${head}texture2D ${arg}Texture, sampler ${arg}Sampler${comma}`);
+  glsl=glsl.replace(/texture2D\(\s*sceneDepth\s*,/g,'texture2D(sampler2D(sceneDepthTexture,sceneDepthSampler),');
+  for(const [i,t] of textures.entries()){
+    glsl=glsl.replace(new RegExp(`\\bsoftFade\\(\\s*${t.name}\\s*,`,'g'),`softFade(drTex${i},drSampler${i},`);
+  }
   const declarations=[
     '#version 450',...Object.entries(defines).map(([k,v])=>`#define ${k} ${v}`),
     ...inputs.map((f,i)=>`layout(location=${i}) in ${field(f)}`),
@@ -49,10 +70,15 @@ export function materialStage(name,stage,source,defines={}) {
   const outputField=(attr,index)=>struct.match(new RegExp(`@${attr}\\(${index}\\)\\s+(\\w+)`))?.[1];
   const result=vertex?outputField('builtin','position'):outputField('location','0');
   if(!result)throw Error(`Missing output in ${prefix}`);
+  for(const [i,handle] of handles.entries()){
+    const binding=new RegExp(`@group\\(0\\) @binding\\(${i+1}\\)\\s*var (\\w+): [^;]+;`);
+    const match=binding.exec(wgsl);
+    if(!match)throw Error(`Missing ${handle} in ${prefix}`);
+    wgsl=wgsl.replace(binding,'').replace(new RegExp(`\\b${match[1]}\\b`,'g'),handle);
+  }
   wgsl=wgsl.replace(/@(vertex|fragment)\s+fn main\(/,'fn main(')
     .replace(/@(?:location|builtin|interpolate)\([^)]*\)\s*/g,'')
-    .replace(/@group\(0\) @binding\(0\)\s*var<uniform>/,'var<private>')
-    .replace(/@group\(0\) @binding\(\d+\)\s*var dr(?:Tex|Sampler)\d+: [^;]+;/g,'');
+    .replace(/@group\(0\) @binding\(0\)\s*var<uniform>/,'var<private>');
   if(wgsl.includes('@group'))throw Error(`Unmapped binding in ${prefix}`);
   const functions=[...wgsl.matchAll(/^fn (\w+)\(/gm)].map(m=>m[1]);
   if(handles.length)for(const fn of functions){

@@ -6,6 +6,7 @@
     "three": "0.185.1"
   },
   "devDependencies": {
+    "@shaderfrog/glsl-parser": "7.0.1",
     "naga-wasi-cli": "0.1.0"
   }
 }

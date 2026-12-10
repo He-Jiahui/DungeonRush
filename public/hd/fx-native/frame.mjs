@@ -1,4 +1,4 @@
-import{$ as O,Aa as y,F as Z,J as ye,L as we,N as m,P as Me,Q as Se,R as ke,S as Ce,T as Te,W as Y,Z as ze,ca as K,d as z,f as ge,g as ue,i as pe,ka as M,l as x,n as me,na as i,o as N,p as P,qa as Pe,r as he,ra as s,sa as U,ta as Re,ua as q,va as De,w as be,wa as B,xa as F,y as xe,ya as u,z as X}from"./shared-rjqvqdne.mjs";import{a as ie,b as ve,c as W,d as V,e as de,f as ce,g as G,h as E,j as se,k as j}from"./shared-mlbpbbgg.mjs";import"./shared-yzojsv4d.mjs";import{Dd as te,Fc as w,Hc as D,Mc as T,Uc as ne,Wc as I,_ as _e,hd as re,se as ae,ue as le,ve as fe,xe as oe,za as C}from"./shared-cu5uwfsb.mjs";var h=new G,Ye=new w,Ke=new w(1,0),$e=new w(0,1),$,Qe=z(({input:a,threshold:e,smoothWidth:_})=>{let n=ye(a.rgb),t=M(e,e.add(_),n);return m(u(0),a,t)}),Q=class extends ve{static get type(){return"BloomNode"}constructor(e,_=1,n=0,t=0){super("vec4"),this.inputNode=e,this.strength=_.isNode?_:s(_),this.radius=n.isNode?n:s(n),this.threshold=t.isNode?t:s(t),this.smoothWidth=s(.01),this._resolutionScale=.5,this.highPassFn=Qe,this._renderTargetsHorizontal=[],this._renderTargetsVertical=[],this._nMips=5,this._renderTargetBright=new T(1,1,{depthBuffer:!1,type:C}),this._renderTargetBright.texture.name="UnrealBloomPass.bright",this._renderTargetBright.texture.generateMipmaps=!1;for(let r=0;r<this._nMips;r++){let l=new T(1,1,{depthBuffer:!1,type:C});l.texture.name="UnrealBloomPass.h"+r,l.texture.generateMipmaps=!1,this._renderTargetsHorizontal.push(l);let f=new T(1,1,{depthBuffer:!1,type:C});f.texture.name="UnrealBloomPass.v"+r,f.texture.generateMipmaps=!1,this._renderTargetsVertical.push(f)}this._compositeMaterial=null,this._highPassFilterMaterial=null,this._separableBlurMaterials=[],this._textureNodeBright=i(this._renderTargetBright.texture),this._textureNodeBlur0=i(this._renderTargetsVertical[0].texture),this._textureNodeBlur1=i(this._renderTargetsVertical[1].texture),this._textureNodeBlur2=i(this._renderTargetsVertical[2].texture),this._textureNodeBlur3=i(this._renderTargetsVertical[3].texture),this._textureNodeBlur4=i(this._renderTargetsVertical[4].texture),this._textureOutput=ze(this,this._renderTargetsHorizontal[0].texture),this.updateBeforeType=ie.FRAME}getTextureNode(){return this._textureOutput}setResolutionScale(e){return this._resolutionScale=e,this}getResolutionScale(){return this._resolutionScale}setSize(e,_){let n=Math.floor(e*this._resolutionScale),t=Math.floor(_*this._resolutionScale);this._renderTargetBright.setSize(n,t);for(let r=0;r<this._nMips;r++)this._renderTargetsHorizontal[r].setSize(n,t),this._renderTargetsVertical[r].setSize(n,t),this._separableBlurMaterials[r].invSize.value.set(1/n,1/t),n=Math.floor(n/2),t=Math.floor(t/2)}updateBefore(e){let{renderer:_}=e;$=E.resetRendererState(_,$);let n=_.getDrawingBufferSize(Ye);this.setSize(n.width,n.height),_.setRenderTarget(this._renderTargetBright),h.material=this._highPassFilterMaterial,h.name="Bloom [ High Pass ]",h.render(_);let t=this._renderTargetBright;for(let r=0;r<this._nMips;r++)h.material=this._separableBlurMaterials[r],this._separableBlurMaterials[r].colorTexture.value=t.texture,this._separableBlurMaterials[r].direction.value=Ke,_.setRenderTarget(this._renderTargetsHorizontal[r]),h.name=`Bloom [ Blur Horizontal - ${r} ]`,h.render(_),this._separableBlurMaterials[r].colorTexture.value=this._renderTargetsHorizontal[r].texture,this._separableBlurMaterials[r].direction.value=$e,_.setRenderTarget(this._renderTargetsVertical[r]),h.name=`Bloom [ Blur Vertical - ${r} ]`,h.render(_),t=this._renderTargetsVertical[r];_.setRenderTarget(this._renderTargetsHorizontal[0]),h.material=this._compositeMaterial,h.name="Bloom [ Composite ]",h.render(_),E.restoreRendererState(_,$)}setup(e){this._highPassFilterMaterial=this._highPassFilterMaterial||new W,this._highPassFilterMaterial.fragmentNode=this.highPassFn({input:this.inputNode,threshold:this.threshold,smoothWidth:this.smoothWidth}).context(e.getSharedContext()),this._highPassFilterMaterial.name="Bloom_highPass",this._highPassFilterMaterial.needsUpdate=!0;let _=[6,10,14,18,22];for(let f=0;f<this._nMips;f++)this._separableBlurMaterials.push(this._getSeparableBlurMaterial(e,_[f]));let n=U([1,.8,.6,.4,.2]),t=U([new D(1,1,1),new D(1,1,1),new D(1,1,1),new D(1,1,1),new D(1,1,1)]),r=z(([f,o])=>{let d=X(1.2).sub(f);return m(f,d,o)}).setLayout({name:"lerpBloomFactor",type:"float",inputs:[{name:"factor",type:"float"},{name:"radius",type:"float"}]}),l=z(()=>{let f=r(n.element(0),this.radius).mul(u(t.element(0),1)).mul(this._textureNodeBlur0),o=r(n.element(1),this.radius).mul(u(t.element(1),1)).mul(this._textureNodeBlur1),d=r(n.element(2),this.radius).mul(u(t.element(2),1)).mul(this._textureNodeBlur2),v=r(n.element(3),this.radius).mul(u(t.element(3),1)).mul(this._textureNodeBlur3),g=r(n.element(4),this.radius).mul(u(t.element(4),1)).mul(this._textureNodeBlur4);return f.add(o).add(d).add(v).add(g).mul(this.strength)});return this._compositeMaterial=this._compositeMaterial||new W,this._compositeMaterial.fragmentNode=l().context(e.getSharedContext()),this._compositeMaterial.name="Bloom_comp",this._compositeMaterial.needsUpdate=!0,this._textureOutput}dispose(){for(let e=0;e<this._renderTargetsHorizontal.length;e++)this._renderTargetsHorizontal[e].dispose();for(let e=0;e<this._renderTargetsVertical.length;e++)this._renderTargetsVertical[e].dispose();this._renderTargetBright.dispose(),this._highPassFilterMaterial!==null&&this._highPassFilterMaterial.dispose(),this._compositeMaterial!==null&&this._compositeMaterial.dispose();for(let e=0;e<this._separableBlurMaterials.length;e++)this._separableBlurMaterials[e].dispose()}_getSeparableBlurMaterial(e,_){let n=[],t=_/3;for(let p=0;p<_;p++)n.push(.39894*Math.exp(-.5*p*p/(t*t))/t);let r=i(null),l=U(n),f=s(new w),o=s(new w(.5,.5)),d=Re(),v=p=>r.sample(p),g=z(()=>{let p=v(d).rgb.mul(l.element(0)).toVar();return ge({start:Z(1),end:Z(_),type:"int",condition:"<"},({i:S})=>{let k=X(S),b=l.element(S),R=o.mul(f).mul(k),L=v(d.add(R)).rgb,A=v(d.sub(R)).rgb;p.addAssign(pe(L,A).mul(b))}),u(p,1)}),c=new W;return c.fragmentNode=g().context(e.getSharedContext()),c.name="Bloom_separable",c.needsUpdate=!0,c.colorTexture=r,c.direction=o,c.invSize=f,c}},We=(a,e,_,n)=>new Q(Ce(a),e,_,n);var Je=y(`
+import{$ as U,Aa as g,Ca as y,F as X,J as Se,L as ke,N as m,P as ze,Q as Ce,R as Te,S as De,T as Re,W as Y,Z as Pe,ca as K,d as T,f as me,g as he,ga as $,ha as Ve,i as be,l as x,ma as M,n as xe,o as A,p as D,pa as o,r as ye,sa as We,ta as s,ua as I,va as Oe,w as we,wa as F,xa as Ae,y as Me,ya as R,z as E,za as N}from"./shared-vi4prt6z.mjs";import{a as ce,b as se,c as W,d as O,e as ue,f as ge,g as G,h as L,j as pe,k as Z}from"./shared-mlbpbbgg.mjs";import"./shared-yzojsv4d.mjs";import{Dd as fe,Fc as w,Hc as V,Mc as C,Uc as te,Wc as H,_ as re,hd as le,nd as ae,se as ve,ue as oe,ve as ie,xe as de,za as z}from"./shared-cu5uwfsb.mjs";var h=new G,Je=new w,e_=new w(1,0),__=new w(0,1),Q,n_=T(({input:l,threshold:e,smoothWidth:_})=>{let n=Se(l.rgb),t=M(e,e.add(_),n);return m(g(0),l,t)}),J=class extends se{static get type(){return"BloomNode"}constructor(e,_=1,n=0,t=0){super("vec4"),this.inputNode=e,this.strength=_.isNode?_:s(_),this.radius=n.isNode?n:s(n),this.threshold=t.isNode?t:s(t),this.smoothWidth=s(.01),this._resolutionScale=.5,this.highPassFn=n_,this._renderTargetsHorizontal=[],this._renderTargetsVertical=[],this._nMips=5,this._renderTargetBright=new C(1,1,{depthBuffer:!1,type:z}),this._renderTargetBright.texture.name="UnrealBloomPass.bright",this._renderTargetBright.texture.generateMipmaps=!1;for(let r=0;r<this._nMips;r++){let a=new C(1,1,{depthBuffer:!1,type:z});a.texture.name="UnrealBloomPass.h"+r,a.texture.generateMipmaps=!1,this._renderTargetsHorizontal.push(a);let f=new C(1,1,{depthBuffer:!1,type:z});f.texture.name="UnrealBloomPass.v"+r,f.texture.generateMipmaps=!1,this._renderTargetsVertical.push(f)}this._compositeMaterial=null,this._highPassFilterMaterial=null,this._separableBlurMaterials=[],this._textureNodeBright=o(this._renderTargetBright.texture),this._textureNodeBlur0=o(this._renderTargetsVertical[0].texture),this._textureNodeBlur1=o(this._renderTargetsVertical[1].texture),this._textureNodeBlur2=o(this._renderTargetsVertical[2].texture),this._textureNodeBlur3=o(this._renderTargetsVertical[3].texture),this._textureNodeBlur4=o(this._renderTargetsVertical[4].texture),this._textureOutput=Pe(this,this._renderTargetsHorizontal[0].texture),this.updateBeforeType=ce.FRAME}getTextureNode(){return this._textureOutput}setResolutionScale(e){return this._resolutionScale=e,this}getResolutionScale(){return this._resolutionScale}setSize(e,_){let n=Math.floor(e*this._resolutionScale),t=Math.floor(_*this._resolutionScale);this._renderTargetBright.setSize(n,t);for(let r=0;r<this._nMips;r++)this._renderTargetsHorizontal[r].setSize(n,t),this._renderTargetsVertical[r].setSize(n,t),this._separableBlurMaterials[r].invSize.value.set(1/n,1/t),n=Math.floor(n/2),t=Math.floor(t/2)}updateBefore(e){let{renderer:_}=e;Q=L.resetRendererState(_,Q);let n=_.getDrawingBufferSize(Je);this.setSize(n.width,n.height),_.setRenderTarget(this._renderTargetBright),h.material=this._highPassFilterMaterial,h.name="Bloom [ High Pass ]",h.render(_);let t=this._renderTargetBright;for(let r=0;r<this._nMips;r++)h.material=this._separableBlurMaterials[r],this._separableBlurMaterials[r].colorTexture.value=t.texture,this._separableBlurMaterials[r].direction.value=e_,_.setRenderTarget(this._renderTargetsHorizontal[r]),h.name=`Bloom [ Blur Horizontal - ${r} ]`,h.render(_),this._separableBlurMaterials[r].colorTexture.value=this._renderTargetsHorizontal[r].texture,this._separableBlurMaterials[r].direction.value=__,_.setRenderTarget(this._renderTargetsVertical[r]),h.name=`Bloom [ Blur Vertical - ${r} ]`,h.render(_),t=this._renderTargetsVertical[r];_.setRenderTarget(this._renderTargetsHorizontal[0]),h.material=this._compositeMaterial,h.name="Bloom [ Composite ]",h.render(_),L.restoreRendererState(_,Q)}setup(e){this._highPassFilterMaterial=this._highPassFilterMaterial||new W,this._highPassFilterMaterial.fragmentNode=this.highPassFn({input:this.inputNode,threshold:this.threshold,smoothWidth:this.smoothWidth}).context(e.getSharedContext()),this._highPassFilterMaterial.name="Bloom_highPass",this._highPassFilterMaterial.needsUpdate=!0;let _=[6,10,14,18,22];for(let f=0;f<this._nMips;f++)this._separableBlurMaterials.push(this._getSeparableBlurMaterial(e,_[f]));let n=I([1,.8,.6,.4,.2]),t=I([new V(1,1,1),new V(1,1,1),new V(1,1,1),new V(1,1,1),new V(1,1,1)]),r=T(([f,v])=>{let d=E(1.2).sub(f);return m(f,d,v)}).setLayout({name:"lerpBloomFactor",type:"float",inputs:[{name:"factor",type:"float"},{name:"radius",type:"float"}]}),a=T(()=>{let f=r(n.element(0),this.radius).mul(g(t.element(0),1)).mul(this._textureNodeBlur0),v=r(n.element(1),this.radius).mul(g(t.element(1),1)).mul(this._textureNodeBlur1),d=r(n.element(2),this.radius).mul(g(t.element(2),1)).mul(this._textureNodeBlur2),i=r(n.element(3),this.radius).mul(g(t.element(3),1)).mul(this._textureNodeBlur3),u=r(n.element(4),this.radius).mul(g(t.element(4),1)).mul(this._textureNodeBlur4);return f.add(v).add(d).add(i).add(u).mul(this.strength)});return this._compositeMaterial=this._compositeMaterial||new W,this._compositeMaterial.fragmentNode=a().context(e.getSharedContext()),this._compositeMaterial.name="Bloom_comp",this._compositeMaterial.needsUpdate=!0,this._textureOutput}dispose(){for(let e=0;e<this._renderTargetsHorizontal.length;e++)this._renderTargetsHorizontal[e].dispose();for(let e=0;e<this._renderTargetsVertical.length;e++)this._renderTargetsVertical[e].dispose();this._renderTargetBright.dispose(),this._highPassFilterMaterial!==null&&this._highPassFilterMaterial.dispose(),this._compositeMaterial!==null&&this._compositeMaterial.dispose();for(let e=0;e<this._separableBlurMaterials.length;e++)this._separableBlurMaterials[e].dispose()}_getSeparableBlurMaterial(e,_){let n=[],t=_/3;for(let p=0;p<_;p++)n.push(.39894*Math.exp(-.5*p*p/(t*t))/t);let r=o(null),a=I(n),f=s(new w),v=s(new w(.5,.5)),d=Oe(),i=p=>r.sample(p),u=T(()=>{let p=i(d).rgb.mul(a.element(0)).toVar();return me({start:X(1),end:X(_),type:"int",condition:"<"},({i:S})=>{let k=E(S),b=a.element(S),P=v.mul(f).mul(k),j=i(d.add(P)).rgb,q=i(d.sub(P)).rgb;p.addAssign(be(j,q).mul(b))}),g(p,1)}),c=new W;return c.fragmentNode=u().context(e.getSharedContext()),c.name="Bloom_separable",c.needsUpdate=!0,c.colorTexture=r,c.direction=v,c.invSize=f,c}},Ue=(l,e,_,n)=>new J(De(l),e,_,n);var r_=y(`
 fn particlePosition(corner: vec2f, a: vec4f, b: vec4f, d: vec4f, e: vec2f,
   visible: f32, clock: f32, view: mat4x4f, projection: mat4x4f) -> vec4f {
   let age = clock - a.w;
@@ -15,20 +15,20 @@ fn particlePosition(corner: vec2f, a: vec4f, b: vec4f, d: vec4f, e: vec2f,
     offset=(dir*corner.y*(1.+min(e.x*speed*10.,7.))+vec2f(-dir.y,dir.x)*corner.x)*size;
   }
   return projection*(view*vec4f(pos,1.)+vec4f(offset,0.,0.));
-}`),e_=y(`
+}`),t_=y(`
 fn particleTint(a:vec4f,b:vec4f,c:vec4f,d:vec4f,clock:f32,view:mat4x4f)->vec4f {
   let age=clock-a.w;
   let travel=select(age,(1.-exp(-d.z*age))/max(d.z,0.0001),d.z>0.0001);
   let pos=a.xyz+b.xyz*travel-vec3f(0.,0.5*d.y*age*age,0.);
   let near=smoothstep(1.,4.,-(view*vec4f(pos,1.)).z);
   return vec4f(min(c.rgb,vec3f(2.5)),c.a*(1.-smoothstep(0.55,1.,age/max(b.w,0.0001)))*near);
-}`),__=y(`
+}`),l_=y(`
 fn shadeParticle(corner:vec2f, shape:f32, color:vec4f)->vec4f {
   let radius=length(corner);
   let alpha=mix(pow(max(0.,1.-radius),2.),1.-smoothstep(0.3,1.,radius),step(0.5,shape))*color.a;
   if(alpha<0.002){discard;}
   return vec4f(color.rgb,alpha);
-}`);function Ve(a){let e=new V({name:"Dungeon particles",transparent:!0,depthWrite:!1,blending:a.blending}),_=x("aA","vec4"),n=x("aB","vec4"),t=x("aD","vec4"),r=x("aE","vec2"),l=s(0).onRenderUpdate(()=>a.uniforms.uTime.value),f=B(O.xy);e.vertexNode=Je({corner:f,a:_,b:n,d:t,e:r,visible:x("aVisible","float"),clock:l,view:P,projection:N});let o=q(u(e_({a:_,b:n,c:x("aC","vec4"),d:t,clock:l,view:P})));return e.fragmentNode=__({corner:q(f.mul(2)),shape:q(r.y),color:o}),e}var n_={DirectionalLight:oe,HemisphereLight:ae,PointLight:fe,SpotLight:le};function Ne(a,e){e.matrixWorld.determinantAffine||(e.matrixWorld.determinantAffine=e.matrixWorld.determinant);let _=a.library;if(e.isLight&&!_.getLightNodeClass(e.constructor)){let n=n_[e.type];n&&_.addLight(_.getLightNodeClass(n),e.constructor)}}var H={sun:{uniforms:{uTime:"float",uEnvMode:"float",uFlash:"float",uCloudSpeed:"float",uFlashDir:"vec3",uZen:"vec3",uCloudThin:"vec3",uCloudThick:"vec3",uGround:"vec3",uDeck:"vec4",uRidge:"vec4",uSunDir:"vec3",uHor:"vec3",uHorAway:"vec3",uGlow:"vec3"},wgsl:`fn gwSkyShade(dir:vec3f, noiseTex: texture_2d<f32>, noiseSampler: sampler, uTime: f32, uEnvMode: f32, uFlash: f32, uCloudSpeed: f32, uFlashDir: vec3f, uZen: vec3f, uCloudThin: vec3f, uCloudThick: vec3f, uGround: vec3f, uDeck: vec4f, uRidge: vec4f, uSunDir: vec3f, uHor: vec3f, uHorAway: vec3f, uGlow: vec3f) -> vec4f {
+}`);function Fe(l){let e=new O({name:"Dungeon particles",transparent:!0,depthWrite:!1,blending:l.blending}),_=x("aA","vec4"),n=x("aB","vec4"),t=x("aD","vec4"),r=x("aE","vec2"),a=s(0).onRenderUpdate(()=>l.uniforms.uTime.value),f=R(U.xy);e.vertexNode=r_({corner:f,a:_,b:n,d:t,e:r,visible:x("aVisible","float"),clock:a,view:D,projection:A});let v=F(g(t_({a:_,b:n,c:x("aC","vec4"),d:t,clock:a,view:D})));return e.fragmentNode=l_({corner:F(f.mul(2)),shape:F(r.y),color:v}),e}var a_={DirectionalLight:de,HemisphereLight:ve,PointLight:ie,SpotLight:oe};function Ne(l,e){e.matrixWorld.determinantAffine||(e.matrixWorld.determinantAffine=e.matrixWorld.determinant);let _=l.library;if(e.isLight&&!_.getLightNodeClass(e.constructor)){let n=a_[e.type];n&&_.addLight(_.getLightNodeClass(n),e.constructor)}}var B={sun:{uniforms:{uTime:"float",uEnvMode:"float",uFlash:"float",uCloudSpeed:"float",uFlashDir:"vec3",uZen:"vec3",uCloudThin:"vec3",uCloudThick:"vec3",uGround:"vec3",uDeck:"vec4",uRidge:"vec4",uSunDir:"vec3",uHor:"vec3",uHorAway:"vec3",uGlow:"vec3"},wgsl:`fn gwSkyShade(dir:vec3f, noiseTex: texture_2d<f32>, noiseSampler: sampler, uTime: f32, uEnvMode: f32, uFlash: f32, uCloudSpeed: f32, uFlashDir: vec3f, uZen: vec3f, uCloudThin: vec3f, uCloudThick: vec3f, uGround: vec3f, uDeck: vec4f, uRidge: vec4f, uSunDir: vec3f, uHor: vec3f, uHorAway: vec3f, uGlow: vec3f) -> vec4f {
   gwSky_global = gwSky_Sky(uTime, uEnvMode, uFlash, uCloudSpeed, uFlashDir, uZen, uCloudThin, uCloudThick, uGround, uDeck, uRidge, uSunDir, uHor, uHorAway, uGlow);
   gwSky_vDir_1 = dir;
   gwSky_main_1(noiseTex,noiseSampler);
@@ -1174,7 +1174,7 @@ fn gwMoon_main_1(noiseTex: texture_2d<f32>, noiseSampler: sampler) {
     return;
 }
 
-`}};var t_=y(H.sun.wgsl),a_=y(H.moon.wgsl);function l_(a){let e=a.defines.GW_MOON!==void 0,_=e?H.moon:H.sun,n=e?a_:t_,t=new V({side:a.side,depthWrite:!1,fog:!1,toneMapped:!1}),r=P.mul(u(O,0)),l=N.mul(u(r.xyz,1));t.vertexNode=u(l.xy,l.w,l.w);let f=i(a.uniforms.tNoise.value),o={dir:q(O),noiseTex:f,noiseSampler:f};for(let[d,v]of Object.entries(_.uniforms)){let g=a.uniforms[d];o[d]=s(g.value,g.value?.isColor?"color":v).onRenderUpdate(()=>g.value)}return t.fragmentNode=n(o),t}function Oe(a){let e=new ce;for(let _ of["name","side","vertexColors","transparent","alphaTest","alphaHash","opacity","blending","depthTest","depthWrite","colorWrite","fog","metalness","roughness"])e[_]=a[_];return e.color=a.color,e}function f_(a,e){let _=Oe(a),n=s(e.gwBasis.value,"mat3"),r=(e.gwMapP.value.y>.5?K:O).mul(n).mul(e.gwMapP.value.x),l=ue(Te.mul(n)).pow(8),f=l.div(we(be(l,F(1)),1e-5)),o=b=>i(b,r.zy).mul(f.x).add(i(b,r.xz).mul(f.y)).add(i(b,r.xy).mul(f.z)),d=o(e.gwT0.value),v=o(e.gwT1.value),g=s(e.gwWet.value).onRenderUpdate(()=>e.gwWet.value),c=he(g.mul(e.gwWetB.value.x).mul(m(e.gwWetA.value.z,1,M(.1,.8,Y.y))),0,1),p=s(a.color),S=a.defines?.GW_PAINT!==void 0,k=S||a.defines?.GW_EMBER!==void 0?s(0):v.a;return _.colorNode=d.rgb.mul(S?m(F(1),p,v.a):m(p,F(1),k.mul(e.gwOpt.value.x).clamp())).mul(c.mul(e.gwWetA.value.x).mul(k.oneMinus()).oneMinus()),_.roughnessNode=v.b.mul(a.roughness).mul(m(1,e.gwWetA.value.y,c)).clamp(.045,1),_.metalnessNode=k.mul(a.metalness).clamp(),_.aoNode=m(1,d.a,e.gwFx.value.z),a.defines?.GW_EMBER!==void 0&&(_.emissiveNode=F(1,.28,.04).mul(v.a).mul(e.gwFx.value.w)),_}function o_(a,e){let _=Oe(a),n=K.xz,t=s(e.gwMaskRect.value),r=i(e.gwMask.value,n.sub(t.xy).mul(t.zw).clamp()),l=e.gwTiles.value,f=n.mul(l.x),o=B(n.x.mul(.966).add(n.y.mul(.259)),n.y.mul(.966).sub(n.x.mul(.259))).mul(l.z),d=B(n.x.mul(.6).add(n.y.mul(.8)),n.y.mul(.6).sub(n.x.mul(.8))).mul(l.w),v=i(e.gwMud0.value,f),g=i(e.gwPav0.value,o),c=i(e.gwTurf0.value,d),p=M(.3,.44,r.r.add(g.a.sub(.5).mul(.46))).mul(M(.02,.14,r.r)),S=M(.36,.6,r.g.add(c.a.sub(.7).mul(.45))),k=m(S,g.a.oneMinus().mul(r.g).mul(.85),p),b=(je,Xe,Ze)=>m(m(je,Xe,p),Ze,k),R=b(i(e.gwMud1.value,f),i(e.gwPav1.value,o),i(e.gwTurf1.value,d)),L=s(e.gwWet.value).onRenderUpdate(()=>e.gwWet.value),A=M(.5,.78,r.b).mul(L);return _.colorNode=b(v.rgb,g.rgb,c.rgb).mul(A.mul(.45).oneMinus()),_.roughnessNode=m(R.b,.07,A).clamp(.045,1),_.normalNode=Pe(Y.add(F(R.r.mul(2).sub(1),0,R.g.mul(2).sub(1)).mul(A.oneMinus())).normalize()),_.aoNode=b(v.a,g.a,c.a),_}function qe(a,e){if(a.name==="gw_sky"||a.name==="gw_sky_env")return l_(a);if(a.name==="gw_ground"&&e.userData.gw?.uniforms)return o_(a,e.userData.gw.uniforms);let _=a.userData.gw?.uniforms;if(_?.gwT0&&_.gwT1)return f_(a,_)}var Fe={"1ohzk0v.dn37q9":{name:"decal",vertex:{uniforms:[{name:"uMin",type:"vec2"},{name:"uMax",type:"vec2"},{name:"uConform",type:"float"},{name:"uCenter",type:"vec2"},{name:"uYaw",type:"float"},{name:"uLift",type:"float"},{name:"modelMatrix",type:"mat4"},{name:"viewMatrix",type:"mat4"},{name:"projectionMatrix",type:"mat4"}],textures:[],inputs:[{name:"position",type:"vec3"},{name:"uv",type:"vec2"}],outputs:[{name:"vLocal",type:"vec2",read:"dr_decal_vertResult.dr_decal_vert_vLocal"},{name:"vGroundXZ",type:"vec2",read:"dr_decal_vertResult.dr_decal_vert_vGroundXZ"}],wgsl:`fn dr_decal_vert(arg_uMin: vec2f, arg_uMax: vec2f, arg_uConform: f32, arg_uCenter: vec2f, arg_uYaw: f32, arg_uLift: f32, arg_modelMatrix: mat4x4f, arg_viewMatrix: mat4x4f, arg_projectionMatrix: mat4x4f, in_position: vec3f, in_uv: vec2f) -> vec4f {
+`}};var v_=y(B.sun.wgsl),o_=y(B.moon.wgsl);function i_(l){let e=l.defines.GW_MOON!==void 0,_=e?B.moon:B.sun,n=e?o_:v_,t=new O({side:l.side,depthWrite:!1,fog:!1,toneMapped:!1}),r=D.mul(g(U,0)),a=A.mul(g(r.xyz,1));t.vertexNode=g(a.xy,a.w,a.w);let f=o(l.uniforms.tNoise.value),v={dir:F(U),noiseTex:f,noiseSampler:f};for(let[d,i]of Object.entries(_.uniforms)){let u=l.uniforms[d];v[d]=s(u.value,u.value?.isColor?"color":i).onRenderUpdate(()=>u.value)}return t.fragmentNode=n(v),t}function qe(l){let e=new ge;for(let _ of["name","side","vertexColors","transparent","alphaTest","alphaHash","opacity","blending","depthTest","depthWrite","colorWrite","fog","metalness","roughness"])e[_]=l[_];return e.color=l.color,e}function d_(l,e){let _=qe(l),n=s(e.gwBasis.value,"mat3"),r=(e.gwMapP.value.y>.5?K:U).mul(n).mul(e.gwMapP.value.x),a=he(Re.mul(n)).pow(8),f=a.div(ke(we(a,N(1)),1e-5)),v=b=>o(b,r.zy).mul(f.x).add(o(b,r.xz).mul(f.y)).add(o(b,r.xy).mul(f.z)),d=v(e.gwT0.value),i=v(e.gwT1.value),u=s(e.gwWet.value).onRenderUpdate(()=>e.gwWet.value),c=ye(u.mul(e.gwWetB.value.x).mul(m(e.gwWetA.value.z,1,M(.1,.8,Y.y))),0,1),p=s(l.color),S=l.defines?.GW_PAINT!==void 0,k=S||l.defines?.GW_EMBER!==void 0?s(0):i.a;return _.colorNode=d.rgb.mul(S?m(N(1),p,i.a):m(p,N(1),k.mul(e.gwOpt.value.x).clamp())).mul(c.mul(e.gwWetA.value.x).mul(k.oneMinus()).oneMinus()),_.roughnessNode=i.b.mul(l.roughness).mul(m(1,e.gwWetA.value.y,c)).clamp(.045,1),_.metalnessNode=k.mul(l.metalness).clamp(),_.aoNode=m(1,d.a,e.gwFx.value.z),l.defines?.GW_EMBER!==void 0&&(_.emissiveNode=N(1,.28,.04).mul(i.a).mul(e.gwFx.value.w)),_}function c_(l,e){let _=qe(l),n=K.xz,t=s(e.gwMaskRect.value),r=o(e.gwMask.value,n.sub(t.xy).mul(t.zw).clamp()),a=e.gwTiles.value,f=n.mul(a.x),v=R(n.x.mul(.966).add(n.y.mul(.259)),n.y.mul(.966).sub(n.x.mul(.259))).mul(a.z),d=R(n.x.mul(.6).add(n.y.mul(.8)),n.y.mul(.6).sub(n.x.mul(.8))).mul(a.w),i=o(e.gwMud0.value,f),u=o(e.gwPav0.value,v),c=o(e.gwTurf0.value,d),p=M(.3,.44,r.r.add(u.a.sub(.5).mul(.46))).mul(M(.02,.14,r.r)),S=M(.36,.6,r.g.add(c.a.sub(.7).mul(.45))),k=m(S,u.a.oneMinus().mul(r.g).mul(.85),p),b=(Ke,$e,Qe)=>m(m(Ke,$e,p),Qe,k),P=b(o(e.gwMud1.value,f),o(e.gwPav1.value,v),o(e.gwTurf1.value,d)),j=s(e.gwWet.value).onRenderUpdate(()=>e.gwWet.value),q=M(.5,.78,r.b).mul(j);return _.colorNode=b(i.rgb,u.rgb,c.rgb).mul(q.mul(.45).oneMinus()),_.roughnessNode=m(P.b,.07,q).clamp(.045,1),_.normalNode=We(Y.add(N(P.r.mul(2).sub(1),0,P.g.mul(2).sub(1)).mul(q.oneMinus())).normalize()),_.aoNode=b(i.a,u.a,c.a),_}function Be(l,e){if(l.name==="gw_sky"||l.name==="gw_sky_env")return i_(l);if(l.name==="gw_ground"&&e.userData.gw?.uniforms)return c_(l,e.userData.gw.uniforms);let _=l.userData.gw?.uniforms;if(_?.gwT0&&_.gwT1)return d_(l,_)}var Ge={"1ohzk0v.dn37q9":{name:"decal",vertex:{uniforms:[{name:"uMin",type:"vec2"},{name:"uMax",type:"vec2"},{name:"uConform",type:"float"},{name:"uCenter",type:"vec2"},{name:"uYaw",type:"float"},{name:"uLift",type:"float"},{name:"modelMatrix",type:"mat4"},{name:"viewMatrix",type:"mat4"},{name:"projectionMatrix",type:"mat4"}],textures:[],inputs:[{name:"position",type:"vec3"},{name:"uv",type:"vec2"}],outputs:[{name:"vLocal",type:"vec2",read:"dr_decal_vertResult.dr_decal_vert_vLocal"},{name:"vGroundXZ",type:"vec2",read:"dr_decal_vertResult.dr_decal_vert_vGroundXZ"}],wgsl:`fn dr_decal_vert(arg_uMin: vec2f, arg_uMax: vec2f, arg_uConform: f32, arg_uCenter: vec2f, arg_uYaw: f32, arg_uLift: f32, arg_modelMatrix: mat4x4f, arg_viewMatrix: mat4x4f, arg_projectionMatrix: mat4x4f, in_position: vec3f, in_uv: vec2f) -> vec4f {
 dr_decal_vert_global = dr_decal_vert_DrInputs(arg_uMin, arg_uMax, arg_uConform, arg_uCenter, arg_uYaw, arg_uLift, arg_modelMatrix, arg_viewMatrix, arg_projectionMatrix);
 dr_decal_vertResult = dr_decal_vert_main(in_position, in_uv);
 return dr_decal_vertResult.dr_decal_vert_gl_Position;
@@ -4248,6 +4248,3715 @@ fn dr_overlay_frag_main(vUv: vec2<f32>) -> dr_overlay_frag_FragmentOutput {
     let _e17 = dr_overlay_frag_drColor;
     return dr_overlay_frag_FragmentOutput(_e17);
 }
+`}},"1toj6xs.1cncz5p":{name:"glyph",vertex:{uniforms:[{name:"viewMatrix",type:"mat4"},{name:"projectionMatrix",type:"mat4"}],textures:[],inputs:[{name:"iPos",type:"vec3"},{name:"iCol",type:"vec4"},{name:"iMisc",type:"vec4"},{name:"position",type:"vec3"}],outputs:[{name:"vUv",type:"vec2",read:"dr_glyph_vertResult.dr_glyph_vert_vUv"},{name:"vCol",type:"vec4",read:"dr_glyph_vertResult.dr_glyph_vert_vCol"}],wgsl:`fn dr_glyph_vert(arg_viewMatrix: mat4x4f, arg_projectionMatrix: mat4x4f, in_iPos: vec3f, in_iCol: vec4f, in_iMisc: vec4f, in_position: vec3f) -> vec4f {
+dr_glyph_vert_global = dr_glyph_vert_DrInputs(arg_viewMatrix, arg_projectionMatrix);
+dr_glyph_vertResult = dr_glyph_vert_main(in_iPos, in_iCol, in_iMisc, in_position);
+return dr_glyph_vertResult.dr_glyph_vert_gl_Position;
+}
+var<private> dr_glyph_vertResult: dr_glyph_vert_VertexOutput;
+struct dr_glyph_vert_DrInputs {
+    viewMatrix: mat4x4<f32>,
+    projectionMatrix: mat4x4<f32>,
+}
+
+struct dr_glyph_vert_VertexOutput {
+    dr_glyph_vert_vUv: vec2<f32>,
+    dr_glyph_vert_vCol: vec4<f32>,
+    dr_glyph_vert_gl_Position: vec4<f32>,
+}
+
+var<private> dr_glyph_vert_iPos_1: vec3<f32>;
+var<private> dr_glyph_vert_iCol_1: vec4<f32>;
+var<private> dr_glyph_vert_iMisc_1: vec4<f32>;
+var<private> dr_glyph_vert_position_1: vec3<f32>;
+var<private> dr_glyph_vert_vUv: vec2<f32>;
+var<private> dr_glyph_vert_vCol: vec4<f32>;
+var<private> dr_glyph_vert_global: dr_glyph_vert_DrInputs;
+var<private> dr_glyph_vert_gl_Position: vec4<f32>;
+
+fn dr_glyph_vert_camRight() -> vec3<f32> {
+    let _e14 = dr_glyph_vert_global.viewMatrix[0][0];
+    let _e19 = dr_glyph_vert_global.viewMatrix[1][0];
+    let _e24 = dr_glyph_vert_global.viewMatrix[2][0];
+    return vec3<f32>(_e14, _e19, _e24);
+}
+
+fn dr_glyph_vert_camUp() -> vec3<f32> {
+    let _e14 = dr_glyph_vert_global.viewMatrix[0][1];
+    let _e19 = dr_glyph_vert_global.viewMatrix[1][1];
+    let _e24 = dr_glyph_vert_global.viewMatrix[2][1];
+    return vec3<f32>(_e14, _e19, _e24);
+}
+
+fn dr_glyph_vert_main_1() {
+    var c: f32;
+    var s: f32;
+    var q: vec2<f32>;
+    var p: vec3<f32>;
+    var cell: vec2<f32>;
+
+    let _e10 = dr_glyph_vert_iMisc_1;
+    c = cos(_e10.z);
+    let _e14 = dr_glyph_vert_iMisc_1;
+    s = sin(_e14.z);
+    let _e18 = dr_glyph_vert_position_1;
+    let _e20 = c;
+    let _e22 = dr_glyph_vert_position_1;
+    let _e24 = s;
+    let _e27 = dr_glyph_vert_position_1;
+    let _e29 = s;
+    let _e31 = dr_glyph_vert_position_1;
+    let _e33 = c;
+    let _e37 = dr_glyph_vert_iMisc_1;
+    q = (vec2<f32>(((_e18.x * _e20) - (_e22.y * _e24)), ((_e27.x * _e29) + (_e31.y * _e33))) * _e37.x);
+    let _e41 = dr_glyph_vert_iPos_1;
+    let _e42 = dr_glyph_vert_camRight();
+    let _e43 = q;
+    let _e47 = dr_glyph_vert_camUp();
+    let _e48 = q;
+    p = ((_e41 + (_e42 * _e43.x)) + (_e47 * _e48.y));
+    let _e53 = dr_glyph_vert_iMisc_1;
+    let _e60 = dr_glyph_vert_iMisc_1;
+    cell = vec2<f32>((_e53.y - (floor((_e53.y / 9f)) * 9f)), floor((_e60.y / 9f)));
+    let _e67 = cell;
+    let _e68 = dr_glyph_vert_position_1;
+    let _e73 = dr_glyph_vert_position_1;
+    dr_glyph_vert_vUv = ((_e67 + vec2<f32>((_e68.x + 0.5f), (0.5f - _e73.y))) / vec2(9f));
+    let _e83 = dr_glyph_vert_vUv;
+    dr_glyph_vert_vUv.y = (1f - _e83.y);
+    let _e86 = dr_glyph_vert_iCol_1;
+    dr_glyph_vert_vCol = _e86;
+    let _e88 = dr_glyph_vert_global.projectionMatrix;
+    let _e89 = dr_glyph_vert_global.viewMatrix;
+    let _e91 = p;
+    dr_glyph_vert_gl_Position = ((_e88 * _e89) * vec4<f32>(_e91.x, _e91.y, _e91.z, 1f));
+    return;
+}
+
+fn dr_glyph_vert_main(iPos: vec3<f32>, iCol: vec4<f32>, iMisc: vec4<f32>, position: vec3<f32>) -> dr_glyph_vert_VertexOutput {
+    dr_glyph_vert_iPos_1 = iPos;
+    dr_glyph_vert_iCol_1 = iCol;
+    dr_glyph_vert_iMisc_1 = iMisc;
+    dr_glyph_vert_position_1 = position;
+    dr_glyph_vert_main_1();
+    let _e25 = dr_glyph_vert_vUv;
+    let _e27 = dr_glyph_vert_vCol;
+    let _e29 = dr_glyph_vert_gl_Position;
+    return dr_glyph_vert_VertexOutput(_e25, _e27, _e29);
+}
+`},fragment:{uniforms:[],textures:[{name:"uAtlas",type:"sampler2D"}],inputs:[{name:"vUv",type:"vec2"},{name:"vCol",type:"vec4"}],outputs:[],wgsl:`fn dr_glyph_frag(drTex0: texture_2d<f32>, drSampler0: sampler, in_vUv: vec2f, in_vCol: vec4f) -> vec4f {
+let drResult = dr_glyph_frag_main(drTex0, drSampler0, in_vUv, in_vCol);
+return drResult.dr_glyph_frag_drColor;
+}
+struct dr_glyph_frag_FragmentOutput {
+    dr_glyph_frag_drColor: vec4<f32>,
+}
+
+var<private> dr_glyph_frag_vUv_1: vec2<f32>;
+var<private> dr_glyph_frag_vCol_1: vec4<f32>;
+var<private> dr_glyph_frag_drColor: vec4<f32>;
+
+
+
+fn dr_glyph_frag_main_1(drTex0: texture_2d<f32>, drSampler0: sampler) {
+    var a: f32;
+
+    let _e5 = dr_glyph_frag_vUv_1;
+    let _e6 = textureSample(drTex0, drSampler0, _e5);
+    let _e8 = dr_glyph_frag_vCol_1;
+    a = (_e6.w * _e8.w);
+    let _e12 = a;
+    if (_e12 < 0.01f) {
+        discard;
+    }
+    let _e15 = dr_glyph_frag_vCol_1;
+    let _e16 = _e15.xyz;
+    let _e17 = a;
+    dr_glyph_frag_drColor = vec4<f32>(_e16.x, _e16.y, _e16.z, _e17);
+    return;
+}
+
+fn dr_glyph_frag_main(drTex0: texture_2d<f32>, drSampler0: sampler, vUv: vec2<f32>, vCol: vec4<f32>) -> dr_glyph_frag_FragmentOutput {
+    dr_glyph_frag_vUv_1 = vUv;
+    dr_glyph_frag_vCol_1 = vCol;
+    dr_glyph_frag_main_1(drTex0, drSampler0);
+    let _e15 = dr_glyph_frag_drColor;
+    return dr_glyph_frag_FragmentOutput(_e15);
+}
+`}},"hkcfqi.7rw9bd":{name:"contact",vertex:{uniforms:[{name:"viewMatrix",type:"mat4"},{name:"projectionMatrix",type:"mat4"}],textures:[],inputs:[{name:"atSize",type:"vec4"},{name:"frameRowGain",type:"vec3"},{name:"position",type:"vec3"}],outputs:[{name:"cellUV",type:"vec2",read:"dr_contact_vertResult.dr_contact_vert_cellUV"},{name:"gain",type:"float",read:"dr_contact_vertResult.dr_contact_vert_gain"}],wgsl:`fn dr_contact_vert(arg_viewMatrix: mat4x4f, arg_projectionMatrix: mat4x4f, in_atSize: vec4f, in_frameRowGain: vec3f, in_position: vec3f) -> vec4f {
+dr_contact_vert_global = dr_contact_vert_DrInputs(arg_viewMatrix, arg_projectionMatrix);
+dr_contact_vertResult = dr_contact_vert_main(in_atSize, in_frameRowGain, in_position);
+return dr_contact_vertResult.dr_contact_vert_gl_Position;
+}
+var<private> dr_contact_vertResult: dr_contact_vert_VertexOutput;
+struct dr_contact_vert_DrInputs {
+    viewMatrix: mat4x4<f32>,
+    projectionMatrix: mat4x4<f32>,
+}
+
+struct dr_contact_vert_VertexOutput {
+    dr_contact_vert_cellUV: vec2<f32>,
+    dr_contact_vert_gain: f32,
+    dr_contact_vert_gl_Position: vec4<f32>,
+}
+
+var<private> dr_contact_vert_atSize_1: vec4<f32>;
+var<private> dr_contact_vert_frameRowGain_1: vec3<f32>;
+var<private> dr_contact_vert_position_1: vec3<f32>;
+var<private> dr_contact_vert_cellUV: vec2<f32>;
+var<private> dr_contact_vert_gain: f32;
+var<private> dr_contact_vert_global: dr_contact_vert_DrInputs;
+var<private> dr_contact_vert_gl_Position: vec4<f32>;
+
+fn dr_contact_vert_main_1() {
+    var eye: vec4<f32>;
+
+    let _e9 = dr_contact_vert_global.viewMatrix;
+    let _e10 = dr_contact_vert_atSize_1;
+    let _e11 = _e10.xyz;
+    eye = (_e9 * vec4<f32>(_e11.x, _e11.y, _e11.z, 1f));
+    let _e19 = eye;
+    let _e21 = eye;
+    let _e23 = dr_contact_vert_position_1;
+    let _e25 = dr_contact_vert_atSize_1;
+    let _e28 = (_e21.xy + (_e23.xy * _e25.w));
+    eye.x = _e28.x;
+    eye.y = _e28.y;
+    let _e34 = dr_contact_vert_global.projectionMatrix;
+    let _e35 = eye;
+    dr_contact_vert_gl_Position = (_e34 * _e35);
+    let _e37 = dr_contact_vert_position_1;
+    let _e42 = dr_contact_vert_frameRowGain_1;
+    let _e45 = dr_contact_vert_frameRowGain_1;
+    dr_contact_vert_cellUV = (((_e37.xy + vec2(0.5f)) + vec2<f32>(_e42.x, (15f - _e45.y))) / vec2<f32>(8f, 16f));
+    let _e54 = dr_contact_vert_frameRowGain_1;
+    dr_contact_vert_gain = _e54.z;
+    return;
+}
+
+fn dr_contact_vert_main(atSize: vec4<f32>, frameRowGain: vec3<f32>, position: vec3<f32>) -> dr_contact_vert_VertexOutput {
+    dr_contact_vert_atSize_1 = atSize;
+    dr_contact_vert_frameRowGain_1 = frameRowGain;
+    dr_contact_vert_position_1 = position;
+    dr_contact_vert_main_1();
+    let _e21 = dr_contact_vert_cellUV;
+    let _e23 = dr_contact_vert_gain;
+    let _e25 = dr_contact_vert_gl_Position;
+    return dr_contact_vert_VertexOutput(_e21, _e23, _e25);
+}
+`},fragment:{uniforms:[],textures:[{name:"atlas",type:"sampler2D"}],inputs:[{name:"cellUV",type:"vec2"},{name:"gain",type:"float"}],outputs:[],wgsl:`fn dr_contact_frag(drTex0: texture_2d<f32>, drSampler0: sampler, in_cellUV: vec2f, in_gain: f32) -> vec4f {
+let drResult = dr_contact_frag_main(drTex0, drSampler0, in_cellUV, in_gain);
+return drResult.dr_contact_frag_drColor;
+}
+struct dr_contact_frag_FragmentOutput {
+    dr_contact_frag_drColor: vec4<f32>,
+}
+
+var<private> dr_contact_frag_cellUV_1: vec2<f32>;
+var<private> dr_contact_frag_gain_1: f32;
+var<private> dr_contact_frag_drColor: vec4<f32>;
+
+
+
+fn dr_contact_frag_main_1(drTex0: texture_2d<f32>, drSampler0: sampler) {
+    var c: vec3<f32>;
+    var peak: f32;
+
+    let _e5 = dr_contact_frag_cellUV_1;
+    let _e6 = textureSample(drTex0, drSampler0, _e5);
+    c = _e6.xyz;
+    let _e9 = c;
+    let _e11 = c;
+    let _e13 = c;
+    peak = max(_e9.x, max(_e11.y, _e13.z));
+    let _e18 = c;
+    let _e22 = peak;
+    c = (_e18 * (1.35f + (0.48f / (0.18f + sqrt(_e22)))));
+    let _e28 = c;
+    let _e29 = dr_contact_frag_gain_1;
+    dr_contact_frag_drColor = vec4<f32>(_e28.x, _e28.y, _e28.z, _e29);
+    return;
+}
+
+fn dr_contact_frag_main(drTex0: texture_2d<f32>, drSampler0: sampler, cellUV: vec2<f32>, gain: f32) -> dr_contact_frag_FragmentOutput {
+    dr_contact_frag_cellUV_1 = cellUV;
+    dr_contact_frag_gain_1 = gain;
+    dr_contact_frag_main_1(drTex0, drSampler0);
+    let _e15 = dr_contact_frag_drColor;
+    return dr_contact_frag_FragmentOutput(_e15);
+}
+`}},"1mke4c1.1ady1ds":{name:"burst",vertex:{uniforms:[{name:"uTime",type:"float"},{name:"uAge",type:"float"},{name:"uDisplace",type:"float"},{name:"uSeed",type:"float"},{name:"uTurbulence",type:"float"},{name:"modelMatrix",type:"mat4"},{name:"viewMatrix",type:"mat4"},{name:"projectionMatrix",type:"mat4"},{name:"cameraPosition",type:"vec3"}],textures:[],inputs:[{name:"position",type:"vec3"},{name:"normal",type:"vec3"},{name:"uv",type:"vec2"}],outputs:[{name:"vNormalW",type:"vec3",read:"dr_burst_vertResult.dr_burst_vert_vNormalW"},{name:"vViewDir",type:"vec3",read:"dr_burst_vertResult.dr_burst_vert_vViewDir"},{name:"vDisp",type:"float",read:"dr_burst_vertResult.dr_burst_vert_vDisp"},{name:"vUv",type:"vec2",read:"dr_burst_vertResult.dr_burst_vert_vUv"},{name:"vViewZ",type:"float",read:"dr_burst_vertResult.dr_burst_vert_vViewZ"}],wgsl:`fn dr_burst_vert(arg_uTime: f32, arg_uAge: f32, arg_uDisplace: f32, arg_uSeed: f32, arg_uTurbulence: f32, arg_modelMatrix: mat4x4f, arg_viewMatrix: mat4x4f, arg_projectionMatrix: mat4x4f, arg_cameraPosition: vec3f, in_position: vec3f, in_normal: vec3f, in_uv: vec2f) -> vec4f {
+dr_burst_vert_global = dr_burst_vert_DrInputs(arg_uTime, arg_uAge, arg_uDisplace, arg_uSeed, arg_uTurbulence, arg_modelMatrix, arg_viewMatrix, arg_projectionMatrix, arg_cameraPosition);
+dr_burst_vertResult = dr_burst_vert_main(in_position, in_normal, in_uv);
+return dr_burst_vertResult.dr_burst_vert_gl_Position;
+}
+var<private> dr_burst_vertResult: dr_burst_vert_VertexOutput;
+struct dr_burst_vert_DrInputs {
+    uTime: f32,
+    uAge: f32,
+    uDisplace: f32,
+    uSeed: f32,
+    uTurbulence: f32,
+    modelMatrix: mat4x4<f32>,
+    viewMatrix: mat4x4<f32>,
+    projectionMatrix: mat4x4<f32>,
+    cameraPosition: vec3<f32>,
+}
+
+struct dr_burst_vert_VertexOutput {
+    dr_burst_vert_vNormalW: vec3<f32>,
+    dr_burst_vert_vViewDir: vec3<f32>,
+    dr_burst_vert_vDisp: f32,
+    dr_burst_vert_vUv: vec2<f32>,
+    dr_burst_vert_vViewZ: f32,
+    dr_burst_vert_gl_Position: vec4<f32>,
+}
+
+var<private> dr_burst_vert_position_1: vec3<f32>;
+var<private> dr_burst_vert_normal_1: vec3<f32>;
+var<private> dr_burst_vert_uv_1: vec2<f32>;
+var<private> dr_burst_vert_vNormalW: vec3<f32>;
+var<private> dr_burst_vert_vViewDir: vec3<f32>;
+var<private> dr_burst_vert_vDisp: f32;
+var<private> dr_burst_vert_vUv: vec2<f32>;
+var<private> dr_burst_vert_vViewZ: f32;
+var<private> dr_burst_vert_global: dr_burst_vert_DrInputs;
+var<private> dr_burst_vert_gl_Position: vec4<f32>;
+
+fn dr_burst_vert_mod289v3_(x: vec3<f32>) -> vec3<f32> {
+    var x_1: vec3<f32>;
+
+    x_1 = x;
+    let _e28 = x_1;
+    let _e29 = x_1;
+    return (_e28 - (floor((_e29 * 0.0034602077f)) * 289f));
+}
+
+fn dr_burst_vert_mod289v4_(x_2: vec4<f32>) -> vec4<f32> {
+    var x_3: vec4<f32>;
+
+    x_3 = x_2;
+    let _e28 = x_3;
+    let _e29 = x_3;
+    return (_e28 - (floor((_e29 * 0.0034602077f)) * 289f));
+}
+
+fn dr_burst_vert_permute289_(x_4: vec4<f32>) -> vec4<f32> {
+    var x_5: vec4<f32>;
+
+    x_5 = x_4;
+    let _e28 = x_5;
+    let _e34 = x_5;
+    let _e36 = dr_burst_vert_mod289v4_((((_e28 * 34f) + vec4(1f)) * _e34));
+    return _e36;
+}
+
+fn dr_burst_vert_taylorInvSqrt4_(r: vec4<f32>) -> vec4<f32> {
+    var r_1: vec4<f32>;
+
+    r_1 = r;
+    let _e30 = r_1;
+    return (vec4(1.7928429f) - (0.85373473f * _e30));
+}
+
+fn dr_burst_vert_hash11_(p: f32) -> f32 {
+    var p_1: f32;
+
+    p_1 = p;
+    let _e28 = p_1;
+    p_1 = fract((_e28 * 0.1031f));
+    let _e32 = p_1;
+    let _e33 = p_1;
+    p_1 = (_e32 * (_e33 + 33.33f));
+    let _e37 = p_1;
+    let _e38 = p_1;
+    let _e39 = p_1;
+    p_1 = (_e37 * (_e38 + _e39));
+    let _e42 = p_1;
+    return fract(_e42);
+}
+
+fn dr_burst_vert_hash21_(p_2: f32) -> vec2<f32> {
+    var p_3: f32;
+    var p3_: vec3<f32>;
+
+    p_3 = p_2;
+    let _e28 = p_3;
+    p3_ = fract((vec3(_e28) * vec3<f32>(0.1031f, 0.103f, 0.0973f)));
+    let _e37 = p3_;
+    let _e38 = p3_;
+    let _e39 = p3_;
+    p3_ = (_e37 + vec3(dot(_e38, (_e39.yzx + vec3(33.33f)))));
+    let _e47 = p3_;
+    let _e49 = p3_;
+    let _e52 = p3_;
+    return fract(((_e47.xx + _e49.yz) * _e52.zy));
+}
+
+fn dr_burst_vert_hash31_(p_4: f32) -> vec3<f32> {
+    var p_5: f32;
+    var p3_1: vec3<f32>;
+
+    p_5 = p_4;
+    let _e28 = p_5;
+    p3_1 = fract((vec3(_e28) * vec3<f32>(0.1031f, 0.103f, 0.0973f)));
+    let _e37 = p3_1;
+    let _e38 = p3_1;
+    let _e39 = p3_1;
+    p3_1 = (_e37 + vec3(dot(_e38, (_e39.yxz + vec3(33.33f)))));
+    let _e47 = p3_1;
+    let _e49 = p3_1;
+    let _e52 = p3_1;
+    return fract(((_e47.xxy + _e49.yzz) * _e52.zyx));
+}
+
+fn dr_burst_vert_hash13_(p3_2: vec3<f32>) -> f32 {
+    var p3_3: vec3<f32>;
+
+    p3_3 = p3_2;
+    let _e28 = p3_3;
+    p3_3 = fract((_e28 * 0.1031f));
+    let _e32 = p3_3;
+    let _e33 = p3_3;
+    let _e34 = p3_3;
+    p3_3 = (_e32 + vec3(dot(_e33, (_e34.zyx + vec3(31.32f)))));
+    let _e42 = p3_3;
+    let _e44 = p3_3;
+    let _e47 = p3_3;
+    return fract(((_e42.x + _e44.y) * _e47.z));
+}
+
+fn dr_burst_vert_snoise(v: vec3<f32>) -> f32 {
+    var v_1: vec3<f32>;
+    var C: vec2<f32> = vec2<f32>(0.16666667f, 0.33333334f);
+    var D: vec4<f32> = vec4<f32>(0f, 0.5f, 1f, 2f);
+    var i: vec3<f32>;
+    var x0_: vec3<f32>;
+    var g: vec3<f32>;
+    var l: vec3<f32>;
+    var i1_: vec3<f32>;
+    var i2_: vec3<f32>;
+    var x1_: vec3<f32>;
+    var x2_: vec3<f32>;
+    var x3_: vec3<f32>;
+    var p_6: vec4<f32>;
+    var n: f32 = 0.14285715f;
+    var ns: vec3<f32>;
+    var j: vec4<f32>;
+    var x_6: vec4<f32>;
+    var y: vec4<f32>;
+    var x_7: vec4<f32>;
+    var y_1: vec4<f32>;
+    var h: vec4<f32>;
+    var b0_: vec4<f32>;
+    var b1_: vec4<f32>;
+    var s0_: vec4<f32>;
+    var s1_: vec4<f32>;
+    var sh: vec4<f32>;
+    var a0_: vec4<f32>;
+    var a1_: vec4<f32>;
+    var p0_: vec3<f32>;
+    var p1_: vec3<f32>;
+    var p2_: vec3<f32>;
+    var p3_4: vec3<f32>;
+    var norm: vec4<f32>;
+    var m: vec4<f32>;
+
+    v_1 = v;
+    let _e42 = v_1;
+    let _e43 = v_1;
+    let _e44 = C;
+    i = floor((_e42 + vec3(dot(_e43, _e44.yyy))));
+    let _e51 = v_1;
+    let _e52 = i;
+    let _e54 = i;
+    let _e55 = C;
+    x0_ = ((_e51 - _e52) + vec3(dot(_e54, _e55.xxx)));
+    let _e61 = x0_;
+    let _e63 = x0_;
+    g = step(_e61.yzx, _e63.xyz);
+    let _e68 = g;
+    l = (vec3(1f) - _e68);
+    let _e72 = g;
+    let _e74 = l;
+    i1_ = min(_e72.xyz, _e74.zxy);
+    let _e78 = g;
+    let _e80 = l;
+    i2_ = max(_e78.xyz, _e80.zxy);
+    let _e84 = x0_;
+    let _e85 = i1_;
+    let _e87 = C;
+    x1_ = ((_e84 - _e85) + _e87.xxx);
+    let _e91 = x0_;
+    let _e92 = i2_;
+    let _e94 = C;
+    x2_ = ((_e91 - _e92) + _e94.yyy);
+    let _e98 = x0_;
+    let _e99 = D;
+    x3_ = (_e98 - _e99.yyy);
+    let _e103 = i;
+    let _e104 = dr_burst_vert_mod289v3_(_e103);
+    i = _e104;
+    let _e105 = i;
+    let _e108 = i1_;
+    let _e110 = i2_;
+    let _e116 = dr_burst_vert_permute289_((vec4(_e105.z) + vec4<f32>(0f, _e108.z, _e110.z, 1f)));
+    let _e117 = i;
+    let _e122 = i1_;
+    let _e124 = i2_;
+    let _e129 = dr_burst_vert_permute289_(((_e116 + vec4(_e117.y)) + vec4<f32>(0f, _e122.y, _e124.y, 1f)));
+    let _e130 = i;
+    let _e135 = i1_;
+    let _e137 = i2_;
+    let _e142 = dr_burst_vert_permute289_(((_e129 + vec4(_e130.x)) + vec4<f32>(0f, _e135.x, _e137.x, 1f)));
+    p_6 = _e142;
+    let _e146 = n;
+    let _e147 = D;
+    let _e150 = D;
+    ns = ((_e146 * _e147.wyz) - _e150.xzx);
+    let _e154 = p_6;
+    let _e156 = p_6;
+    let _e157 = ns;
+    let _e160 = ns;
+    j = (_e154 - (49f * floor(((_e156 * _e157.z) * _e160.z))));
+    let _e167 = j;
+    let _e168 = ns;
+    x_6 = floor((_e167 * _e168.z));
+    let _e173 = j;
+    let _e175 = x_6;
+    y = floor((_e173 - (7f * _e175)));
+    let _e180 = x_6;
+    let _e181 = ns;
+    let _e184 = ns;
+    x_7 = ((_e180 * _e181.x) + _e184.yyyy);
+    let _e188 = y;
+    let _e189 = ns;
+    let _e192 = ns;
+    y_1 = ((_e188 * _e189.x) + _e192.yyyy);
+    let _e197 = x_7;
+    let _e201 = y_1;
+    h = ((vec4(1f) - abs(_e197)) - abs(_e201));
+    let _e205 = x_7;
+    let _e206 = _e205.xy;
+    let _e207 = y_1;
+    let _e208 = _e207.xy;
+    b0_ = vec4<f32>(_e206.x, _e206.y, _e208.x, _e208.y);
+    let _e215 = x_7;
+    let _e216 = _e215.zw;
+    let _e217 = y_1;
+    let _e218 = _e217.zw;
+    b1_ = vec4<f32>(_e216.x, _e216.y, _e218.x, _e218.y);
+    let _e225 = b0_;
+    s0_ = ((floor(_e225) * 2f) + vec4(1f));
+    let _e233 = b1_;
+    s1_ = ((floor(_e233) * 2f) + vec4(1f));
+    let _e241 = h;
+    sh = -(step(_e241, vec4(0f)));
+    let _e247 = b0_;
+    let _e249 = s0_;
+    let _e251 = sh;
+    a0_ = (_e247.xzyw + (_e249.xzyw * _e251.xxyy));
+    let _e256 = b1_;
+    let _e258 = s1_;
+    let _e260 = sh;
+    a1_ = (_e256.xzyw + (_e258.xzyw * _e260.zzww));
+    let _e265 = a0_;
+    let _e266 = _e265.xy;
+    let _e267 = h;
+    p0_ = vec3<f32>(_e266.x, _e266.y, _e267.x);
+    let _e273 = a0_;
+    let _e274 = _e273.zw;
+    let _e275 = h;
+    p1_ = vec3<f32>(_e274.x, _e274.y, _e275.y);
+    let _e281 = a1_;
+    let _e282 = _e281.xy;
+    let _e283 = h;
+    p2_ = vec3<f32>(_e282.x, _e282.y, _e283.z);
+    let _e289 = a1_;
+    let _e290 = _e289.zw;
+    let _e291 = h;
+    p3_4 = vec3<f32>(_e290.x, _e290.y, _e291.w);
+    let _e297 = p0_;
+    let _e298 = p0_;
+    let _e300 = p1_;
+    let _e301 = p1_;
+    let _e303 = p2_;
+    let _e304 = p2_;
+    let _e306 = p3_4;
+    let _e307 = p3_4;
+    let _e310 = dr_burst_vert_taylorInvSqrt4_(vec4<f32>(dot(_e297, _e298), dot(_e300, _e301), dot(_e303, _e304), dot(_e306, _e307)));
+    norm = _e310;
+    let _e312 = p0_;
+    let _e313 = norm;
+    p0_ = (_e312 * _e313.x);
+    let _e316 = p1_;
+    let _e317 = norm;
+    p1_ = (_e316 * _e317.y);
+    let _e320 = p2_;
+    let _e321 = norm;
+    p2_ = (_e320 * _e321.z);
+    let _e324 = p3_4;
+    let _e325 = norm;
+    p3_4 = (_e324 * _e325.w);
+    let _e329 = x0_;
+    let _e330 = x0_;
+    let _e332 = x1_;
+    let _e333 = x1_;
+    let _e335 = x2_;
+    let _e336 = x2_;
+    let _e338 = x3_;
+    let _e339 = x3_;
+    m = max((vec4(0.6f) - vec4<f32>(dot(_e329, _e330), dot(_e332, _e333), dot(_e335, _e336), dot(_e338, _e339))), vec4(0f));
+    let _e348 = m;
+    let _e349 = m;
+    m = (_e348 * _e349);
+    let _e352 = m;
+    let _e353 = m;
+    let _e355 = p0_;
+    let _e356 = x0_;
+    let _e358 = p1_;
+    let _e359 = x1_;
+    let _e361 = p2_;
+    let _e362 = x2_;
+    let _e364 = p3_4;
+    let _e365 = x3_;
+    return (42f * dot((_e352 * _e353), vec4<f32>(dot(_e355, _e356), dot(_e358, _e359), dot(_e361, _e362), dot(_e364, _e365))));
+}
+
+fn dr_burst_vert_snoise01_(p_7: vec3<f32>) -> f32 {
+    var p_8: vec3<f32>;
+
+    p_8 = p_7;
+    let _e28 = p_8;
+    let _e29 = dr_burst_vert_snoise(_e28);
+    return ((_e29 * 0.5f) + 0.5f);
+}
+
+fn dr_burst_vert_fbm3_(p_9: vec3<f32>) -> f32 {
+    var p_10: vec3<f32>;
+    var v_2: f32 = 0f;
+    var a: f32 = 0.5f;
+    var i_1: i32 = 0i;
+
+    p_10 = p_9;
+    loop {
+        let _e34 = i_1;
+        if !((_e34 < 3i)) {
+            break;
+        }
+        {
+            let _e41 = v_2;
+            let _e42 = a;
+            let _e43 = p_10;
+            let _e44 = dr_burst_vert_snoise(_e43);
+            v_2 = (_e41 + (_e42 * _e44));
+            let _e47 = p_10;
+            p_10 = (_e47 * 2.02f);
+            let _e50 = a;
+            a = (_e50 * 0.5f);
+        }
+        continuing {
+            let _e38 = i_1;
+            i_1 = (_e38 + 1i);
+        }
+    }
+    let _e53 = v_2;
+    return _e53;
+}
+
+fn dr_burst_vert_fbm4_(p_11: vec3<f32>) -> f32 {
+    var p_12: vec3<f32>;
+    var v_3: f32 = 0f;
+    var a_1: f32 = 0.5f;
+    var i_2: i32 = 0i;
+
+    p_12 = p_11;
+    loop {
+        let _e34 = i_2;
+        if !((_e34 < 4i)) {
+            break;
+        }
+        {
+            let _e41 = v_3;
+            let _e42 = a_1;
+            let _e43 = p_12;
+            let _e44 = dr_burst_vert_snoise(_e43);
+            v_3 = (_e41 + (_e42 * _e44));
+            let _e47 = p_12;
+            p_12 = ((_e47 * 2.03f) + vec3<f32>(17.3f, 5.1f, 9.7f));
+            let _e55 = a_1;
+            a_1 = (_e55 * 0.5f);
+        }
+        continuing {
+            let _e38 = i_2;
+            i_2 = (_e38 + 1i);
+        }
+    }
+    let _e58 = v_3;
+    return _e58;
+}
+
+fn dr_burst_vert_ridged(p_13: vec3<f32>, unusedOctaves: i32) -> f32 {
+    var p_14: vec3<f32>;
+    var unusedOctaves_1: i32;
+    var v_4: f32 = 0f;
+    var a_2: f32 = 0.5f;
+    var i_3: i32 = 0i;
+
+    p_14 = p_13;
+    unusedOctaves_1 = unusedOctaves;
+    loop {
+        let _e36 = i_3;
+        if !((_e36 < 4i)) {
+            break;
+        }
+        {
+            let _e43 = v_4;
+            let _e44 = a_2;
+            let _e46 = p_14;
+            let _e47 = dr_burst_vert_snoise(_e46);
+            v_4 = (_e43 + (_e44 * (1f - abs(_e47))));
+            let _e52 = p_14;
+            p_14 = (_e52 * 2.06f);
+            let _e55 = a_2;
+            a_2 = (_e55 * 0.5f);
+        }
+        continuing {
+            let _e40 = i_3;
+            i_3 = (_e40 + 1i);
+        }
+    }
+    let _e58 = v_4;
+    return _e58;
+}
+
+fn dr_burst_vert_curlNoise(p_15: vec3<f32>) -> vec3<f32> {
+    var p_16: vec3<f32>;
+    var e: f32 = 0.12f;
+    var dx: vec3<f32>;
+    var dy: vec3<f32>;
+    var dz: vec3<f32>;
+    var x0_1: f32;
+    var x1_1: f32;
+    var y0_: f32;
+    var y1_: f32;
+    var z0_: f32;
+    var z1_: f32;
+    var pb: vec3<f32>;
+    var bx0_: f32;
+    var bx1_: f32;
+    var by0_: f32;
+    var by1_: f32;
+    var bz0_: f32;
+    var bz1_: f32;
+    var inv: f32;
+    var grad1_: vec3<f32>;
+    var grad2_: vec3<f32>;
+
+    p_16 = p_15;
+    let _e30 = e;
+    dx = vec3<f32>(_e30, 0f, 0f);
+    let _e36 = e;
+    dy = vec3<f32>(0f, _e36, 0f);
+    let _e42 = e;
+    dz = vec3<f32>(0f, 0f, _e42);
+    let _e45 = p_16;
+    let _e46 = dx;
+    let _e48 = dr_burst_vert_snoise((_e45 - _e46));
+    x0_1 = _e48;
+    let _e50 = p_16;
+    let _e51 = dx;
+    let _e53 = dr_burst_vert_snoise((_e50 + _e51));
+    x1_1 = _e53;
+    let _e55 = p_16;
+    let _e56 = dy;
+    let _e58 = dr_burst_vert_snoise((_e55 - _e56));
+    y0_ = _e58;
+    let _e60 = p_16;
+    let _e61 = dy;
+    let _e63 = dr_burst_vert_snoise((_e60 + _e61));
+    y1_ = _e63;
+    let _e65 = p_16;
+    let _e66 = dz;
+    let _e68 = dr_burst_vert_snoise((_e65 - _e66));
+    z0_ = _e68;
+    let _e70 = p_16;
+    let _e71 = dz;
+    let _e73 = dr_burst_vert_snoise((_e70 + _e71));
+    z1_ = _e73;
+    let _e75 = p_16;
+    pb = (_e75 + vec3<f32>(31.416f, 47.853f, 12.793f));
+    let _e82 = pb;
+    let _e83 = dx;
+    let _e85 = dr_burst_vert_snoise((_e82 - _e83));
+    bx0_ = _e85;
+    let _e87 = pb;
+    let _e88 = dx;
+    let _e90 = dr_burst_vert_snoise((_e87 + _e88));
+    bx1_ = _e90;
+    let _e92 = pb;
+    let _e93 = dy;
+    let _e95 = dr_burst_vert_snoise((_e92 - _e93));
+    by0_ = _e95;
+    let _e97 = pb;
+    let _e98 = dy;
+    let _e100 = dr_burst_vert_snoise((_e97 + _e98));
+    by1_ = _e100;
+    let _e102 = pb;
+    let _e103 = dz;
+    let _e105 = dr_burst_vert_snoise((_e102 - _e103));
+    bz0_ = _e105;
+    let _e107 = pb;
+    let _e108 = dz;
+    let _e110 = dr_burst_vert_snoise((_e107 + _e108));
+    bz1_ = _e110;
+    let _e114 = e;
+    inv = (1f / (2f * _e114));
+    let _e118 = x1_1;
+    let _e119 = x0_1;
+    let _e121 = y1_;
+    let _e122 = y0_;
+    let _e124 = z1_;
+    let _e125 = z0_;
+    let _e128 = inv;
+    grad1_ = (vec3<f32>((_e118 - _e119), (_e121 - _e122), (_e124 - _e125)) * _e128);
+    let _e131 = bx1_;
+    let _e132 = bx0_;
+    let _e134 = by1_;
+    let _e135 = by0_;
+    let _e137 = bz1_;
+    let _e138 = bz0_;
+    let _e141 = inv;
+    grad2_ = (vec3<f32>((_e131 - _e132), (_e134 - _e135), (_e137 - _e138)) * _e141);
+    let _e144 = grad1_;
+    let _e145 = grad2_;
+    return normalize((cross(_e144, _e145) + vec3(0.00001f)));
+}
+
+fn dr_burst_vert_voronoi2_(p_17: vec2<f32>) -> vec2<f32> {
+    var p_18: vec2<f32>;
+    var n_1: vec2<f32>;
+    var f: vec2<f32>;
+    var minDist: f32 = 8f;
+    var id: f32 = 0f;
+    var j_1: i32 = -1i;
+    var i_4: i32;
+    var g_1: vec2<f32>;
+    var o: vec2<f32>;
+    var r_2: vec2<f32>;
+    var d: f32;
+
+    p_18 = p_17;
+    let _e28 = p_18;
+    n_1 = floor(_e28);
+    let _e31 = p_18;
+    f = fract(_e31);
+    loop {
+        let _e41 = j_1;
+        if !((_e41 <= 1i)) {
+            break;
+        }
+        {
+            i_4 = -1i;
+            loop {
+                let _e51 = i_4;
+                if !((_e51 <= 1i)) {
+                    break;
+                }
+                {
+                    let _e58 = i_4;
+                    let _e60 = j_1;
+                    g_1 = vec2<f32>(f32(_e58), f32(_e60));
+                    let _e64 = n_1;
+                    let _e65 = g_1;
+                    let _e71 = dr_burst_vert_hash21_(dot((_e64 + _e65), vec2<f32>(7.13f, 113.17f)));
+                    o = _e71;
+                    let _e73 = g_1;
+                    let _e74 = o;
+                    let _e76 = f;
+                    r_2 = ((_e73 + _e74) - _e76);
+                    let _e79 = r_2;
+                    let _e80 = r_2;
+                    d = dot(_e79, _e80);
+                    let _e83 = d;
+                    let _e84 = minDist;
+                    if (_e83 < _e84) {
+                        {
+                            let _e86 = d;
+                            minDist = _e86;
+                            let _e87 = n_1;
+                            let _e88 = g_1;
+                            let _e94 = dr_burst_vert_hash11_(dot((_e87 + _e88), vec2<f32>(31.7f, 57.1f)));
+                            id = _e94;
+                        }
+                    }
+                }
+                continuing {
+                    let _e55 = i_4;
+                    i_4 = (_e55 + 1i);
+                }
+            }
+        }
+        continuing {
+            let _e45 = j_1;
+            j_1 = (_e45 + 1i);
+        }
+    }
+    let _e95 = minDist;
+    let _e97 = id;
+    return vec2<f32>(sqrt(_e95), _e97);
+}
+
+fn dr_burst_vert_rot2_(a_3: f32) -> mat2x2<f32> {
+    var a_4: f32;
+    var s: f32;
+    var c: f32;
+
+    a_4 = a_3;
+    let _e28 = a_4;
+    s = sin(_e28);
+    let _e31 = a_4;
+    c = cos(_e31);
+    let _e34 = c;
+    let _e35 = s;
+    let _e37 = s;
+    let _e38 = c;
+    return mat2x2<f32>(vec2<f32>(_e34, -(_e35)), vec2<f32>(_e37, _e38));
+}
+
+fn dr_burst_vert_main_1() {
+    var np: vec3<f32>;
+    var n_2: f32;
+    var amount: f32;
+    var pos: vec3<f32>;
+    var world: vec4<f32>;
+    var mv: vec4<f32>;
+
+    let _e26 = dr_burst_vert_uv_1;
+    dr_burst_vert_vUv = _e26;
+    let _e27 = dr_burst_vert_normal_1;
+    let _e29 = dr_burst_vert_global.uAge;
+    let _e34 = dr_burst_vert_global.uSeed;
+    let _e40 = dr_burst_vert_global.uTime;
+    np = (((_e27 * (1.6f + (_e29 * 1.4f))) + vec3((_e34 * 13f))) - vec3<f32>(0f, (_e40 * 0.6f), 0f));
+    let _e47 = np;
+    let _e48 = dr_burst_vert_fbm4_(_e47);
+    let _e51 = np;
+    let _e55 = dr_burst_vert_ridged((_e51 * 1.3f), 4i);
+    n_2 = ((_e48 * 0.6f) + (_e55 * 0.4f));
+    let _e60 = n_2;
+    dr_burst_vert_vDisp = _e60;
+    let _e61 = dr_burst_vert_global.uDisplace;
+    let _e63 = dr_burst_vert_global.uAge;
+    let _e68 = dr_burst_vert_global.uTurbulence;
+    amount = ((_e61 * (0.35f + (_e63 * 0.9f))) * _e68);
+    let _e71 = dr_burst_vert_position_1;
+    let _e72 = dr_burst_vert_normal_1;
+    let _e73 = n_2;
+    let _e75 = amount;
+    pos = (_e71 + ((_e72 * _e73) * _e75));
+    let _e79 = dr_burst_vert_global.modelMatrix;
+    let _e80 = pos;
+    world = (_e79 * vec4<f32>(_e80.x, _e80.y, _e80.z, 1f));
+    let _e88 = dr_burst_vert_global.modelMatrix;
+    let _e98 = dr_burst_vert_normal_1;
+    dr_burst_vert_vNormalW = normalize((mat3x3<f32>(_e88[0].xyz, _e88[1].xyz, _e88[2].xyz) * _e98));
+    let _e101 = dr_burst_vert_global.cameraPosition;
+    let _e102 = world;
+    dr_burst_vert_vViewDir = (_e101 - _e102.xyz);
+    let _e105 = dr_burst_vert_global.viewMatrix;
+    let _e106 = world;
+    mv = (_e105 * _e106);
+    let _e109 = mv;
+    dr_burst_vert_vViewZ = _e109.z;
+    let _e112 = dr_burst_vert_global.projectionMatrix;
+    let _e113 = mv;
+    dr_burst_vert_gl_Position = (_e112 * _e113);
+    return;
+}
+
+fn dr_burst_vert_main(position: vec3<f32>, normal: vec3<f32>, uv: vec2<f32>) -> dr_burst_vert_VertexOutput {
+    dr_burst_vert_position_1 = position;
+    dr_burst_vert_normal_1 = normal;
+    dr_burst_vert_uv_1 = uv;
+    dr_burst_vert_main_1();
+    let _e41 = dr_burst_vert_vNormalW;
+    let _e43 = dr_burst_vert_vViewDir;
+    let _e45 = dr_burst_vert_vDisp;
+    let _e47 = dr_burst_vert_vUv;
+    let _e49 = dr_burst_vert_vViewZ;
+    let _e51 = dr_burst_vert_gl_Position;
+    return dr_burst_vert_VertexOutput(_e41, _e43, _e45, _e47, _e49, _e51);
+}
+`},fragment:{uniforms:[{name:"uBurstMode",type:"int"},{name:"uTime",type:"float"},{name:"uAge",type:"float"},{name:"uSeed",type:"float"},{name:"uIntensity",type:"float"},{name:"uFresnel",type:"float"},{name:"uOpacity",type:"float"},{name:"uColorA",type:"vec3"},{name:"uColorB",type:"vec3"},{name:"uColorC",type:"vec3"},{name:"uGlobalGlow",type:"float"},{name:"uShaderIntensity",type:"float"},{name:"uResolution",type:"vec2"},{name:"uCameraNear",type:"float"},{name:"uCameraFar",type:"float"}],textures:[{name:"uSceneDepth",type:"sampler2D"}],inputs:[{name:"drWindowXY",type:"vec2"},{name:"vNormalW",type:"vec3"},{name:"vViewDir",type:"vec3"},{name:"vDisp",type:"float"},{name:"vUv",type:"vec2"},{name:"vViewZ",type:"float"}],outputs:[],wgsl:`fn dr_burst_frag(arg_uBurstMode: i32, arg_uTime: f32, arg_uAge: f32, arg_uSeed: f32, arg_uIntensity: f32, arg_uFresnel: f32, arg_uOpacity: f32, arg_uColorA: vec3f, arg_uColorB: vec3f, arg_uColorC: vec3f, arg_uGlobalGlow: f32, arg_uShaderIntensity: f32, arg_uResolution: vec2f, arg_uCameraNear: f32, arg_uCameraFar: f32, drTex0: texture_2d<f32>, drSampler0: sampler, in_drWindowXY: vec2f, in_vNormalW: vec3f, in_vViewDir: vec3f, in_vDisp: f32, in_vUv: vec2f, in_vViewZ: f32) -> vec4f {
+dr_burst_frag_global = dr_burst_frag_DrInputs(arg_uBurstMode, arg_uTime, arg_uAge, arg_uSeed, arg_uIntensity, arg_uFresnel, arg_uOpacity, arg_uColorA, arg_uColorB, arg_uColorC, arg_uGlobalGlow, arg_uShaderIntensity, arg_uResolution, arg_uCameraNear, arg_uCameraFar);
+let drResult = dr_burst_frag_main(drTex0, drSampler0, in_drWindowXY, in_vNormalW, in_vViewDir, in_vDisp, in_vUv, in_vViewZ);
+return drResult.dr_burst_frag_drColor;
+}
+struct dr_burst_frag_DrInputs {
+    uBurstMode: i32,
+    uTime: f32,
+    uAge: f32,
+    uSeed: f32,
+    uIntensity: f32,
+    uFresnel: f32,
+    uOpacity: f32,
+    uColorA: vec3<f32>,
+    uColorB: vec3<f32>,
+    uColorC: vec3<f32>,
+    uGlobalGlow: f32,
+    uShaderIntensity: f32,
+    uResolution: vec2<f32>,
+    uCameraNear: f32,
+    uCameraFar: f32,
+}
+
+struct dr_burst_frag_FragmentOutput {
+    dr_burst_frag_drColor: vec4<f32>,
+}
+
+const dr_burst_frag_PackUpscale: f32 = 1.0039216f;
+const dr_burst_frag_UnpackDownscale: f32 = 0.99609375f;
+const dr_burst_frag_ShiftRight8_: f32 = 0.00390625f;
+const dr_burst_frag_Inv255_: f32 = 0.003921569f;
+const dr_burst_frag_PackFactors: vec4<f32> = vec4<f32>(1f, 256f, 65536f, 16777216f);
+const dr_burst_frag_UnpackFactors2_: vec2<f32> = vec2<f32>(0.99609375f, 0.00390625f);
+const dr_burst_frag_UnpackFactors3_: vec3<f32> = vec3<f32>(0.99609375f, 0.0038909912f, 0.000015258789f);
+const dr_burst_frag_UnpackFactors4_: vec4<f32> = vec4<f32>(0.99609375f, 0.0038909912f, 0.000015199184f, 0.000000059604645f);
+
+var<private> dr_burst_frag_drWindowXY_1: vec2<f32>;
+var<private> dr_burst_frag_vNormalW_1: vec3<f32>;
+var<private> dr_burst_frag_vViewDir_1: vec3<f32>;
+var<private> dr_burst_frag_vDisp_1: f32;
+var<private> dr_burst_frag_vUv_1: vec2<f32>;
+var<private> dr_burst_frag_vViewZ_1: f32;
+var<private> dr_burst_frag_drColor: vec4<f32>;
+var<private> dr_burst_frag_global: dr_burst_frag_DrInputs;
+
+
+
+fn dr_burst_frag_drSplitFraction(drTex0: texture_2d<f32>, drSampler0: sampler, value: f32, whole: ptr<function, f32>) -> f32 {
+    var value_1: f32;
+
+    value_1 = value;
+    let _e42 = value_1;
+    (*whole) = trunc(_e42);
+    let _e44 = value_1;
+    let _e45 = (*whole);
+    return (_e44 - _e45);
+}
+
+fn dr_burst_frag_mod289v3_(drTex0: texture_2d<f32>, drSampler0: sampler, x: vec3<f32>) -> vec3<f32> {
+    var x_1: vec3<f32>;
+
+    x_1 = x;
+    let _e41 = x_1;
+    let _e42 = x_1;
+    return (_e41 - (floor((_e42 * 0.0034602077f)) * 289f));
+}
+
+fn dr_burst_frag_mod289v4_(drTex0: texture_2d<f32>, drSampler0: sampler, x_2: vec4<f32>) -> vec4<f32> {
+    var x_3: vec4<f32>;
+
+    x_3 = x_2;
+    let _e41 = x_3;
+    let _e42 = x_3;
+    return (_e41 - (floor((_e42 * 0.0034602077f)) * 289f));
+}
+
+fn dr_burst_frag_permute289_(drTex0: texture_2d<f32>, drSampler0: sampler, x_4: vec4<f32>) -> vec4<f32> {
+    var x_5: vec4<f32>;
+
+    x_5 = x_4;
+    let _e41 = x_5;
+    let _e47 = x_5;
+    let _e49 = dr_burst_frag_mod289v4_(drTex0, drSampler0, (((_e41 * 34f) + vec4(1f)) * _e47));
+    return _e49;
+}
+
+fn dr_burst_frag_taylorInvSqrt4_(drTex0: texture_2d<f32>, drSampler0: sampler, r: vec4<f32>) -> vec4<f32> {
+    var r_1: vec4<f32>;
+
+    r_1 = r;
+    let _e43 = r_1;
+    return (vec4(1.7928429f) - (0.85373473f * _e43));
+}
+
+fn dr_burst_frag_hash11_(drTex0: texture_2d<f32>, drSampler0: sampler, p: f32) -> f32 {
+    var p_1: f32;
+
+    p_1 = p;
+    let _e41 = p_1;
+    p_1 = fract((_e41 * 0.1031f));
+    let _e45 = p_1;
+    let _e46 = p_1;
+    p_1 = (_e45 * (_e46 + 33.33f));
+    let _e50 = p_1;
+    let _e51 = p_1;
+    let _e52 = p_1;
+    p_1 = (_e50 * (_e51 + _e52));
+    let _e55 = p_1;
+    return fract(_e55);
+}
+
+fn dr_burst_frag_hash21_(drTex0: texture_2d<f32>, drSampler0: sampler, p_2: f32) -> vec2<f32> {
+    var p_3: f32;
+    var p3_: vec3<f32>;
+
+    p_3 = p_2;
+    let _e41 = p_3;
+    p3_ = fract((vec3(_e41) * vec3<f32>(0.1031f, 0.103f, 0.0973f)));
+    let _e50 = p3_;
+    let _e51 = p3_;
+    let _e52 = p3_;
+    p3_ = (_e50 + vec3(dot(_e51, (_e52.yzx + vec3(33.33f)))));
+    let _e60 = p3_;
+    let _e62 = p3_;
+    let _e65 = p3_;
+    return fract(((_e60.xx + _e62.yz) * _e65.zy));
+}
+
+fn dr_burst_frag_hash31_(drTex0: texture_2d<f32>, drSampler0: sampler, p_4: f32) -> vec3<f32> {
+    var p_5: f32;
+    var p3_1: vec3<f32>;
+
+    p_5 = p_4;
+    let _e41 = p_5;
+    p3_1 = fract((vec3(_e41) * vec3<f32>(0.1031f, 0.103f, 0.0973f)));
+    let _e50 = p3_1;
+    let _e51 = p3_1;
+    let _e52 = p3_1;
+    p3_1 = (_e50 + vec3(dot(_e51, (_e52.yxz + vec3(33.33f)))));
+    let _e60 = p3_1;
+    let _e62 = p3_1;
+    let _e65 = p3_1;
+    return fract(((_e60.xxy + _e62.yzz) * _e65.zyx));
+}
+
+fn dr_burst_frag_hash13_(drTex0: texture_2d<f32>, drSampler0: sampler, p3_2: vec3<f32>) -> f32 {
+    var p3_3: vec3<f32>;
+
+    p3_3 = p3_2;
+    let _e41 = p3_3;
+    p3_3 = fract((_e41 * 0.1031f));
+    let _e45 = p3_3;
+    let _e46 = p3_3;
+    let _e47 = p3_3;
+    p3_3 = (_e45 + vec3(dot(_e46, (_e47.zyx + vec3(31.32f)))));
+    let _e55 = p3_3;
+    let _e57 = p3_3;
+    let _e60 = p3_3;
+    return fract(((_e55.x + _e57.y) * _e60.z));
+}
+
+fn dr_burst_frag_snoise(drTex0: texture_2d<f32>, drSampler0: sampler, v: vec3<f32>) -> f32 {
+    var v_1: vec3<f32>;
+    var C: vec2<f32> = vec2<f32>(0.16666667f, 0.33333334f);
+    var D: vec4<f32> = vec4<f32>(0f, 0.5f, 1f, 2f);
+    var i: vec3<f32>;
+    var x0_: vec3<f32>;
+    var g: vec3<f32>;
+    var l: vec3<f32>;
+    var i1_: vec3<f32>;
+    var i2_: vec3<f32>;
+    var x1_: vec3<f32>;
+    var x2_: vec3<f32>;
+    var x3_: vec3<f32>;
+    var p_6: vec4<f32>;
+    var n: f32 = 0.14285715f;
+    var ns: vec3<f32>;
+    var j: vec4<f32>;
+    var x_6: vec4<f32>;
+    var y: vec4<f32>;
+    var x_7: vec4<f32>;
+    var y_1: vec4<f32>;
+    var h: vec4<f32>;
+    var b0_: vec4<f32>;
+    var b1_: vec4<f32>;
+    var s0_: vec4<f32>;
+    var s1_: vec4<f32>;
+    var sh: vec4<f32>;
+    var a0_: vec4<f32>;
+    var a1_: vec4<f32>;
+    var p0_: vec3<f32>;
+    var p1_: vec3<f32>;
+    var p2_: vec3<f32>;
+    var p3_4: vec3<f32>;
+    var norm: vec4<f32>;
+    var m: vec4<f32>;
+
+    v_1 = v;
+    let _e55 = v_1;
+    let _e56 = v_1;
+    let _e57 = C;
+    i = floor((_e55 + vec3(dot(_e56, _e57.yyy))));
+    let _e64 = v_1;
+    let _e65 = i;
+    let _e67 = i;
+    let _e68 = C;
+    x0_ = ((_e64 - _e65) + vec3(dot(_e67, _e68.xxx)));
+    let _e74 = x0_;
+    let _e76 = x0_;
+    g = step(_e74.yzx, _e76.xyz);
+    let _e81 = g;
+    l = (vec3(1f) - _e81);
+    let _e85 = g;
+    let _e87 = l;
+    i1_ = min(_e85.xyz, _e87.zxy);
+    let _e91 = g;
+    let _e93 = l;
+    i2_ = max(_e91.xyz, _e93.zxy);
+    let _e97 = x0_;
+    let _e98 = i1_;
+    let _e100 = C;
+    x1_ = ((_e97 - _e98) + _e100.xxx);
+    let _e104 = x0_;
+    let _e105 = i2_;
+    let _e107 = C;
+    x2_ = ((_e104 - _e105) + _e107.yyy);
+    let _e111 = x0_;
+    let _e112 = D;
+    x3_ = (_e111 - _e112.yyy);
+    let _e116 = i;
+    let _e117 = dr_burst_frag_mod289v3_(drTex0, drSampler0, _e116);
+    i = _e117;
+    let _e118 = i;
+    let _e121 = i1_;
+    let _e123 = i2_;
+    let _e129 = dr_burst_frag_permute289_(drTex0, drSampler0, (vec4(_e118.z) + vec4<f32>(0f, _e121.z, _e123.z, 1f)));
+    let _e130 = i;
+    let _e135 = i1_;
+    let _e137 = i2_;
+    let _e142 = dr_burst_frag_permute289_(drTex0, drSampler0, ((_e129 + vec4(_e130.y)) + vec4<f32>(0f, _e135.y, _e137.y, 1f)));
+    let _e143 = i;
+    let _e148 = i1_;
+    let _e150 = i2_;
+    let _e155 = dr_burst_frag_permute289_(drTex0, drSampler0, ((_e142 + vec4(_e143.x)) + vec4<f32>(0f, _e148.x, _e150.x, 1f)));
+    p_6 = _e155;
+    let _e159 = n;
+    let _e160 = D;
+    let _e163 = D;
+    ns = ((_e159 * _e160.wyz) - _e163.xzx);
+    let _e167 = p_6;
+    let _e169 = p_6;
+    let _e170 = ns;
+    let _e173 = ns;
+    j = (_e167 - (49f * floor(((_e169 * _e170.z) * _e173.z))));
+    let _e180 = j;
+    let _e181 = ns;
+    x_6 = floor((_e180 * _e181.z));
+    let _e186 = j;
+    let _e188 = x_6;
+    y = floor((_e186 - (7f * _e188)));
+    let _e193 = x_6;
+    let _e194 = ns;
+    let _e197 = ns;
+    x_7 = ((_e193 * _e194.x) + _e197.yyyy);
+    let _e201 = y;
+    let _e202 = ns;
+    let _e205 = ns;
+    y_1 = ((_e201 * _e202.x) + _e205.yyyy);
+    let _e210 = x_7;
+    let _e214 = y_1;
+    h = ((vec4(1f) - abs(_e210)) - abs(_e214));
+    let _e218 = x_7;
+    let _e219 = _e218.xy;
+    let _e220 = y_1;
+    let _e221 = _e220.xy;
+    b0_ = vec4<f32>(_e219.x, _e219.y, _e221.x, _e221.y);
+    let _e228 = x_7;
+    let _e229 = _e228.zw;
+    let _e230 = y_1;
+    let _e231 = _e230.zw;
+    b1_ = vec4<f32>(_e229.x, _e229.y, _e231.x, _e231.y);
+    let _e238 = b0_;
+    s0_ = ((floor(_e238) * 2f) + vec4(1f));
+    let _e246 = b1_;
+    s1_ = ((floor(_e246) * 2f) + vec4(1f));
+    let _e254 = h;
+    sh = -(step(_e254, vec4(0f)));
+    let _e260 = b0_;
+    let _e262 = s0_;
+    let _e264 = sh;
+    a0_ = (_e260.xzyw + (_e262.xzyw * _e264.xxyy));
+    let _e269 = b1_;
+    let _e271 = s1_;
+    let _e273 = sh;
+    a1_ = (_e269.xzyw + (_e271.xzyw * _e273.zzww));
+    let _e278 = a0_;
+    let _e279 = _e278.xy;
+    let _e280 = h;
+    p0_ = vec3<f32>(_e279.x, _e279.y, _e280.x);
+    let _e286 = a0_;
+    let _e287 = _e286.zw;
+    let _e288 = h;
+    p1_ = vec3<f32>(_e287.x, _e287.y, _e288.y);
+    let _e294 = a1_;
+    let _e295 = _e294.xy;
+    let _e296 = h;
+    p2_ = vec3<f32>(_e295.x, _e295.y, _e296.z);
+    let _e302 = a1_;
+    let _e303 = _e302.zw;
+    let _e304 = h;
+    p3_4 = vec3<f32>(_e303.x, _e303.y, _e304.w);
+    let _e310 = p0_;
+    let _e311 = p0_;
+    let _e313 = p1_;
+    let _e314 = p1_;
+    let _e316 = p2_;
+    let _e317 = p2_;
+    let _e319 = p3_4;
+    let _e320 = p3_4;
+    let _e323 = dr_burst_frag_taylorInvSqrt4_(drTex0, drSampler0, vec4<f32>(dot(_e310, _e311), dot(_e313, _e314), dot(_e316, _e317), dot(_e319, _e320)));
+    norm = _e323;
+    let _e325 = p0_;
+    let _e326 = norm;
+    p0_ = (_e325 * _e326.x);
+    let _e329 = p1_;
+    let _e330 = norm;
+    p1_ = (_e329 * _e330.y);
+    let _e333 = p2_;
+    let _e334 = norm;
+    p2_ = (_e333 * _e334.z);
+    let _e337 = p3_4;
+    let _e338 = norm;
+    p3_4 = (_e337 * _e338.w);
+    let _e342 = x0_;
+    let _e343 = x0_;
+    let _e345 = x1_;
+    let _e346 = x1_;
+    let _e348 = x2_;
+    let _e349 = x2_;
+    let _e351 = x3_;
+    let _e352 = x3_;
+    m = max((vec4(0.6f) - vec4<f32>(dot(_e342, _e343), dot(_e345, _e346), dot(_e348, _e349), dot(_e351, _e352))), vec4(0f));
+    let _e361 = m;
+    let _e362 = m;
+    m = (_e361 * _e362);
+    let _e365 = m;
+    let _e366 = m;
+    let _e368 = p0_;
+    let _e369 = x0_;
+    let _e371 = p1_;
+    let _e372 = x1_;
+    let _e374 = p2_;
+    let _e375 = x2_;
+    let _e377 = p3_4;
+    let _e378 = x3_;
+    return (42f * dot((_e365 * _e366), vec4<f32>(dot(_e368, _e369), dot(_e371, _e372), dot(_e374, _e375), dot(_e377, _e378))));
+}
+
+fn dr_burst_frag_snoise01_(drTex0: texture_2d<f32>, drSampler0: sampler, p_7: vec3<f32>) -> f32 {
+    var p_8: vec3<f32>;
+
+    p_8 = p_7;
+    let _e41 = p_8;
+    let _e42 = dr_burst_frag_snoise(drTex0, drSampler0, _e41);
+    return ((_e42 * 0.5f) + 0.5f);
+}
+
+fn dr_burst_frag_fbm3_(drTex0: texture_2d<f32>, drSampler0: sampler, p_9: vec3<f32>) -> f32 {
+    var p_10: vec3<f32>;
+    var v_2: f32 = 0f;
+    var a: f32 = 0.5f;
+    var i_1: i32 = 0i;
+
+    p_10 = p_9;
+    loop {
+        let _e47 = i_1;
+        if !((_e47 < 3i)) {
+            break;
+        }
+        {
+            let _e54 = v_2;
+            let _e55 = a;
+            let _e56 = p_10;
+            let _e57 = dr_burst_frag_snoise(drTex0, drSampler0, _e56);
+            v_2 = (_e54 + (_e55 * _e57));
+            let _e60 = p_10;
+            p_10 = (_e60 * 2.02f);
+            let _e63 = a;
+            a = (_e63 * 0.5f);
+        }
+        continuing {
+            let _e51 = i_1;
+            i_1 = (_e51 + 1i);
+        }
+    }
+    let _e66 = v_2;
+    return _e66;
+}
+
+fn dr_burst_frag_fbm4_(drTex0: texture_2d<f32>, drSampler0: sampler, p_11: vec3<f32>) -> f32 {
+    var p_12: vec3<f32>;
+    var v_3: f32 = 0f;
+    var a_1: f32 = 0.5f;
+    var i_2: i32 = 0i;
+
+    p_12 = p_11;
+    loop {
+        let _e47 = i_2;
+        if !((_e47 < 4i)) {
+            break;
+        }
+        {
+            let _e54 = v_3;
+            let _e55 = a_1;
+            let _e56 = p_12;
+            let _e57 = dr_burst_frag_snoise(drTex0, drSampler0, _e56);
+            v_3 = (_e54 + (_e55 * _e57));
+            let _e60 = p_12;
+            p_12 = ((_e60 * 2.03f) + vec3<f32>(17.3f, 5.1f, 9.7f));
+            let _e68 = a_1;
+            a_1 = (_e68 * 0.5f);
+        }
+        continuing {
+            let _e51 = i_2;
+            i_2 = (_e51 + 1i);
+        }
+    }
+    let _e71 = v_3;
+    return _e71;
+}
+
+fn dr_burst_frag_ridged(drTex0: texture_2d<f32>, drSampler0: sampler, p_13: vec3<f32>, unusedOctaves: i32) -> f32 {
+    var p_14: vec3<f32>;
+    var unusedOctaves_1: i32;
+    var v_4: f32 = 0f;
+    var a_2: f32 = 0.5f;
+    var i_3: i32 = 0i;
+
+    p_14 = p_13;
+    unusedOctaves_1 = unusedOctaves;
+    loop {
+        let _e49 = i_3;
+        if !((_e49 < 4i)) {
+            break;
+        }
+        {
+            let _e56 = v_4;
+            let _e57 = a_2;
+            let _e59 = p_14;
+            let _e60 = dr_burst_frag_snoise(drTex0, drSampler0, _e59);
+            v_4 = (_e56 + (_e57 * (1f - abs(_e60))));
+            let _e65 = p_14;
+            p_14 = (_e65 * 2.06f);
+            let _e68 = a_2;
+            a_2 = (_e68 * 0.5f);
+        }
+        continuing {
+            let _e53 = i_3;
+            i_3 = (_e53 + 1i);
+        }
+    }
+    let _e71 = v_4;
+    return _e71;
+}
+
+fn dr_burst_frag_curlNoise(drTex0: texture_2d<f32>, drSampler0: sampler, p_15: vec3<f32>) -> vec3<f32> {
+    var p_16: vec3<f32>;
+    var e: f32 = 0.12f;
+    var dx: vec3<f32>;
+    var dy: vec3<f32>;
+    var dz: vec3<f32>;
+    var x0_1: f32;
+    var x1_1: f32;
+    var y0_: f32;
+    var y1_: f32;
+    var z0_: f32;
+    var z1_: f32;
+    var pb: vec3<f32>;
+    var bx0_: f32;
+    var bx1_: f32;
+    var by0_: f32;
+    var by1_: f32;
+    var bz0_: f32;
+    var bz1_: f32;
+    var inv: f32;
+    var grad1_: vec3<f32>;
+    var grad2_: vec3<f32>;
+
+    p_16 = p_15;
+    let _e43 = e;
+    dx = vec3<f32>(_e43, 0f, 0f);
+    let _e49 = e;
+    dy = vec3<f32>(0f, _e49, 0f);
+    let _e55 = e;
+    dz = vec3<f32>(0f, 0f, _e55);
+    let _e58 = p_16;
+    let _e59 = dx;
+    let _e61 = dr_burst_frag_snoise(drTex0, drSampler0, (_e58 - _e59));
+    x0_1 = _e61;
+    let _e63 = p_16;
+    let _e64 = dx;
+    let _e66 = dr_burst_frag_snoise(drTex0, drSampler0, (_e63 + _e64));
+    x1_1 = _e66;
+    let _e68 = p_16;
+    let _e69 = dy;
+    let _e71 = dr_burst_frag_snoise(drTex0, drSampler0, (_e68 - _e69));
+    y0_ = _e71;
+    let _e73 = p_16;
+    let _e74 = dy;
+    let _e76 = dr_burst_frag_snoise(drTex0, drSampler0, (_e73 + _e74));
+    y1_ = _e76;
+    let _e78 = p_16;
+    let _e79 = dz;
+    let _e81 = dr_burst_frag_snoise(drTex0, drSampler0, (_e78 - _e79));
+    z0_ = _e81;
+    let _e83 = p_16;
+    let _e84 = dz;
+    let _e86 = dr_burst_frag_snoise(drTex0, drSampler0, (_e83 + _e84));
+    z1_ = _e86;
+    let _e88 = p_16;
+    pb = (_e88 + vec3<f32>(31.416f, 47.853f, 12.793f));
+    let _e95 = pb;
+    let _e96 = dx;
+    let _e98 = dr_burst_frag_snoise(drTex0, drSampler0, (_e95 - _e96));
+    bx0_ = _e98;
+    let _e100 = pb;
+    let _e101 = dx;
+    let _e103 = dr_burst_frag_snoise(drTex0, drSampler0, (_e100 + _e101));
+    bx1_ = _e103;
+    let _e105 = pb;
+    let _e106 = dy;
+    let _e108 = dr_burst_frag_snoise(drTex0, drSampler0, (_e105 - _e106));
+    by0_ = _e108;
+    let _e110 = pb;
+    let _e111 = dy;
+    let _e113 = dr_burst_frag_snoise(drTex0, drSampler0, (_e110 + _e111));
+    by1_ = _e113;
+    let _e115 = pb;
+    let _e116 = dz;
+    let _e118 = dr_burst_frag_snoise(drTex0, drSampler0, (_e115 - _e116));
+    bz0_ = _e118;
+    let _e120 = pb;
+    let _e121 = dz;
+    let _e123 = dr_burst_frag_snoise(drTex0, drSampler0, (_e120 + _e121));
+    bz1_ = _e123;
+    let _e127 = e;
+    inv = (1f / (2f * _e127));
+    let _e131 = x1_1;
+    let _e132 = x0_1;
+    let _e134 = y1_;
+    let _e135 = y0_;
+    let _e137 = z1_;
+    let _e138 = z0_;
+    let _e141 = inv;
+    grad1_ = (vec3<f32>((_e131 - _e132), (_e134 - _e135), (_e137 - _e138)) * _e141);
+    let _e144 = bx1_;
+    let _e145 = bx0_;
+    let _e147 = by1_;
+    let _e148 = by0_;
+    let _e150 = bz1_;
+    let _e151 = bz0_;
+    let _e154 = inv;
+    grad2_ = (vec3<f32>((_e144 - _e145), (_e147 - _e148), (_e150 - _e151)) * _e154);
+    let _e157 = grad1_;
+    let _e158 = grad2_;
+    return normalize((cross(_e157, _e158) + vec3(0.00001f)));
+}
+
+fn dr_burst_frag_voronoi2_(drTex0: texture_2d<f32>, drSampler0: sampler, p_17: vec2<f32>) -> vec2<f32> {
+    var p_18: vec2<f32>;
+    var n_1: vec2<f32>;
+    var f: vec2<f32>;
+    var minDist: f32 = 8f;
+    var id: f32 = 0f;
+    var j_1: i32 = -1i;
+    var i_4: i32;
+    var g_1: vec2<f32>;
+    var o: vec2<f32>;
+    var r_2: vec2<f32>;
+    var d: f32;
+
+    p_18 = p_17;
+    let _e41 = p_18;
+    n_1 = floor(_e41);
+    let _e44 = p_18;
+    f = fract(_e44);
+    loop {
+        let _e54 = j_1;
+        if !((_e54 <= 1i)) {
+            break;
+        }
+        {
+            i_4 = -1i;
+            loop {
+                let _e64 = i_4;
+                if !((_e64 <= 1i)) {
+                    break;
+                }
+                {
+                    let _e71 = i_4;
+                    let _e73 = j_1;
+                    g_1 = vec2<f32>(f32(_e71), f32(_e73));
+                    let _e77 = n_1;
+                    let _e78 = g_1;
+                    let _e84 = dr_burst_frag_hash21_(drTex0, drSampler0, dot((_e77 + _e78), vec2<f32>(7.13f, 113.17f)));
+                    o = _e84;
+                    let _e86 = g_1;
+                    let _e87 = o;
+                    let _e89 = f;
+                    r_2 = ((_e86 + _e87) - _e89);
+                    let _e92 = r_2;
+                    let _e93 = r_2;
+                    d = dot(_e92, _e93);
+                    let _e96 = d;
+                    let _e97 = minDist;
+                    if (_e96 < _e97) {
+                        {
+                            let _e99 = d;
+                            minDist = _e99;
+                            let _e100 = n_1;
+                            let _e101 = g_1;
+                            let _e107 = dr_burst_frag_hash11_(drTex0, drSampler0, dot((_e100 + _e101), vec2<f32>(31.7f, 57.1f)));
+                            id = _e107;
+                        }
+                    }
+                }
+                continuing {
+                    let _e68 = i_4;
+                    i_4 = (_e68 + 1i);
+                }
+            }
+        }
+        continuing {
+            let _e58 = j_1;
+            j_1 = (_e58 + 1i);
+        }
+    }
+    let _e108 = minDist;
+    let _e110 = id;
+    return vec2<f32>(sqrt(_e108), _e110);
+}
+
+fn dr_burst_frag_rot2_(drTex0: texture_2d<f32>, drSampler0: sampler, a_3: f32) -> mat2x2<f32> {
+    var a_4: f32;
+    var s: f32;
+    var c: f32;
+
+    a_4 = a_3;
+    let _e41 = a_4;
+    s = sin(_e41);
+    let _e44 = a_4;
+    c = cos(_e44);
+    let _e47 = c;
+    let _e48 = s;
+    let _e50 = s;
+    let _e51 = c;
+    return mat2x2<f32>(vec2<f32>(_e47, -(_e48)), vec2<f32>(_e50, _e51));
+}
+
+fn dr_burst_frag_packNormalToRGB(drTex0: texture_2d<f32>, drSampler0: sampler, normal: vec3<f32>) -> vec3<f32> {
+    var normal_1: vec3<f32>;
+
+    normal_1 = normal;
+    let _e41 = normal_1;
+    return ((normalize(_e41) * 0.5f) + vec3(0.5f));
+}
+
+fn dr_burst_frag_unpackRGBToNormal(drTex0: texture_2d<f32>, drSampler0: sampler, rgb: vec3<f32>) -> vec3<f32> {
+    var rgb_1: vec3<f32>;
+
+    rgb_1 = rgb;
+    let _e42 = rgb_1;
+    return ((2f * _e42.xyz) - vec3(1f));
+}
+
+fn dr_burst_frag_packDepthToRGBA(drTex0: texture_2d<f32>, drSampler0: sampler, v_5: f32) -> vec4<f32> {
+    var v_6: f32;
+    var vuf: f32;
+    var af: f32;
+    var bf: f32;
+    var gf: f32;
+
+    v_6 = v_5;
+    let _e49 = v_6;
+    if (_e49 <= 0f) {
+        return vec4<f32>(0f, 0f, 0f, 0f);
+    }
+    let _e57 = v_6;
+    if (_e57 >= 1f) {
+        return vec4<f32>(1f, 1f, 1f, 1f);
+    }
+    let _e66 = v_6;
+    let _e75 = dr_burst_frag_drSplitFraction(drTex0, drSampler0, (_e66 * 16777216f), (&vuf));
+    af = _e75;
+    let _e77 = vuf;
+    let _e81 = dr_burst_frag_drSplitFraction(drTex0, drSampler0, (_e77 * dr_burst_frag_ShiftRight8_), (&vuf));
+    bf = _e81;
+    let _e83 = vuf;
+    let _e87 = dr_burst_frag_drSplitFraction(drTex0, drSampler0, (_e83 * dr_burst_frag_ShiftRight8_), (&vuf));
+    gf = _e87;
+    let _e89 = vuf;
+    let _e91 = gf;
+    let _e93 = bf;
+    let _e95 = af;
+    return vec4<f32>((_e89 * dr_burst_frag_Inv255_), (_e91 * dr_burst_frag_PackUpscale), (_e93 * dr_burst_frag_PackUpscale), _e95);
+}
+
+fn dr_burst_frag_packDepthToRGB(drTex0: texture_2d<f32>, drSampler0: sampler, v_7: f32) -> vec3<f32> {
+    var v_8: f32;
+    var vuf_1: f32;
+    var bf_1: f32;
+    var gf_1: f32;
+
+    v_8 = v_7;
+    let _e49 = v_8;
+    if (_e49 <= 0f) {
+        return vec3<f32>(0f, 0f, 0f);
+    }
+    let _e56 = v_8;
+    if (_e56 >= 1f) {
+        return vec3<f32>(1f, 1f, 1f);
+    }
+    let _e64 = v_8;
+    let _e73 = dr_burst_frag_drSplitFraction(drTex0, drSampler0, (_e64 * 65536f), (&vuf_1));
+    bf_1 = _e73;
+    let _e75 = vuf_1;
+    let _e79 = dr_burst_frag_drSplitFraction(drTex0, drSampler0, (_e75 * dr_burst_frag_ShiftRight8_), (&vuf_1));
+    gf_1 = _e79;
+    let _e81 = vuf_1;
+    let _e83 = gf_1;
+    let _e85 = bf_1;
+    return vec3<f32>((_e81 * dr_burst_frag_Inv255_), (_e83 * dr_burst_frag_PackUpscale), _e85);
+}
+
+fn dr_burst_frag_packDepthToRG(drTex0: texture_2d<f32>, drSampler0: sampler, v_9: f32) -> vec2<f32> {
+    var v_10: f32;
+    var vuf_2: f32;
+    var gf_2: f32;
+
+    v_10 = v_9;
+    let _e49 = v_10;
+    if (_e49 <= 0f) {
+        return vec2<f32>(0f, 0f);
+    }
+    let _e55 = v_10;
+    if (_e55 >= 1f) {
+        return vec2<f32>(1f, 1f);
+    }
+    let _e62 = v_10;
+    let _e67 = dr_burst_frag_drSplitFraction(drTex0, drSampler0, (_e62 * 256f), (&vuf_2));
+    gf_2 = _e67;
+    let _e69 = vuf_2;
+    let _e71 = gf_2;
+    return vec2<f32>((_e69 * dr_burst_frag_Inv255_), _e71);
+}
+
+fn dr_burst_frag_unpackRGBAToDepth(drTex0: texture_2d<f32>, drSampler0: sampler, v_11: vec4<f32>) -> f32 {
+    var v_12: vec4<f32>;
+
+    v_12 = v_11;
+    let _e49 = v_12;
+    return dot(_e49, dr_burst_frag_UnpackFactors4_);
+}
+
+fn dr_burst_frag_unpackRGBToDepth(drTex0: texture_2d<f32>, drSampler0: sampler, v_13: vec3<f32>) -> f32 {
+    var v_14: vec3<f32>;
+
+    v_14 = v_13;
+    let _e49 = v_14;
+    return dot(_e49, dr_burst_frag_UnpackFactors3_);
+}
+
+fn dr_burst_frag_unpackRGToDepth(drTex0: texture_2d<f32>, drSampler0: sampler, v_15: vec2<f32>) -> f32 {
+    var v_16: vec2<f32>;
+
+    v_16 = v_15;
+    let _e49 = v_16;
+    let _e55 = v_16;
+    return ((_e49.x * 0.99609375f) + (_e55.y * 0.00390625f));
+}
+
+fn dr_burst_frag_pack2HalfToRGBA(drTex0: texture_2d<f32>, drSampler0: sampler, v_17: vec2<f32>) -> vec4<f32> {
+    var v_18: vec2<f32>;
+    var r_3: vec4<f32>;
+
+    v_18 = v_17;
+    let _e49 = v_18;
+    let _e51 = v_18;
+    let _e56 = v_18;
+    let _e58 = v_18;
+    r_3 = vec4<f32>(_e49.x, fract((_e51.x * 255f)), _e56.y, fract((_e58.y * 255f)));
+    let _e65 = r_3;
+    let _e67 = r_3;
+    let _e72 = r_3;
+    let _e74 = r_3;
+    let _e76 = r_3;
+    let _e81 = r_3;
+    return vec4<f32>((_e65.x - (_e67.y / 255f)), _e72.y, (_e74.z - (_e76.w / 255f)), _e81.w);
+}
+
+fn dr_burst_frag_unpackRGBATo2Half(drTex0: texture_2d<f32>, drSampler0: sampler, v_19: vec4<f32>) -> vec2<f32> {
+    var v_20: vec4<f32>;
+
+    v_20 = v_19;
+    let _e49 = v_20;
+    let _e51 = v_20;
+    let _e56 = v_20;
+    let _e58 = v_20;
+    return vec2<f32>((_e49.x + (_e51.y / 255f)), (_e56.z + (_e58.w / 255f)));
+}
+
+fn dr_burst_frag_viewZToOrthographicDepth(drTex0: texture_2d<f32>, drSampler0: sampler, viewZ: f32, near: f32, far: f32) -> f32 {
+    var viewZ_1: f32;
+    var near_1: f32;
+    var far_1: f32;
+
+    viewZ_1 = viewZ;
+    near_1 = near;
+    far_1 = far;
+    let _e53 = viewZ_1;
+    let _e54 = near_1;
+    let _e56 = near_1;
+    let _e57 = far_1;
+    return ((_e53 + _e54) / (_e56 - _e57));
+}
+
+fn dr_burst_frag_orthographicDepthToViewZ(drTex0: texture_2d<f32>, drSampler0: sampler, depth: f32, near_2: f32, far_2: f32) -> f32 {
+    var depth_1: f32;
+    var near_3: f32;
+    var far_3: f32;
+
+    depth_1 = depth;
+    near_3 = near_2;
+    far_3 = far_2;
+    let _e53 = depth_1;
+    let _e54 = near_3;
+    let _e55 = far_3;
+    let _e58 = near_3;
+    return ((_e53 * (_e54 - _e55)) - _e58);
+}
+
+fn dr_burst_frag_viewZToPerspectiveDepth(drTex0: texture_2d<f32>, drSampler0: sampler, viewZ_2: f32, near_4: f32, far_4: f32) -> f32 {
+    var viewZ_3: f32;
+    var near_5: f32;
+    var far_5: f32;
+
+    viewZ_3 = viewZ_2;
+    near_5 = near_4;
+    far_5 = far_4;
+    let _e53 = near_5;
+    let _e54 = viewZ_3;
+    let _e56 = far_5;
+    let _e58 = far_5;
+    let _e59 = near_5;
+    let _e61 = viewZ_3;
+    return (((_e53 + _e54) * _e56) / ((_e58 - _e59) * _e61));
+}
+
+fn dr_burst_frag_perspectiveDepthToViewZ(drTex0: texture_2d<f32>, drSampler0: sampler, depth_2: f32, near_6: f32, far_6: f32) -> f32 {
+    var depth_3: f32;
+    var near_7: f32;
+    var far_7: f32;
+
+    depth_3 = depth_2;
+    near_7 = near_6;
+    far_7 = far_6;
+    let _e53 = near_7;
+    let _e54 = far_7;
+    let _e56 = far_7;
+    let _e57 = near_7;
+    let _e59 = depth_3;
+    let _e61 = far_7;
+    return ((_e53 * _e54) / (((_e56 - _e57) * _e59) - _e61));
+}
+
+fn dr_burst_frag_softFade(drTex0: texture_2d<f32>, drSampler0: sampler, sceneDepthTexture: texture_2d<f32>, sceneDepthSampler: sampler, screenUV: vec2<f32>, fragViewZ: f32, near_8: f32, far_8: f32, fadeDist: f32) -> f32 {
+    var screenUV_1: vec2<f32>;
+    var fragViewZ_1: f32;
+    var near_9: f32;
+    var far_9: f32;
+    var fadeDist_1: f32;
+    var packed: f32;
+    var sceneViewZ: f32;
+
+    screenUV_1 = screenUV;
+    fragViewZ_1 = fragViewZ;
+    near_9 = near_8;
+    far_9 = far_8;
+    fadeDist_1 = fadeDist;
+    let _e59 = screenUV_1;
+    let _e60 = textureSample(sceneDepthTexture, sceneDepthSampler, _e59);
+    let _e61 = dr_burst_frag_unpackRGBAToDepth(drTex0, drSampler0, _e60);
+    packed = _e61;
+    let _e63 = packed;
+    let _e64 = near_9;
+    let _e65 = far_9;
+    let _e66 = dr_burst_frag_perspectiveDepthToViewZ(drTex0, drSampler0, _e63, _e64, _e65);
+    sceneViewZ = _e66;
+    let _e68 = fragViewZ_1;
+    let _e69 = sceneViewZ;
+    let _e71 = fadeDist_1;
+    return clamp(((_e68 - _e69) / max(_e71, 0.0001f)), 0f, 1f);
+}
+
+fn dr_burst_frag_fresnelTerm(drTex0: texture_2d<f32>, drSampler0: sampler, viewDir: vec3<f32>, normal_2: vec3<f32>, power: f32, scale: f32) -> f32 {
+    var viewDir_1: vec3<f32>;
+    var normal_3: vec3<f32>;
+    var power_1: f32;
+    var scale_1: f32;
+
+    viewDir_1 = viewDir;
+    normal_3 = normal_2;
+    power_1 = power;
+    scale_1 = scale;
+    let _e55 = scale_1;
+    let _e57 = viewDir_1;
+    let _e59 = normal_3;
+    let _e64 = power_1;
+    return clamp((_e55 * pow((1f - abs(dot(normalize(_e57), normalize(_e59)))), _e64)), 0f, 4f);
+}
+
+fn dr_burst_frag_dissolveMask(drTex0: texture_2d<f32>, drSampler0: sampler, noiseValue: f32, threshold: f32, edgeWidth: f32) -> vec2<f32> {
+    var noiseValue_1: f32;
+    var threshold_1: f32;
+    var edgeWidth_1: f32;
+    var mask: f32;
+    var edge: f32;
+
+    noiseValue_1 = noiseValue;
+    threshold_1 = threshold;
+    edgeWidth_1 = edgeWidth;
+    let _e53 = threshold_1;
+    let _e54 = noiseValue_1;
+    mask = step(_e53, _e54);
+    let _e57 = threshold_1;
+    let _e58 = threshold_1;
+    let _e59 = edgeWidth_1;
+    let _e61 = noiseValue_1;
+    let _e63 = mask;
+    edge = (smoothstep(_e57, (_e58 + _e59), _e61) - _e63);
+    let _e66 = mask;
+    let _e67 = edge;
+    return vec2<f32>(_e66, clamp(_e67, 0f, 1f));
+}
+
+fn dr_burst_frag_gradient4_(drTex0: texture_2d<f32>, drSampler0: sampler, c0_: vec3<f32>, c1_: vec3<f32>, c2_: vec3<f32>, c3_: vec3<f32>, t: f32) -> vec3<f32> {
+    var c0_1: vec3<f32>;
+    var c1_1: vec3<f32>;
+    var c2_1: vec3<f32>;
+    var c3_1: vec3<f32>;
+    var t_1: f32;
+    var a_5: vec3<f32>;
+    var b: vec3<f32>;
+
+    c0_1 = c0_;
+    c1_1 = c1_;
+    c2_1 = c2_;
+    c3_1 = c3_;
+    t_1 = t;
+    let _e57 = t_1;
+    t_1 = clamp(_e57, 0f, 1f);
+    let _e61 = c0_1;
+    let _e62 = c1_1;
+    let _e65 = t_1;
+    a_5 = mix(_e61, _e62, vec3(smoothstep(0f, 0.34f, _e65)));
+    let _e70 = a_5;
+    let _e71 = c2_1;
+    let _e74 = t_1;
+    b = mix(_e70, _e71, vec3(smoothstep(0.3f, 0.68f, _e74)));
+    let _e79 = b;
+    let _e80 = c3_1;
+    let _e83 = t_1;
+    return mix(_e79, _e80, vec3(smoothstep(0.64f, 1f, _e83)));
+}
+
+fn dr_burst_frag_screenUVFromClip(drTex0: texture_2d<f32>, drSampler0: sampler, clipPos: vec4<f32>) -> vec2<f32> {
+    var clipPos_1: vec4<f32>;
+
+    clipPos_1 = clipPos;
+    let _e49 = clipPos_1;
+    let _e51 = clipPos_1;
+    return (((_e49.xy / vec2(_e51.w)) * 0.5f) + vec2(0.5f));
+}
+
+fn dr_burst_frag_aastep(drTex0: texture_2d<f32>, drSampler0: sampler, threshold_2: f32, value_2: f32) -> f32 {
+    var threshold_3: f32;
+    var value_3: f32;
+    var afwidth: f32;
+
+    threshold_3 = threshold_2;
+    value_3 = value_2;
+    let _e51 = value_3;
+    let _e52 = fwidth(_e51);
+    afwidth = (_e52 * 0.7f);
+    let _e56 = threshold_3;
+    let _e57 = afwidth;
+    let _e59 = threshold_3;
+    let _e60 = afwidth;
+    let _e62 = value_3;
+    return smoothstep((_e56 - _e57), (_e59 + _e60), _e62);
+}
+
+fn dr_burst_frag_main_1(drTex0: texture_2d<f32>, drSampler0: sampler) {
+    var fres: f32;
+    var heat: f32;
+    var dis: vec2<f32>;
+    var alpha: f32;
+    var color: vec3<f32>;
+    var crestFoam: f32;
+    var bubbles: f32;
+    var plates: f32;
+    var rime: f32;
+    var fil: f32;
+    var arcs: f32;
+    var rim: f32;
+    var screenUV_2: vec2<f32>;
+
+    let _e47 = dr_burst_frag_vViewDir_1;
+    let _e48 = dr_burst_frag_vNormalW_1;
+    let _e51 = dr_burst_frag_fresnelTerm(drTex0, drSampler0, _e47, _e48, 2.2f, 1f);
+    let _e52 = dr_burst_frag_global.uFresnel;
+    fres = (_e51 * _e52);
+    let _e55 = dr_burst_frag_vDisp_1;
+    heat = clamp(((_e55 * 0.5f) + 0.5f), 0f, 1f);
+    let _e64 = heat;
+    let _e65 = dr_burst_frag_global.uAge;
+    let _e71 = dr_burst_frag_dissolveMask(drTex0, drSampler0, _e64, ((_e65 * 1.15f) - 0.15f), 0.3f);
+    dis = _e71;
+    let _e73 = dr_burst_frag_global.uOpacity;
+    alpha = _e73;
+    let _e76 = dr_burst_frag_global.uBurstMode;
+    if (_e76 == 0i) {
+        {
+            let _e79 = dr_burst_frag_global.uColorA;
+            let _e80 = dr_burst_frag_global.uColorB;
+            let _e81 = dr_burst_frag_global.uColorC;
+            let _e82 = dr_burst_frag_global.uColorC;
+            let _e86 = heat;
+            let _e88 = dr_burst_frag_gradient4_(drTex0, drSampler0, _e79, _e80, _e81, (_e82 * 0.15f), (1f - _e86));
+            color = _e88;
+            let _e89 = color;
+            let _e90 = dis;
+            let _e92 = dr_burst_frag_global.uColorA;
+            color = (_e89 + ((_e90.y * _e92) * 3f));
+            let _e97 = alpha;
+            let _e99 = dr_burst_frag_global.uAge;
+            let _e102 = fres;
+            let _e107 = dis;
+            alpha = (_e97 * (((1f - _e99) * (0.55f + (_e102 * 0.8f))) * _e107.x));
+        }
+    } else {
+        let _e111 = dr_burst_frag_global.uBurstMode;
+        if (_e111 == 1i) {
+            {
+                let _e116 = heat;
+                crestFoam = smoothstep(0.5f, 0.95f, _e116);
+                let _e121 = dr_burst_frag_vNormalW_1;
+                let _e125 = dr_burst_frag_vNormalW_1;
+                let _e131 = dr_burst_frag_global.uSeed;
+                let _e134 = dr_burst_frag_voronoi2_(drTex0, drSampler0, (((_e121.xy * 11f) + vec2((_e125.z * 4f))) + vec2(_e131)));
+                bubbles = smoothstep(0.55f, 0.05f, _e134.x);
+                let _e138 = dr_burst_frag_global.uColorA;
+                let _e139 = dr_burst_frag_global.uColorB;
+                let _e140 = heat;
+                color = mix(_e138, _e139, vec3((_e140 * 0.85f)));
+                let _e145 = color;
+                let _e146 = dr_burst_frag_global.uColorC;
+                let _e149 = bubbles;
+                let _e153 = crestFoam;
+                color = mix(_e145, (_e146 * (0.75f + (0.5f * _e149))), vec3(_e153));
+                let _e156 = color;
+                let _e157 = dr_burst_frag_global.uColorC;
+                let _e158 = fres;
+                color = (_e156 + ((_e157 * _e158) * 0.9f));
+                let _e163 = alpha;
+                let _e165 = dr_burst_frag_global.uAge;
+                let _e168 = fres;
+                let _e172 = crestFoam;
+                let _e177 = dis;
+                alpha = (_e163 * (((1f - _e165) * ((0.2f + (_e168 * 0.85f)) + (_e172 * 0.8f))) * _e177.x));
+            }
+        } else {
+            let _e181 = dr_burst_frag_global.uBurstMode;
+            if (_e181 == 2i) {
+                {
+                    let _e184 = dr_burst_frag_global.uColorA;
+                    let _e185 = dr_burst_frag_global.uColorB;
+                    let _e186 = fres;
+                    color = mix(_e184, _e185, vec3(_e186));
+                    let _e189 = alpha;
+                    let _e191 = dr_burst_frag_global.uAge;
+                    let _e193 = fres;
+                    let _e197 = dis;
+                    alpha = (_e189 * ((((1f - _e191) * _e193) * 0.85f) * _e197.x));
+                }
+            } else {
+                let _e201 = dr_burst_frag_global.uBurstMode;
+                if (_e201 == 3i) {
+                    {
+                        let _e204 = dr_burst_frag_global.uColorA;
+                        let _e205 = dr_burst_frag_global.uColorB;
+                        let _e206 = heat;
+                        color = mix(_e204, _e205, vec3((_e206 * 0.8f)));
+                        let _e211 = alpha;
+                        let _e213 = dr_burst_frag_global.uAge;
+                        let _e216 = heat;
+                        let _e221 = dis;
+                        alpha = (_e211 * (((1f - _e213) * (0.5f + (_e216 * 0.4f))) * _e221.x));
+                    }
+                } else {
+                    let _e225 = dr_burst_frag_global.uBurstMode;
+                    if (_e225 == 4i) {
+                        {
+                            let _e230 = heat;
+                            plates = smoothstep(0.42f, 0.95f, _e230);
+                            let _e235 = dr_burst_frag_vNormalW_1;
+                            let _e239 = dr_burst_frag_vNormalW_1;
+                            let _e245 = dr_burst_frag_global.uSeed;
+                            let _e248 = dr_burst_frag_voronoi2_(drTex0, drSampler0, (((_e235.xy * 9f) + vec2((_e239.z * 3f))) + vec2(_e245)));
+                            rime = smoothstep(0.55f, 0.05f, _e248.x);
+                            let _e252 = dr_burst_frag_global.uColorA;
+                            let _e253 = dr_burst_frag_global.uColorB;
+                            let _e254 = heat;
+                            color = mix(_e252, _e253, vec3((_e254 * 0.9f)));
+                            let _e259 = color;
+                            let _e260 = dr_burst_frag_global.uColorC;
+                            let _e263 = rime;
+                            let _e267 = plates;
+                            color = mix(_e259, (_e260 * (0.7f + (0.6f * _e263))), vec3(_e267));
+                            let _e270 = color;
+                            let _e271 = dr_burst_frag_global.uColorC;
+                            let _e272 = fres;
+                            color = (_e270 + ((_e271 * _e272) * 1.3f));
+                            let _e277 = alpha;
+                            let _e279 = dr_burst_frag_global.uAge;
+                            let _e282 = fres;
+                            let _e286 = plates;
+                            let _e291 = dis;
+                            alpha = (_e277 * (((1f - _e279) * ((0.16f + (_e282 * 0.95f)) + (_e286 * 0.7f))) * _e291.x));
+                        }
+                    } else {
+                        {
+                            let _e295 = dr_burst_frag_vNormalW_1;
+                            let _e297 = dr_burst_frag_global.uAge;
+                            let _e302 = dr_burst_frag_global.uSeed;
+                            let _e308 = dr_burst_frag_global.uTime;
+                            let _e315 = dr_burst_frag_ridged(drTex0, drSampler0, (((_e295 * (5f + (_e297 * 7f))) + vec3((_e302 * 9f))) + vec3<f32>(0f, (_e308 * 3.4f), 0f)), 4i);
+                            fil = _e315;
+                            let _e319 = fil;
+                            let _e322 = dr_burst_frag_global.uAge;
+                            arcs = (smoothstep(0.8f, 0.97f, _e319) * (1f - (_e322 * 0.6f)));
+                            let _e328 = fres;
+                            rim = pow(_e328, 1.6f);
+                            let _e332 = dr_burst_frag_global.uColorA;
+                            let _e333 = dr_burst_frag_global.uColorB;
+                            let _e334 = heat;
+                            color = mix(_e332, _e333, vec3((_e334 * 0.5f)));
+                            let _e339 = color;
+                            let _e340 = dr_burst_frag_global.uColorC;
+                            let _e341 = arcs;
+                            color = mix(_e339, _e340, vec3(_e341));
+                            let _e344 = color;
+                            let _e345 = dr_burst_frag_global.uColorC;
+                            let _e346 = rim;
+                            let _e350 = dr_burst_frag_global.uColorC;
+                            let _e351 = arcs;
+                            color = (_e344 + (((_e345 * _e346) * 1.2f) + ((_e350 * _e351) * 2.4f)));
+                            let _e357 = alpha;
+                            let _e359 = dr_burst_frag_global.uAge;
+                            let _e361 = rim;
+                            let _e364 = arcs;
+                            let _e369 = dis;
+                            alpha = (_e357 * (((1f - _e359) * ((_e361 * 0.55f) + (_e364 * 0.9f))) * _e369.x));
+                        }
+                    }
+                }
+            }
+        }
+    }
+    let _e373 = alpha;
+    alpha = clamp(_e373, 0f, 1f);
+    let _e377 = dr_burst_frag_drWindowXY_1;
+    let _e378 = dr_burst_frag_global.uResolution;
+    screenUV_2 = (_e377 / _e378);
+    let _e381 = alpha;
+    let _e382 = screenUV_2;
+    let _e383 = dr_burst_frag_vViewZ_1;
+    let _e384 = dr_burst_frag_global.uCameraNear;
+    let _e385 = dr_burst_frag_global.uCameraFar;
+    let _e387 = dr_burst_frag_softFade(drTex0, drSampler0, drTex0, drSampler0, _e382, _e383, _e384, _e385, 0.6f);
+    alpha = (_e381 * _e387);
+    let _e389 = alpha;
+    if (_e389 < 0.004f) {
+        discard;
+    }
+    let _e392 = color;
+    let _e393 = dr_burst_frag_global.uIntensity;
+    let _e394 = dr_burst_frag_global.uGlobalGlow;
+    let _e398 = dr_burst_frag_global.uShaderIntensity;
+    color = (_e392 * ((_e393 * _e394) * mix(0.7f, 1f, _e398)));
+    let _e402 = color;
+    let _e403 = alpha;
+    dr_burst_frag_drColor = vec4<f32>(_e402.x, _e402.y, _e402.z, _e403);
+    return;
+}
+
+fn dr_burst_frag_main(drTex0: texture_2d<f32>, drSampler0: sampler, drWindowXY: vec2<f32>, vNormalW: vec3<f32>, vViewDir: vec3<f32>, vDisp: f32, vUv: vec2<f32>, vViewZ: f32) -> dr_burst_frag_FragmentOutput {
+    dr_burst_frag_drWindowXY_1 = drWindowXY;
+    dr_burst_frag_vNormalW_1 = vNormalW;
+    dr_burst_frag_vViewDir_1 = vViewDir;
+    dr_burst_frag_vDisp_1 = vDisp;
+    dr_burst_frag_vUv_1 = vUv;
+    dr_burst_frag_vViewZ_1 = vViewZ;
+    dr_burst_frag_main_1(drTex0, drSampler0);
+    let _e77 = dr_burst_frag_drColor;
+    return dr_burst_frag_FragmentOutput(_e77);
+}
+`}},"agiu85.19bvmmb":{name:"residue",vertex:{uniforms:[{name:"uLightDir",type:"vec3"},{name:"modelMatrix",type:"mat4"},{name:"modelViewMatrix",type:"mat4"},{name:"projectionMatrix",type:"mat4"}],textures:[],inputs:[{name:"position",type:"vec3"},{name:"uv",type:"vec2"}],outputs:[{name:"vUv",type:"vec2",read:"dr_residue_vertResult.dr_residue_vert_vUv"},{name:"vLight",type:"vec3",read:"dr_residue_vertResult.dr_residue_vert_vLight"}],wgsl:`fn dr_residue_vert(arg_uLightDir: vec3f, arg_modelMatrix: mat4x4f, arg_modelViewMatrix: mat4x4f, arg_projectionMatrix: mat4x4f, in_position: vec3f, in_uv: vec2f) -> vec4f {
+dr_residue_vert_global = dr_residue_vert_DrInputs(arg_uLightDir, arg_modelMatrix, arg_modelViewMatrix, arg_projectionMatrix);
+dr_residue_vertResult = dr_residue_vert_main(in_position, in_uv);
+return dr_residue_vertResult.dr_residue_vert_gl_Position;
+}
+var<private> dr_residue_vertResult: dr_residue_vert_VertexOutput;
+struct dr_residue_vert_DrInputs {
+    uLightDir: vec3<f32>,
+    modelMatrix: mat4x4<f32>,
+    modelViewMatrix: mat4x4<f32>,
+    projectionMatrix: mat4x4<f32>,
+}
+
+struct dr_residue_vert_VertexOutput {
+    dr_residue_vert_vUv: vec2<f32>,
+    dr_residue_vert_vLight: vec3<f32>,
+    dr_residue_vert_gl_Position: vec4<f32>,
+}
+
+var<private> dr_residue_vert_position_1: vec3<f32>;
+var<private> dr_residue_vert_uv_1: vec2<f32>;
+var<private> dr_residue_vert_vUv: vec2<f32>;
+var<private> dr_residue_vert_vLight: vec3<f32>;
+var<private> dr_residue_vert_global: dr_residue_vert_DrInputs;
+var<private> dr_residue_vert_gl_Position: vec4<f32>;
+
+fn dr_residue_vert_main_1() {
+    var ax: vec3<f32>;
+    var ay: vec3<f32>;
+    var az: vec3<f32>;
+
+    let _e12 = dr_residue_vert_uv_1;
+    dr_residue_vert_vUv = _e12;
+    let _e15 = dr_residue_vert_global.modelMatrix[0];
+    ax = normalize(_e15.xyz);
+    let _e21 = dr_residue_vert_global.modelMatrix[1];
+    ay = normalize(_e21.xyz);
+    let _e27 = dr_residue_vert_global.modelMatrix[2];
+    az = normalize(_e27.xyz);
+    let _e31 = dr_residue_vert_global.uLightDir;
+    let _e32 = ax;
+    let _e34 = dr_residue_vert_global.uLightDir;
+    let _e35 = ay;
+    let _e37 = dr_residue_vert_global.uLightDir;
+    let _e38 = az;
+    dr_residue_vert_vLight = normalize(vec3<f32>(dot(_e31, _e32), dot(_e34, _e35), -(dot(_e37, _e38))));
+    let _e44 = dr_residue_vert_global.projectionMatrix;
+    let _e45 = dr_residue_vert_global.modelViewMatrix;
+    let _e47 = dr_residue_vert_position_1;
+    dr_residue_vert_gl_Position = ((_e44 * _e45) * vec4<f32>(_e47.x, _e47.y, _e47.z, 1f));
+    return;
+}
+
+fn dr_residue_vert_main(position: vec3<f32>, uv: vec2<f32>) -> dr_residue_vert_VertexOutput {
+    dr_residue_vert_position_1 = position;
+    dr_residue_vert_uv_1 = uv;
+    dr_residue_vert_main_1();
+    let _e21 = dr_residue_vert_vUv;
+    let _e23 = dr_residue_vert_vLight;
+    let _e25 = dr_residue_vert_gl_Position;
+    return dr_residue_vert_VertexOutput(_e21, _e23, _e25);
+}
+`},fragment:{uniforms:[{name:"uDecalType",type:"int"},{name:"uTime",type:"float"},{name:"uAge",type:"float"},{name:"uSeed",type:"float"},{name:"uIntensity",type:"float"},{name:"uWidth",type:"float"},{name:"uRadius",type:"float"},{name:"uColorA",type:"vec3"},{name:"uColorB",type:"vec3"},{name:"uGlobalGlow",type:"float"}],textures:[],inputs:[{name:"vUv",type:"vec2"},{name:"vLight",type:"vec3"}],outputs:[],wgsl:`fn dr_residue_frag(arg_uDecalType: i32, arg_uTime: f32, arg_uAge: f32, arg_uSeed: f32, arg_uIntensity: f32, arg_uWidth: f32, arg_uRadius: f32, arg_uColorA: vec3f, arg_uColorB: vec3f, arg_uGlobalGlow: f32, in_vUv: vec2f, in_vLight: vec3f) -> vec4f {
+dr_residue_frag_global = dr_residue_frag_DrInputs(arg_uDecalType, arg_uTime, arg_uAge, arg_uSeed, arg_uIntensity, arg_uWidth, arg_uRadius, arg_uColorA, arg_uColorB, arg_uGlobalGlow);
+let drResult = dr_residue_frag_main(in_vUv, in_vLight);
+return drResult.dr_residue_frag_drColor;
+}
+struct dr_residue_frag_DrInputs {
+    uDecalType: i32,
+    uTime: f32,
+    uAge: f32,
+    uSeed: f32,
+    uIntensity: f32,
+    uWidth: f32,
+    uRadius: f32,
+    uColorA: vec3<f32>,
+    uColorB: vec3<f32>,
+    uGlobalGlow: f32,
+}
+
+struct dr_residue_frag_FragmentOutput {
+    dr_residue_frag_drColor: vec4<f32>,
+}
+
+const dr_residue_frag_PackUpscale: f32 = 1.0039216f;
+const dr_residue_frag_UnpackDownscale: f32 = 0.99609375f;
+const dr_residue_frag_ShiftRight8_: f32 = 0.00390625f;
+const dr_residue_frag_Inv255_: f32 = 0.003921569f;
+const dr_residue_frag_PackFactors: vec4<f32> = vec4<f32>(1f, 256f, 65536f, 16777216f);
+const dr_residue_frag_UnpackFactors2_: vec2<f32> = vec2<f32>(0.99609375f, 0.00390625f);
+const dr_residue_frag_UnpackFactors3_: vec3<f32> = vec3<f32>(0.99609375f, 0.0038909912f, 0.000015258789f);
+const dr_residue_frag_UnpackFactors4_: vec4<f32> = vec4<f32>(0.99609375f, 0.0038909912f, 0.000015199184f, 0.000000059604645f);
+
+var<private> dr_residue_frag_vUv_1: vec2<f32>;
+var<private> dr_residue_frag_vLight_1: vec3<f32>;
+var<private> dr_residue_frag_drColor: vec4<f32>;
+var<private> dr_residue_frag_global: dr_residue_frag_DrInputs;
+
+fn dr_residue_frag_drSplitFraction(value: f32, whole: ptr<function, f32>) -> f32 {
+    var value_1: f32;
+
+    value_1 = value;
+    let _e26 = value_1;
+    (*whole) = trunc(_e26);
+    let _e28 = value_1;
+    let _e29 = (*whole);
+    return (_e28 - _e29);
+}
+
+fn dr_residue_frag_mod289v3_(x: vec3<f32>) -> vec3<f32> {
+    var x_1: vec3<f32>;
+
+    x_1 = x;
+    let _e25 = x_1;
+    let _e26 = x_1;
+    return (_e25 - (floor((_e26 * 0.0034602077f)) * 289f));
+}
+
+fn dr_residue_frag_mod289v4_(x_2: vec4<f32>) -> vec4<f32> {
+    var x_3: vec4<f32>;
+
+    x_3 = x_2;
+    let _e25 = x_3;
+    let _e26 = x_3;
+    return (_e25 - (floor((_e26 * 0.0034602077f)) * 289f));
+}
+
+fn dr_residue_frag_permute289_(x_4: vec4<f32>) -> vec4<f32> {
+    var x_5: vec4<f32>;
+
+    x_5 = x_4;
+    let _e25 = x_5;
+    let _e31 = x_5;
+    let _e33 = dr_residue_frag_mod289v4_((((_e25 * 34f) + vec4(1f)) * _e31));
+    return _e33;
+}
+
+fn dr_residue_frag_taylorInvSqrt4_(r: vec4<f32>) -> vec4<f32> {
+    var r_1: vec4<f32>;
+
+    r_1 = r;
+    let _e27 = r_1;
+    return (vec4(1.7928429f) - (0.85373473f * _e27));
+}
+
+fn dr_residue_frag_hash11_(p: f32) -> f32 {
+    var p_1: f32;
+
+    p_1 = p;
+    let _e25 = p_1;
+    p_1 = fract((_e25 * 0.1031f));
+    let _e29 = p_1;
+    let _e30 = p_1;
+    p_1 = (_e29 * (_e30 + 33.33f));
+    let _e34 = p_1;
+    let _e35 = p_1;
+    let _e36 = p_1;
+    p_1 = (_e34 * (_e35 + _e36));
+    let _e39 = p_1;
+    return fract(_e39);
+}
+
+fn dr_residue_frag_hash21_(p_2: f32) -> vec2<f32> {
+    var p_3: f32;
+    var p3_: vec3<f32>;
+
+    p_3 = p_2;
+    let _e25 = p_3;
+    p3_ = fract((vec3(_e25) * vec3<f32>(0.1031f, 0.103f, 0.0973f)));
+    let _e34 = p3_;
+    let _e35 = p3_;
+    let _e36 = p3_;
+    p3_ = (_e34 + vec3(dot(_e35, (_e36.yzx + vec3(33.33f)))));
+    let _e44 = p3_;
+    let _e46 = p3_;
+    let _e49 = p3_;
+    return fract(((_e44.xx + _e46.yz) * _e49.zy));
+}
+
+fn dr_residue_frag_hash31_(p_4: f32) -> vec3<f32> {
+    var p_5: f32;
+    var p3_1: vec3<f32>;
+
+    p_5 = p_4;
+    let _e25 = p_5;
+    p3_1 = fract((vec3(_e25) * vec3<f32>(0.1031f, 0.103f, 0.0973f)));
+    let _e34 = p3_1;
+    let _e35 = p3_1;
+    let _e36 = p3_1;
+    p3_1 = (_e34 + vec3(dot(_e35, (_e36.yxz + vec3(33.33f)))));
+    let _e44 = p3_1;
+    let _e46 = p3_1;
+    let _e49 = p3_1;
+    return fract(((_e44.xxy + _e46.yzz) * _e49.zyx));
+}
+
+fn dr_residue_frag_hash13_(p3_2: vec3<f32>) -> f32 {
+    var p3_3: vec3<f32>;
+
+    p3_3 = p3_2;
+    let _e25 = p3_3;
+    p3_3 = fract((_e25 * 0.1031f));
+    let _e29 = p3_3;
+    let _e30 = p3_3;
+    let _e31 = p3_3;
+    p3_3 = (_e29 + vec3(dot(_e30, (_e31.zyx + vec3(31.32f)))));
+    let _e39 = p3_3;
+    let _e41 = p3_3;
+    let _e44 = p3_3;
+    return fract(((_e39.x + _e41.y) * _e44.z));
+}
+
+fn dr_residue_frag_snoise(v: vec3<f32>) -> f32 {
+    var v_1: vec3<f32>;
+    var C: vec2<f32> = vec2<f32>(0.16666667f, 0.33333334f);
+    var D: vec4<f32> = vec4<f32>(0f, 0.5f, 1f, 2f);
+    var i: vec3<f32>;
+    var x0_: vec3<f32>;
+    var g: vec3<f32>;
+    var l: vec3<f32>;
+    var i1_: vec3<f32>;
+    var i2_: vec3<f32>;
+    var x1_: vec3<f32>;
+    var x2_: vec3<f32>;
+    var x3_: vec3<f32>;
+    var p_6: vec4<f32>;
+    var n: f32 = 0.14285715f;
+    var ns: vec3<f32>;
+    var j: vec4<f32>;
+    var x_6: vec4<f32>;
+    var y: vec4<f32>;
+    var x_7: vec4<f32>;
+    var y_1: vec4<f32>;
+    var h: vec4<f32>;
+    var b0_: vec4<f32>;
+    var b1_: vec4<f32>;
+    var s0_: vec4<f32>;
+    var s1_: vec4<f32>;
+    var sh: vec4<f32>;
+    var a0_: vec4<f32>;
+    var a1_: vec4<f32>;
+    var p0_: vec3<f32>;
+    var p1_: vec3<f32>;
+    var p2_: vec3<f32>;
+    var p3_4: vec3<f32>;
+    var norm: vec4<f32>;
+    var m: vec4<f32>;
+
+    v_1 = v;
+    let _e39 = v_1;
+    let _e40 = v_1;
+    let _e41 = C;
+    i = floor((_e39 + vec3(dot(_e40, _e41.yyy))));
+    let _e48 = v_1;
+    let _e49 = i;
+    let _e51 = i;
+    let _e52 = C;
+    x0_ = ((_e48 - _e49) + vec3(dot(_e51, _e52.xxx)));
+    let _e58 = x0_;
+    let _e60 = x0_;
+    g = step(_e58.yzx, _e60.xyz);
+    let _e65 = g;
+    l = (vec3(1f) - _e65);
+    let _e69 = g;
+    let _e71 = l;
+    i1_ = min(_e69.xyz, _e71.zxy);
+    let _e75 = g;
+    let _e77 = l;
+    i2_ = max(_e75.xyz, _e77.zxy);
+    let _e81 = x0_;
+    let _e82 = i1_;
+    let _e84 = C;
+    x1_ = ((_e81 - _e82) + _e84.xxx);
+    let _e88 = x0_;
+    let _e89 = i2_;
+    let _e91 = C;
+    x2_ = ((_e88 - _e89) + _e91.yyy);
+    let _e95 = x0_;
+    let _e96 = D;
+    x3_ = (_e95 - _e96.yyy);
+    let _e100 = i;
+    let _e101 = dr_residue_frag_mod289v3_(_e100);
+    i = _e101;
+    let _e102 = i;
+    let _e105 = i1_;
+    let _e107 = i2_;
+    let _e113 = dr_residue_frag_permute289_((vec4(_e102.z) + vec4<f32>(0f, _e105.z, _e107.z, 1f)));
+    let _e114 = i;
+    let _e119 = i1_;
+    let _e121 = i2_;
+    let _e126 = dr_residue_frag_permute289_(((_e113 + vec4(_e114.y)) + vec4<f32>(0f, _e119.y, _e121.y, 1f)));
+    let _e127 = i;
+    let _e132 = i1_;
+    let _e134 = i2_;
+    let _e139 = dr_residue_frag_permute289_(((_e126 + vec4(_e127.x)) + vec4<f32>(0f, _e132.x, _e134.x, 1f)));
+    p_6 = _e139;
+    let _e143 = n;
+    let _e144 = D;
+    let _e147 = D;
+    ns = ((_e143 * _e144.wyz) - _e147.xzx);
+    let _e151 = p_6;
+    let _e153 = p_6;
+    let _e154 = ns;
+    let _e157 = ns;
+    j = (_e151 - (49f * floor(((_e153 * _e154.z) * _e157.z))));
+    let _e164 = j;
+    let _e165 = ns;
+    x_6 = floor((_e164 * _e165.z));
+    let _e170 = j;
+    let _e172 = x_6;
+    y = floor((_e170 - (7f * _e172)));
+    let _e177 = x_6;
+    let _e178 = ns;
+    let _e181 = ns;
+    x_7 = ((_e177 * _e178.x) + _e181.yyyy);
+    let _e185 = y;
+    let _e186 = ns;
+    let _e189 = ns;
+    y_1 = ((_e185 * _e186.x) + _e189.yyyy);
+    let _e194 = x_7;
+    let _e198 = y_1;
+    h = ((vec4(1f) - abs(_e194)) - abs(_e198));
+    let _e202 = x_7;
+    let _e203 = _e202.xy;
+    let _e204 = y_1;
+    let _e205 = _e204.xy;
+    b0_ = vec4<f32>(_e203.x, _e203.y, _e205.x, _e205.y);
+    let _e212 = x_7;
+    let _e213 = _e212.zw;
+    let _e214 = y_1;
+    let _e215 = _e214.zw;
+    b1_ = vec4<f32>(_e213.x, _e213.y, _e215.x, _e215.y);
+    let _e222 = b0_;
+    s0_ = ((floor(_e222) * 2f) + vec4(1f));
+    let _e230 = b1_;
+    s1_ = ((floor(_e230) * 2f) + vec4(1f));
+    let _e238 = h;
+    sh = -(step(_e238, vec4(0f)));
+    let _e244 = b0_;
+    let _e246 = s0_;
+    let _e248 = sh;
+    a0_ = (_e244.xzyw + (_e246.xzyw * _e248.xxyy));
+    let _e253 = b1_;
+    let _e255 = s1_;
+    let _e257 = sh;
+    a1_ = (_e253.xzyw + (_e255.xzyw * _e257.zzww));
+    let _e262 = a0_;
+    let _e263 = _e262.xy;
+    let _e264 = h;
+    p0_ = vec3<f32>(_e263.x, _e263.y, _e264.x);
+    let _e270 = a0_;
+    let _e271 = _e270.zw;
+    let _e272 = h;
+    p1_ = vec3<f32>(_e271.x, _e271.y, _e272.y);
+    let _e278 = a1_;
+    let _e279 = _e278.xy;
+    let _e280 = h;
+    p2_ = vec3<f32>(_e279.x, _e279.y, _e280.z);
+    let _e286 = a1_;
+    let _e287 = _e286.zw;
+    let _e288 = h;
+    p3_4 = vec3<f32>(_e287.x, _e287.y, _e288.w);
+    let _e294 = p0_;
+    let _e295 = p0_;
+    let _e297 = p1_;
+    let _e298 = p1_;
+    let _e300 = p2_;
+    let _e301 = p2_;
+    let _e303 = p3_4;
+    let _e304 = p3_4;
+    let _e307 = dr_residue_frag_taylorInvSqrt4_(vec4<f32>(dot(_e294, _e295), dot(_e297, _e298), dot(_e300, _e301), dot(_e303, _e304)));
+    norm = _e307;
+    let _e309 = p0_;
+    let _e310 = norm;
+    p0_ = (_e309 * _e310.x);
+    let _e313 = p1_;
+    let _e314 = norm;
+    p1_ = (_e313 * _e314.y);
+    let _e317 = p2_;
+    let _e318 = norm;
+    p2_ = (_e317 * _e318.z);
+    let _e321 = p3_4;
+    let _e322 = norm;
+    p3_4 = (_e321 * _e322.w);
+    let _e326 = x0_;
+    let _e327 = x0_;
+    let _e329 = x1_;
+    let _e330 = x1_;
+    let _e332 = x2_;
+    let _e333 = x2_;
+    let _e335 = x3_;
+    let _e336 = x3_;
+    m = max((vec4(0.6f) - vec4<f32>(dot(_e326, _e327), dot(_e329, _e330), dot(_e332, _e333), dot(_e335, _e336))), vec4(0f));
+    let _e345 = m;
+    let _e346 = m;
+    m = (_e345 * _e346);
+    let _e349 = m;
+    let _e350 = m;
+    let _e352 = p0_;
+    let _e353 = x0_;
+    let _e355 = p1_;
+    let _e356 = x1_;
+    let _e358 = p2_;
+    let _e359 = x2_;
+    let _e361 = p3_4;
+    let _e362 = x3_;
+    return (42f * dot((_e349 * _e350), vec4<f32>(dot(_e352, _e353), dot(_e355, _e356), dot(_e358, _e359), dot(_e361, _e362))));
+}
+
+fn dr_residue_frag_snoise01_(p_7: vec3<f32>) -> f32 {
+    var p_8: vec3<f32>;
+
+    p_8 = p_7;
+    let _e25 = p_8;
+    let _e26 = dr_residue_frag_snoise(_e25);
+    return ((_e26 * 0.5f) + 0.5f);
+}
+
+fn dr_residue_frag_fbm3_(p_9: vec3<f32>) -> f32 {
+    var p_10: vec3<f32>;
+    var v_2: f32 = 0f;
+    var a: f32 = 0.5f;
+    var i_1: i32 = 0i;
+
+    p_10 = p_9;
+    loop {
+        let _e31 = i_1;
+        if !((_e31 < 3i)) {
+            break;
+        }
+        {
+            let _e38 = v_2;
+            let _e39 = a;
+            let _e40 = p_10;
+            let _e41 = dr_residue_frag_snoise(_e40);
+            v_2 = (_e38 + (_e39 * _e41));
+            let _e44 = p_10;
+            p_10 = (_e44 * 2.02f);
+            let _e47 = a;
+            a = (_e47 * 0.5f);
+        }
+        continuing {
+            let _e35 = i_1;
+            i_1 = (_e35 + 1i);
+        }
+    }
+    let _e50 = v_2;
+    return _e50;
+}
+
+fn dr_residue_frag_fbm4_(p_11: vec3<f32>) -> f32 {
+    var p_12: vec3<f32>;
+    var v_3: f32 = 0f;
+    var a_1: f32 = 0.5f;
+    var i_2: i32 = 0i;
+
+    p_12 = p_11;
+    loop {
+        let _e31 = i_2;
+        if !((_e31 < 4i)) {
+            break;
+        }
+        {
+            let _e38 = v_3;
+            let _e39 = a_1;
+            let _e40 = p_12;
+            let _e41 = dr_residue_frag_snoise(_e40);
+            v_3 = (_e38 + (_e39 * _e41));
+            let _e44 = p_12;
+            p_12 = ((_e44 * 2.03f) + vec3<f32>(17.3f, 5.1f, 9.7f));
+            let _e52 = a_1;
+            a_1 = (_e52 * 0.5f);
+        }
+        continuing {
+            let _e35 = i_2;
+            i_2 = (_e35 + 1i);
+        }
+    }
+    let _e55 = v_3;
+    return _e55;
+}
+
+fn dr_residue_frag_ridged(p_13: vec3<f32>, unusedOctaves: i32) -> f32 {
+    var p_14: vec3<f32>;
+    var unusedOctaves_1: i32;
+    var v_4: f32 = 0f;
+    var a_2: f32 = 0.5f;
+    var i_3: i32 = 0i;
+
+    p_14 = p_13;
+    unusedOctaves_1 = unusedOctaves;
+    loop {
+        let _e33 = i_3;
+        if !((_e33 < 4i)) {
+            break;
+        }
+        {
+            let _e40 = v_4;
+            let _e41 = a_2;
+            let _e43 = p_14;
+            let _e44 = dr_residue_frag_snoise(_e43);
+            v_4 = (_e40 + (_e41 * (1f - abs(_e44))));
+            let _e49 = p_14;
+            p_14 = (_e49 * 2.06f);
+            let _e52 = a_2;
+            a_2 = (_e52 * 0.5f);
+        }
+        continuing {
+            let _e37 = i_3;
+            i_3 = (_e37 + 1i);
+        }
+    }
+    let _e55 = v_4;
+    return _e55;
+}
+
+fn dr_residue_frag_curlNoise(p_15: vec3<f32>) -> vec3<f32> {
+    var p_16: vec3<f32>;
+    var e: f32 = 0.12f;
+    var dx: vec3<f32>;
+    var dy: vec3<f32>;
+    var dz: vec3<f32>;
+    var x0_1: f32;
+    var x1_1: f32;
+    var y0_: f32;
+    var y1_: f32;
+    var z0_: f32;
+    var z1_: f32;
+    var pb: vec3<f32>;
+    var bx0_: f32;
+    var bx1_: f32;
+    var by0_: f32;
+    var by1_: f32;
+    var bz0_: f32;
+    var bz1_: f32;
+    var inv: f32;
+    var grad1_: vec3<f32>;
+    var grad2_: vec3<f32>;
+
+    p_16 = p_15;
+    let _e27 = e;
+    dx = vec3<f32>(_e27, 0f, 0f);
+    let _e33 = e;
+    dy = vec3<f32>(0f, _e33, 0f);
+    let _e39 = e;
+    dz = vec3<f32>(0f, 0f, _e39);
+    let _e42 = p_16;
+    let _e43 = dx;
+    let _e45 = dr_residue_frag_snoise((_e42 - _e43));
+    x0_1 = _e45;
+    let _e47 = p_16;
+    let _e48 = dx;
+    let _e50 = dr_residue_frag_snoise((_e47 + _e48));
+    x1_1 = _e50;
+    let _e52 = p_16;
+    let _e53 = dy;
+    let _e55 = dr_residue_frag_snoise((_e52 - _e53));
+    y0_ = _e55;
+    let _e57 = p_16;
+    let _e58 = dy;
+    let _e60 = dr_residue_frag_snoise((_e57 + _e58));
+    y1_ = _e60;
+    let _e62 = p_16;
+    let _e63 = dz;
+    let _e65 = dr_residue_frag_snoise((_e62 - _e63));
+    z0_ = _e65;
+    let _e67 = p_16;
+    let _e68 = dz;
+    let _e70 = dr_residue_frag_snoise((_e67 + _e68));
+    z1_ = _e70;
+    let _e72 = p_16;
+    pb = (_e72 + vec3<f32>(31.416f, 47.853f, 12.793f));
+    let _e79 = pb;
+    let _e80 = dx;
+    let _e82 = dr_residue_frag_snoise((_e79 - _e80));
+    bx0_ = _e82;
+    let _e84 = pb;
+    let _e85 = dx;
+    let _e87 = dr_residue_frag_snoise((_e84 + _e85));
+    bx1_ = _e87;
+    let _e89 = pb;
+    let _e90 = dy;
+    let _e92 = dr_residue_frag_snoise((_e89 - _e90));
+    by0_ = _e92;
+    let _e94 = pb;
+    let _e95 = dy;
+    let _e97 = dr_residue_frag_snoise((_e94 + _e95));
+    by1_ = _e97;
+    let _e99 = pb;
+    let _e100 = dz;
+    let _e102 = dr_residue_frag_snoise((_e99 - _e100));
+    bz0_ = _e102;
+    let _e104 = pb;
+    let _e105 = dz;
+    let _e107 = dr_residue_frag_snoise((_e104 + _e105));
+    bz1_ = _e107;
+    let _e111 = e;
+    inv = (1f / (2f * _e111));
+    let _e115 = x1_1;
+    let _e116 = x0_1;
+    let _e118 = y1_;
+    let _e119 = y0_;
+    let _e121 = z1_;
+    let _e122 = z0_;
+    let _e125 = inv;
+    grad1_ = (vec3<f32>((_e115 - _e116), (_e118 - _e119), (_e121 - _e122)) * _e125);
+    let _e128 = bx1_;
+    let _e129 = bx0_;
+    let _e131 = by1_;
+    let _e132 = by0_;
+    let _e134 = bz1_;
+    let _e135 = bz0_;
+    let _e138 = inv;
+    grad2_ = (vec3<f32>((_e128 - _e129), (_e131 - _e132), (_e134 - _e135)) * _e138);
+    let _e141 = grad1_;
+    let _e142 = grad2_;
+    return normalize((cross(_e141, _e142) + vec3(0.00001f)));
+}
+
+fn dr_residue_frag_voronoi2_(p_17: vec2<f32>) -> vec2<f32> {
+    var p_18: vec2<f32>;
+    var n_1: vec2<f32>;
+    var f: vec2<f32>;
+    var minDist: f32 = 8f;
+    var id: f32 = 0f;
+    var j_1: i32 = -1i;
+    var i_4: i32;
+    var g_1: vec2<f32>;
+    var o: vec2<f32>;
+    var r_2: vec2<f32>;
+    var d: f32;
+
+    p_18 = p_17;
+    let _e25 = p_18;
+    n_1 = floor(_e25);
+    let _e28 = p_18;
+    f = fract(_e28);
+    loop {
+        let _e38 = j_1;
+        if !((_e38 <= 1i)) {
+            break;
+        }
+        {
+            i_4 = -1i;
+            loop {
+                let _e48 = i_4;
+                if !((_e48 <= 1i)) {
+                    break;
+                }
+                {
+                    let _e55 = i_4;
+                    let _e57 = j_1;
+                    g_1 = vec2<f32>(f32(_e55), f32(_e57));
+                    let _e61 = n_1;
+                    let _e62 = g_1;
+                    let _e68 = dr_residue_frag_hash21_(dot((_e61 + _e62), vec2<f32>(7.13f, 113.17f)));
+                    o = _e68;
+                    let _e70 = g_1;
+                    let _e71 = o;
+                    let _e73 = f;
+                    r_2 = ((_e70 + _e71) - _e73);
+                    let _e76 = r_2;
+                    let _e77 = r_2;
+                    d = dot(_e76, _e77);
+                    let _e80 = d;
+                    let _e81 = minDist;
+                    if (_e80 < _e81) {
+                        {
+                            let _e83 = d;
+                            minDist = _e83;
+                            let _e84 = n_1;
+                            let _e85 = g_1;
+                            let _e91 = dr_residue_frag_hash11_(dot((_e84 + _e85), vec2<f32>(31.7f, 57.1f)));
+                            id = _e91;
+                        }
+                    }
+                }
+                continuing {
+                    let _e52 = i_4;
+                    i_4 = (_e52 + 1i);
+                }
+            }
+        }
+        continuing {
+            let _e42 = j_1;
+            j_1 = (_e42 + 1i);
+        }
+    }
+    let _e92 = minDist;
+    let _e94 = id;
+    return vec2<f32>(sqrt(_e92), _e94);
+}
+
+fn dr_residue_frag_rot2_(a_3: f32) -> mat2x2<f32> {
+    var a_4: f32;
+    var s: f32;
+    var c: f32;
+
+    a_4 = a_3;
+    let _e25 = a_4;
+    s = sin(_e25);
+    let _e28 = a_4;
+    c = cos(_e28);
+    let _e31 = c;
+    let _e32 = s;
+    let _e34 = s;
+    let _e35 = c;
+    return mat2x2<f32>(vec2<f32>(_e31, -(_e32)), vec2<f32>(_e34, _e35));
+}
+
+fn dr_residue_frag_packNormalToRGB(normal: vec3<f32>) -> vec3<f32> {
+    var normal_1: vec3<f32>;
+
+    normal_1 = normal;
+    let _e25 = normal_1;
+    return ((normalize(_e25) * 0.5f) + vec3(0.5f));
+}
+
+fn dr_residue_frag_unpackRGBToNormal(rgb: vec3<f32>) -> vec3<f32> {
+    var rgb_1: vec3<f32>;
+
+    rgb_1 = rgb;
+    let _e26 = rgb_1;
+    return ((2f * _e26.xyz) - vec3(1f));
+}
+
+fn dr_residue_frag_packDepthToRGBA(v_5: f32) -> vec4<f32> {
+    var v_6: f32;
+    var vuf: f32;
+    var af: f32;
+    var bf: f32;
+    var gf: f32;
+
+    v_6 = v_5;
+    let _e33 = v_6;
+    if (_e33 <= 0f) {
+        return vec4<f32>(0f, 0f, 0f, 0f);
+    }
+    let _e41 = v_6;
+    if (_e41 >= 1f) {
+        return vec4<f32>(1f, 1f, 1f, 1f);
+    }
+    let _e50 = v_6;
+    let _e59 = dr_residue_frag_drSplitFraction((_e50 * 16777216f), (&vuf));
+    af = _e59;
+    let _e61 = vuf;
+    let _e65 = dr_residue_frag_drSplitFraction((_e61 * dr_residue_frag_ShiftRight8_), (&vuf));
+    bf = _e65;
+    let _e67 = vuf;
+    let _e71 = dr_residue_frag_drSplitFraction((_e67 * dr_residue_frag_ShiftRight8_), (&vuf));
+    gf = _e71;
+    let _e73 = vuf;
+    let _e75 = gf;
+    let _e77 = bf;
+    let _e79 = af;
+    return vec4<f32>((_e73 * dr_residue_frag_Inv255_), (_e75 * dr_residue_frag_PackUpscale), (_e77 * dr_residue_frag_PackUpscale), _e79);
+}
+
+fn dr_residue_frag_packDepthToRGB(v_7: f32) -> vec3<f32> {
+    var v_8: f32;
+    var vuf_1: f32;
+    var bf_1: f32;
+    var gf_1: f32;
+
+    v_8 = v_7;
+    let _e33 = v_8;
+    if (_e33 <= 0f) {
+        return vec3<f32>(0f, 0f, 0f);
+    }
+    let _e40 = v_8;
+    if (_e40 >= 1f) {
+        return vec3<f32>(1f, 1f, 1f);
+    }
+    let _e48 = v_8;
+    let _e57 = dr_residue_frag_drSplitFraction((_e48 * 65536f), (&vuf_1));
+    bf_1 = _e57;
+    let _e59 = vuf_1;
+    let _e63 = dr_residue_frag_drSplitFraction((_e59 * dr_residue_frag_ShiftRight8_), (&vuf_1));
+    gf_1 = _e63;
+    let _e65 = vuf_1;
+    let _e67 = gf_1;
+    let _e69 = bf_1;
+    return vec3<f32>((_e65 * dr_residue_frag_Inv255_), (_e67 * dr_residue_frag_PackUpscale), _e69);
+}
+
+fn dr_residue_frag_packDepthToRG(v_9: f32) -> vec2<f32> {
+    var v_10: f32;
+    var vuf_2: f32;
+    var gf_2: f32;
+
+    v_10 = v_9;
+    let _e33 = v_10;
+    if (_e33 <= 0f) {
+        return vec2<f32>(0f, 0f);
+    }
+    let _e39 = v_10;
+    if (_e39 >= 1f) {
+        return vec2<f32>(1f, 1f);
+    }
+    let _e46 = v_10;
+    let _e51 = dr_residue_frag_drSplitFraction((_e46 * 256f), (&vuf_2));
+    gf_2 = _e51;
+    let _e53 = vuf_2;
+    let _e55 = gf_2;
+    return vec2<f32>((_e53 * dr_residue_frag_Inv255_), _e55);
+}
+
+fn dr_residue_frag_unpackRGBAToDepth(v_11: vec4<f32>) -> f32 {
+    var v_12: vec4<f32>;
+
+    v_12 = v_11;
+    let _e33 = v_12;
+    return dot(_e33, dr_residue_frag_UnpackFactors4_);
+}
+
+fn dr_residue_frag_unpackRGBToDepth(v_13: vec3<f32>) -> f32 {
+    var v_14: vec3<f32>;
+
+    v_14 = v_13;
+    let _e33 = v_14;
+    return dot(_e33, dr_residue_frag_UnpackFactors3_);
+}
+
+fn dr_residue_frag_unpackRGToDepth(v_15: vec2<f32>) -> f32 {
+    var v_16: vec2<f32>;
+
+    v_16 = v_15;
+    let _e33 = v_16;
+    let _e39 = v_16;
+    return ((_e33.x * 0.99609375f) + (_e39.y * 0.00390625f));
+}
+
+fn dr_residue_frag_pack2HalfToRGBA(v_17: vec2<f32>) -> vec4<f32> {
+    var v_18: vec2<f32>;
+    var r_3: vec4<f32>;
+
+    v_18 = v_17;
+    let _e33 = v_18;
+    let _e35 = v_18;
+    let _e40 = v_18;
+    let _e42 = v_18;
+    r_3 = vec4<f32>(_e33.x, fract((_e35.x * 255f)), _e40.y, fract((_e42.y * 255f)));
+    let _e49 = r_3;
+    let _e51 = r_3;
+    let _e56 = r_3;
+    let _e58 = r_3;
+    let _e60 = r_3;
+    let _e65 = r_3;
+    return vec4<f32>((_e49.x - (_e51.y / 255f)), _e56.y, (_e58.z - (_e60.w / 255f)), _e65.w);
+}
+
+fn dr_residue_frag_unpackRGBATo2Half(v_19: vec4<f32>) -> vec2<f32> {
+    var v_20: vec4<f32>;
+
+    v_20 = v_19;
+    let _e33 = v_20;
+    let _e35 = v_20;
+    let _e40 = v_20;
+    let _e42 = v_20;
+    return vec2<f32>((_e33.x + (_e35.y / 255f)), (_e40.z + (_e42.w / 255f)));
+}
+
+fn dr_residue_frag_viewZToOrthographicDepth(viewZ: f32, near: f32, far: f32) -> f32 {
+    var viewZ_1: f32;
+    var near_1: f32;
+    var far_1: f32;
+
+    viewZ_1 = viewZ;
+    near_1 = near;
+    far_1 = far;
+    let _e37 = viewZ_1;
+    let _e38 = near_1;
+    let _e40 = near_1;
+    let _e41 = far_1;
+    return ((_e37 + _e38) / (_e40 - _e41));
+}
+
+fn dr_residue_frag_orthographicDepthToViewZ(depth: f32, near_2: f32, far_2: f32) -> f32 {
+    var depth_1: f32;
+    var near_3: f32;
+    var far_3: f32;
+
+    depth_1 = depth;
+    near_3 = near_2;
+    far_3 = far_2;
+    let _e37 = depth_1;
+    let _e38 = near_3;
+    let _e39 = far_3;
+    let _e42 = near_3;
+    return ((_e37 * (_e38 - _e39)) - _e42);
+}
+
+fn dr_residue_frag_viewZToPerspectiveDepth(viewZ_2: f32, near_4: f32, far_4: f32) -> f32 {
+    var viewZ_3: f32;
+    var near_5: f32;
+    var far_5: f32;
+
+    viewZ_3 = viewZ_2;
+    near_5 = near_4;
+    far_5 = far_4;
+    let _e37 = near_5;
+    let _e38 = viewZ_3;
+    let _e40 = far_5;
+    let _e42 = far_5;
+    let _e43 = near_5;
+    let _e45 = viewZ_3;
+    return (((_e37 + _e38) * _e40) / ((_e42 - _e43) * _e45));
+}
+
+fn dr_residue_frag_perspectiveDepthToViewZ(depth_2: f32, near_6: f32, far_6: f32) -> f32 {
+    var depth_3: f32;
+    var near_7: f32;
+    var far_7: f32;
+
+    depth_3 = depth_2;
+    near_7 = near_6;
+    far_7 = far_6;
+    let _e37 = near_7;
+    let _e38 = far_7;
+    let _e40 = far_7;
+    let _e41 = near_7;
+    let _e43 = depth_3;
+    let _e45 = far_7;
+    return ((_e37 * _e38) / (((_e40 - _e41) * _e43) - _e45));
+}
+
+fn dr_residue_frag_softFade(sceneDepthTexture: texture_2d<f32>, sceneDepthSampler: sampler, screenUV: vec2<f32>, fragViewZ: f32, near_8: f32, far_8: f32, fadeDist: f32) -> f32 {
+    var screenUV_1: vec2<f32>;
+    var fragViewZ_1: f32;
+    var near_9: f32;
+    var far_9: f32;
+    var fadeDist_1: f32;
+    var packed: f32;
+    var sceneViewZ: f32;
+
+    screenUV_1 = screenUV;
+    fragViewZ_1 = fragViewZ;
+    near_9 = near_8;
+    far_9 = far_8;
+    fadeDist_1 = fadeDist;
+    let _e43 = screenUV_1;
+    let _e44 = textureSample(sceneDepthTexture, sceneDepthSampler, _e43);
+    let _e45 = dr_residue_frag_unpackRGBAToDepth(_e44);
+    packed = _e45;
+    let _e47 = packed;
+    let _e48 = near_9;
+    let _e49 = far_9;
+    let _e50 = dr_residue_frag_perspectiveDepthToViewZ(_e47, _e48, _e49);
+    sceneViewZ = _e50;
+    let _e52 = fragViewZ_1;
+    let _e53 = sceneViewZ;
+    let _e55 = fadeDist_1;
+    return clamp(((_e52 - _e53) / max(_e55, 0.0001f)), 0f, 1f);
+}
+
+fn dr_residue_frag_fresnelTerm(viewDir: vec3<f32>, normal_2: vec3<f32>, power: f32, scale: f32) -> f32 {
+    var viewDir_1: vec3<f32>;
+    var normal_3: vec3<f32>;
+    var power_1: f32;
+    var scale_1: f32;
+
+    viewDir_1 = viewDir;
+    normal_3 = normal_2;
+    power_1 = power;
+    scale_1 = scale;
+    let _e39 = scale_1;
+    let _e41 = viewDir_1;
+    let _e43 = normal_3;
+    let _e48 = power_1;
+    return clamp((_e39 * pow((1f - abs(dot(normalize(_e41), normalize(_e43)))), _e48)), 0f, 4f);
+}
+
+fn dr_residue_frag_dissolveMask(noiseValue: f32, threshold: f32, edgeWidth: f32) -> vec2<f32> {
+    var noiseValue_1: f32;
+    var threshold_1: f32;
+    var edgeWidth_1: f32;
+    var mask: f32;
+    var edge: f32;
+
+    noiseValue_1 = noiseValue;
+    threshold_1 = threshold;
+    edgeWidth_1 = edgeWidth;
+    let _e37 = threshold_1;
+    let _e38 = noiseValue_1;
+    mask = step(_e37, _e38);
+    let _e41 = threshold_1;
+    let _e42 = threshold_1;
+    let _e43 = edgeWidth_1;
+    let _e45 = noiseValue_1;
+    let _e47 = mask;
+    edge = (smoothstep(_e41, (_e42 + _e43), _e45) - _e47);
+    let _e50 = mask;
+    let _e51 = edge;
+    return vec2<f32>(_e50, clamp(_e51, 0f, 1f));
+}
+
+fn dr_residue_frag_gradient4_(c0_: vec3<f32>, c1_: vec3<f32>, c2_: vec3<f32>, c3_: vec3<f32>, t: f32) -> vec3<f32> {
+    var c0_1: vec3<f32>;
+    var c1_1: vec3<f32>;
+    var c2_1: vec3<f32>;
+    var c3_1: vec3<f32>;
+    var t_1: f32;
+    var a_5: vec3<f32>;
+    var b: vec3<f32>;
+
+    c0_1 = c0_;
+    c1_1 = c1_;
+    c2_1 = c2_;
+    c3_1 = c3_;
+    t_1 = t;
+    let _e41 = t_1;
+    t_1 = clamp(_e41, 0f, 1f);
+    let _e45 = c0_1;
+    let _e46 = c1_1;
+    let _e49 = t_1;
+    a_5 = mix(_e45, _e46, vec3(smoothstep(0f, 0.34f, _e49)));
+    let _e54 = a_5;
+    let _e55 = c2_1;
+    let _e58 = t_1;
+    b = mix(_e54, _e55, vec3(smoothstep(0.3f, 0.68f, _e58)));
+    let _e63 = b;
+    let _e64 = c3_1;
+    let _e67 = t_1;
+    return mix(_e63, _e64, vec3(smoothstep(0.64f, 1f, _e67)));
+}
+
+fn dr_residue_frag_screenUVFromClip(clipPos: vec4<f32>) -> vec2<f32> {
+    var clipPos_1: vec4<f32>;
+
+    clipPos_1 = clipPos;
+    let _e33 = clipPos_1;
+    let _e35 = clipPos_1;
+    return (((_e33.xy / vec2(_e35.w)) * 0.5f) + vec2(0.5f));
+}
+
+fn dr_residue_frag_aastep(threshold_2: f32, value_2: f32) -> f32 {
+    var threshold_3: f32;
+    var value_3: f32;
+    var afwidth: f32;
+
+    threshold_3 = threshold_2;
+    value_3 = value_2;
+    let _e35 = value_3;
+    let _e36 = fwidth(_e35);
+    afwidth = (_e36 * 0.7f);
+    let _e40 = threshold_3;
+    let _e41 = afwidth;
+    let _e43 = threshold_3;
+    let _e44 = afwidth;
+    let _e46 = value_3;
+    return smoothstep((_e40 - _e41), (_e43 + _e44), _e46);
+}
+
+fn dr_residue_frag_snowDepth(q: vec2<f32>, seed: f32, sharpness: f32) -> f32 {
+    var q_1: vec2<f32>;
+    var seed_1: f32;
+    var sharpness_1: f32;
+    var drift: f32;
+    var cell: vec2<f32>;
+    var slabs: f32;
+    var grain: f32;
+
+    q_1 = q;
+    seed_1 = seed;
+    sharpness_1 = sharpness;
+    let _e37 = q_1;
+    let _e39 = (_e37 * 0.85f);
+    let _e40 = seed_1;
+    let _e44 = dr_residue_frag_fbm3_(vec3<f32>(_e39.x, _e39.y, _e40));
+    drift = ((_e44 * 0.5f) + 0.5f);
+    let _e50 = q_1;
+    let _e52 = sharpness_1;
+    let _e57 = seed_1;
+    let _e62 = dr_residue_frag_voronoi2_(((_e50 * (1.4f + (_e52 * 0.9f))) + vec2((_e57 * 7f))));
+    cell = _e62;
+    let _e66 = cell;
+    let _e71 = cell;
+    slabs = ((smoothstep(0f, 0.55f, _e66.x) * 0.3f) + (_e71.y * 0.12f));
+    let _e77 = q_1;
+    let _e79 = sharpness_1;
+    let _e83 = (_e77 * (7f + (_e79 * 5f)));
+    let _e84 = seed_1;
+    let _e90 = dr_residue_frag_snoise01_(vec3<f32>(_e83.x, _e83.y, (_e84 * 3f)));
+    grain = (_e90 * 0.15f);
+    let _e94 = drift;
+    let _e97 = slabs;
+    let _e99 = grain;
+    return (((_e94 * 0.6f) + _e97) + _e99);
+}
+
+fn dr_residue_frag_main_1() {
+    var c_1: vec2<f32>;
+    var d_1: f32;
+    var alpha: f32 = 0f;
+    var color: vec3<f32>;
+    var fadeOut: f32;
+    var n_2: f32;
+    var burn: f32;
+    var embers: f32;
+    var radius: f32;
+    var ring: f32;
+    var inner: f32;
+    var wobble: f32;
+    var ang: f32;
+    var branch: f32;
+    var spread: f32;
+    var radial: f32;
+    var crack: f32;
+    var glow: f32;
+    var radius_1: f32;
+    var ring_1: f32;
+    var radius_2: f32;
+    var n_3: f32;
+    var puff: f32;
+    var seed_2: f32;
+    var sharp: f32;
+    var q_2: vec2<f32>;
+    var warp: vec2<f32>;
+    var lobes: f32;
+    var grow: f32;
+    var reach: f32;
+    var cover: f32;
+    var e_1: f32 = 0.16f;
+    var h_1: f32;
+    var hx: f32;
+    var hy: f32;
+    var nrm: vec3<f32>;
+    var lambert: f32;
+    var shade: f32;
+    var lie: f32;
+    var glint: f32;
+    var lip: f32;
+    var front: f32;
+    var n_4: f32;
+    var ang_1: f32;
+    var fingers: f32;
+    var edge_1: f32;
+    var reach_1: f32;
+    var sheet: f32;
+    var drain: f32;
+    var foam: f32;
+    var cell_1: vec2<f32>;
+    var bubbles: f32;
+    var rim: f32;
+    var wet: f32;
+    var mask_1: f32;
+    var warp_1: f32;
+    var fil: f32;
+    var veins: f32;
+    var grow_1: f32;
+    var edge_2: f32;
+    var front_1: f32;
+    var hot: f32;
+
+    let _e31 = dr_residue_frag_vUv_1;
+    c_1 = ((_e31 - vec2(0.5f)) * 2f);
+    let _e38 = c_1;
+    d_1 = length(_e38);
+    let _e41 = d_1;
+    if (_e41 > 1f) {
+        discard;
+    }
+    let _e46 = dr_residue_frag_global.uColorA;
+    color = _e46;
+    let _e51 = dr_residue_frag_global.uAge;
+    fadeOut = (1f - smoothstep(0.55f, 1f, _e51));
+    let _e55 = dr_residue_frag_global.uDecalType;
+    if (_e55 == 0i) {
+        {
+            let _e58 = c_1;
+            let _e60 = (_e58 * 2.4f);
+            let _e61 = dr_residue_frag_global.uSeed;
+            let _e67 = dr_residue_frag_fbm3_(vec3<f32>(_e60.x, _e60.y, (_e61 * 13f)));
+            n_2 = _e67;
+            let _e71 = d_1;
+            let _e72 = n_2;
+            burn = smoothstep(1f, 0.15f, (_e71 + (_e72 * 0.45f)));
+            let _e79 = c_1;
+            let _e81 = (_e79 * 6f);
+            let _e82 = dr_residue_frag_global.uSeed;
+            let _e85 = dr_residue_frag_global.uTime;
+            let _e92 = dr_residue_frag_snoise(vec3<f32>(_e81.x, _e81.y, ((_e82 * 9f) + (_e85 * 0.35f))));
+            embers = pow(max(0f, _e92), 4f);
+            let _e97 = burn;
+            let _e99 = fadeOut;
+            alpha = (_e97 * (0.85f * _e99));
+            let _e102 = dr_residue_frag_global.uColorA;
+            let _e103 = dr_residue_frag_global.uColorB;
+            let _e104 = embers;
+            let _e106 = dr_residue_frag_global.uAge;
+            color = mix(_e102, _e103, vec3((_e104 * (1f - _e106))));
+            let _e111 = color;
+            let _e112 = embers;
+            let _e113 = dr_residue_frag_global.uColorB;
+            let _e120 = dr_residue_frag_global.uAge;
+            color = (_e111 + (((_e112 * _e113) * 2.5f) * (1f - smoothstep(0f, 0.6f, _e120))));
+        }
+    } else {
+        let _e125 = dr_residue_frag_global.uDecalType;
+        if (_e125 == 1i) {
+            {
+                let _e130 = dr_residue_frag_global.uAge;
+                radius = mix(0.05f, 1f, sqrt(_e130));
+                let _e134 = dr_residue_frag_global.uWidth;
+                let _e136 = d_1;
+                let _e137 = radius;
+                ring = smoothstep(_e134, 0f, abs((_e136 - _e137)));
+                let _e142 = radius;
+                let _e143 = radius;
+                let _e146 = d_1;
+                inner = (smoothstep(_e142, (_e143 - 0.35f), _e146) * 0.22f);
+                let _e153 = c_1;
+                let _e155 = (_e153 * 5f);
+                let _e156 = dr_residue_frag_global.uSeed;
+                let _e159 = dr_residue_frag_global.uTime;
+                let _e164 = dr_residue_frag_snoise(vec3<f32>(_e155.x, _e155.y, ((_e156 * 4f) + _e159)));
+                wobble = (0.75f + (0.25f * _e164));
+                let _e168 = ring;
+                let _e169 = wobble;
+                let _e171 = inner;
+                let _e173 = fadeOut;
+                alpha = (((_e168 * _e169) + _e171) * _e173);
+                let _e175 = dr_residue_frag_global.uColorA;
+                let _e176 = dr_residue_frag_global.uColorB;
+                let _e177 = ring;
+                color = mix(_e175, _e176, vec3(_e177));
+            }
+        } else {
+            let _e180 = dr_residue_frag_global.uDecalType;
+            if (_e180 == 2i) {
+                {
+                    let _e183 = c_1;
+                    let _e185 = c_1;
+                    ang = atan2(_e183.y, _e185.x);
+                    let _e189 = ang;
+                    let _e191 = ang;
+                    let _e193 = dr_residue_frag_global.uSeed;
+                    let _e200 = dr_residue_frag_ridged((vec3<f32>(cos(_e189), sin(_e191), (_e193 * 5f)) * 2.6f), 4i);
+                    branch = _e200;
+                    let _e204 = dr_residue_frag_global.uAge;
+                    spread = smoothstep(0f, 0.45f, _e204);
+                    let _e207 = spread;
+                    let _e208 = spread;
+                    let _e211 = d_1;
+                    radial = smoothstep(_e207, (_e208 * 0.35f), _e211);
+                    let _e215 = dr_residue_frag_global.uWidth;
+                    let _e220 = branch;
+                    let _e222 = radial;
+                    crack = (smoothstep((0.55f - (_e215 * 0.35f)), 0.85f, _e220) * _e222);
+                    let _e225 = crack;
+                    let _e229 = dr_residue_frag_global.uAge;
+                    glow = (_e225 * (1f - smoothstep(0.1f, 0.8f, _e229)));
+                    let _e234 = crack;
+                    let _e237 = fadeOut;
+                    alpha = clamp(((_e234 * 0.95f) * _e237), 0f, 1f);
+                    let _e242 = dr_residue_frag_global.uColorA;
+                    let _e243 = dr_residue_frag_global.uColorB;
+                    let _e244 = glow;
+                    color = mix(_e242, _e243, vec3(_e244));
+                    let _e247 = color;
+                    let _e248 = dr_residue_frag_global.uColorB;
+                    let _e249 = glow;
+                    color = (_e247 + ((_e248 * _e249) * 1.8f));
+                }
+            } else {
+                let _e254 = dr_residue_frag_global.uDecalType;
+                if (_e254 == 3i) {
+                    {
+                        let _e259 = dr_residue_frag_global.uAge;
+                        radius_1 = mix(0f, 1f, pow(_e259, 0.55f));
+                        let _e264 = dr_residue_frag_global.uWidth;
+                        let _e266 = d_1;
+                        let _e267 = radius_1;
+                        ring_1 = smoothstep(_e264, 0f, abs((_e266 - _e267)));
+                        let _e272 = ring_1;
+                        let _e274 = dr_residue_frag_global.uAge;
+                        alpha = ((_e272 * (1f - _e274)) * 0.9f);
+                        let _e279 = dr_residue_frag_global.uColorA;
+                        let _e280 = dr_residue_frag_global.uColorB;
+                        let _e281 = ring_1;
+                        color = mix(_e279, _e280, vec3(_e281));
+                    }
+                } else {
+                    let _e284 = dr_residue_frag_global.uDecalType;
+                    if (_e284 == 4i) {
+                        {
+                            let _e289 = dr_residue_frag_global.uAge;
+                            radius_2 = mix(0.1f, 1f, pow(_e289, 0.4f));
+                            let _e294 = c_1;
+                            let _e296 = (_e294 * 3.1f);
+                            let _e297 = dr_residue_frag_global.uSeed;
+                            let _e300 = dr_residue_frag_global.uTime;
+                            let _e307 = dr_residue_frag_fbm3_(vec3<f32>(_e296.x, _e296.y, ((_e297 * 7f) + (_e300 * 0.2f))));
+                            n_3 = _e307;
+                            let _e309 = radius_2;
+                            let _e310 = radius_2;
+                            let _e313 = d_1;
+                            let _e316 = n_3;
+                            puff = (smoothstep(_e309, (_e310 * 0.35f), _e313) * (0.6f + (_e316 * 0.5f)));
+                            let _e322 = puff;
+                            let _e324 = dr_residue_frag_global.uAge;
+                            alpha = ((_e322 * (1f - _e324)) * 0.7f);
+                            let _e329 = dr_residue_frag_global.uColorA;
+                            let _e330 = dr_residue_frag_global.uColorB;
+                            let _e331 = n_3;
+                            color = mix(_e329, _e330, vec3(((_e331 * 0.5f) + 0.5f)));
+                        }
+                    } else {
+                        let _e338 = dr_residue_frag_global.uDecalType;
+                        if (_e338 == 6i) {
+                            {
+                                let _e341 = dr_residue_frag_global.uSeed;
+                                seed_2 = (_e341 * 37f);
+                                let _e345 = dr_residue_frag_global.uWidth;
+                                sharp = clamp(_e345, 0.05f, 4f);
+                                let _e350 = c_1;
+                                let _e352 = dr_residue_frag_global.uRadius;
+                                q_2 = (_e350 * max(0.35f, _e352));
+                                let _e356 = q_2;
+                                let _e358 = (_e356 * 0.55f);
+                                let _e359 = seed_2;
+                                let _e363 = dr_residue_frag_fbm3_(vec3<f32>(_e358.x, _e358.y, _e359));
+                                let _e364 = q_2;
+                                let _e366 = (_e364 * 0.55f);
+                                let _e367 = seed_2;
+                                let _e373 = dr_residue_frag_fbm3_(vec3<f32>(_e366.x, _e366.y, (_e367 + 5.7f)));
+                                warp = (vec2<f32>(_e363, _e373) * 0.45f);
+                                let _e378 = q_2;
+                                let _e381 = warp;
+                                let _e382 = ((_e378 * 0.8f) + _e381);
+                                let _e383 = seed_2;
+                                let _e389 = dr_residue_frag_fbm3_(vec3<f32>(_e382.x, _e382.y, (_e383 + 13f)));
+                                lobes = _e389;
+                                let _e391 = dr_residue_frag_global.uAge;
+                                grow = pow(_e391, 0.3f);
+                                let _e395 = d_1;
+                                let _e397 = lobes;
+                                reach = (_e395 * (1f - (_e397 * 0.4f)));
+                                let _e403 = grow;
+                                let _e404 = grow;
+                                let _e407 = reach;
+                                cover = smoothstep(_e403, (_e404 - 0.38f), _e407);
+                                let _e410 = cover;
+                                if (_e410 < 0.004f) {
+                                    discard;
+                                }
+                                let _e415 = q_2;
+                                let _e416 = seed_2;
+                                let _e417 = sharp;
+                                let _e418 = dr_residue_frag_snowDepth(_e415, _e416, _e417);
+                                h_1 = _e418;
+                                let _e420 = q_2;
+                                let _e421 = e_1;
+                                let _e425 = seed_2;
+                                let _e426 = sharp;
+                                let _e427 = dr_residue_frag_snowDepth((_e420 + vec2<f32>(_e421, 0f)), _e425, _e426);
+                                hx = _e427;
+                                let _e429 = q_2;
+                                let _e431 = e_1;
+                                let _e434 = seed_2;
+                                let _e435 = sharp;
+                                let _e436 = dr_residue_frag_snowDepth((_e429 + vec2<f32>(0f, _e431)), _e434, _e435);
+                                hy = _e436;
+                                let _e438 = h_1;
+                                let _e439 = hx;
+                                let _e441 = e_1;
+                                let _e446 = h_1;
+                                let _e447 = hy;
+                                let _e449 = e_1;
+                                nrm = normalize(vec3<f32>((((_e438 - _e439) / _e441) * 0.3f), 1f, (((_e446 - _e447) / _e449) * 0.3f)));
+                                let _e456 = nrm;
+                                let _e457 = dr_residue_frag_vLight_1;
+                                lambert = clamp(dot(_e456, normalize(_e457)), 0f, 1f);
+                                let _e466 = lambert;
+                                shade = (0.36f + (0.64f * pow(_e466, 0.8f)));
+                                let _e474 = cover;
+                                let _e477 = h_1;
+                                lie = smoothstep(0.1f, 0.52f, (_e474 * (0.34f + (0.78f * _e477))));
+                                let _e483 = lie;
+                                let _e484 = fadeOut;
+                                alpha = ((_e483 * _e484) * 0.95f);
+                                let _e488 = dr_residue_frag_global.uColorB;
+                                let _e491 = dr_residue_frag_global.uColorA;
+                                let _e497 = shade;
+                                color = mix((_e488 * 0.55f), mix(_e491, vec3(1f), vec3(0.45f)), vec3(_e497));
+                                let _e502 = q_2;
+                                let _e504 = (_e502 * 9f);
+                                let _e505 = dr_residue_frag_global.uTime;
+                                let _e511 = seed_2;
+                                let _e516 = dr_residue_frag_snoise01_(vec3<f32>(_e504.x, _e504.y, ((floor((_e505 * 7f)) * 0.37f) + _e511)));
+                                glint = smoothstep(0.9f, 1f, _e516);
+                                let _e519 = color;
+                                let _e520 = glint;
+                                let _e521 = lambert;
+                                let _e530 = dr_residue_frag_global.uAge;
+                                color = (_e519 + vec3((((_e520 * pow(_e521, 2f)) * 1.5f) * (1f - smoothstep(0f, 0.7f, _e530)))));
+                                let _e538 = reach;
+                                let _e539 = grow;
+                                let _e546 = dr_residue_frag_global.uAge;
+                                lip = (smoothstep(0.1f, 0f, abs((_e538 - _e539))) * (1f - smoothstep(0f, 0.5f, _e546)));
+                                let _e551 = color;
+                                let _e552 = dr_residue_frag_global.uColorB;
+                                let _e558 = lip;
+                                color = mix(_e551, mix(_e552, vec3(1f), vec3(0.6f)), vec3((_e558 * 0.55f)));
+                                let _e563 = alpha;
+                                let _e564 = lip;
+                                let _e565 = cover;
+                                let _e569 = fadeOut;
+                                alpha = clamp((_e563 + (((_e564 * _e565) * 0.25f) * _e569)), 0f, 1f);
+                            }
+                        } else {
+                            let _e575 = dr_residue_frag_global.uDecalType;
+                            if (_e575 == 5i) {
+                                {
+                                    let _e580 = dr_residue_frag_global.uAge;
+                                    front = mix(0.12f, 1f, pow(_e580, 0.42f));
+                                    let _e585 = c_1;
+                                    let _e587 = (_e585 * 2.6f);
+                                    let _e588 = dr_residue_frag_global.uSeed;
+                                    let _e591 = dr_residue_frag_global.uTime;
+                                    let _e598 = dr_residue_frag_fbm3_(vec3<f32>(_e587.x, _e587.y, ((_e588 * 17f) + (_e591 * 0.12f))));
+                                    n_4 = _e598;
+                                    let _e600 = c_1;
+                                    let _e602 = c_1;
+                                    ang_1 = atan2(_e600.y, _e602.x);
+                                    let _e608 = ang_1;
+                                    let _e610 = ang_1;
+                                    let _e612 = dr_residue_frag_global.uSeed;
+                                    let _e618 = dr_residue_frag_snoise((vec3<f32>(cos(_e608), sin(_e610), (_e612 * 3f)) * 3.5f));
+                                    fingers = (0.68f + (0.32f * _e618));
+                                    let _e622 = d_1;
+                                    let _e623 = n_4;
+                                    edge_1 = (_e622 + (_e623 * 0.26f));
+                                    let _e628 = front;
+                                    let _e629 = fingers;
+                                    reach_1 = (_e628 * _e629);
+                                    let _e632 = reach_1;
+                                    let _e633 = reach_1;
+                                    let _e636 = edge_1;
+                                    sheet = smoothstep(_e632, (_e633 - 0.3f), _e636);
+                                    let _e639 = reach_1;
+                                    let _e640 = dr_residue_frag_global.uAge;
+                                    let _e646 = reach_1;
+                                    let _e647 = dr_residue_frag_global.uAge;
+                                    let _e651 = edge_1;
+                                    let _e652 = n_4;
+                                    drain = smoothstep((((_e639 * _e640) * 0.9f) - 0.05f), ((_e646 * _e647) + 0.3f), (_e651 + (_e652 * 0.12f)));
+                                    let _e658 = sheet;
+                                    let _e660 = drain;
+                                    let _e663 = dr_residue_frag_global.uAge;
+                                    foam = (_e658 * mix(1f, _e660, smoothstep(0.12f, 0.85f, _e663)));
+                                    let _e668 = c_1;
+                                    let _e671 = dr_residue_frag_global.uSeed;
+                                    let _e676 = dr_residue_frag_voronoi2_(((_e668 * 9f) + vec2((_e671 * 30f))));
+                                    cell_1 = _e676;
+                                    let _e680 = cell_1;
+                                    bubbles = smoothstep(0.55f, 0.04f, _e680.x);
+                                    let _e686 = edge_1;
+                                    let _e687 = reach_1;
+                                    let _e692 = dr_residue_frag_global.uAge;
+                                    rim = (smoothstep(0.09f, 0f, abs((_e686 - _e687))) * (1f - _e692));
+                                    let _e696 = sheet;
+                                    let _e700 = dr_residue_frag_global.uAge;
+                                    wet = (_e696 * (1f - smoothstep(0.3f, 1f, _e700)));
+                                    let _e705 = foam;
+                                    let _e708 = bubbles;
+                                    let _e712 = rim;
+                                    mask_1 = clamp(((_e705 * (0.5f + (0.65f * _e708))) + (_e712 * 0.9f)), 0f, 1f);
+                                    let _e720 = wet;
+                                    let _e723 = mask_1;
+                                    let _e728 = fadeOut;
+                                    alpha = (clamp(((_e720 * 0.5f) + _e723), 0f, 1f) * _e728);
+                                    let _e730 = dr_residue_frag_global.uColorA;
+                                    let _e731 = dr_residue_frag_global.uColorB;
+                                    let _e732 = mask_1;
+                                    color = mix(_e730, _e731, vec3(clamp((_e732 * 1.3f), 0f, 1f)));
+                                }
+                            } else {
+                                {
+                                    let _e740 = c_1;
+                                    let _e742 = (_e740 * 1.7f);
+                                    let _e743 = dr_residue_frag_global.uSeed;
+                                    let _e749 = dr_residue_frag_fbm3_(vec3<f32>(_e742.x, _e742.y, (_e743 * 3f)));
+                                    warp_1 = (_e749 * 0.5f);
+                                    let _e753 = c_1;
+                                    let _e755 = dr_residue_frag_global.uWidth;
+                                    let _e760 = warp_1;
+                                    let _e762 = ((_e753 * (2.4f + (_e755 * 4f))) + vec2(_e760));
+                                    let _e763 = dr_residue_frag_global.uSeed;
+                                    let _e770 = dr_residue_frag_ridged(vec3<f32>(_e762.x, _e762.y, (_e763 * 11f)), 4i);
+                                    fil = _e770;
+                                    let _e774 = fil;
+                                    veins = smoothstep(0.7f, 0.96f, _e774);
+                                    let _e777 = dr_residue_frag_global.uAge;
+                                    grow_1 = pow(_e777, 0.35f);
+                                    let _e781 = d_1;
+                                    let _e782 = c_1;
+                                    let _e784 = (_e782 * 2.2f);
+                                    let _e785 = dr_residue_frag_global.uSeed;
+                                    let _e791 = dr_residue_frag_fbm3_(vec3<f32>(_e784.x, _e784.y, (_e785 * 5f)));
+                                    edge_2 = (_e781 + (_e791 * 0.25f));
+                                    let _e796 = grow_1;
+                                    let _e797 = grow_1;
+                                    let _e800 = edge_2;
+                                    front_1 = smoothstep(_e796, (_e797 * 0.15f), _e800);
+                                    let _e803 = veins;
+                                    let _e804 = front_1;
+                                    let _e809 = dr_residue_frag_global.uAge;
+                                    hot = ((_e803 * _e804) * (1f - smoothstep(0f, 0.45f, _e809)));
+                                    let _e814 = veins;
+                                    let _e815 = front_1;
+                                    let _e822 = fadeOut;
+                                    alpha = (clamp(((_e814 * _e815) * 1.1f), 0f, 1f) * _e822);
+                                    let _e824 = dr_residue_frag_global.uColorA;
+                                    let _e825 = dr_residue_frag_global.uColorB;
+                                    let _e826 = veins;
+                                    color = mix(_e824, _e825, vec3(clamp((_e826 * 1.4f), 0f, 1f)));
+                                    let _e834 = color;
+                                    let _e835 = dr_residue_frag_global.uColorB;
+                                    let _e836 = hot;
+                                    color = (_e834 + ((_e835 * _e836) * 1.8f));
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+    let _e841 = alpha;
+    let _e842 = dr_residue_frag_global.uIntensity;
+    alpha = (_e841 * _e842);
+    let _e844 = alpha;
+    if (_e844 < 0.004f) {
+        discard;
+    }
+    let _e847 = color;
+    let _e848 = dr_residue_frag_global.uGlobalGlow;
+    color = (_e847 * _e848);
+    let _e850 = color;
+    let _e851 = alpha;
+    dr_residue_frag_drColor = vec4<f32>(_e850.x, _e850.y, _e850.z, _e851);
+    return;
+}
+
+fn dr_residue_frag_main(vUv: vec2<f32>, vLight: vec3<f32>) -> dr_residue_frag_FragmentOutput {
+    dr_residue_frag_vUv_1 = vUv;
+    dr_residue_frag_vLight_1 = vLight;
+    dr_residue_frag_main_1();
+    let _e47 = dr_residue_frag_drColor;
+    return dr_residue_frag_FragmentOutput(_e47);
+}
 `}},"1xpe84s.1dmqw23":{name:"arc",vertex:{uniforms:[{name:"uHalf",type:"float"},{name:"uR0",type:"float"},{name:"uR1",type:"float"},{name:"modelMatrix",type:"mat4"},{name:"viewMatrix",type:"mat4"},{name:"projectionMatrix",type:"mat4"}],textures:[],inputs:[{name:"uv",type:"vec2"}],outputs:[{name:"vUv",type:"vec2",read:"dr_arc_vertResult.dr_arc_vert_vUv"},{name:"vW",type:"vec3",read:"dr_arc_vertResult.dr_arc_vert_vW"}],wgsl:`fn dr_arc_vert(arg_uHalf: f32, arg_uR0: f32, arg_uR1: f32, arg_modelMatrix: mat4x4f, arg_viewMatrix: mat4x4f, arg_projectionMatrix: mat4x4f, in_uv: vec2f) -> vec4f {
 dr_arc_vert_global = dr_arc_vert_DrInputs(arg_uHalf, arg_uR0, arg_uR1, arg_modelMatrix, arg_viewMatrix, arg_projectionMatrix);
 dr_arc_vertResult = dr_arc_vert_main(in_uv);
@@ -5619,4 +9328,4 @@ fn dr_impact_frag_main(vShape: vec2<f32>) -> dr_impact_frag_FragmentOutput {
     let _e13 = dr_impact_frag_drColor;
     return dr_impact_frag_FragmentOutput(_e13);
 }
-`}}};var Ae=new Map;function Be(a){let e=Ae.get(a);if(e!==void 0)return e;let _=2166136261;for(let n=0;n<a.length;n++)a.charCodeAt(n)!==13&&(_=Math.imul(_^a.charCodeAt(n),16777619));return e=(_>>>0).toString(36),Ae.set(a,e),e}function He(a){return[Be(a.vertexShader),Be(a.fragmentShader),...Object.entries(a.defines??{}).sort(([e],[_])=>e.localeCompare(_)).flat()].join(".")}var Ge={modelMatrix:ke,viewMatrix:P,modelViewMatrix:Se,normalMatrix:Me,projectionMatrix:N,cameraPosition:me},J=new WeakMap;function Ue(a){return J.has(a)||J.set(a,y(a.wgsl)),J.get(a)}function Le(a,e){let _={};for(let n of a.uniforms){let t="arg_"+n.name;if(Ge[n.name]){_[t]=Ge[n.name];continue}let r=e.uniforms[n.name];if(!r)throw Error(`Missing shader uniform ${n.name} on ${e.name}`);let l=f=>s(f(),f()?.isColor?"color":n.type).onRenderUpdate(f);if(!n.count)_[t]=l(()=>r.value);else for(let f=0;f<n.count;f++)_[`${t}_${f}`]=l(()=>r.value[f])}for(let[n,t]of a.textures.entries()){let r=e.uniforms[t.name],l=i(r.value).onRenderUpdate(()=>r.value);_[`drTex${n}`]=l,_[`drSampler${n}`]=l}return _}function Ie(a){if(!a.isShaderMaterial)return;let e=Fe[He(a)];if(!e)return;let{vertex:_,fragment:n}=e,t=new V;t.name="Dungeon "+e.name;let r=Le(_,a),l=Le(n,a);for(let o of _.inputs)r["in_"+o.name]=x(o.name,o.type);let f=new Map(_.outputs.map(o=>[o.name,De(o.type,"drV_"+o.name)]));for(let o of n.inputs)l["in_"+o.name]=f.get(o.name);return t.vertexNode=z(()=>{let o=Ue(_)(r).toVar("drClip");for(let d of _.outputs)f.get(d.name).assign(xe(d.read,d.type));return o})(),t.fragmentNode=Ue(n)(l),t}function Ee(a,e){for(let _ of["transparent","depthTest","depthWrite","depthFunc","colorWrite","side","forceSinglePass","blending","blendSrc","blendDst","blendEquation","blendSrcAlpha","blendDstAlpha","blendEquationAlpha","polygonOffset","polygonOffsetFactor","polygonOffsetUnits","toneMapped","fog","visible"])a[_]=e[_]}var ee=class{constructor(e,_){this.renderer=e;this.device=_;this.hidden.visible=!1,e.toneMapping=_e,e.info.autoReset=!1;let n=i(this.before.texture),t=i(this.after.texture),r=this.composite.material;r.fragmentNode=u(n.rgb.add(t.rgb.sub(n.rgb).mul(this.tint)),n.a),r.depthWrite=r.depthTest=r.toneMapped=!1}renderer;device;particles=new WeakMap;pendingMaterials=new Set;hidden=new re;pipeline;world=new T(1,1,{type:C,depthTexture:new te(1,1),samples:0});before=new T(1,1,{type:C,depthBuffer:!1});after=this.before.clone();tint=s(new I);composite=new G(new W);size=new w;glow;owned=new Set;sceneMaterials=new WeakMap;releaseMaterials=new Set;pmrem;get maxTextureSize(){return this.device.limits.maxTextureDimension2D}bindParticles(e){let _=Ve(e);this.particles.set(e,_),this.owned.add(_)}bind(e){this.unbind();let _=i(this.world.texture);this.glow=We(_,e,.4,1),this.pipeline=new j(this.renderer,_.add(this.glow))}setBloom(e){this.glow&&(this.glow.strength.value=e)}material(e,_){let n=this.particles.get(e);if(n)return n;if(!this.sceneMaterials.has(e)){let r=qe(e,_)??Ie(e);if(this.sceneMaterials.set(e,r),r){let l=()=>{r.dispose(),this.sceneMaterials.delete(e),this.releaseMaterials.delete(l),e.removeEventListener("dispose",l)};e.addEventListener("dispose",l),this.releaseMaterials.add(l)}}let t=this.sceneMaterials.get(e);return t?(Ee(t,e),t):e.isShaderMaterial?(this.pendingMaterials.add(e.name||e.type),this.hidden):e}submit(e,_){let n=[];try{return e.traverseVisible(t=>{Ne(this.renderer,t);let r=t,l=r.material;if(!l)return;let f=Array.isArray(l)?l.map(o=>this.material(o,r)):this.material(l,r);f!==l&&(n.push([r,l]),r.material=f)}),_()}finally{for(let[t,r]of n)t.material=r}}async prepare(e,_,n=[]){let t=this.world;this.resizeTarget(t);let r=this.renderer.getRenderTarget(),l=new ne;for(let o of n)o.traverse(d=>{let v=d;if(!v.isMesh||!v.material||Array.isArray(v.material))return;let g=this.material(v.material,v);if(g===this.hidden||g===v.material)return;let c=v.clone(!1);c.material=g,c.visible=!0,c.frustumCulled=!1,c.layers.mask=_.layers.mask,l.add(c)});let f;try{e.add(l),this.renderer.setRenderTarget(t),f=this.submit(e,()=>this.renderer.compileAsync(e,_))}finally{l.removeFromParent(),this.renderer.setRenderTarget(r)}await f}resizeTarget(e){this.renderer.getDrawingBufferSize(this.size),e.setSize(this.size.x,this.size.y)}spell(e,_,n=1){let t=this.renderer;this.resizeTarget(this.before),this.resizeTarget(this.after),t.copyTextureToTexture(this.world.texture,this.before.texture);let r=t.autoClear;try{t.autoClear=!1,e(),t.setRenderTarget(this.world),t.copyTextureToTexture(this.world.texture,this.after.texture),this.tint.value.setRGB(1,1,1),_&&this.tint.value.copy(_),this.tint.value.multiplyScalar(.2*n),this.composite.render(t)}finally{t.autoClear=r,t.setRenderTarget(this.world)}}draw(e,_,n){if(!this.pipeline)return;let t=this.renderer,r=t.getRenderTarget();this.resizeTarget(this.world);try{t.setRenderTarget(this.world),this.submit(e,()=>t.render(e,_)),n()}finally{t.setRenderTarget(r)}this.pipeline.render()}drawHeight(e,_,n){let t=this.renderer.getRenderTarget();try{this.renderer.setRenderTarget(n),this.submit(e,()=>this.renderer.render(e,_))}finally{this.renderer.setRenderTarget(t)}}environment(e,_){let n=this.pmrem??=new de(this.renderer);return this.submit(e,()=>n.fromScene(e,0,.1,100,{size:_}))}unbind(){for(let e of this.releaseMaterials)e();this.sceneMaterials=new WeakMap,this.pipeline?.dispose(),this.glow?.dispose(),this.pipeline=this.glow=void 0,this.pendingMaterials.clear()}dispose(){this.unbind();for(let e of this.owned)e.dispose();this.owned.clear(),this.hidden.dispose(),this.pmrem?.dispose(),this.world.dispose(),this.before.dispose(),this.after.dispose(),this.composite.material.dispose(),this.renderer.dispose(),this.device.destroy()}};async function E_(a){let e=await navigator.gpu?.requestAdapter({powerPreference:"high-performance"});if(!e)throw new Error("No WebGPU adapter available");let _=a.getContext("webgpu");if(!_)throw new Error("WebGPU canvas unavailable");let n=await e.requestDevice({requiredFeatures:[...e.features]}),t=new se({canvas:a,context:_,device:n,antialias:!1,alpha:!0});try{if(await t.init(),!("isWebGPUBackend"in t.backend))throw new Error("Native WebGPU backend unavailable");return t.setClearColor(new I(328967),1),a.dataset.renderer="webgpu",new ee(t,n)}catch(r){throw n.destroy(),r}}export{ee as NativeFrame,E_ as openNativeFrame};
+`}}};var Ie=new Map;function je(l){let e=Ie.get(l);if(e!==void 0)return e;let _=2166136261;for(let n=0;n<l.length;n++)l.charCodeAt(n)!==13&&(_=Math.imul(_^l.charCodeAt(n),16777619));return e=(_>>>0).toString(36),Ie.set(l,e),e}function He(l){return[je(l.vertexShader),je(l.fragmentShader),...Object.entries(l.defines??{}).sort(([e],[_])=>e.localeCompare(_)).flat()].join(".")}var Le={modelMatrix:Te,viewMatrix:D,modelViewMatrix:Ce,normalMatrix:ze,projectionMatrix:A,cameraPosition:xe},ee=new WeakMap,_e=new ae(new Uint8Array([0,0,0,0]),1,1);_e.needsUpdate=!0;function Ze(l){return ee.has(l)||ee.set(l,y(l.wgsl)),ee.get(l)}function Ee(l,e){let _={};for(let n of l.uniforms){let t="arg_"+n.name;if(Le[n.name]){_[t]=Le[n.name];continue}let r=e.uniforms[n.name];if(!r)throw Error(`Missing shader uniform ${n.name} on ${e.name}`);let a=f=>s(f(),f()?.isColor?"color":n.type).onRenderUpdate(f);if(!n.count)_[t]=a(()=>r.value);else for(let f=0;f<n.count;f++)_[`${t}_${f}`]=a(()=>r.value[f])}for(let[n,t]of l.textures.entries()){let r=e.uniforms[t.name],a=o(r.value??_e).gather(0).onRenderUpdate(()=>r.value??_e);_[`drTex${n}`]=a,_[`drSampler${n}`]=a}return _}function Xe(l){if(!l.isShaderMaterial)return;let e=Ge[He(l)];if(!e)return;let{vertex:_,fragment:n}=e,t=new O;t.name="Dungeon "+e.name;let r=Ee(_,l),a=Ee(n,l);for(let v of _.inputs)r["in_"+v.name]=x(v.name,v.type);let f=new Map(_.outputs.map(v=>[v.name,Ae(v.type,"drV_"+v.name)]));for(let v of n.inputs)a["in_"+v.name]=v.name==="drWindowXY"?R($.x,Ve.y.sub($.y)):f.get(v.name);return t.vertexNode=T(()=>{let v=Ze(_)(r).toVar("drClip");for(let d of _.outputs)f.get(d.name).assign(Me(d.read,d.type));return v})(),t.fragmentNode=Ze(n)(a),t}function Ye(l,e){for(let _ of["transparent","depthTest","depthWrite","depthFunc","colorWrite","side","forceSinglePass","blending","blendSrc","blendDst","blendEquation","blendSrcAlpha","blendDstAlpha","blendEquationAlpha","polygonOffset","polygonOffsetFactor","polygonOffsetUnits","toneMapped","fog","visible"])l[_]=e[_]}var ne=class{constructor(e,_){this.renderer=e;this.device=_;this.hidden.visible=!1,e.toneMapping=re,e.info.autoReset=!1;let n=o(this.before.texture),t=o(this.after.texture),r=this.composite.material;r.fragmentNode=g(n.rgb.add(t.rgb.sub(n.rgb).mul(this.tint)),n.a),r.depthWrite=r.depthTest=r.toneMapped=!1}renderer;device;particles=new WeakMap;pendingMaterials=new Set;hidden=new le;pipeline;world=new C(1,1,{type:z,depthTexture:new fe(1,1),samples:0});before=new C(1,1,{type:z,depthBuffer:!1});after=this.before.clone();tint=s(new H);composite=new G(new W);size=new w;glow;owned=new Set;sceneMaterials=new WeakMap;releaseMaterials=new Set;pmrem;get maxTextureSize(){return this.device.limits.maxTextureDimension2D}bindParticles(e){let _=Fe(e);this.particles.set(e,_),this.owned.add(_)}bind(e){this.unbind();let _=o(this.world.texture);this.glow=Ue(_,e,.4,1),this.pipeline=new Z(this.renderer,_.add(this.glow))}setBloom(e){this.glow&&(this.glow.strength.value=e)}material(e,_){let n=this.particles.get(e);if(n)return n;if(!this.sceneMaterials.has(e)){let r=Be(e,_)??Xe(e);if(this.sceneMaterials.set(e,r),r){let a=()=>{r.dispose(),this.sceneMaterials.delete(e),this.releaseMaterials.delete(a),e.removeEventListener("dispose",a)};e.addEventListener("dispose",a),this.releaseMaterials.add(a)}}let t=this.sceneMaterials.get(e);return t?(Ye(t,e),t):e.isShaderMaterial?(this.pendingMaterials.add(e.name||e.type),this.hidden):e}submit(e,_){let n=[];try{return e.traverseVisible(t=>{Ne(this.renderer,t);let r=t,a=r.material;if(!a)return;let f=Array.isArray(a)?a.map(v=>this.material(v,r)):this.material(a,r);f!==a&&(n.push([r,a]),r.material=f)}),_()}finally{for(let[t,r]of n)t.material=r}}async prepare(e,_,n=[]){let t=this.world;this.resizeTarget(t);let r=this.renderer.getRenderTarget(),a=new te;for(let v of n)v.traverse(d=>{let i=d;if(!i.isMesh||!i.material||Array.isArray(i.material))return;let u=this.material(i.material,i);if(u===this.hidden||u===i.material)return;let c=i.clone(!1);c.material=u,c.visible=!0,c.frustumCulled=!1,c.layers.mask=_.layers.mask,a.add(c)});let f;try{e.add(a),this.renderer.setRenderTarget(t),f=this.submit(e,()=>this.renderer.compileAsync(e,_))}finally{a.removeFromParent(),this.renderer.setRenderTarget(r)}await f}resizeTarget(e){this.renderer.getDrawingBufferSize(this.size),e.setSize(this.size.x,this.size.y)}spell(e,_,n=1){let t=this.renderer;this.resizeTarget(this.before),this.resizeTarget(this.after),t.copyTextureToTexture(this.world.texture,this.before.texture);let r=t.autoClear;try{t.autoClear=!1,e(),t.setRenderTarget(this.world),t.copyTextureToTexture(this.world.texture,this.after.texture),this.tint.value.setRGB(1,1,1),_&&this.tint.value.copy(_),this.tint.value.multiplyScalar(.2*n),this.composite.render(t)}finally{t.autoClear=r,t.setRenderTarget(this.world)}}draw(e,_,n){if(!this.pipeline)return;let t=this.renderer,r=t.getRenderTarget();this.resizeTarget(this.world);try{t.setRenderTarget(this.world),this.submit(e,()=>t.render(e,_)),n()}finally{t.setRenderTarget(r)}this.pipeline.render()}drawHeight(e,_,n){let t=this.renderer.getRenderTarget();try{this.renderer.setRenderTarget(n),this.submit(e,()=>this.renderer.render(e,_))}finally{this.renderer.setRenderTarget(t)}}environment(e,_){let n=this.pmrem??=new ue(this.renderer);return this.submit(e,()=>n.fromScene(e,0,.1,100,{size:_}))}unbind(){for(let e of this.releaseMaterials)e();this.sceneMaterials=new WeakMap,this.pipeline?.dispose(),this.glow?.dispose(),this.pipeline=this.glow=void 0,this.pendingMaterials.clear()}dispose(){this.unbind();for(let e of this.owned)e.dispose();this.owned.clear(),this.hidden.dispose(),this.pmrem?.dispose(),this.world.dispose(),this.before.dispose(),this.after.dispose(),this.composite.material.dispose(),this.renderer.dispose(),this.device.destroy()}};async function Y_(l){let e=await navigator.gpu?.requestAdapter({powerPreference:"high-performance"});if(!e)throw new Error("No WebGPU adapter available");let _=l.getContext("webgpu");if(!_)throw new Error("WebGPU canvas unavailable");let n=await e.requestDevice({requiredFeatures:[...e.features]}),t=new pe({canvas:l,context:_,device:n,antialias:!1,alpha:!0});try{if(await t.init(),!("isWebGPUBackend"in t.backend))throw new Error("Native WebGPU backend unavailable");return t.setClearColor(new H(328967),1),l.dataset.renderer="webgpu",new ne(t,n)}catch(r){throw n.destroy(),r}}export{ne as NativeFrame,Y_ as openNativeFrame};
