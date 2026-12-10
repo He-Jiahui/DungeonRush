@@ -12,7 +12,8 @@ import type { Entity, IWorld, ResolvedShape, Role, SimEvent, Zone } from '../../
 import { pointInShape } from '../../src/core/math';
 import { createWorld } from '../../src/sim';
 import { makeTestLayout, makeTestMemberSpec, type TestLayoutOpts } from '../../src/sim/testing';
-import { summonsOf } from '../../src/bosses/arena';
+import { arenaOf, summonsOf } from '../../src/bosses/arena';
+import { bossScript as eclipsed } from '../../src/bosses/eclipsed';
 import { drive, installRegistries, livingSummons, startFight } from './harness';
 
 before(installRegistries);
@@ -252,14 +253,16 @@ test('Moonwake mechanics scale for a lone delver: fewer adds, the same share of 
   const stacked = portion(['dps', 'dps', 'dps']);
   assert.ok(alone > 0 && Math.abs(alone - stacked) <= 1, 'alone ' + alone + ' vs stacked ' + stacked);
 
-  const chill = (roles: Role[]): number => {
-    const f = startFight('boss.eclipsed', 30, 4);
-    for (const p of f.party.slice(roles.length)) f.world.kill(p, null);
-    drive(f, { bossDps: 320, addDps: 900, until: (x) => x.world.hasStatus(x.party[0], 'st.boss.eclipsed.umbral'), maxSeconds: 300 });
-    return f.world.getStatus(f.party[0], 'st.boss.eclipsed.umbral')!.duration;
-  };
-  const soloChill = chill(['tank']);
-  assert.ok(Math.abs(soloChill - 7.5 * 0.6) < 1e-6, 'solo chill ' + soloChill);
+  const phaseDurations = [3.2, 4.2, 4.8];
+  for (const roles of [['tank'], ['tank','dps','healer']] as Role[][]) {
+    const share = roles.length===1 ? 0.6 : 1;
+    for (const [index, duration] of phaseDurations.entries()) {
+      const s = setup('boss.eclipsed',roles);
+      scripted(s,index+1);
+      eclipsed.phases[index].passive!.run(s.world,s.boss,arenaOf(s.world,s.boss),0);
+      for(const member of s.party)assert.ok(Math.abs(s.world.getStatus(member,'st.boss.eclipsed.umbral')!.duration-duration*share)<1e-6);
+    }
+  }
 });
 
 test('out of sight behind cover, the Moonwake bosses walk round to their target before they act', () => {
