@@ -27,6 +27,7 @@ export interface BattleKey {
 }
 export const anchors = ['caster', 'weapon', 'handR', 'handL', 'target', 'ground', 'projectile'] as const;
 export interface AxisClip {
+  parameters?: Record<string,number>;
   presentation?: boolean;
   key: string;
   kind: 'motion' | 'fx';

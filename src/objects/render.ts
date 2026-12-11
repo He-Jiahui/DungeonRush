@@ -1,6 +1,7 @@
 ﻿import * as THREE from 'three';
 import { fxObject, sourceDuration, transformAt, type FxObject, type Emitter } from './catalog';
 import type { AxisClip, SkillAxis } from '../timeline/axis';
+import { sampleCurve } from './curve';
 export type Leaf = {
   clip: AxisClip;
   nodes: { fx: FxObject; origin: number; rate: number }[];
@@ -34,9 +35,15 @@ export function expandFx(clip: AxisClip, resolve = fxObject): Leaf[] {
       last = fx.loop ? Math.ceil(end / fx.duration) : 1;
     for (let cycle = first; cycle < last; cycle++)
       for (const l of fx.layers) {
+        if(l.muted)continue;
+        const emitter=l.emitter && {...l.emitter};
+        if(emitter)for(const [field,id] of Object.entries(emitter.bindings??{})){
+          const p=fx.parameters?.find(p=>p.id===id);
+          if(p)emitter[field as keyof NonNullable<Emitter['bindings']>]=Math.max(p.min,Math.min(p.max,c.parameters?.[id]??p.value));
+        }
         const begin = cycle * fx.duration + l.at;
         const left = Math.max(c.trim, begin),
-          right = Math.min(end, begin + l.duration + (l.emitter ? l.emitter.life : 0));
+          right = Math.min(end, begin + l.duration + (emitter?.life ?? 0));
         if (right <= left) continue;
         const origin = c.at + (cycle * fx.duration - c.trim) / c.speed;
         visit(
@@ -51,7 +58,7 @@ export function expandFx(clip: AxisClip, resolve = fxObject): Leaf[] {
           [...nodes, { fx, origin, rate: c.speed }],
           path,
           l.asset.startsWith('native:'),
-          l.emitter,
+          emitter,
         );
       }
   }
@@ -129,20 +136,21 @@ export class AuthoredParticles {
         ratio = Math.max(0, Math.min(1, (f - a.t) / (b.t - a.t || 1)));
       this.color.set(a.color).lerp(this.second.set(b.color), ratio).multiply(tint);
       const n = id * 3 + this.seed;
+      const travel = age*(e.envelopes?.speed?sampleCurve(e.envelopes.speed,f):1);
       this.pos.setXYZ(
         used,
-        (e.velocity[0] + (noise(n) - 0.5) * e.spread) * age,
-        (e.velocity[1] + (noise(n + 1) - 0.5) * e.spread) * age + (e.gravity * age * age) / 2,
-        (e.velocity[2] + (noise(n + 2) - 0.5) * e.spread) * age,
+        (e.velocity[0] + (noise(n) - 0.5) * e.spread) * travel,
+        (e.velocity[1] + (noise(n + 1) - 0.5) * e.spread) * travel + (e.gravity * age * age) / 2,
+        (e.velocity[2] + (noise(n + 2) - 0.5) * e.spread) * travel,
       );
       this.colors.setXYZW(
         used,
         this.color.r,
         this.color.g,
         this.color.b,
-        (a.alpha + (b.alpha - a.alpha) * ratio) * gain,
+        (e.envelopes?.alpha?sampleCurve(e.envelopes.alpha,f):a.alpha + (b.alpha - a.alpha) * ratio) * gain,
       );
-      this.sizes.setX(used++, a.size + (b.size - a.size) * ratio);
+      this.sizes.setX(used++, e.envelopes?.size?sampleCurve(e.envelopes.size,f):a.size + (b.size - a.size) * ratio);
     };
     if (t < e.life) for (let i = 0; i < e.burst; i++) emit(i, 0);
     if (e.rate > 0) for (let i = Math.max(e.burst, first); i < last; i++) emit(i, (i - e.burst + 1) / e.rate);

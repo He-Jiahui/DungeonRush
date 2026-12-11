@@ -4,6 +4,7 @@ import type { ClassKey } from '../core/types';
 import { axes } from '../timeline/axis';
 import { validateAxis } from '../timeline/validate';
 import { motionAssets } from '../timeline/assets';
+import { checkCurve } from './curve';
 export function checkObjects(rows: GameObject[]) {
   const map = new Map(authored),
     ids = new Set<string>();
@@ -28,6 +29,11 @@ export function checkObjects(rows: GameObject[]) {
   function fx(o: FxObject, path: Set<string>) {
     if (path.has(o.id)) throw Error('特效引用成环 ' + [...path, o.id].join(' → '));
     const next = new Set(path).add(o.id);
+    const params=new Set<string>();
+    for(const p of o.parameters??[]){
+      if(!p.id||params.has(p.id)||!p.name.trim()||![p.value,p.min,p.max].every(Number.isFinite)||p.value<p.min||p.value>p.max)throw Error('暴露参数名称、范围或默认值无效');
+      params.add(p.id);
+    }
     num(o.duration, '时长', 0.001);
     num(o.tail, '拖尾', 0);
     num(o.opacity, '透明度', 0);
@@ -50,6 +56,8 @@ export function checkObjects(rows: GameObject[]) {
       if (l.asset === 'particles') {
         const e = l.emitter;
         if (!e || !e.curve.length) throw Error('发射器需要生命周期曲线');
+        for(const curve of Object.values(e.envelopes??{}))checkCurve(curve);
+        for(const id of Object.values(e.bindings??{}))if(!params.has(id))throw Error('发射器引用了未知参数 '+id);
         num(e.rate, '发射率', 0);
         num(e.life, '粒子寿命', 0.001);
         num(e.burst, '喷发数量', 0);

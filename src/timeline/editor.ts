@@ -827,6 +827,8 @@ function fields() {
     (id) => edit((a) => { (c ? clip(a) : event(a)).track = id; activeLane = id; }));
   if (c) {
     reference('片段资产', c.kind, c.asset, choicesFor(c.kind), (id) => edit((a) => { clip(a).asset = id; }));
+    if(c.kind==='fx')for(const p of fxObject(c.asset)?.parameters??[])
+      num(`${p.name} (${p.min}–${p.max})`,c.parameters?.[p.id]??p.value,(a,v)=>{(clip(a).parameters??={})[p.id]=Math.min(p.max,Math.max(p.min,v));});
     if (c.kind === 'motion')
       field(
         '过渡曲线',

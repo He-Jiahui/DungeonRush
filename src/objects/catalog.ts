@@ -12,6 +12,8 @@ export interface Frame {
   scale: number;
 }
 export interface Emitter {
+  envelopes?: Partial<Record<'size'|'alpha'|'speed', import('./curve').CurveKey[]>>;
+  bindings?: Partial<Record<'rate'|'burst'|'life'|'gravity'|'spread', string>>;
   rate: number;
   burst: number;
   life: number;
@@ -22,6 +24,7 @@ export interface Emitter {
   curve: { t: number; color: string; size: number; alpha: number }[];
 }
 export interface FxLayer {
+  muted?: boolean;
   asset: string;
   at: number;
   duration: number;
@@ -30,6 +33,7 @@ export interface FxLayer {
   emitter?: Emitter;
 }
 export interface FxObject {
+  parameters?: {id:string;name:string;value:number;min:number;max:number;description:string}[];
   version: 1;
   kind: 'fx';
   id: string;

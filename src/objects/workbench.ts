@@ -23,6 +23,10 @@ import { axes, type SkillAxis } from '../timeline/axis';
 import { parts, motionAssets } from '../timeline/assets';
 import { getAbility, hasAbility } from '../core/registry';
 import { storeObjects } from './store';
+import { fxEditor } from './fxEditor';
+import { command,dropRef,chooseAsset } from '../timeline/contentBrowser';
+import { compatibleMotion } from '../timeline/assets';
+import { enemyLooks } from '../art/actorModels';
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 export const fxIds = () => [
   ...new Set([
@@ -416,6 +420,15 @@ function drawStrip(o: UnitObject | FxObject) {
     b.style.marginLeft = `${l.at / duration * 100}%`;
     b.style.width = `${l.duration / duration * 100}%`;
     b.title = `${l.asset} · ${l.at.toFixed(2)}–${(l.at + l.duration).toFixed(2)} s`;
+    b.onpointerdown=e=>{
+      if(e.button!==0)return;
+      const start=e.clientX,rect=b.getBoundingClientRect(),width=bar.clientWidth;
+      const resize=e.clientX>rect.right-8;
+      b.setPointerCapture(e.pointerId);
+      b.onpointermove=v=>{if(resize)b.style.width=`${Math.max(8,rect.width+v.clientX-start)}px`;else b.style.transform=`translateX(${v.clientX-start}px)`;};
+      b.onpointerup=v=>{b.onpointermove=null;b.style.transform='';const delta=Math.round((v.clientX-start)/Math.max(1,width)*duration*60)/60;
+        if(Math.abs(v.clientX-start)>3){if(resize)l.duration=Math.max(1/60,l.duration+delta);else l.at=Math.max(0,l.at+delta);o.duration=Math.max(o.duration,l.at+l.duration);changed();draw();}};
+    };
     row.append(label, bar);
     host.append(row);
   });
@@ -453,7 +466,7 @@ function draw() {
       try { checkObjects([o]); drawStrip(o); void viewport.show(o); } catch (e) { message(String(e)); }
     }
   }, {
-    skip: ['version', 'id', 'kind', 'player', 'base', 'axis'],
+    skip: ['version', 'id', 'kind', 'player', 'base', 'axis','layers','parameters','model','motions','abilities','loadout','growth','contributions','stats'],
     choices: (k) =>
       k === 'model'
         ? [...units().values()].filter((u) => u.player === (o as UnitObject).player).map((u) => u.id)
@@ -469,11 +482,7 @@ function draw() {
   });
   if (o.kind !== 'skill') drawStrip(o);
   if (o.kind === 'fx') {
-    button(pane, '添加发射器', () => {
-      o.layers.push({ asset: 'particles', at: 0, trim: 0, speed: 1, duration: o.duration, emitter: emitter() });
-      changed();
-      draw();
-    });
+    fxEditor(pane,o,rebuild=>{changed();if(rebuild)draw();else {drawStrip(o);void viewport.show(o);}},fxIds);
     button(pane, '添加引用层', () => {
       o.layers.push({ asset: 'native:slash', at: 0, trim: 0, speed: 1, duration: 0.28 });
       changed();
@@ -500,29 +509,19 @@ function draw() {
         });
     }
   } else if (o.kind === 'unit') {
-    button(pane, '添加技能', () =>
-      askValues('添加技能', [['技能 ID', hooks.current().id]], ([id]) => {
-        if (!hasAbility(id)) throw Error('未知技能');
-        o.abilities.push(id);
-        changed();
-        draw();
-      }),
-    );
-    button(pane, '配置动作', () =>
-      askValues(
-        '动作映射',
-        [
-          ['动作状态', 'idle'],
-          ['素材 ID', 'idle'],
-        ],
-        ([k, v]) => {
-          if (!(v in motionAssets)) throw Error('未知动作');
-          o.motions[k] = v;
-          changed();
-          draw();
-        },
-      ),
-    );
+    const slot=(label:string,kind:'skill'|'model'|'motion',id:string,choices:[string,string][],assign:(id:string)=>void)=>{
+      const set=(value:string)=>{assign(value);changed();draw();};
+      const b=command(`${label} · ${choices.find(([key])=>key===id)?.[1]??(id||'选择资产')}`,()=>chooseAsset(label,choices.map(([key,name])=>({kind,id:key,name})),r=>set(r.id)));
+      b.ondragover=e=>e.preventDefault();b.ondrop=e=>{e.preventDefault();const r=dropRef(e);if(r?.kind===kind&&choices.some(([k])=>k===r.id))set(r.id);else message(`需要兼容的${label}资产`);};pane.append(b);
+    };
+    const models=[...units().values()].filter(u=>u.player===o.player&&u.model===u.id);
+    slot('模型','model',o.model,models.map(u=>[u.id,u.name]),id=>{o.model=id;o.visual=structuredClone(models.find(u=>u.id===id)!.visual);});
+    button(pane,'打开模型与骨架',()=>document.dispatchEvent(new CustomEvent('dr-open-asset',{detail:{kind:'model',id:o.model}})));
+    const skills:[string,string][]=[...axes.keys()].map(id=>[id,abilityName(getAbility(id))]);
+    slot('添加技能','skill','',skills,id=>{if(!o.abilities.includes(id))o.abilities.push(id);});
+    for(const [key,id] of Object.entries(o.loadout??{}))slot(key,'skill',id,skills,id=>{Object.assign(o.loadout!,{[key]:id});if(!o.abilities.includes(id))o.abilities.push(id);});
+    const motions:[string,string][]=Object.keys(motionAssets).filter(id=>compatibleMotion(id,o.visual.archetype,enemyLooks.get(o.model))).map(id=>[id,id]);
+    for(const key of new Set(['idle','walk','run','attack','hit',...Object.keys(o.motions)]))slot(key,'motion',o.motions[key]??'',motions,id=>{o.motions[key]=id;});
   }
 }
 async function saveProject() {
