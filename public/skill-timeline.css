@@ -117,7 +117,7 @@ aside,
 .library {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: auto auto auto minmax(52px, 0.6fr) auto auto auto minmax(76px, 1.4fr) auto auto;
+  grid-template-rows: auto auto auto minmax(52px, 0.6fr) auto auto auto minmax(94px, 1.4fr) auto auto;
   gap: 5px;
 }
 .library h2:not(:first-child) {
@@ -145,6 +145,7 @@ h2 {
 }
 #assetPages button {
   padding: 3px 6px;
+  white-space: nowrap;
 }
 #assetPage {
   text-align: center;

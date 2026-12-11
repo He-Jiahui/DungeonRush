@@ -47,6 +47,8 @@ export class Preview {
   private axis!: SkillAxis;
   private settings = defaultSettings();
   private dirty = false;
+  private visible = false;
+  private requestedFrame = 0;
   unit?: UnitObject;
   seed = 242;
   frame = 0;
@@ -58,16 +60,26 @@ export class Preview {
   readonly events: { frame: number; type: string; key?: string }[] = [];
   constructor(private canvas: HTMLCanvasElement, private view: IView) {
     this.settings = { ...this.settings, quality: this.quality };
-    this.view.init(canvas, this.settings);
-    new ResizeObserver(([entry]) => {
-      this.view.resize(entry.contentRect.width, entry.contentRect.height);
-      this.paint();
-    }).observe(canvas.parentElement!);
+    const host = canvas.parentElement!;
+    let initialized = false;
+    const resize = (width: number, height: number) => {
+      this.visible = width >= 1 && height >= 1;
+      if (!this.visible) return;
+      if (!initialized) {
+        this.view.init(canvas, this.settings);
+        initialized = true;
+      }
+      this.view.resize(width, height);
+      if (this.axis) this.seek(this.requestedFrame);
+    };
+    resize(host.clientWidth, host.clientHeight);
+    new ResizeObserver(([entry]) => resize(entry.contentRect.width, entry.contentRect.height)).observe(host);
   }
   load(axis: SkillAxis) {
     this.axis = axis;
     this.dirty = true;
     this.frame = 0;
+    this.requestedFrame = 0;
     this.events.length = 0;
   }
   reset() {
@@ -215,7 +227,7 @@ export class Preview {
     if (this.waitingRelease) this.flowState = `第 ${this.nextStep + 1}/${flow.steps.length} 招 · ${id}`;
   }
   paint() {
-    if (this.session) this.view.render(0, 0, 1);
+    if (this.visible && this.session) this.view.render(0, 0, 1);
   }
   private record(e: SimEvent) {
     const types = [
@@ -280,6 +292,8 @@ export class Preview {
     );
   }
   seek(frame: number) {
+    this.requestedFrame = frame;
+    if (!this.visible) return;
     if (this.dirty || frame < this.frame) this.reset();
     while (this.frame < frame) {
       this.frame++;

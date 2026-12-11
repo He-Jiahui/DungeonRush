@@ -93,13 +93,25 @@ const result = await build({
       if(path==='three' && /LanternTown[/\\]web/.test(importer))path='three/webgpu';
       return {path:require.resolve(path).replace(/three\.cjs$/, 'three.module.js')};
     });
+    api.onLoad({filter:/[/\\]tsl[/\\]display[/\\]BloomNode\.js$/},async({path})=>{
+      // A preview can temporarily be smaller than the five-level bloom pyramid.
+      // Clamp every downsample, including the first, before allocating the target.
+      const source=await readFile(path,'utf8');
+      const floor=/Math\.floor\( (?:width|height) \* this\._resolutionScale \)|Math\.floor\( res[xy] \/ 2 \)/g;
+      if(source.match(floor)?.length!==4)throw Error('Unexpected pinned bloom target sizes');
+      return {loader:'js',contents:source.replace(floor,match=>`Math.max( 1, ${match} )`)};
+    });
     api.onLoad({filter:/[/\\]three[/\\]build[/\\]three\.webgpu\.js$/},async({path})=>{
       const source=await readFile(path,'utf8');
       // r185's superclass already allocates a unique per-builder uniform name.
       // Its process-wide ID makes otherwise identical bone-buffer WGSL differ between casts.
       const from="uniformNode.name = name ? name : 'NodeBuffer_' + uniformNode.id;";
       if(source.split(from).length!==2)throw Error('Unexpected WebGPU buffer declaration in the pinned Three build');
-      return {loader:'js',contents:source.replace(from,"uniformNode.name = name ? name : 'NodeBuffer_' + uniformNode.name;")};
+      const emptyRange='if ( count < 0 || count === Infinity ) return null;';
+      if(source.split(emptyRange).length!==2)throw Error('Unexpected pinned draw range check');
+      return {loader:'js',contents:source
+        .replace(from,"uniformNode.name = name ? name : 'NodeBuffer_' + uniformNode.name;")
+        .replace(emptyRange,'if ( count <= 0 || count === Infinity ) return null;')};
     });
     api.onLoad({filter:/ModelCache\.js$/}, async ({path})=>{
       const original = await readFile(path,'utf8');

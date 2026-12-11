@@ -116,6 +116,10 @@ class View implements IView {
 
   init(canvas: HTMLCanvasElement, settings: Settings): void {    if (this.renderer) this.dispose();
     this.canvas = canvas;canvas.addEventListener('pointermove',this.trackCursor);
+    // applyQuality resizes during initialization. Start it at the layout size before
+    // the renderer can write its temporary 1px dimensions into the canvas style.
+    this.width = canvas.clientWidth || canvas.width || 1;
+    this.height = canvas.clientHeight || canvas.height || 1;
     this.settings = settings;
     this.q = qualityProfile(settings.quality);
     this.appliedQuality = settings.quality;
@@ -186,7 +190,7 @@ class View implements IView {
     });
     this.applyQuality();
     this.applySettings(settings);
-    this.resize(canvas.clientWidth || window.innerWidth, canvas.clientHeight || window.innerHeight);
+    this.resize(this.width, this.height);
   }
 
   private applyQuality(): void {
@@ -537,8 +541,10 @@ class View implements IView {
   }
 
   resize(width: number, height: number): void {
-    this.width = Math.max(1, Math.floor(finiteOr(width, 1)));
-    this.height = Math.max(1, Math.floor(finiteOr(height, 1)));
+    // Below 100% zoom a single CSS pixel may round down to zero device pixels.
+    const minSize = Math.max(1, Math.ceil(1 / (window.devicePixelRatio || 1)));
+    this.width = Math.max(minSize, Math.floor(finiteOr(width, minSize)));
+    this.height = Math.max(minSize, Math.floor(finiteOr(height, minSize)));
     const renderer = this.renderer ?? this.native?.renderer;
     if (!renderer) return;
     renderer.setSize(this.width, this.height);

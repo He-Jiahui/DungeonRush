@@ -229,6 +229,7 @@ export class NativeFrame {
   }
   private resizeTarget(target:RenderTarget,source?:RenderTarget) {
     if(source)this.size.set(source.width,source.height);else this.renderer.getDrawingBufferSize(this.size);
+    this.size.set(Math.max(1,this.size.x), Math.max(1,this.size.y));
     if(target.width===this.size.x && target.height===this.size.y)return;
     target.setSize(this.size.x,this.size.y);
     if(target===this.before || target===this.after)this.initTarget(target);
@@ -373,12 +374,17 @@ export class NativeFrame {
 }
 
 export async function openNativeFrame(canvas: HTMLCanvasElement, onClaim?: () => void) {
-  const adapter = await navigator.gpu?.requestAdapter({powerPreference:'high-performance'});
+  const options: GPURequestAdapterOptions | undefined = navigator.userAgent.includes('Windows')
+    ? undefined : {powerPreference:'high-performance'};
+  const adapter = await navigator.gpu?.requestAdapter(options);
   if (!adapter) throw new Error('No WebGPU adapter available');
   const device = await adapter.requestDevice({requiredFeatures:[...adapter.features] as GPUFeatureName[]});
   let initialized: WebGPURenderer | undefined;
   let frame: NativeFrame | undefined;
   try {
+    // A collapsed canvas or fractional device scale can leave its backing store empty.
+    if (!canvas.width) canvas.width = 1;
+    if (!canvas.height) canvas.height = 1;
     const context = canvas.getContext('webgpu');
     if (!context) throw new Error('WebGPU canvas unavailable');
     onClaim?.();

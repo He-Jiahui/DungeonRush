@@ -251,7 +251,8 @@ function assets() {
   assetPage = Math.max(0, Math.min(assetPage, pages - 1));
   const visible = items.slice(assetPage * assetsPerPage, (assetPage + 1) * assetsPerPage);
   if (!visible.some(([k]) => k === asset)) asset = visible[0]?.[0] ?? '';
-  el('assetPage').textContent = pages ? `${assetPage + 1} / ${pages} · ${items.length} 项` : '0 项';
+  el('assetPage').textContent = pages ? `${assetPage + 1} / ${pages}` : '0 项';
+  el('assetPage').title = `共 ${items.length} 项`;
   el<HTMLButtonElement>('assetPrev').disabled = assetPage === 0;
   el<HTMLButtonElement>('assetNext').disabled = assetPage + 1 >= pages;
   el<HTMLButtonElement>('solo').disabled = el<HTMLButtonElement>('add').disabled = !asset;
