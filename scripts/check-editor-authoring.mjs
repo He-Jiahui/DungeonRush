@@ -354,6 +354,32 @@ try {
     'gear.arm.bulwarkplate',
   );
   console.log('Gear clone, art selection, undo/redo and persisted drawer thumbnail passed');
+  const initialWeapon='wpn.wardmaul';
+  async function gearMenu(id, action){
+    await filter.selectOption('gear');await search.fill(id);
+    await p.locator(`.drawer-grid [data-asset="gear/${id}"]`).click({button:'right'});
+    await p.locator('#objectMenu').getByRole('button',{name:action,exact:true}).click();
+  }
+  await gearMenu(initialWeapon,'查看引用');
+  await p.locator('dialog[open]').getByRole('button',{name:'初始装备 · weapon · tank',exact:true}).click();
+  const starterSlot=p.locator('.fitting-slots [data-slot=weapon] code');
+  assert.equal(await starterSlot.textContent(),initialWeapon);
+  await gearMenu(initialWeapon,'删除');
+  assert.match(await p.locator('dialog[open]').textContent(),/tank.*初始装备/);
+  await p.getByRole('button',{name:'替换全部引用并删除…'}).click();
+  const picker=p.locator('dialog[open]').last();
+  await picker.getByRole('searchbox').fill('arm.bulwarkplate');
+  assert.equal(await picker.locator('.studio-choices button').count(),0);
+  await picker.getByRole('searchbox').fill(gearCopy);
+  await Promise.all([p.waitForNavigation({waitUntil:'domcontentloaded'}),picker.locator('.studio-choices button').click()]);
+  await p.locator('#outlineRows summary').first().waitFor();await p.locator('#drawerToggle').click();
+  await gearMenu(gearCopy,'查看引用');
+  await p.locator('dialog[open]').getByRole('button',{name:'初始装备 · weapon · tank',exact:true}).click();
+  assert.equal(await starterSlot.textContent(),gearCopy);
+  await p.locator('#save').click();await p.waitForFunction(()=>document.querySelector('#status').textContent.includes('已保存'));
+  const retired=JSON.parse(await readFile(file)).equipmentReplacements;
+  assert.equal(retired.find(r=>r.previous.id===initialWeapon).to.id,gearCopy);
+  console.log('Native gear deletion redirected the real starter slot and persisted its legacy roll definition');
   assert.deepEqual(errors, []);
 } finally {
   await browser.close();

@@ -34,6 +34,7 @@ import { resolveCompanion, SEAT_DEFAULTS } from '../core/party';
 import { TUNING } from '../core/tuning';
 import { hasClass } from '../core/registry';
 import { RARITY, getItemBase, getPerk, makeItem, perkFitsBase, registerClassContent } from '../data';
+import {getRolledItemBase} from '../data/items';
 import { canWear, refreshItemStats, growClassSets, starterGear } from './gear';
 import { LEVEL_CAP, classFor, talentsValid, xpToNext } from './progression';
 import { getStore } from './storage';
@@ -136,7 +137,7 @@ export function upgradeV1Item(v:unknown):unknown {
 /** rebuild an item from its identifying fields; derived fields (name, stats, perk text) come from current tables */
 export function sanitizeItem(v: unknown): Item | null {
   if (!isObj(v) || typeof v.uid !== 'string' || v.uid.length === 0 || typeof v.baseId !== 'string') return null;
-  const base = getItemBase(v.baseId);
+  const base = getRolledItemBase(v.baseId);
   if (!base || typeof v.grade!=='string'||!Object.hasOwn(GRADE,v.grade)||v.slot!==base.slot)return null;
   const grade=v.grade as Grade, row=GRADE[grade];
   const validInt=(n:unknown,lo:number,hi:number):n is number=>typeof n==='number'&&Number.isSafeInteger(n)&&n>=lo&&n<=hi;

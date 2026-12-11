@@ -7,7 +7,7 @@ import { defaultStats } from '../core/stats';
 import { GEAR_SLOTS, type GearSlot, type StatKey } from '../core/types';
 import { slotLabel, statLabel } from '../ui/format';
 import { levelStats, buildStats, autoTalents, LEVEL_CAP } from '../meta/progression';
-import { ITEM_BASES, gradedItem, equipmentTemplates, type ItemBase } from '../data/items';
+import { ITEM_BASES, gradedItem, equipmentTemplates, STARTER_BASES, getItemBase, type ItemBase } from '../data/items';
 import { mainPool } from '../data/gear/lines';
 import { getClass } from '../core/registry';
 import type { ClassKey } from '../core/types';
@@ -116,7 +116,7 @@ export function unitStatsPage(u: UnitObject, changed: () => void) {
         const compatible = choices.filter(
           (item) => item.slot === slot && canWear(trialItem(item), u.base as ClassKey, role),
         );
-        assetReference(slots, {
+        const card=assetReference(slots, {
           kind: 'gear',
           id: worn.get(slot)?.id ?? '',
           choices: [['', '卸下'], ...compatible.map((b) => [b.id, b.name] as [string, string])],
@@ -131,9 +131,24 @@ export function unitStatsPage(u: UnitObject, changed: () => void) {
             read();
           },
         });
+        card.dataset.slot=slot;
       }
     };
     renderSlots();
+    const loadStartingGear=()=>{
+      for(const slot of GEAR_SLOTS){
+        const item=getItemBase(STARTER_BASES[role][slot]);
+        if(item)worn.set(slot,item);
+      }
+      section.open=true;renderSlots();read();
+    };
+    title.after(command('载入初始装备',loadStartingGear));
+    d.addEventListener('dr-starter-slot',event=>{
+      loadStartingGear();
+      const slot=(event as CustomEvent<string>).detail;
+      const card=[...slots.querySelectorAll<HTMLElement>('[data-slot]')].find(c=>c.dataset.slot===slot);
+      if(card){card.tabIndex=-1;card.focus();card.scrollIntoView({block:'nearest'});}
+    });
   }
   d.append(result, plot);
   function trialItem(base: ItemBase) {

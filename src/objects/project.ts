@@ -10,6 +10,7 @@ export interface ProjectConfig {
   motions?:import('./motionData').BakedMotion[];
   models?: ImportedModel[];
   equipment?: import('../data/items').EquipmentTemplate[];
+  equipmentReplacements?: import('../data/gear/replacements').EquipmentReplacement[];
   gearPowers?: import('../data/gear/powers').PowerOverrides;
   version: 1;
   axes: SkillAxis[];

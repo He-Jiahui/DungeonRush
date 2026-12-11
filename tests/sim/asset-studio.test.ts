@@ -24,7 +24,11 @@ import {sourceModel,type ModelRecord} from '../../src/objects/modelCatalog';
 import {compatibleMotion,validateNativeMotion,type NativeMotionRecord} from '../../src/timeline/assets';
 import {battles,battleCatalog,eraseBattle,type BattleAsset,type BattleLibrary} from '../../src/objects/battleAssets';
 import {effectKeys} from '../../src/timeline/axis';
-import {installEquipment,getItemBase,removeEquipmentOverride} from '../../src/data/items';
+import {installEquipment,getItemBase,removeEquipmentOverride,applyEquipmentReplacements,equipmentReplacements,makeItem,gradedItem,ITEM_BASES} from '../../src/data/items';
+import {itemRecord} from '../../src/data/gear/record';
+import {checkEquipmentReplacements} from '../../src/data/gear/replacements';
+import {sanitizeItem} from '../../src/meta/profile';
+import {starterItem,refreshItemStats} from '../../src/meta/gear';
 import {newProfile} from '../../src/meta/profile';
 import {rollLoot,equip} from '../../src/meta/gear';
 import {buildMemberSpec,computeStats} from '../../src/meta/progression';
@@ -233,4 +237,30 @@ test('an authored armor drop observes its floor and source; equipping the real r
     const actor=world.spawnPartyMember(spec,{x:9,z:9},0);
     assert.equal(actor.baseStats.maxHp,sheet.maxHp);
   }finally{removeEquipmentOverride(template.id);}
+});
+test('retiring starting equipment redirects new grants and keeps rolled lines, rank and upgrade through two save cycles',()=>{
+  const original=getItemBase('wpn.wardmaul')!, replacement=getItemBase('wpn.oathbreaker')!;
+  const previous=structuredClone(original);
+  const records=[...equipmentReplacements.values()];
+  const legacy=makeItem('qa.legacy.weapon',original,'rare',24,['maxHp']);
+  legacy.upgrade=2;legacy.dropIlvl=20;refreshItemStats(legacy);
+  const current=gradedItem('qa.graded.weapon',original,'blue',20,[{attr:'physAtk',q:1},{attr:'resolve',q:1.11,rank:2}],2);
+  const encode=(item:typeof legacy)=>JSON.parse(JSON.stringify(item,itemRecord));
+  const snapshot=[legacy,current].map(encode);
+  try{
+    applyEquipmentReplacements([...records,{previous,to:{kind:'gear',id:replacement.id}}]);
+    assert.equal(getItemBase(original.id)?.id,replacement.id);
+    assert.equal(starterItem('tank','weapon').baseId,replacement.id);
+    assert.ok(!ITEM_BASES.some(b=>b.id===original.id));
+    for(const [i,item] of [legacy,current].entries()){
+      const restored=sanitizeItem(snapshot[i]);assert.ok(restored);refreshItemStats(restored);
+      assert.deepEqual(restored.stats,item.stats);
+      assert.deepEqual(encode(restored),snapshot[i]);
+      assert.deepEqual(sanitizeItem(encode(restored))?.stats,item.stats);
+    }
+    const wrong=getItemBase('arm.bulwarkplate')!;
+    assert.throws(()=>checkEquipmentReplacements([{previous,to:{kind:'gear',id:wrong.id}}],new Map([[wrong.id,wrong]])),/同部位/);
+    assert.throws(()=>checkEquipmentReplacements([{previous,to:{kind:'gear',id:previous.id}}],new Map([[previous.id,previous]])),/循环/);
+  }finally{applyEquipmentReplacements(records);}
+  assert.equal(getItemBase(original.id)?.id,original.id);
 });

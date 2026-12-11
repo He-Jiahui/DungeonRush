@@ -24,7 +24,8 @@ import {bakedMotions} from '../objects/motionData';
 import {replaceReferences} from '../objects/assetOperations';
 import {askValues} from '../objects/workbench';
 import {previewObjectDrafts} from '../objects/workbench';
-import {installEquipment,gearIconId} from '../data/items';
+import {installEquipment,gearIconId,equipmentReplacements,getItemBase} from '../data/items';
+import {compatibleEquipment} from '../data/gear/replacements';
 import {RigLibrary} from '../view/rig';
 import {PRESETS} from '../audio/presets';
 import {readPackage,uploadModel} from '../objects/modelPackage';
@@ -1479,6 +1480,7 @@ function suite(): ProjectConfig {
     axes: nativeAxes.map((row) => drafts.get(row.id) ?? bySkill.get(row.id) ?? baseline.get(row.id)!),
     objects,
     ...(equipmentTemplates.size?{equipment:[...equipmentTemplates.values()].map(v=>structuredClone(v))}:{}),
+    ...(equipmentReplacements.size?{equipmentReplacements:[...equipmentReplacements.values()].map(v=>structuredClone(v))}:{}),
     ...(importedModels.size?{models:[...importedModels.values()]}:{}),
     ...(bakedMotions.size?{motions:[...bakedMotions.values()]}:{}),
     ...(activeProject.battleAssets?{battleAssets:structuredClone(activeProject.battleAssets)}:{}),
@@ -1581,6 +1583,11 @@ function openAsset(r:AssetRef, key?:string) {
     openObject(r.kind,r.id);
     if(key&&r.kind==='fx'){const layer=el('objectProperties').querySelector<HTMLSelectElement>('[aria-label="选择发射器"]');if(layer){layer.selectedIndex=Number(key);layer.dispatchEvent(new Event('change'));layer.focus();}}
     if(key&&r.kind==='unit'){
+      if(key.startsWith('starter/')){
+        [...el('objectProperties').querySelectorAll('button')].find(b=>b.textContent==='属性与成长曲线')?.click();
+        assetPageHost.querySelector('.stat-workspace')?.dispatchEvent(new CustomEvent('dr-starter-slot',{detail:key.slice(8)}));
+        return;
+      }
       const field=key.startsWith('skill/')?[...el('objItems').querySelectorAll('button')].find(b=>b.title===key.slice(6)):[...el('objectProperties').querySelectorAll<HTMLElement>('[data-field]')].find(n=>n.dataset.field===key);
       if(field){field.tabIndex=-1;field.focus();field.scrollIntoView({block:'nearest'});}
     }
@@ -1620,7 +1627,7 @@ function removeAsset(r:AssetEntry) {
   for(const l of uses){const row=document.createElement('div');row.textContent=l.owner.id+' · '+l.field;d.append(row);}
   const commit=async(replacement?:string)=>{
     const copy=structuredClone(p);
-    if(replacement){
+    if(replacement && r.kind!=='gear'){
       const saved=new Set(copy.objects.filter(o=>o.kind==='unit').map(o=>o.id));
       for(const owner of uses.map(l=>l.owner))if(owner.kind==='unit'&&!saved.has(owner.id)){
         const u=unitCatalog().get(owner.id);if(u){copy.objects.push(structuredClone(u));saved.add(owner.id);}
@@ -1631,7 +1638,13 @@ function removeAsset(r:AssetEntry) {
       catch(error){info.textContent=String(error);return;}
     }
     copy.objects=copy.objects.filter(o=>o.id!==r.id||o.kind!==r.kind);
-    if(r.kind==='gear')copy.equipment=copy.equipment?.filter(v=>v.id!==r.id);
+    if(r.kind==='gear'){
+      const old=getItemBase(r.id),next=replacement&&getItemBase(replacement);
+      if(!old||!next||!compatibleEquipment(old,next)){info.textContent='请选择同部位且原职业可以穿戴的替代装备';return;}
+      copy.equipment=copy.equipment?.filter(v=>v.id!==r.id);
+      const {id,slot,name,icon,iconAsset,role,main,secondaries}=old;
+      (copy.equipmentReplacements??=[]).push({previous:{id,slot,name,icon,iconAsset,role,main,secondaries:[...secondaries]},to:{kind:'gear',id:next.id}});
+    }
     if(r.kind==='model'){
       const record=modelRecords.get(r.id);
       copy.modelAssets=(copy.modelAssets??[]).filter(v=>v.id!==r.id);
@@ -1651,9 +1664,11 @@ function removeAsset(r:AssetEntry) {
     catch(e){info.textContent=String(e);}
   };
   const runtimeMotion=r.kind==='motion'&&Object.hasOwn(shippedMotions,r.id);
+  const equipment=r.kind==='gear'?getItemBase(r.id):undefined;
+  if(equipment)d.append('选择替代模板后，新掉落和初始装备使用该模板。已获得装备按原词条和强化档位读取。');
   if(runtimeMotion)d.append('此动作属于内置动作库。请选择同类骨架动作承接游戏中的默认播放。');
-  d.append(command(uses.length||runtimeMotion?'替换全部引用并删除…':'删除资产',()=>{
-    if(!uses.length&&!runtimeMotion)void commit();else chooseAsset('选择替换资产',assetEntries().filter(a=>a.kind===r.kind&&a.id!==r.id&&(!runtimeMotion||
+  d.append(command(uses.length||runtimeMotion||equipment?'替换全部引用并删除…':'删除资产',()=>{
+    if(!uses.length&&!runtimeMotion&&!equipment)void commit();else chooseAsset('选择替换资产',assetEntries().filter(a=>a.kind===r.kind&&a.id!==r.id&&(!equipment||compatibleEquipment(equipment,getItemBase(a.id)!))&&(!runtimeMotion||
       (hasNativeMotion(a.id)&&nativeSource(a.id)!==r.id&&nativeMotionFamily(nativeSource(a.id))===nativeMotionFamily(r.id)))),a=>void commit(a.id));
   }));
 }
@@ -1745,7 +1760,7 @@ const drawer=contentBrowser({entries:assetEntries,open:openAsset,starred:r=>star
         refresh();
       });
     }]);
-    if((r.kind==='motion'&&(bakedMotions.has(r.id)||hasNativeMotion(r.id)))||r.kind==='model'||(r.kind==='gear'&&equipmentTemplates.has(r.id))||
+    if((r.kind==='motion'&&(bakedMotions.has(r.id)||hasNativeMotion(r.id)))||r.kind==='model'||r.kind==='gear'||
        projectObjects().some(o=>o.id===r.id&&o.kind===r.kind&&(o.kind==='fx'||o.base!==o.id)))actions.push(['删除',()=>removeAsset(r)]);
     actions.push([starred(refKey(r))?'取消收藏':'收藏',()=>{favorite(refKey(r));refresh();}]);menu(ev,actions);
   }});

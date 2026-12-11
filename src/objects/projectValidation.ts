@@ -11,6 +11,8 @@ import { GRADE_ORDER,SLOT_WEIGHT } from '../data/gear/budget';
 import {SETS,SPECIALS} from '../data/gear/powers';
 import {motionSamples} from './motionData';
 import {battleCatalog,intrinsicBattle} from './battleAssets';
+import {equipmentCatalog} from '../data/items';
+import {checkEquipmentReplacements} from '../data/gear/replacements';
 
 export function validateProject(config: ProjectConfig) {
   if (!config || config.version !== 1 || !Array.isArray(config.axes) || !Array.isArray(config.objects))
@@ -27,6 +29,8 @@ export function validateProject(config: ProjectConfig) {
     gearIds.add(t.id);
   }
   const extraIds=new Set(config.objects.filter(o=>o?.kind==='skill').map(o=>o.id));
+  const retired=checkEquipmentReplacements(config.equipmentReplacements??[],equipmentCatalog(config.equipment??[]));
+  for(const id of retired.keys())if(gearIds.has(id))throw Error('装备同时出现在当前模板和删除记录中 '+id);
   const fx = new Set(config.objects.filter((o) => o?.kind === 'fx').map((o) => o.id));
   const library=config.battleAssets??{items:[],removed:[]};
   if(!Array.isArray(library.items)||!Array.isArray(library.removed)||library.removed.some(id=>!intrinsicBattle(id))||new Set(library.removed).size!==library.removed.length)throw Error('战斗事件目录无效');

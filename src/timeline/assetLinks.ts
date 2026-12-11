@@ -3,6 +3,9 @@ import type { SkillAxis } from './axis';
 import type { FxObject, UnitObject } from '../objects/catalog';
 import {flowAssetId} from './flows';
 import type {ProjectConfig} from '../objects/project';
+import {STARTER_BASES} from '../data/items';
+import {GEAR_SLOTS,ROLES} from '../core/types';
+import {resolveEquipmentId} from '../data/gear/replacements';
 export interface AssetLink {
   owner: AssetRef;
   ref: AssetRef;
@@ -19,6 +22,13 @@ export function assetLinks(axes: SkillAxis[], units: UnitObject[], effects: FxOb
     clip?: string,
   ) {
     if (id) links.push({ owner, ref: { kind, id }, field, clip });
+  }
+  const gearReplacements=new Map((project?.equipmentReplacements??[]).map(r=>[r.previous.id,r]));
+  for(const role of ROLES){
+    for(const slot of GEAR_SLOTS){
+      const id=resolveEquipmentId(STARTER_BASES[role][slot],gearReplacements);
+      link({kind:'unit',id:role},'gear',id,'初始装备 · '+slot,'starter/'+slot);
+    }
   }
   for (const a of axes) {
     const owner: AssetRef = { kind: 'skill', id: a.id };

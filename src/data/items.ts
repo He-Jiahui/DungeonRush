@@ -91,6 +91,7 @@ export interface EquipmentTemplate extends ItemBase {
   setId?:string;
 }
 import {activeProject} from '../objects/project';
+import {checkEquipmentReplacements,resolveEquipmentId,type EquipmentReplacement} from './gear/replacements';
 export const equipmentTemplates = new Map<string,EquipmentTemplate>();
 
 export const ITEM_BASES: ItemBase[] = [
@@ -123,6 +124,12 @@ for(const slot of ['helm','grips','boots','signet'] as const) {
 for (const b of ITEM_BASES) for (const stat of [b.main, ...b.secondaries]) validateStatMod({stat, add: 1}, true);
 const BASES_BY_ID = new Map(ITEM_BASES.map((b) => [b.id, b] as const));
 const nativeBases=new Map(BASES_BY_ID);
+export function equipmentCatalog(templates:readonly EquipmentTemplate[]){
+  const catalog=new Map(nativeBases);
+  for(const t of templates)catalog.set(t.id,t);
+  return catalog;
+}
+export const equipmentReplacements=new Map<string,EquipmentReplacement>();
 export function removeEquipmentOverride(id:string){
   equipmentTemplates.delete(id);
   const base=nativeBases.get(id),index=ITEM_BASES.findIndex(b=>b.id===id);
@@ -135,11 +142,22 @@ export function installEquipment(t:EquipmentTemplate){
   BASES_BY_ID.set(t.id,t);equipmentTemplates.set(t.id,t);
 }
 for(const t of activeProject.equipment??[])installEquipment(t);
+export function applyEquipmentReplacements(rows:readonly EquipmentReplacement[]){
+  const replacements=checkEquipmentReplacements(rows,BASES_BY_ID);
+  equipmentReplacements.clear();
+  for(const [id,row] of replacements)equipmentReplacements.set(id,row);
+  ITEM_BASES.splice(0,ITEM_BASES.length,...[...BASES_BY_ID.values()].filter(b=>!replacements.has(b.id)));
+}
+if(activeProject.equipmentReplacements?.length)applyEquipmentReplacements(activeProject.equipmentReplacements);
 export function getItemBase(id: string): ItemBase | undefined {
-  return BASES_BY_ID.get(id);
+  return BASES_BY_ID.get(resolveEquipmentId(id,equipmentReplacements));
+}
+export function getRolledItemBase(id:string):ItemBase|undefined{
+  return equipmentReplacements.get(id)?.previous??BASES_BY_ID.get(id);
 }
 export function gearIconId(id:string) {
-  return getItemBase(id)?.iconAsset??'gear.'+id;
+  const current=getItemBase(id);
+  return current?.iconAsset??'gear.'+(current?.id??id);
 }
 
 /** starter base per role (party seat) and slot (common, ilvl 10, equipped on new profiles; every class of the seat starts with these) */

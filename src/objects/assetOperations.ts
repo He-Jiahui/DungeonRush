@@ -48,6 +48,7 @@ export function replaceReferences(p: ProjectConfig, from: AssetRef, to: string) 
     event(a.events);
   }
   p.axes.forEach(axis);
+  for(const previous of p.equipmentReplacements??[])previous.to.id=swap('gear',previous.to.id);
   for(const item of p.battleAssets?.items??[])event(item.effect);
   for(const m of p.modelAssets??[])if(m.source)m.source.id=swap('model',m.source.id);
   if(from.kind==='motion'){

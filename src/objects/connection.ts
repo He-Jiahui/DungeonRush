@@ -115,9 +115,9 @@ export async function putProject(project: ProjectConfig) {
     body: JSON.stringify(project),
   });
   remoteRevision = etag;
-  if(project.models?.length||project.equipment?.length||project.motions?.length||project.battleAssets||project.modelAssets?.length||project.motionAssets?.length){
+  if(project.models?.length||project.equipment?.length||project.equipmentReplacements?.length||project.motions?.length||project.battleAssets||project.modelAssets?.length||project.motionAssets?.length){
     const snapshot=await fetchProject(target);
     if(JSON.stringify(snapshot.project.motionAssets??[])!==JSON.stringify(project.motionAssets??[])||JSON.stringify(snapshot.project.modelAssets??[])!==JSON.stringify(project.modelAssets??[])||JSON.stringify(snapshot.project.battleAssets)!==JSON.stringify(project.battleAssets)||JSON.stringify(snapshot.project.motions??[])!==JSON.stringify(project.motions??[])||JSON.stringify(snapshot.project.models??[])!==JSON.stringify(project.models??[])||
-       JSON.stringify(snapshot.project.equipment??[])!==JSON.stringify(project.equipment??[]))throw Error('当前配置服务没有保存模型或装备字段，请重启项目开发服务后再保存。草稿仍在编辑器中。');
+       JSON.stringify(snapshot.project.equipmentReplacements??[])!==JSON.stringify(project.equipmentReplacements??[])||JSON.stringify(snapshot.project.equipment??[])!==JSON.stringify(project.equipment??[]))throw Error('当前配置服务没有保存全部资产字段，请重启项目开发服务后再保存。草稿仍在编辑器中。');
   }
 }

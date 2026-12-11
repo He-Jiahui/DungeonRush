@@ -5,7 +5,7 @@ import { specsFor, specOf } from '../core/specs';
 import { GRADE, setBaseLevel, LEGACY_GRADE, SLOT_WEIGHT, dropLevel, drawGrade, gradeWeights } from '../data/gear/budget';
 import { MAX_REFINEMENT } from '../data/gear/attributes';
 import { rollLines, mainPool, valueLines, shownLevel } from '../data/gear/lines';
-import { gradedItem,equipmentTemplates } from '../data/items';
+import { gradedItem,equipmentTemplates,getRolledItemBase } from '../data/items';
 /**
  * Equipment rules: equip / unequip, shard upgrades, salvage, gear score and loot rolls.
  * Inventory holds unequipped items only; equipped items live in RoleProgress.gear.
@@ -189,7 +189,7 @@ export function growClassSets(profile: Pick<Profile,'roles'|'inventory'>, cls: C
 
 /** re-derive every stat line from base, rarity and current item level */
 export function refreshItemStats(item: Item): void {
-  const base = getItemBase(item.baseId);
+  const base = getRolledItemBase(item.baseId);
   if (!base) return;
   if (!item.legacy) {
     item.stats = valueLines(item.slot, item.grade, item.dropIlvl + 2 * item.upgrade, item.lines, base.role);
