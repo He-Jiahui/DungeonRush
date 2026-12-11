@@ -231,6 +231,8 @@ function clock() {
       .map((e) => `${e.frame}F ${e.type}${e.key ? ' · ' + e.key : ''}`)
       .join('　') ?? '';
 }
+const assetsPerPage = 8;
+let assetPage = 0;
 function assets() {
   const kind = select('kind').value,
     query = input('searchAsset').value.toLowerCase();
@@ -245,15 +247,35 @@ function assets() {
   }
   if (input('favorites').checked) items = items.filter(([k]) => starred(k));
   items = items.filter(([k, v]) => (k + v).toLowerCase().includes(query));
-  if (!items.some(([k]) => k === asset)) asset = items[0]?.[0] ?? '';
+  const pages = Math.ceil(items.length / assetsPerPage);
+  assetPage = Math.max(0, Math.min(assetPage, pages - 1));
+  const visible = items.slice(assetPage * assetsPerPage, (assetPage + 1) * assetsPerPage);
+  if (!visible.some(([k]) => k === asset)) asset = visible[0]?.[0] ?? '';
+  el('assetPage').textContent = pages ? `${assetPage + 1} / ${pages} · ${items.length} 项` : '0 项';
+  el<HTMLButtonElement>('assetPrev').disabled = assetPage === 0;
+  el<HTMLButtonElement>('assetNext').disabled = assetPage + 1 >= pages;
+  el<HTMLButtonElement>('solo').disabled = el<HTMLButtonElement>('add').disabled = !asset;
+  if (!visible.length) {
+    const empty = document.createElement('p');
+    empty.className = 'asset-empty';
+    empty.textContent = '没有匹配的素材';
+    el('assets').replaceChildren(empty);
+    return;
+  }
   el('assets').replaceChildren(
-    ...items.map(([k, v]) => {
+    ...visible.map(([k, v]) => {
       const b = document.createElement('button');
       b.className = 'asset' + (asset === k ? ' active' : '');
-      b.textContent = v;
+      b.title = v;
+      b.setAttribute('aria-pressed', String(asset === k));
+      const name = document.createElement('span');
+      name.className = 'asset-name';
+      name.textContent = v;
+      b.append(name);
       if (kind === 'fx') {
         b.classList.add('fxCard');
         const img = document.createElement('img');
+        img.draggable = false;
         img.loading = 'lazy';
         img.alt = '';
         b.prepend(img);
@@ -340,7 +362,10 @@ function assets() {
           ]);
       b.onclick = () => {
         asset = k;
-        assets();
+        for (const item of el('assets').querySelectorAll('button')) {
+          item.classList.toggle('active', item === b);
+          item.setAttribute('aria-pressed', String(item === b));
+        }
       };
       b.ondblclick = () => add(k);
       b.ondragstart = (e) => e.dataTransfer?.setData('text/plain', k);
@@ -1111,8 +1136,15 @@ for (const k of ['scenario', 'distance', 'quality', 'shapes'])
 input('find').oninput = skillList;
 select('group').onchange = skillList;
 select('skills').onchange = () => changeSkill(select('skills').value);
-input('searchAsset').oninput = assets;
-select('kind').onchange = assets;
+function showAssetPage(index: number) {
+  assetPage = index;
+  assets();
+  el('assets').scrollTop = 0;
+}
+el('assetPrev').onclick = () => showAssetPage(assetPage - 1);
+el('assetNext').onclick = () => showAssetPage(assetPage + 1);
+input('searchAsset').oninput = () => showAssetPage(0);
+select('kind').onchange = () => showAssetPage(0);
 el('skillPack').onclick = () => {
   try {
     packSkill(axis);
@@ -1191,7 +1223,7 @@ el('skillHome').onclick = () => {
   seek(frame);
 };
 el('newSkill').onclick = () => createSkill(axis, changeSkill);
-input('favorites').onchange = assets;
+input('favorites').onchange = () => showAssetPage(0);
 opts(select('group'), [['', '全部技能'], ...entries([...new Set([...axes.keys()].map(category))])]);
 skillList();
 render();

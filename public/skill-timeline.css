@@ -115,9 +115,10 @@ aside,
   overflow: auto;
 }
 .library {
-  display: flex;
-  flex-direction: column;
-  gap: 7px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto auto auto minmax(52px, 0.6fr) auto auto auto minmax(76px, 1.4fr) auto auto;
+  gap: 5px;
 }
 .library h2:not(:first-child) {
   margin-top: 10px;
@@ -127,13 +128,31 @@ h2 {
   color: var(--ink);
 }
 #skills {
-  min-height: 84px;
-  flex: 1;
+  min-height: 0;
+  width: 100%;
+  height: 100%;
 }
 #assets {
   overflow: auto;
-  min-height: 46px;
-  flex: 1.6;
+  min-height: 0;
+}
+#assetPages {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  font-size: 12px;
+}
+#assetPages button {
+  padding: 3px 6px;
+}
+#assetPage {
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.asset-empty {
+  padding: 8px 2px;
+  color: var(--soft);
 }
 .asset {
   display: block;
@@ -366,6 +385,18 @@ header nav,
 }
 .library .heading {
   padding: 0;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.library .heading h2 {
+  margin: 0;
+  font-size: 14px;
+  white-space: nowrap;
+}
+.library .heading button {
+  padding: 3px 5px;
+  font-size: 11px;
+  white-space: nowrap;
 }
 .library .heading label {
   font-size: 11px;
@@ -373,10 +404,10 @@ header nav,
 }
 #assets:has(.fxCard) {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(74px, 1fr));
+  grid-auto-rows: max-content;
   gap: 4px;
   align-content: start;
-  flex: 3;
 }
 .fxCard {
   overflow: hidden;
@@ -385,6 +416,12 @@ header nav,
   padding: 3px;
   border: 1px solid var(--line);
   word-break: break-all;
+}
+.fxCard .asset-name {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .fxCard img {
   width: 100%;
