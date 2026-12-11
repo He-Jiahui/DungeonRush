@@ -70,6 +70,8 @@ export function assetLinks(axes: SkillAxis[], units: UnitObject[], effects: FxOb
     walk(item.effect);
   }
   for(const m of project?.models??[])for(const a of m.motions)link({kind:'motion',id:a.id},'model',m.id,'所属骨架');
+  for(const m of project?.modelAssets??[])if(m.source&&!m.removed)link({kind:'model',id:m.id},'model',m.source.id,'源模型');
+  for(const m of project?.motionAssets??[])if(!m.removed&&m.source.id!==m.id)link({kind:'motion',id:m.id},'motion',m.source.id,'源动作');
   for(const m of project?.motions??[]){
     link({kind:'motion',id:m.id},'model',m.target,'目标骨架');
     link({kind:'motion',id:m.id},'motion',m.source,'源动作');

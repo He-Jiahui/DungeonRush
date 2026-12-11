@@ -1,5 +1,8 @@
 import nativeRows from '../data/skill-axes';
-import { hasEnemy } from '../core/registry';
+import { hasEnemy,hasClass } from '../core/registry';
+import type {ClassKey} from '../core/types';
+import {sourceModel} from './modelCatalog';
+import {validateNativeMotion} from '../timeline/assets';
 import { validateAxis } from '../timeline/validate';
 import { checkObjects } from './check';
 import type { ProjectConfig } from './project';
@@ -28,7 +31,10 @@ export function validateProject(config: ProjectConfig) {
   const library=config.battleAssets??{items:[],removed:[]};
   if(!Array.isArray(library.items)||!Array.isArray(library.removed)||library.removed.some(id=>!intrinsicBattle(id))||new Set(library.removed).size!==library.removed.length)throw Error('战斗事件目录无效');
   const battle=battleCatalog(library);
-  const known={ids:extraIds,fx,models:config.models,motions:config.motions??[],battle};
+  const nativeMotions=new Map((config.motionAssets??[]).map(record=>[record.id,record]));
+  if(nativeMotions.size!==(config.motionAssets??[]).length)throw Error('重复的原生动作资产');
+  for(const record of nativeMotions.values())validateNativeMotion(record);
+  const known={ids:extraIds,fx,models:config.models,motions:config.motions??[],battle,nativeMotions};
   const eventIds=new Set<string>();
   for(const item of library.items){
     if(!item?.name?.trim()||!item.id||eventIds.has(item.id)||library.removed.includes(item.id))throw Error('战斗事件名称或标识无效');
@@ -78,7 +84,15 @@ export function validateProject(config: ProjectConfig) {
     if(!m.id.startsWith('rt.')||motionIds.has(m.id)||!m.name?.trim()||!m.target||!m.source)throw Error('重定向动作标识无效');
     motionIds.add(m.id);motionSamples(m);
   }
-  checkObjects(objects,config.models,config.motions??[],battle);
+  const modelDefs=new Map((config.modelAssets??[]).map(m=>[m.id,m]));
+  if(modelDefs.size!==(config.modelAssets?.length??0))throw Error('模型资产标识重复');
+  function existsModel(id:string){return hasClass(id as ClassKey)||hasEnemy(id)||config.models?.some(m=>m.id===id);}
+  for(const record of modelDefs.values()){
+    if(!record.name.trim()||!record.id||record.source&&record.source.kind!=='model')throw Error('模型资产信息无效');
+    if((!record.removed||record.source)&&!existsModel(sourceModel(record.id,modelDefs)))throw Error('模型源不存在 '+record.name);
+  }
+  for(const m of config.motions??[])if(!existsModel(sourceModel(m.target,modelDefs)))throw Error('重定向动作目标模型不存在 '+m.name);
+  checkObjects(objects,config.models??[],config.motions??[],battle,modelDefs,nativeMotions);
   for (const a of [...config.axes, ...objects.flatMap((o) => (o.kind === 'skill' ? [o.axis] : []))])
     references(a.events);
   for(const item of library.items)references(item.effect);

@@ -1,8 +1,23 @@
 import type { ProjectConfig } from './project';
 import type { AssetRef } from '../timeline/contentBrowser';
 import type { SkillAxis } from '../timeline/axis';
+import {sourceModel} from './modelCatalog';
+import {nativeSource} from '../timeline/assets';
 /** Rewrite only typed references. Names, labels and unrelated IDs can legitimately have identical text. */
 export function replaceReferences(p: ProjectConfig, from: AssetRef, to: string) {
+  if(from.kind==='model'){
+    const records=new Map(p.modelAssets?.map(r=>[r.id,r])),source=p.models?.find(m=>m.id===from.id);
+    if(source){
+      const target=p.models?.find(m=>m.id===sourceModel(to,records));
+      const used=new Set([...p.axes.flatMap(a=>a.clips.filter(c=>c.kind==='motion').map(c=>c.asset)),
+        ...p.objects.flatMap(o=>o.kind==='unit'?Object.values(o.motions):o.kind==='skill'?o.axis.clips.filter(c=>c.kind==='motion').map(c=>c.asset):[]),...(p.motions??[]).map(m=>m.source)]);
+      for(const clip of source.motions.filter(c=>used.has(c.id))){
+        const compatible=target?.motions.filter(m=>m.name===clip.name);
+        if(compatible?.length!==1)throw Error(`「${clip.name}」仍被引用。请先在引用位置指定目标骨架上兼容的动作。`);
+        replaceReferences(p,{kind:'motion',id:clip.id},compatible[0].id);
+      }
+    }
+  }
   const swap = (kind: AssetRef['kind'], v: string) => (kind === from.kind && v === from.id ? to : v);
   function event(v:unknown){
     if(!v||typeof v!=='object')return;const value=v as Record<string,unknown>;
@@ -34,6 +49,11 @@ export function replaceReferences(p: ProjectConfig, from: AssetRef, to: string) 
   }
   p.axes.forEach(axis);
   for(const item of p.battleAssets?.items??[])event(item.effect);
+  for(const m of p.modelAssets??[])if(m.source)m.source.id=swap('model',m.source.id);
+  if(from.kind==='motion'){
+    const source=nativeSource(to,new Map(p.motionAssets?.map(m=>[m.id,m])));
+    for(const m of p.motionAssets??[])if(m.id!==from.id&&m.source.id===from.id)m.source.id=source;
+  }
   for(const m of p.motions??[]){m.source=swap('motion',m.source);m.target=swap('model',m.target);}
   for (const o of p.objects) {
     if (o.kind === 'skill') {

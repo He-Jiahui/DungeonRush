@@ -4,6 +4,8 @@ import {retainModel,modelBytes} from './modelFiles';
 import { activeProject, type ImportedModel } from './project';
 import { importedModels, modelPath } from './importedModel';
 import type { GameObject } from './catalog';
+import {modelRecords,putModel,sourceModel,type ModelRecord} from './modelCatalog';
+import {nativeMotionRecords,installNativeMotion,type NativeMotionRecord} from '../timeline/assets';
 import {bakedMotions,motionSamples,type BakedMotion} from './motionData';
 export async function uploadModel(hash: string, data: ArrayBuffer) {
   if(!remoteRevision){await retainModel(hash,data);return;}
@@ -19,6 +21,8 @@ export async function uploadModel(hash: string, data: ArrayBuffer) {
   if (!response.ok) throw Error((await response.json()).error ?? '模型写入失败');
 }
 interface Pack {
+  motionAssets?:NativeMotionRecord[];
+  modelAssets?:ModelRecord[];
   motions?:BakedMotion[];
   models?: ImportedModel[];
   objects: GameObject[];
@@ -27,18 +31,26 @@ export async function packModels(value: Pack) {
   const files: Record<string, Uint8Array> = {};
   const used=new Set(value.objects.flatMap(o=>o.kind==='skill'?o.axis.clips.filter(c=>c.kind==='motion').map(c=>c.asset):o.kind==='unit'?Object.values(o.motions):[]));
   const motions=value.motions??[...bakedMotions.values()].filter(m=>used.has(m.id));
+  for(const m of motions)used.add(m.source);
+  const motionAssets=value.motionAssets??[...nativeMotionRecords.values()].filter(m=>used.has(m.id));
   const modelIds=new Set([...value.objects.flatMap(o=>o.kind==='unit'?[o.model]:[]),...motions.map(m=>m.target),...[...used].map(id=>id.split('/')[0])]);
+  const records=new Map<string,ModelRecord>();
+  for(const id of modelIds){
+    let record=modelRecords.get(id);
+    while(record&&!records.has(record.id)){records.set(record.id,record);record=record.source?modelRecords.get(record.source.id):undefined;}
+  }
+  const modelAssets=value.modelAssets??[...records.values()];
   const models =
     value.models ??
-    [...modelIds].flatMap((id) => {
+    [...new Set([...modelIds].map(id=>sourceModel(id)))].flatMap((id) => {
       const m = importedModels.get(id);
       return m ? [m] : [];
     });
-  if (!models.length&&!motions.length) return;
+  if (!models.length&&!motions.length&&!modelAssets.length&&!motionAssets.length) return;
   for (const m of models) {
     files[m.hash + '.glb'] = new Uint8Array(await modelBytes(m.hash,currentTarget().origin + '/' + modelPath(m.hash)));
   }
-  files['project.json'] = strToU8(JSON.stringify({ ...value, models,motions }));
+  files['project.json'] = strToU8(JSON.stringify({ ...value, models,motions,modelAssets,motionAssets }));
   return new Blob([new Uint8Array(zipSync(files, { level: 0 })).buffer], { type: 'application/zip' });
 }
 export async function readPackage(file: File) {
@@ -55,6 +67,9 @@ export async function readPackage(file: File) {
   }
   for (const m of data.models ?? []) importedModels.set(m.id, m);
   activeProject.models = [...importedModels.values()];
+  for(const m of data.modelAssets??[])putModel(m);
+  for(const m of data.motionAssets??[])installNativeMotion(m);
+  activeProject.motionAssets=[...nativeMotionRecords.values()];
   for(const m of data.motions??[])bakedMotions.set(m.id,m);
   activeProject.motions=[...bakedMotions.values()];
   return data;

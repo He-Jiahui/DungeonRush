@@ -111,6 +111,8 @@ export function projectApi({
       ...(stored.gearPowers ? {gearPowers:stored.gearPowers} : {}),
       ...(stored.motions?.length ? {motions:stored.motions} : {}),
       ...(stored.battleAssets ? {battleAssets:stored.battleAssets} : {}),
+      ...(stored.modelAssets?.length ? {modelAssets:stored.modelAssets} : {}),
+      ...(stored.motionAssets?.length ? {motionAssets:stored.motionAssets} : {}),
     };
     const body = JSON.stringify(project);
     return { base, body, revision: tag(body) };
@@ -202,6 +204,8 @@ export function projectApi({
             ...(candidate.gearPowers ? {gearPowers:candidate.gearPowers} : {}),
             ...(candidate.motions?.length ? {motions:candidate.motions} : {}),
             ...(candidate.battleAssets ? {battleAssets:candidate.battleAssets} : {}),
+            ...(candidate.modelAssets?.length ? {modelAssets:candidate.modelAssets} : {}),
+            ...(candidate.motionAssets?.length ? {motionAssets:candidate.motionAssets} : {}),
           };
           const tmp = file + '.' + randomUUID() + '.tmp';
           try {

@@ -20,19 +20,18 @@ import { showWorkspace } from '../timeline/workspace';
 import { iconArt } from '../ui/iconArt';
 import { abilityName } from '../ui/content';
 import { axes, type SkillAxis } from '../timeline/axis';
-import { parts, motionAssets } from '../timeline/assets';
+import { parts } from '../timeline/assets';
 import { getAbility, hasAbility } from '../core/registry';
 import { storeObjects } from './store';
 import { fxEditor } from './fxEditor';
 import {emitterModules} from './emitterStack';
 import { unitStatsPage } from './unitStatsPage';
 import {importedModels} from './importedModel';
-import {bakedMotions} from './motionData';
 import {battles,storeBattle,type BattleLibrary} from './battleAssets';
+import {editorModels,modelMotions} from './modelLibrary';
+import {sourceModel} from './modelCatalog';
 import {packModels,readPackage} from './modelPackage';
 import {assetReference} from '../timeline/assetReference';
-import { compatibleMotion } from '../timeline/assets';
-import { enemyLooks } from '../art/actorModels';
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 export const fxIds = () => [
   ...new Set([
@@ -587,15 +586,16 @@ function draw() {
       const set=(value:string)=>{assign(value);changed();draw();};
       assetReference(pane,{label,kind,id,choices,replace:set,compact:true,incompatible:kind==='motion'?'动作骨架与当前单位模型不兼容':`当前单位不能引用该${label}`});
     };
-    const models=[...units().values()].filter(u=>u.player===o.player&&u.model===u.id);
-    slot('模型','model',o.model,[...models.map(u=>[u.id,u.name] as [string,string]),...[...importedModels.values()].map(m=>[m.id,m.name] as [string,string])],id=>{
-      const original=models.find(u=>u.id===id);if(original)o.visual=structuredClone(original.visual);
-      o.model=id;const imported=importedModels.get(id);
+    const models=[...editorModels().values()].filter(u=>u.player===o.player||importedModels.has(sourceModel(u.id)));
+    slot('模型','model',o.model,models.map(u=>[u.id,u.name]),id=>{
+      const original=models.find(u=>u.id===id);if(original&&!importedModels.has(sourceModel(id)))o.visual=structuredClone(original.visual);
+      o.model=id;const imported=importedModels.get(sourceModel(id));
       if(o.socketBones)for(const key of Object.keys(o.socketBones) as (keyof NonNullable<typeof o.socketBones>)[])if(!imported?.bones?.includes(o.socketBones[key]!))delete o.socketBones[key];
-      for(const [slot,m] of Object.entries(o.motions))if(imported?!imported.motions.some(a=>a.id===m):!compatibleMotion(m,o.visual.archetype,enemyLooks.get(o.model)))delete o.motions[slot];
+      const available=new Set(modelMotions(o).map(([key])=>key));
+      for(const [slot,m] of Object.entries(o.motions))if(!available.has(m))delete o.motions[slot];
     });
     button(pane,'打开模型与骨架',()=>document.dispatchEvent(new CustomEvent('dr-open-asset',{detail:{kind:'model',id:o.model}})));
-    const joints=importedModels.get(o.model)?.bones;
+    const joints=importedModels.get(sourceModel(o.model))?.bones;
     if(joints?.length)for(const [key,name] of [['head','头部'],['weapon','武器'],['handR','右手'],['handL','左手']] as const){
       const row=document.createElement('label'),bones=document.createElement('select');row.textContent=name+'挂点';bones.ariaLabel=name+'挂点';row.append(bones);pane.append(row);
       bones.add(new Option('自动映射',''));for(const bone of joints)bones.add(new Option(bone,bone));
@@ -604,8 +604,7 @@ function draw() {
     const skills:[string,string][]=[...axes.keys()].filter(hasAbility).map(id=>[id,abilityName(getAbility(id))]);
     slot('添加技能','skill','',skills,id=>{if(!o.abilities.includes(id))o.abilities.push(id);});
     for(const [key,id] of Object.entries(o.loadout??{}))slot(key,'skill',id,skills,id=>{Object.assign(o.loadout!,{[key]:id});if(!o.abilities.includes(id))o.abilities.push(id);});
-    const motions:[string,string][]=importedModels.get(o.model)?.motions.map(m=>[m.id,m.name])??Object.keys(motionAssets).filter(id=>compatibleMotion(id,o.visual.archetype,enemyLooks.get(o.model))).map(id=>[id,id]);
-    for(const m of bakedMotions.values())if(m.target===o.model)motions.push([m.id,m.name]);
+    const motions=modelMotions(o);
     for(const key of new Set(['idle','walk','run','attack','hit',...Object.keys(o.motions)]))slot(key,'motion',o.motions[key]??'',motions,id=>{o.motions[key]=id;});
   }
 }

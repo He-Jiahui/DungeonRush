@@ -3,13 +3,15 @@ import { hasEnemy, hasAbility, hasClass, hasBrain } from '../core/registry';
 import type { ClassKey } from '../core/types';
 import { axes } from '../timeline/axis';
 import { validateAxis } from '../timeline/validate';
-import { motionAssets } from '../timeline/assets';
 import { checkCurve } from './curve';
 import {battles,type BattleAsset} from './battleAssets';
+import {modelRecords,sourceModel} from './modelCatalog';
+import {nativeMotionRecords,compatibleMotion} from '../timeline/assets';
+import {enemyLooks} from '../art/actorModels';
 import {compileModule} from './particleGraph';
 import {emitterModules,evaluateStack} from './emitterStack';
 import {activeProject,type ImportedModel} from './project';
-export function checkObjects(rows: GameObject[], models:ImportedModel[]=activeProject.models??[], motions=activeProject.motions??[],battle:ReadonlyMap<string,BattleAsset>=battles) {
+export function checkObjects(rows: GameObject[], models:ImportedModel[]=activeProject.models??[], motions=activeProject.motions??[],battle:ReadonlyMap<string,BattleAsset>=battles,modelDefs=modelRecords,nativeMotions=nativeMotionRecords) {
   const map = new Map(authored),
     ids = new Set<string>();
   for (const o of rows) {
@@ -102,19 +104,25 @@ export function checkObjects(rows: GameObject[], models:ImportedModel[]=activePr
     if (o.kind === 'unit') {
       for(const curve of [...Object.values(o.growth??{}),...Object.values(o.contributions??{})])checkCurve(curve);
       const exists = (id: string) => (o.player ? hasClass(id as ClassKey) : hasEnemy(id));
-      const imported=models.find(m=>m.id===o.model);
-      if (!exists(o.base) || (!exists(o.model)&&!imported)) throw Error('找不到单位模板或模型 ' + o.base + ' / ' + o.model);
+      const source=sourceModel(o.model,modelDefs),imported=models.find(m=>m.id===source);
+      if (!exists(o.base) || (!exists(source)&&!imported)) throw Error('找不到单位模板或模型 ' + o.base + ' / ' + o.model);
       if (!o.player && !hasBrain(o.brain)) throw Error('未知 AI ' + o.brain);
       if (o.player && !o.loadout) throw Error('职业需要技能槽');
       for (const id of [...o.abilities, ...Object.values(o.loadout ?? {})])
         if (!hasAbility(id) && !map.has('skill/' + id)) throw Error('未知技能 ' + id);
       for (const [k, v] of Object.entries(o.stats)) num(v, k);
       num(o.radius, '半径', 0.01);
-      for (const id of Object.values(o.motions)) if (!(id in motionAssets)&&!imported?.motions.some(m=>m.id===id)&&!motions.some(m=>m.target===o.model&&m.id===id)) throw Error('未知或骨架不兼容的动作 '+id);
+      for (const id of Object.values(o.motions)) {
+        const native = !imported && compatibleMotion(id,o.visual.archetype,enemyLooks.get(source),nativeMotions);
+        const embedded = imported?.motions.some(m=>m.id===id);
+        const baked = motions.some(m=>sourceModel(m.target,modelDefs)===source&&m.id===id);
+        if (!native && !embedded && !baked) throw Error('未知或骨架不兼容的动作 '+id);
+      }
     }
     if (o.kind === 'skill') {
       if (!hasAbility(o.base) || o.axis.id !== o.id) throw Error('技能模板或轴 ID 无效');
       validateAxis(o.axis, {
+        nativeMotions,
         battle,
         models,
         motions,

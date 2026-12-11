@@ -2,6 +2,7 @@ import {unitObject,type V3} from '../objects/catalog';
 import { bindSourceHumanoid } from './scenes/greywolf-skeleton';
 import {importedModels,instantiateModel} from '../objects/importedModel';
 import {bakedMotions} from '../objects/motionData';
+import {sourceModel} from '../objects/modelCatalog';
 import {poseBaked} from '../objects/retargetMotion';
 import {axes as importedAxes,liveClips as activeClips,clipTime as startTime,phaseTime as actionTime} from '../timeline/axis';
 import { applyPaintedSurface } from '../art/paintedSurface';
@@ -191,7 +192,7 @@ export class ActorView {
       this.glow = null;
     }
     this.spawnT = fresh ? 0 : 1;
-    const unit=unitObject(this.definitionId),model=unit&&importedModels.get(unit.model);
+    const unit=unitObject(this.definitionId),model=unit&&importedModels.get(sourceModel(unit.model));
     if(model)void instantiateModel(model).then(instance=>{
       if(this.disposed){instance.dispose();return;}
       this.imported=instance;this.tilt.add(instance.root);this.body.visible=false;if(this.glow)this.glow.visible=false;
@@ -566,7 +567,7 @@ export class ActorView {
         const axis=e.action&&importedAxes.get(e.action.abilityId),t=axis&&e.action?actionTime(e.action,axis):0;
         const layer=axis&&activeClips(axis).find(c=>c.kind==='motion'&&bakedMotions.has(c.asset)&&t>=startTime(axis,c)&&t<startTime(axis,c)+c.duration);
         const motion=bakedMotions.get(layer?.asset??unit?.motions[state]??'');
-        if(motion&&motion.target===(unit?.model??this.definitionId))poseBaked(motion,this.bones,layer&&axis?(layer.trim+(t-startTime(axis,layer))*layer.speed)/motion.duration:(this.animT%motion.duration)/motion.duration,false);
+        if(motion&&sourceModel(motion.target)===sourceModel(unit?.model??this.definitionId))poseBaked(motion,this.bones,layer&&axis?(layer.trim+(t-startTime(axis,layer))*layer.speed)/motion.duration:(this.animT%motion.duration)/motion.duration,false);
       }
     } else this.capeLag = 0;
 
@@ -609,10 +610,11 @@ export class ActorView {
     this.group.visible = this.fade > 0.001;
     if(this.imported){
       const unit=unitObject(this.definitionId),state=e.action?'attack':this.flinch>.1?'hit':this.speed>2?'run':this.speed>.1?'walk':'idle';
-      const clip=unit?.motions[state]??unit?.motions.idle??(unit&&importedModels.get(unit.model)?.motions[0]?.id);
+      const source=sourceModel(unit!.model);
+      const clip=unit?.motions[state]??unit?.motions.idle??importedModels.get(source)?.motions[0]?.id;
       const axis=e.action&&importedAxes.get(e.action.abilityId);
       const t=axis&&e.action?actionTime(e.action,axis):0;
-      const layer=axis&&activeClips(axis).filter(c=>c.kind==='motion'&&(c.asset.startsWith(unit!.model+'/')||bakedMotions.get(c.asset)?.target===unit!.model)&&t>=startTime(axis,c)&&t<startTime(axis,c)+c.duration).at(-1);
+      const layer=axis&&activeClips(axis).filter(c=>c.kind==='motion'&&(c.asset.startsWith(source+'/')||sourceModel(bakedMotions.get(c.asset)?.target??'')===source)&&t>=startTime(axis,c)&&t<startTime(axis,c)+c.duration).at(-1);
       const baked=bakedMotions.get(layer?.asset??clip??'');
       if(baked){this.imported.mixer.stopAllAction();poseBaked(baked,this.imported.bones,layer&&axis?(layer.trim+(t-startTime(axis,layer))*layer.speed)/baked.duration:(this.animT%baked.duration)/baked.duration,false);}
       else if(layer&&axis){const a=this.imported.action(layer.asset,e.action?.blendSeconds);if(a)a.time=layer.trim+(t-startTime(axis,layer))*layer.speed;this.imported.mixer.update(0);}

@@ -5,6 +5,7 @@ import { motionAssets, parts, spells } from './assets';
 import {activeProject,type ImportedModel} from '../objects/project';
 import {checkCurve} from '../objects/curve';
 import {battles,type BattleAsset} from '../objects/battleAssets';
+import {hasNativeMotion,type NativeMotionRecord} from './assets';
 type Node =
   | string
   | {
@@ -35,7 +36,7 @@ function matches(id: number, v: unknown): boolean {
 }
 export function validateAxis(
   raw: unknown,
-  others?: { ids: Set<string>; fx: Set<string>; models?:ImportedModel[]; motions?:import('../objects/motionData').BakedMotion[];battle?:ReadonlyMap<string,BattleAsset> },
+  others?: { ids: Set<string>; fx: Set<string>; models?:ImportedModel[]; motions?:import('../objects/motionData').BakedMotion[];battle?:ReadonlyMap<string,BattleAsset>;nativeMotions?:ReadonlyMap<string,NativeMotionRecord> },
 ): asserts raw is SkillAxis {
   const a = raw as SkillAxis;
   if (!a || (!axes.has(a.id) && !others?.ids.has(a.id)) || a.version !== 1)
@@ -189,7 +190,7 @@ export function validateAxis(
   for (const c of a.clips) {
     if (
       c.kind === 'motion'
-        ? !Object.hasOwn(motionAssets, c.asset) && !(others?.models??activeProject.models)?.some(m=>m.motions.some(v=>v.id===c.asset))&&!(others?.motions??activeProject.motions)?.some(m=>m.id===c.asset)
+        ? !hasNativeMotion(c.asset,others?.nativeMotions) && !(others?.models??activeProject.models)?.some(m=>m.motions.some(v=>v.id===c.asset))&&!(others?.motions??activeProject.motions)?.some(m=>m.id===c.asset)
         : !(
             Object.hasOwn(parts, c.asset) ||
             spells.has(c.asset) ||

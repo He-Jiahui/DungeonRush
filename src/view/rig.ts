@@ -1,4 +1,5 @@
 import {unitObject} from '../objects/catalog';
+import {sourceModel} from '../objects/modelCatalog';
 import { routeEnemy } from '../run/keystones';
 import { actorMesh, classOutfits, dungeonAnchors, enemyLooks, hasDungeonBody, outfitParts, type ActorLook } from '../art/actorModels';
 import { addReferenceBody, referenceAnchors, referenceForm, referenceHeight } from '../art/referenceBodies';
@@ -1027,8 +1028,9 @@ function visualKey(v: VisualDef): string {
 /** builds and caches rig templates per distinct VisualDef (scale is applied per actor, not baked) */
 export class RigLibrary {
   private readonly cache = new Map<string, RigTemplate>();
-  get(v: VisualDef, defId = '', classKey?: ClassKey, low=false): RigTemplate {
-    const look=(typeof DUNGEONRUSH_REFERENCE_GALLERY!=='undefined' && DUNGEONRUSH_REFERENCE_GALLERY)?undefined:classKey?classOutfits[(unitObject(classKey)?.model??classKey) as typeof classKey]:enemyLooks.get(unitObject(defId)?.model??routeEnemy(defId)??defId)??(v.archetype==='humanoid'?'levy':undefined);
+  get(v: VisualDef, defId = '', classKey?: ClassKey, low=false, explicitModel?:string): RigTemplate {
+    const id=sourceModel(explicitModel??(classKey?unitObject(classKey)?.model??classKey:unitObject(defId)?.model??routeEnemy(defId)??defId));
+    const look=(typeof DUNGEONRUSH_REFERENCE_GALLERY!=='undefined' && DUNGEONRUSH_REFERENCE_GALLERY)?undefined:classKey?classOutfits[id as typeof classKey]:enemyLooks.get(id)??(v.archetype==='humanoid'?'levy':undefined);
     const useLow=!!look && low;
     const form = (typeof DUNGEONRUSH_REFERENCE_GALLERY!=='undefined' && DUNGEONRUSH_REFERENCE_GALLERY)?referenceForm(v, defId, classKey):'guard';
     const key = visualKey(v) + '|' + (look??form) + (!classKey&&!defId?'|custom':'') + (useLow?'|low':'');

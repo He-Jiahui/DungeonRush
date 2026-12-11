@@ -1,11 +1,8 @@
 import { command, dialogPage, chooseAsset, type AssetEntry } from './contentBrowser';
 import { bakeRetarget, motionRig, sourceDuration } from '../objects/retargetMotion';
 import { bakedMotions, type BakedMotion } from '../objects/motionData';
-import { importedModels } from '../objects/importedModel';
-import { units } from '../objects/install';
+import {editorModels,modelMotions} from '../objects/modelLibrary';
 import type { UnitObject } from '../objects/catalog';
-import { compatibleMotion, motionAssets } from './assets';
-import { enemyLooks } from '../art/actorModels';
 const normal = (name: string) =>
   name
     .toLowerCase()
@@ -15,11 +12,7 @@ export function retargetPanel(target: UnitObject, created: (m: BakedMotion) => v
   const d = dialogPage('骨骼重定向'),
     body = document.createElement('div'),
     status = document.createElement('output');
-  const native = [...units().values()].filter((u) => u.id === u.model);
-  const models = [
-    ...native,
-    ...[...importedModels.values()].map((m) => ({ ...target, id: m.id, model: m.id, name: m.name })),
-  ];
+  const models=[...editorModels().values()];
   let source: UnitObject | undefined,
     clip: string | undefined,
     revision = 0,
@@ -46,14 +39,7 @@ export function retargetPanel(target: UnitObject, created: (m: BakedMotion) => v
   );
   const pick = command('选择源动作', () => {
     if (!source) return;
-    const imported = importedModels.get(source.model);
-    const list: AssetEntry[] = imported
-      ? imported.motions.map((m) => ({ kind: 'motion', id: m.id, name: m.name }))
-      : Object.keys(motionAssets)
-          .filter((id) => compatibleMotion(id, source!.visual.archetype, enemyLooks.get(source!.model)))
-          .map((id) => ({ kind: 'motion', id, name: id }));
-    for (const m of bakedMotions.values())
-      if (m.target === source.model) list.push({ kind: 'motion', id: m.id, name: m.name });
+    const list: AssetEntry[]=modelMotions(source).map(([id,name])=>({kind:'motion',id,name}));
     chooseAsset('源动作', list, (r) => {
       clip = r.id;
       pick.textContent = r.name;

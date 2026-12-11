@@ -89,11 +89,13 @@ const digest = hash(blob),
   path = 'assets/models/' + digest + '.glb';
 installContent();
 const unit = structuredClone(units().get('mage'));
-Object.assign(unit, { model, motions: { idle: clip, attack: clip, walk: clip, run: clip } });
+const modelCopy = 'model.qa-combat-copy';
+Object.assign(unit, { model: modelCopy, motions: { idle: clip, attack: clip, walk: clip, run: clip } });
 const project = {
   version: 1,
   axes: [],
   objects: [unit],
+  modelAssets: [{id:modelCopy,name:'QA combat copy',source:{kind:'model',id:model}}],
   models: [
     {
       id: model,

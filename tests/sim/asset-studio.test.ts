@@ -20,6 +20,8 @@ import {
   type SkillFlow,
 } from '../../src/timeline/flows';
 import { replaceReferences } from '../../src/objects/assetOperations';
+import {sourceModel,type ModelRecord} from '../../src/objects/modelCatalog';
+import {compatibleMotion,validateNativeMotion,type NativeMotionRecord} from '../../src/timeline/assets';
 import {battles,battleCatalog,eraseBattle,type BattleAsset,type BattleLibrary} from '../../src/objects/battleAssets';
 import {effectKeys} from '../../src/timeline/axis';
 import {installEquipment,getItemBase,removeEquipmentOverride} from '../../src/data/items';
@@ -28,6 +30,18 @@ import {rollLoot,equip} from '../../src/meta/gear';
 import {buildMemberSpec,computeStats} from '../../src/meta/progression';
 import {makeRng} from '../../src/core/math';
 installContent();
+test('model variants share their source rig, and cloned motions retain the source skeleton compatibility',()=>{
+  const records=new Map<string,ModelRecord>([['model.copy',{id:'model.copy',name:'Copy',source:{kind:'model',id:'mage'}}]]);
+  assert.equal(sourceModel('model.copy',records),'mage');
+  records.set('mage',{id:'mage',name:'Mage',source:{kind:'model',id:'model.copy'}});
+  assert.throws(()=>sourceModel('model.copy',records),/循环/);
+  const clip:NativeMotionRecord={id:'motion.copy',name:'Idle copy',source:{kind:'motion',id:'idle'}};
+  const motions=new Map([[clip.id,clip]]);
+  assert.doesNotThrow(()=>validateNativeMotion(clip));
+  assert.ok(compatibleMotion(clip.id,'humanoid',undefined,motions));
+  assert.ok(!compatibleMotion(clip.id,'beast','wolf',motions));
+  assert.throws(()=>validateNativeMotion({...clip,id:'wolf_walk'}),/骨架不兼容/);
+});
 test('phase windows and presentation lanes survive a v1 round trip and respect mute', () => {
   const a = structuredClone(axes.get('tank.slam')!);
   a.tracks = [

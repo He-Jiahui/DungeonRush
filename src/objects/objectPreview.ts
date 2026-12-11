@@ -5,6 +5,7 @@ import type { UnitObject, FxObject } from './catalog';
 import { motionAssets } from '../timeline/assets';
 import {bakedMotions} from './motionData';
 import {importedModels} from './importedModel';
+import {sourceModel} from './modelCatalog';
 import { navigationHint } from '../timeline/viewportControls';
 
 export class ObjectPreview {
@@ -51,7 +52,7 @@ export class ObjectPreview {
         if (revision !== this.revision) return;
         const camera=this.cameras.get(key);if(camera)this.model.restoreCamera(camera);
         const idle = o.motions.idle ?? 'idle';
-        if (Object.hasOwn(motionAssets, idle)||bakedMotions.has(idle)||importedModels.has(o.model)) this.model.pose(idle, .24);
+        if (Object.hasOwn(motionAssets, idle)||bakedMotions.has(idle)||importedModels.has(sourceModel(o.model))) this.model.pose(idle, .24);
         const label = document.createElement('span'), reset = document.createElement('button');
         label.textContent = navigationHint;
         reset.textContent = '重置视角';
@@ -68,7 +69,7 @@ export class ObjectPreview {
         clips.onchange=()=>{range.value='0';pose();};range.oninput=pose;
         play.onclick=()=>{running=!running;play.textContent=running?'暂停':'播放动作';let last=performance.now();
           const step=(now:number)=>{if(!running||revision!==this.revision||!this.host.clientHeight)return;const id=clips.value;
-            const dur=bakedMotions.get(id)?.duration??importedModels.get(o.model)?.motions.find(m=>m.id===id)?.duration??motionAssets[id as keyof typeof motionAssets]?.duration??1;
+            const dur=bakedMotions.get(id)?.duration??importedModels.get(sourceModel(o.model))?.motions.find(m=>m.id===id)?.duration??motionAssets[id as keyof typeof motionAssets]?.duration??1;
             range.value=String((Number(range.value)+(now-last)/1000/Math.max(.001,dur))%1);last=now;pose();this.frame=requestAnimationFrame(step);};
           cancelAnimationFrame(this.frame);if(running)this.frame=requestAnimationFrame(step);};
         this.controls.replaceChildren(clips,play,range,reset);reset.title=label.textContent;

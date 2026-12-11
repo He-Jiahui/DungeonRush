@@ -1,6 +1,6 @@
 import {unitObject} from '../objects/catalog';
 import {axes,phaseTime,clipTime,liveClips} from '../timeline/axis';
-import {compatibleMotion} from '../timeline/assets';
+import {compatibleMotion,motionAssets,nativeSource} from '../timeline/assets';
 import { Quaternion, type Bone } from 'three';
 import { unzlibSync } from 'three/addons/libs/fflate.module.js';
 import clips from '../art/combat-motion.json';
@@ -17,17 +17,17 @@ export type MotionClip = keyof typeof clips | keyof typeof studyClips;
 type Travel = 'idle'|'walk'|'run'|'takeoff'|'airborne'|'land'|'dash'|'stagger'|'down';
 type Gesture = 'ready'|'windup'|'channel'|'release'|'recovery';
 const JOINTS=14;
-const library={...clips,...animalClips,...studyClips};
+const library=motionAssets;
 type AnimalClip=keyof typeof animalClips;
-const bank = new Map<keyof typeof library,Int16Array>();
+const bank = new WeakMap<object,Int16Array>();
 const scratch = new Quaternion(), next = new Quaternion(), proc = new Quaternion();
 const clamp=(n:number)=>Math.max(0,Math.min(1,n));
 const pose=()=>Array.from({length:JOINTS},()=>new Quaternion());
 
 function blend(out:Quaternion[],key:keyof typeof library,phase:number,weight:number,upperOnly=false,additive=false,mask?:boolean[]):void {
   if(weight<=0)return;
-  const entry=library[key];let data=bank.get(key);
-  if(!data){const bytes=unzlibSync(Uint8Array.from(atob(entry.data),v=>v.charCodeAt(0)));data=new Int16Array(bytes.buffer,bytes.byteOffset,bytes.byteLength/2);bank.set(key,data);}
+  const entry=library[key];let data=bank.get(entry);
+  if(!data){const bytes=unzlibSync(Uint8Array.from(atob(entry.data),v=>v.charCodeAt(0)));data=new Int16Array(bytes.buffer,bytes.byteOffset,bytes.byteLength/2);bank.set(entry,data);}
   const t=clamp(phase)*(entry.frames-1),a=Math.floor(t),b=Math.min(a+1,entry.frames-1);
   for(let j=upperOnly?1:0;j<(upperOnly?10:out.length);j++){
     if(mask&&!mask[j])continue;
@@ -210,7 +210,7 @@ const animalSets={
 /** Sample a library asset directly in the object editor at a normalized time. */
 export function previewMotion(bones: Bone[], rig: RigTemplate, asset: string, phase: number) {
   if (!compatibleMotion(asset, rig.archetype, rig.look)) return;
-  const animal = Object.hasOwn(animalClips, asset);
+  const animal = Object.hasOwn(animalClips,nativeSource(asset));
   const start = !animal && rig.look === 'mounted' ? 18 : 1;
   const count = animal ? 16 : JOINTS;
   const joints = bones.slice(start, start + count).map((bone) => bone.quaternion);
@@ -251,7 +251,7 @@ export function axisPose(bones:Bone[],rig:RigTemplate,e:ReplicatedEntity){
     const t=time-clipTime(axis,clip);
     if(t<0||t>=clip.duration)continue;
     const key=clip.asset as keyof typeof library;
-    const animal=key in animalClips;
+    const animal=Object.hasOwn(animalClips,nativeSource(String(key)));
     const count=animal?16:JOINTS,offset=!animal && rig.look==='mounted'?17:0;
     const target=bones.slice(offset+1,offset+1+count).map(b=>b.quaternion);
     if(target.length!==count)continue;

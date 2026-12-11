@@ -4,6 +4,10 @@ import {skillProperties} from './skillProperties';
 import {installContextMenus} from './contextMenus';
 import {battles,storeBattle,eraseBattle} from '../objects/battleAssets';
 import {battlePage} from '../objects/battlePage';
+import {sourceModel,putModel,modelRecords} from '../objects/modelCatalog';
+import {editorModels,modelMotions} from '../objects/modelLibrary';
+import {motionRig,bakeRetarget,sourceDuration as motionLength} from '../objects/retargetMotion';
+import {nativeMotionRecords,nativeSource,nativeMotionFamily,shippedMotions,hasNativeMotion,installNativeMotion} from './assets';
 import {formationEditor,type Formation} from './formation';
 import { contentBrowser, chooseAsset, dialogPage, command, dropRef, refKey, type AssetEntry, type AssetRef } from './contentBrowser';
 import { assetLinks } from './assetLinks';
@@ -307,11 +311,7 @@ function choicesFor(kind: string): [string, string][] {
     return [...new Map([...fxIds().map(k=>[k,fxObject(k)?.name??parts[k as keyof typeof parts]??k] as [string,string]),...draftFx.map(o=>[o.id,o.name] as [string,string])])];
   }
   if (kind === 'battle') return [...battles.values()].map(e=>[e.id,e.name]);
-  const model = modelForSkill(axis.id);
-  const imported=importedModels.get(model.model);
-  const available=imported?imported.motions.map(m=>[m.id,m.name] as [string,string]):entries(Object.keys(motionAssets).filter((k) => compatibleMotion(k, model.visual.archetype, enemyLooks.get(model.model))));
-  for(const m of bakedMotions.values())if(m.target===model.model)available.push([m.id,m.name]);
-  return available;
+  return modelMotions(modelForSkill(axis.id));
 }
 function thumbnail(kind: string, id: string, refresh = false) {
   return kind === 'fx' ? thumb(id, refresh) : motionThumb(modelForSkill(axis.id), id, refresh);
@@ -1487,6 +1487,8 @@ function suite(): ProjectConfig {
     ...(importedModels.size?{models:[...importedModels.values()]}:{}),
     ...(bakedMotions.size?{motions:[...bakedMotions.values()]}:{}),
     ...(activeProject.battleAssets?{battleAssets:structuredClone(activeProject.battleAssets)}:{}),
+    ...(modelRecords.size?{modelAssets:[...modelRecords.values()].map(r=>structuredClone(r))}:{}),
+    ...(nativeMotionRecords.size?{motionAssets:[...nativeMotionRecords.values()].map(r=>structuredClone(r))}:{}),
     ...(gearPowers.sets.length||gearPowers.specials.length?{gearPowers:structuredClone(gearPowers)}:{}),
   };
 }
@@ -1519,6 +1521,8 @@ const unitCatalog = () => {
   for (const o of projectObjects()) if (o.kind==='unit') all.set(o.id,o);
   return all;
 };
+let drawerModels:ReturnType<typeof editorModels>;
+let drawerUnits:ReturnType<typeof unitCatalog>;
 function assetEntries(): AssetEntry[] {
   const list: AssetEntry[] = [];
   for (const [id,base] of baseline) {
@@ -1526,16 +1530,16 @@ function assetEntries(): AssetEntry[] {
     list.push({kind:'skill',id,name:a.display?.name??(a.rules?.name!==base.rules?.name?a.rules?.name??abilityName(definition(id)):abilityName({...definition(id),display:undefined})),folder:category(id)});
     for (const [i,f] of (a.flows??[]).entries()) list.push({kind:'flow',id:flowAssetId(id,f,i),name:f.name,folder:f.owner});
   }
-  for(const u of unitCatalog().values()) {
+  drawerUnits=unitCatalog();drawerModels=editorModels();
+  for(const u of drawerUnits.values()) {
     list.push({kind:'unit',id:u.id,name:u.name,folder:u.player?'职业':'敌人'});
-    if (u.id===u.model) list.push({kind:'model',id:u.id,name:u.name,folder:u.visual.archetype});
   }
+  for(const m of drawerModels.values())list.push({kind:'model',id:m.id,name:m.name,folder:modelRecords.get(m.id)?.source?'模型副本':importedModels.has(m.id)?'导入的模型':m.visual.archetype});
   const fx = new Map(choicesFor('fx')); for(const o of projectObjects()) if(o.kind==='fx')fx.set(o.id,o.name);
   for(const [id,name] of fx) list.push({kind:'fx',id,name,folder:id.split('/')[0]===id?'特效':id.split('/')[0]});
-  for(const id of Object.keys(motionAssets)) list.push({kind:'motion',id,name:id,folder:'动作'});
+  for(const id of Object.keys(motionAssets))if(hasNativeMotion(id))list.push({kind:'motion',id,name:nativeMotionRecords.get(id)?.name??id,folder:Object.hasOwn(shippedMotions,id)?'动作':'动作副本'});
   for(const m of bakedMotions.values())list.push({kind:'motion',id:m.id,name:m.name,folder:'重定向动作'});
   for(const m of importedModels.values()){
-    list.push({kind:'model',id:m.id,name:m.name,folder:'导入的模型'});
     for(const a of m.motions)list.push({kind:'motion',id:a.id,name:a.name,folder:m.name});
   }
   for(const e of battles.values())list.push({kind:'battle',id:e.id,name:e.name,folder:'战斗事件'});
@@ -1595,8 +1599,7 @@ function openAsset(r:AssetRef, key?:string) {
   }
   else if(r.kind==='model'||r.kind==='motion'){
     document.body.dataset.page='model';
-    const all=unitCatalog(),target=bakedMotions.get(r.id)?.target,imported=importedModels.get(target??r.id.split('/')[0]);
-    const m=imported?{...all.values().next().value!,model:imported.id,name:imported.name}:target?all.get(target):r.kind==='model'?all.get(r.id):[...all.values()].find(u=>compatibleMotion(r.id,u.visual.archetype,enemyLooks.get(u.model)));
+    const m=r.kind==='model'?editorModels().get(r.id):modelForMotion(r.id);
     if(m)void modelPage(assetPageHost,m,r.kind==='motion'?r.id:undefined).catch(report);
   } else {
     document.body.dataset.page='gear'; const item=ITEM_BASES.find(x=>x.id===r.id)!;
@@ -1628,26 +1631,68 @@ function removeAsset(r:AssetEntry) {
         const u=unitCatalog().get(owner.id);if(u){copy.objects.push(structuredClone(u));saved.add(owner.id);}
       }
     }
-    if(replacement)replaceReferences(copy,r,replacement);
+    if(replacement){
+      try{replaceReferences(copy,r,replacement);}
+      catch(error){info.textContent=String(error);return;}
+    }
     copy.objects=copy.objects.filter(o=>o.id!==r.id||o.kind!==r.kind);
     if(r.kind==='gear')copy.equipment=copy.equipment?.filter(v=>v.id!==r.id);
-    if(r.kind==='model')copy.models=copy.models?.filter(v=>v.id!==r.id);
+    if(r.kind==='model'){
+      const record=modelRecords.get(r.id);
+      copy.modelAssets=(copy.modelAssets??[]).filter(v=>v.id!==r.id);
+      if(importedModels.has(r.id))copy.models=copy.models?.filter(v=>v.id!==r.id);
+      else if(!record?.source)copy.modelAssets.push({id:r.id,name:r.name,removed:true,...(replacement?{source:{kind:'model' as const,id:replacement}}:{})});
+    }
     if(r.kind==='battle')eraseBattle(copy.battleAssets??={items:[],removed:[]},r.id);
-    if(r.kind==='motion')copy.motions=copy.motions?.filter(v=>v.id!==r.id);
+    if(r.kind==='motion'){
+      copy.motions=copy.motions?.filter(v=>v.id!==r.id);
+      copy.motionAssets=(copy.motionAssets??[]).filter(v=>v.id!==r.id);
+      if(Object.hasOwn(shippedMotions,r.id)){
+        if(!replacement||!hasNativeMotion(replacement)){info.textContent='请选择可供当前骨架采样的原生替代动作';return;}
+        copy.motionAssets.push({id:r.id,name:r.name,source:{kind:'motion',id:nativeSource(replacement)},removed:true});
+      }
+    }
     try{validateProject(copy);await rememberDeleted({project:p,etag:remoteRevision,draft:true});await activate(currentTarget(),{project:copy,etag:remoteRevision,draft:true});}
     catch(e){info.textContent=String(e);}
   };
-  d.append(command(uses.length?'替换全部引用并删除…':'删除资产',()=>{
-    if(!uses.length)void commit();else chooseAsset('选择替换资产',assetEntries().filter(a=>a.kind===r.kind&&a.id!==r.id),a=>void commit(a.id));
+  const runtimeMotion=r.kind==='motion'&&Object.hasOwn(shippedMotions,r.id);
+  if(runtimeMotion)d.append('此动作属于内置动作库。请选择同类骨架动作承接游戏中的默认播放。');
+  d.append(command(uses.length||runtimeMotion?'替换全部引用并删除…':'删除资产',()=>{
+    if(!uses.length&&!runtimeMotion)void commit();else chooseAsset('选择替换资产',assetEntries().filter(a=>a.kind===r.kind&&a.id!==r.id&&(!runtimeMotion||
+      (hasNativeMotion(a.id)&&nativeSource(a.id)!==r.id&&nativeMotionFamily(nativeSource(a.id))===nativeMotionFamily(r.id)))),a=>void commit(a.id));
   }));
+}
+function modelForMotion(id:string,models=editorModels()){
+  const target=bakedMotions.get(id)?.target;
+  if(target)return models.get(target);
+  const imported=importedModels.get(id.split('/')[0]);if(imported)return models.get(imported.id);
+  const preferred=models.get(modelForSkill(axis.id).model);
+  const fits=(u:NonNullable<typeof preferred>)=>!importedModels.has(sourceModel(u.model))&&compatibleMotion(id,u.visual.archetype,enemyLooks.get(sourceModel(u.model)));
+  return preferred&&fits(preferred)?preferred:[...models.values()].find(fits);
+}
+async function copyMotion(id:string,name:string){
+  if(hasNativeMotion(id)){
+    const copy={id:'motion.'+unique(),name,source:{kind:'motion' as const,id:nativeSource(id)}};
+    installNativeMotion(copy);return copy;
+  }
+  const original=bakedMotions.get(id);
+  if(original){const m={...structuredClone(original),id:'rt.'+unique(),name};bakedMotions.set(m.id,m);return m;}
+  const model=modelForMotion(id),duration=motionLength(id);
+  if(!model||!duration)throw Error('没有可用于复制此动作的骨架');
+  const src=await motionRig(model);
+  try{
+    const dst=await motionRig(model);
+    try{const m=bakeRetarget(src,dst,id,model.model,name,new Map(dst.bones.map(b=>[b.name,b.name])),duration);bakedMotions.set(m.id,m);return m;}
+    finally{dst.dispose();}
+  }finally{src.dispose();}
 }
 function studioIcon(r:AssetRef){
     if(r.kind==='skill')return iconArt((drafts.get(r.id)??baseline.get(r.id))?.display?.iconAsset??'skill.'+r.id,definition(r.id).icon??'◇');
     if(r.kind==='gear')return iconArt('item.'+r.id,ITEM_BASES.find(v=>v.id===r.id)?.icon??'◇');
     if(['fx','motion','unit','model'].includes(r.kind)){
       const img=document.createElement('img');img.alt='';img.draggable=false;
-      const imported=importedModels.get(r.id.split('/')[0]);
-      const m=imported?{...modelForSkill(axis.id),model:imported.id}:r.kind==='unit'||r.kind==='model'?units().get(r.id):undefined;
+      const m=r.kind==='model'?(drawerModels??editorModels()).get(r.id):r.kind==='motion'?modelForMotion(r.id,drawerModels):r.kind==='unit'?(drawerUnits??units()).get(r.id):undefined;
+      const imported=m&&importedModels.get(sourceModel(m.model));
       const job=m?motionThumb(m,r.kind==='motion'?r.id:imported?.motions[0]?.id??'idle'):thumbnail(r.kind,r.id);
       void job.then(url=>{img.src=url;}).catch(()=>{});return img;
     }
@@ -1666,8 +1711,17 @@ const drawer=contentBrowser({entries:assetEntries,open:openAsset,starred:r=>star
       actions.push(['克隆',()=>{const copy={...structuredClone(value),id:'event.'+unique(),name:r.name+' 副本'};storeBattle(copy);refresh();openAsset({kind:'battle',id:copy.id});}],
         ['重命名',()=>askValues('战斗事件名称',[['名称',r.name]],([name])=>{storeBattle({...value,name});refresh();})],['删除',()=>removeAsset(r)]);
     }
+    if(r.kind==='motion'){
+      actions.push(['克隆',()=>{void copyMotion(r.id,r.name+' 副本').then(m=>{document.dispatchEvent(new CustomEvent('dr-asset-created',{detail:{kind:'motion',id:m.id}}));openAsset({kind:'motion',id:m.id});}).catch(report);}]);
+    }
+    if(r.kind==='model'){
+      actions.push(['克隆',()=>{const m={id:'model.'+unique(),name:r.name+' 副本',source:{kind:'model' as const,id:sourceModel(r.id)}};putModel(m);refresh();openAsset({kind:'model',id:m.id});dirtyTabs.add('model/'+m.id);paintTabs();}]);
+    }
+    if(r.kind==='motion'&&hasNativeMotion(r.id))
+      actions.push(['重命名',()=>askValues('动作名称',[['名称',r.name]],([name])=>{
+        installNativeMotion({id:r.id,name,source:{kind:'motion',id:nativeSource(r.id)}});refresh();markTab({kind:'motion',id:r.id,name});dirtyTabs.add(refKey(r));paintTabs();
+      })]);
     if(r.kind==='motion'&&bakedMotions.has(r.id)){
-      actions.push(['克隆',()=>{const m=structuredClone(bakedMotions.get(r.id)!);m.id='rt.'+unique();m.name+=' 副本';bakedMotions.set(m.id,m);document.dispatchEvent(new Event('dr-asset-created'));openAsset({kind:'motion',id:m.id});}]);
       actions.push(['重命名',()=>askValues('动作名称',[['名称',r.name]],([name])=>{
         bakedMotions.get(r.id)!.name=name;
         document.dispatchEvent(new Event('dr-asset-created'));
@@ -1691,16 +1745,24 @@ const drawer=contentBrowser({entries:assetEntries,open:openAsset,starred:r=>star
         if(!name.trim())throw Error('名称不能为空');
         if(r.kind==='skill'){openAsset(r);edit(a=>{(a.display??={}).name=name;if(a.rules)a.rules.name=name;});const o=authored.get('skill/'+r.id);if(o)o.name=name;}
         else if(r.kind==='gear'){const g=ITEM_BASES.find(g=>g.id===r.id)!;installEquipment({...g,...equipmentTemplates.get(r.id),name,drop:equipmentTemplates.get(r.id)?.drop??{minDepth:1,maxDepth:50,weight:1,source:'any'}});}
-        else if(r.kind==='model'){const m=importedModels.get(r.id);if(!m)throw Error('原生模型显示名取自单位');m.name=name;}
+        else if(r.kind==='model'){const m=importedModels.get(r.id);if(m)m.name=name;else putModel({...modelRecords.get(r.id),id:r.id,name});}
         else {openAsset(r);const n=el('objectProperties').querySelector<HTMLInputElement>('input');if(n){n.value=name;n.dispatchEvent(new Event('change'));}}
         refresh();
       });
     }]);
-    if((r.kind==='motion'&&bakedMotions.has(r.id))||(r.kind==='model'&&importedModels.has(r.id))||(r.kind==='gear'&&equipmentTemplates.has(r.id))||
+    if((r.kind==='motion'&&(bakedMotions.has(r.id)||hasNativeMotion(r.id)))||r.kind==='model'||(r.kind==='gear'&&equipmentTemplates.has(r.id))||
        projectObjects().some(o=>o.id===r.id&&o.kind===r.kind&&(o.kind==='fx'||o.base!==o.id)))actions.push(['删除',()=>removeAsset(r)]);
     actions.push([starred(refKey(r))?'取消收藏':'收藏',()=>{favorite(refKey(r));refresh();}]);menu(ev,actions);
   }});
 configureReferences({open:openAsset,locate:drawer.locate,icon:studioIcon});
+document.addEventListener('dr-model-source',e=>{
+  const {id,source}=(e as CustomEvent<{id:string;source:string}>).detail,record=modelRecords.get(id);
+  if(!record?.source)return;
+  const next={...record,source:{kind:'model' as const,id:source}},candidate=suite();
+  candidate.modelAssets=(candidate.modelAssets??[]).map(m=>m.id===id?next:m);
+  try{validateProject(candidate);putModel(next);dirtyTabs.add('model/'+id);drawer.refresh();openAsset({kind:'model',id});}
+  catch(error){report(error);}
+});
 installContextMenus(drawer.locate,openAsset);
 document.addEventListener('dr-asset-created',e=>{activeProject.motions=[...bakedMotions.values()];const r=(e as CustomEvent<AssetRef>).detail;if(r)dirtyTabs.add(refKey(r));drawer.refresh();paintTabs();status('重定向动作草稿已更新');});
 el('drawerToggle').onclick=()=>drawer.show(!document.body.classList.contains('drawer-open'));

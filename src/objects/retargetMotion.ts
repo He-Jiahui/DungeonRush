@@ -6,6 +6,7 @@ import { importedModels, instantiateModel } from './importedModel';
 import { bakedMotions, motionSamples, packMotion, type BakedMotion } from './motionData';
 import type { UnitObject } from './catalog';
 import type { ClassKey } from '../core/types';
+import {sourceModel} from './modelCatalog';
 
 const rotations = [new Quaternion(), new Quaternion()];
 const positions = [new Vector3(), new Vector3()];
@@ -43,7 +44,7 @@ export interface MotionRig {
 }
 const rigs = new RigLibrary();
 export async function motionRig(model: Pick<UnitObject, 'visual' | 'model' | 'player'>): Promise<MotionRig> {
-  const asset = importedModels.get(model.model);
+  const source=sourceModel(model.model),asset = importedModels.get(source);
   if (asset) {
     const obj = await instantiateModel(asset);
     return {
@@ -68,7 +69,7 @@ export async function motionRig(model: Pick<UnitObject, 'visual' | 'model' | 'pl
   const rig = rigs.get(
       model.visual,
       model.player ? '' : model.model,
-      model.player ? (model.model as ClassKey) : undefined,
+    model.player ? (source as ClassKey) : undefined,false,source,
     ),
     root = new Group();
   const bones = rig.bones.map((b) => {

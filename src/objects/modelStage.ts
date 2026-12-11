@@ -7,6 +7,7 @@ import { previewMotion } from '../view/characterMotion';
 import { RigLibrary, type RigTemplate } from '../view/rig';
 import type { UnitObject } from './catalog';
 import {bakedMotions} from './motionData';
+import {sourceModel} from './modelCatalog';
 import {poseBaked} from './retargetMotion';
 import {importedModels,instantiateModel} from './importedModel';
 
@@ -76,7 +77,7 @@ export class ModelStage {
     if (this.helper) { this.helper.removeFromParent(); this.helper.dispose(); }
     this.skeleton?.dispose();
     this.skeleton=undefined;
-    const asset=importedModels.get(model.model);
+    const source=sourceModel(model.model),asset=importedModels.get(source);
     if(asset){
       const imported=await instantiateModel(asset);if(generation!==this.generation){imported.dispose();return;}
       this.imported=imported;this.actor.scale.setScalar(1);this.actor.add(imported.root);
@@ -84,7 +85,7 @@ export class ModelStage {
       this.helper=new THREE.SkeletonHelper(imported.root);this.helper.visible=false;this.scene.add(this.helper);this.frame();return;
     }
     const rig = this.rig = rigs.get(model.visual, model.player ? '' : model.model,
-      model.player ? model.model as ClassKey : undefined);
+      model.player ? source as ClassKey : undefined,false,source);
     const bones = rig.bones.map((b) => {
       const bone = new THREE.Bone();
       bone.name=b.name;

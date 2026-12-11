@@ -1,11 +1,13 @@
 import { ModelStage } from '../objects/modelStage';
 import type { UnitObject } from '../objects/catalog';
-import { compatibleMotion, motionAssets } from './assets';
-import { enemyLooks } from '../art/actorModels';
 import { command } from './contentBrowser';
 import {retargetPanel} from './retargetPanel';
-import {bakedMotions} from '../objects/motionData';
 import { importedModels } from '../objects/importedModel';
+import {modelMotions} from '../objects/modelLibrary';
+import {sourceModel,modelRecords} from '../objects/modelCatalog';
+import {editorModels} from '../objects/modelLibrary';
+import {assetReference} from './assetReference';
+import {sourceDuration} from '../objects/retargetMotion';
 let stage: ModelStage | undefined,
   generation = 0;
 const views=new Map<string,{clip:string;frame:number;camera:ReturnType<ModelStage['cameraPose']>;bone:number;skeleton:boolean;rootMotion:boolean;search:string}>();
@@ -21,6 +23,12 @@ export async function modelPage(host: HTMLElement, model: UnitObject, initial?: 
     <aside><h2>兼容动作</h2><input type="search" placeholder="搜索动作"><div class="motion-list"></div></aside>`;
   const canvasHost = host.querySelector<HTMLElement>('.model-frame')!;
   host.querySelector('.model-view h2')!.textContent = model.name;
+  const record=modelRecords.get(model.model);
+  if(record?.source){
+    const choices:[string,string][]=[...editorModels().values()].filter(m=>m.id!==record.id&&!modelRecords.get(m.id)?.source).map(m=>[m.id,m.name]);
+    assetReference(host.querySelector('aside:last-child')!,{kind:'model',id:record.source.id,label:'源模型',compact:true,choices,
+      replace:id=>document.dispatchEvent(new CustomEvent('dr-model-source',{detail:{id:record.id,source:id}}))});
+  }
   canvasHost.append(stage.canvas);
   const resize = () => stage!.resize(canvasHost.clientWidth, canvasHost.clientHeight);
   resize();
@@ -56,12 +64,7 @@ export async function modelPage(host: HTMLElement, model: UnitObject, initial?: 
     btn.style.paddingLeft = `${8 + depth * 9}px`;
     host.querySelector('.bone-tree')!.append(btn);
   }
-  const clips: [string, { duration: number; name?: string }][] =
-    importedModels.get(model.model)?.motions.map((m) => [m.id, m]) ??
-    Object.entries(motionAssets).filter(([id]) =>
-      compatibleMotion(id, model.visual.archetype, enemyLooks.get(model.model)),
-    );
-  for(const m of bakedMotions.values())if(m.target===model.model)clips.push([m.id,m]);
+  const clips: [string, { duration: number; name?: string }][] =modelMotions(model).map(([id,name])=>[id,{name,duration:sourceDuration(id)!}]);
   host.querySelector('aside:last-child')!.prepend(command('骨骼重定向…',()=>retargetPanel(model,m=>{
     clips.push([m.id,m]);clip=clips.at(-1)!;list();pose(0);
     document.dispatchEvent(new CustomEvent('dr-asset-created',{detail:{kind:'motion',id:m.id}}));
@@ -70,7 +73,7 @@ export async function modelPage(host: HTMLElement, model: UnitObject, initial?: 
     play = host.querySelector<HTMLButtonElement>('footer button')!;
   let playing = false,
     clip = clips.find(([id]) => id === (view?.clip??initial)) ?? clips[0];
-  if (importedModels.has(model.model)) {
+  if (importedModels.has(sourceModel(model.model))) {
     const label = document.createElement('label'),
       toggle = document.createElement('input');
     toggle.type = 'checkbox';

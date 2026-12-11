@@ -21,6 +21,7 @@ import {
   type EnemyDef,
 } from '../core/types';
 import { axes, applyAxis } from '../timeline/axis';
+import {sourceModel} from './modelCatalog';
 export function unitFrom(d: ClassDef | EnemyDef): UnitObject {
   const player = 'key' in d;
   return {
@@ -129,5 +130,5 @@ export function installObjects() {
   for (const o of authored.values()) if (o.kind === 'unit') installObject(o);
 }
 export function modelId(id: string) {
-  return unitObject(id)?.model ?? id;
+  return sourceModel(unitObject(id)?.model ?? id);
 }

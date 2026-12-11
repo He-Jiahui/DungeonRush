@@ -218,6 +218,61 @@ try {
   await p.locator(`.block[data-key="${eventKey}"]`).click();
   assert.equal(await eventRef.locator('code').textContent(), 'heal');
   console.log('Battle event open, clone, edit, linked insertion, persistence and replacement passed');
+  {
+    const card = (kind, id) => p.locator(`.drawer-grid [data-asset="${kind}/${id}"]`);
+    const menuAction = async (kind, id, label) => {
+      await filter.selectOption(kind);
+      await search.fill(id);
+      await card(kind, id).click({ button: 'right' });
+      await p.locator('#objectMenu').getByRole('button', { name: label, exact: true }).click();
+    };
+    await menuAction('model', 'mage', '克隆');
+    const model = (await p.locator('#assetTabs [aria-current=true]').getAttribute('data-tab')).slice(6);
+    assert.ok(model.startsWith('model.'));
+    assert.equal(
+      await p.locator('#assetPageHost .asset-reference[data-field="源模型"] code').textContent(),
+      'mage',
+    );
+    await menuAction('model', model, '重命名');
+    await p.locator('.objPrompt input').fill('试装骨架');
+    await p.locator('.objPrompt form button').click();
+    await open('unit', 'mage');
+    await filter.selectOption('model');
+    await search.fill(model);
+    await card('model', model).dragTo(p.locator('#objectProperties .asset-reference[data-drop-kind=model]'));
+    assert.equal(
+      await p.locator('#objectProperties .asset-reference[data-drop-kind=model] code').textContent(),
+      model,
+    );
+    await menuAction('motion', 'idle', '克隆');
+    const motion = (await p.locator('#assetTabs [aria-current=true]').getAttribute('data-tab')).slice(7);
+    assert.ok(motion.startsWith('motion.'));
+    await open('unit', 'mage');
+    await filter.selectOption('motion');
+    await search.fill(motion);
+    await card('motion', motion).dragTo(p.locator('#objectProperties .asset-reference[data-field=idle]'));
+    assert.equal(
+      await p.locator('#objectProperties .asset-reference[data-field=idle] code').textContent(),
+      motion,
+    );
+    const [saved] = await Promise.all([
+      p.waitForResponse((r) => r.url().endsWith(apiPath) && r.request().method() === 'PUT'),
+      p.locator('#objSave').click(),
+    ]);
+    if (!saved.ok()) assert.fail(await saved.text());
+    await p.waitForFunction(() => document.querySelector('#objStatus').textContent.includes('已保存'));
+    await p.reload({ waitUntil: 'domcontentloaded' });
+    await p.locator('#outlineRows summary').first().waitFor();
+    await p.locator('#drawerToggle').click();
+    await open('model', model);
+    await p.waitForSelector('.bone-tree button');
+    assert.ok((await p.locator('.motion-list button').count()) > 0);
+    assert.equal(await p.locator('.model-view h2').textContent(), '试装骨架');
+    const snapshot = JSON.parse(await readFile(file));
+    assert.equal(snapshot.modelAssets.find((m) => m.id === model).source.id, 'mage');
+    assert.equal(snapshot.objects.find((o) => o.id === 'mage').motions.idle, motion);
+    console.log('Independent native model and motion clones survived binding and reload', model, motion);
+  }
   assert.deepEqual(errors, []);
 } finally {
   await browser.close();
