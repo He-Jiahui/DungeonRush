@@ -838,6 +838,7 @@ class ConformEntry {
       this.geo.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(this.posAttr.count * 2), 2));
       this.geo.setIndex(this.idxAttr);
     } else this.posAttr.needsUpdate = true;
+    this.geo.computeBoundingSphere();
   }
   /** (re)write the triangle list for this shape unless it is the one already written */
   shape(kind: number, x: number, z: number, yaw: number, rect: ShapeRect): void {
@@ -867,6 +868,7 @@ const CONFORM_OVERSIZE = 8;
 /** one pooled decal; set shape then look every frame it is used */
 export class DecalSlot {
   readonly mesh: THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>;
+  private readonly bounds = new THREE.Sphere();
   private readonly u: Record<string, THREE.IUniform>;
   private style = 0;
   /** layer lift above the floor (set by look) */
@@ -884,8 +886,11 @@ export class DecalSlot {
     mat.uniforms.uTime = time;
     Object.assign(mat.uniforms, pool.maskUniforms);
     this.u = mat.uniforms;
-    this.mesh = new THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>(flatGeo, mat);
-    this.mesh.frustumCulled = false;
+    // Three checks object bounds first. The flat quad's shared geometry
+    // describes its UVs; the vertex shader places it over this slot's rect.
+    this.mesh = Object.assign(new THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>(flatGeo, mat), {
+      boundingSphere: this.bounds,
+    });
     this.mesh.visible = false;
     this.mesh.matrixAutoUpdate = true;
   }
@@ -925,6 +930,8 @@ export class DecalSlot {
       }
       this.conformed = true;
       this.mesh.geometry = entry.geo;
+      this.bounds.copy(entry.geo.boundingSphere!);
+      this.bounds.center.y += this.lift;
       this.u.uConform.value = 1;
       (this.u.uCenter.value as THREE.Vector2).set(x, z);
       this.u.uYaw.value = yaw;
@@ -939,6 +946,8 @@ export class DecalSlot {
     this.mesh.position.x = x;
     this.mesh.position.z = z;
     this.mesh.rotation.y = yaw;
+    this.bounds.center.set((r.minX + r.maxX) / 2, 0, (r.minY + r.maxY) / 2);
+    this.bounds.radius = Math.hypot(r.maxX - r.minX, r.maxY - r.minY) / 2;
     // flat floor under the shape: the decal sits at the highest tread it covers near its centre
     const a0 = Math.max(0.01, finiteOr(a, 0.01));
     this.mesh.position.y =

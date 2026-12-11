@@ -12,6 +12,26 @@ import { installTestContent } from '../run/helpers';
 
 installTestContent();
 
+test('frustum culling follows the full rotated decal when its origin is off camera', () => {
+  const camera = new THREE.OrthographicCamera(-2, 2, 2, -2, .1, 20);
+  camera.position.set(0, 10, 0);
+  camera.up.set(0, 0, -1);
+  camera.lookAt(0, 0, 0);
+  camera.updateMatrixWorld();
+  const frustum = new THREE.Frustum().setFromProjectionMatrix(
+    new THREE.Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse),
+  );
+  const decals = new DecalPool(new THREE.Group(), 1, { value: 0 });
+  const slot = decals.next()!;
+  slot.shape(DK.line, -10, 0, Math.PI / 2, 12, 1);
+  slot.mesh.updateMatrixWorld();
+  assert.ok(slot.mesh.frustumCulled && frustum.intersectsObject(slot.mesh));
+  slot.shape(DK.circle, -10, 0, 0, 1);
+  slot.mesh.updateMatrixWorld();
+  assert.equal(frustum.intersectsObject(slot.mesh), false);
+  decals.dispose();
+});
+
 /** the lift range decals use (layer 0 .. 3) */
 const LIFTS = [0.025, 0.025 + 3 * 0.006];
 const MAX_ABOVE = 0.15;
