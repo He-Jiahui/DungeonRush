@@ -383,6 +383,12 @@ class View implements IView {
 
   private preview: import('../core/types').ResolvedShape | null = null;
   private readonly previewColor = new THREE.Color(0x48c6b0);
+  private previewEye?: THREE.Vector3;
+  private previewFocus = new THREE.Vector3();
+  setPreviewCamera(position: {x:number;y:number;z:number}, target: {x:number;y:number;z:number}) {
+    (this.previewEye ??= new THREE.Vector3()).copy(position);
+    this.previewFocus.copy(target);
+  }
   private readonly previewRim = new THREE.Color(0xdbfff0);
   setGroundPreview(shape: import('../core/types').ResolvedShape | null) { this.preview = shape; }
 
@@ -461,7 +467,15 @@ class View implements IView {
         rig.autoAlign(heading, rdt, p.action ? 1.2 : 2.0);
       }
     }
-    if(this.referenceScene?.camera) {
+    if (this.previewEye) {
+      rig.camera.position.copy(this.previewEye);
+      rig.camera.lookAt(this.previewFocus);
+      rig.camera.updateMatrixWorld();
+      rig.finalPos.copy(this.previewEye);
+      rig.basePos.copy(this.previewEye);
+      this.referenceScene?.camera.useEditorPose(rig.camera);
+      if (pv) pv.group.visible = true;
+    } else if(this.referenceScene?.camera) {
       const height=pv ? pv.gy+pv.tilt.position.y*pv.scale : this.dungeon!.ground(focus.x,focus.z);
       this.referenceScene.camera.update(rdt,focus,height,pv?.speed??0,(pv?.gait??0)/Math.PI,rig,this.settings!);
       if(pv)pv.group.visible=!this.referenceScene.camera.bodyHidden;

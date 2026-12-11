@@ -3,6 +3,7 @@ import { EffectStage } from './fxStage';
 import { openRenderCanvas } from '../view/renderCanvas';
 import type { UnitObject, FxObject } from './catalog';
 import { motionAssets } from '../timeline/assets';
+import { navigationHint } from '../timeline/viewportControls';
 
 export class ObjectPreview {
   private model?: ModelStage;
@@ -33,12 +34,12 @@ export class ObjectPreview {
         const idle = o.motions.idle ?? 'idle';
         if (Object.hasOwn(motionAssets, idle)) this.model.pose(idle, .24);
         const label = document.createElement('span'), reset = document.createElement('button');
-        label.textContent = '拖动旋转 · 滚轮缩放';
+        label.textContent = navigationHint;
         reset.textContent = '重置视角';
         reset.onclick = () => this.model?.frame();
         this.controls.replaceChildren(label, reset);
       } else {
-        this.opening ??= openRenderCanvas(document.createElement('canvas')).then(({canvas, native}) => new EffectStage(canvas, native));
+        this.opening ??= openRenderCanvas(document.createElement('canvas')).then(({canvas, native}) => new EffectStage(canvas, native, true));
         const stage = this.effect = await this.opening;
         if (revision !== this.revision) return;
         this.host.replaceChildren(stage.canvas);
@@ -71,7 +72,11 @@ export class ObjectPreview {
           running = true; play.textContent = '暂停'; last = performance.now();
           this.frame = requestAnimationFrame(tick);
         };
-        range.oninput = () => { stop(); seek(Number(range.value)); };
+        range.oninput = () => {
+          stop();
+          const requested = Number(range.value);
+          this.frame = requestAnimationFrame(() => seek(requested));
+        };
         seek(Math.min(duration * .35, .36));
       }
       this.host.dataset.previewId = o.id;

@@ -2082,6 +2082,7 @@ export interface IView {
   setSession(session: ISessionView | null): void;
   /** Restart an editor take in the identical seeded layout, retaining the compiled scene. */
   rewindPreview?(session: ISessionView): void;
+  setPreviewCamera?(position: {x:number;y:number;z:number}, target: {x:number;y:number;z:number}): void;
   entryReady?(): Promise<void> | undefined;
   /** feed sim events from the ticks stepped this frame (spawn VFX, shake, floating numbers…) */
   handleEvents(events: SimEvent[]): void;

@@ -1,4 +1,4 @@
-import {MathUtils, Vector3} from 'three';
+import {MathUtils, Vector3, type PerspectiveCamera} from 'three';
 import type {AimState, DungeonLayout, Settings, Vec2} from '../../core/types';
 import {TUNING} from '../../core/tuning';
 import type {SourceCamera, SourceGfx, SourceLibrary, SourcePhysics} from '../../../assets/greywolf/library';
@@ -47,6 +47,13 @@ export class GreyWolfCamera {
   private readonly player={pos:new Vector3(),speed:0,stepPhase:0,alive:true,grounded:true};
   private readonly settings={fov:0};
   private first=true;
+  private editorPose = false;
+  useEditorPose(camera: PerspectiveCamera) {
+    this.editorPose = true;
+    this.gfx.camera.position.copy(camera.position).add(this.origin);
+    this.gfx.camera.quaternion.copy(camera.quaternion);
+    this.gfx.camera.updateMatrixWorld();
+  }
 
   constructor(lib:SourceLibrary, private readonly gfx:SourceGfx, private readonly phys:SourcePhysics,
     private readonly origin:Vector3) {
@@ -98,6 +105,6 @@ export class GreyWolfCamera {
   }
 
   get bodyHidden(){return this.source.bodyHidden;}
-  applyImpact(){this.source.applyImpactView();}
-  restoreImpact(){this.source.restoreImpactView();}
+  applyImpact(){if (!this.editorPose) this.source.applyImpactView();}
+  restoreImpact(){if (!this.editorPose) this.source.restoreImpactView();}
 }

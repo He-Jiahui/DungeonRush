@@ -20,6 +20,8 @@ import { applyAxis, axes, liveEvents, type SkillAxis } from './axis';
 import { resolveShape } from '../sim/shapes';
 import { KITS } from '../data';
 import { PreviewReplay } from './replay';
+import { PerspectiveCamera } from 'three';
+import { viewportControls } from './viewportControls';
 installContent();
 const players = new Map<string, ClassKey>();
 for (const k of KITS) for (const a of k.abilities) players.set(a.id, k.def.key);
@@ -52,6 +54,9 @@ export class Preview {
   private session!: IGameSession;
   private replay!: PreviewReplay;
   private simFrame = 0;
+  private camera = new PerspectiveCamera(55, 1, .05, 250);
+  private navigation: ReturnType<typeof viewportControls>;
+  private framed = false;
   private simFlow = '';
   private log: Preview['events'] = [];
   private actor!: Entity;
@@ -72,12 +77,18 @@ export class Preview {
   quality: Settings['quality'] = 'low';
   readonly events: { frame: number; type: string; key?: string }[] = [];
   constructor(private canvas: HTMLCanvasElement, private view: IView) {
+    this.navigation = viewportControls(this.camera, canvas, () => {
+      this.view.setPreviewCamera?.(this.camera.position, this.navigation.target);
+      this.paint();
+    });
     this.settings = { ...this.settings, quality: this.quality };
     const host = canvas.parentElement!;
     let initialized = false;
     const resize = (width: number, height: number) => {
       this.visible = width >= 1 && height >= 1;
       if (!this.visible) return;
+      this.camera.aspect = width / height;
+      this.camera.updateProjectionMatrix();
       if (!initialized) {
         this.view.init(canvas, this.settings);
         initialized = true;
@@ -207,11 +218,13 @@ export class Preview {
   private prepareScene(s: IGameSession) {
     const generation = ++this.sceneGeneration;
     this.view.resize(this.canvas.parentElement!.clientWidth, this.canvas.parentElement!.clientHeight);
-    (this.view as unknown as { debugPose(yaw: number, pitch: number, d: number): void }).debugPose(
-      0.24,
-      0.42,
-      6.5,
-    );
+    if (!this.framed) {
+      const {x,z} = s.player.pos, y = s.player.pos.y ?? 0;
+      this.navigation.target.set(x, y+1.2, z);
+      this.camera.position.set(x-1.4,y+3.85,z-5.8);
+      this.navigation.update();
+      this.framed = true;
+    }
     this.preparing = true;
     const screen = this.canvas.parentElement!;
     screen.dataset.loading = 'true';

@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { viewportControls } from '../timeline/viewportControls';
 import { applyPaintedSurface } from '../art/paintedSurface';
 import type { ClassKey } from '../core/types';
 import { previewMotion } from '../view/characterMotion';
@@ -29,12 +30,12 @@ export class ModelStage {
   private skeleton?: THREE.Skeleton;
   private rig?: RigTemplate;
   private radius = 1;
+  private center = new THREE.Vector3();
 
   constructor(interactive = true) {
-    this.controls = new OrbitControls(this.camera, this.canvas);
+    this.controls = interactive ? viewportControls(this.camera, this.canvas, () => this.render()) : new OrbitControls(this.camera, this.canvas);
     this.controls.enabled = interactive;
     this.controls.enablePan = false;
-    this.controls.addEventListener('change', () => this.render());
     this.scene.background = new THREE.Color(0x20292b);
     this.scene.fog = new THREE.FogExp2(0x20292b, .032);
     this.scene.add(new THREE.GridHelper(60, 120, 0x65716a, 0x3a4646), this.actor);
@@ -72,7 +73,7 @@ export class ModelStage {
     rig.body.computeBoundingSphere();
     const sphere = rig.body.boundingSphere!;
     this.radius = Math.max(.12, sphere.radius * scale);
-    this.controls.target.copy(sphere.center).multiplyScalar(scale);
+    this.center.copy(sphere.center).multiplyScalar(scale);
     this.frame();
   }
   resize(width: number, height: number) {
@@ -83,6 +84,7 @@ export class ModelStage {
     this.render();
   }
   frame() {
+    this.controls.target.copy(this.center);
     const distance = this.radius * 3.6 / Math.min(1, this.camera.aspect);
     this.camera.position.set(.45, .22, 1).normalize().multiplyScalar(distance).add(this.controls.target);
     this.controls.minDistance = this.radius * 1.2;

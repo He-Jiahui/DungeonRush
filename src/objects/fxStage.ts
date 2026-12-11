@@ -13,6 +13,7 @@ import type { WorldView } from '../core/types';
 import { encodeWebP } from './webp';
 import { openRenderCanvas } from '../view/renderCanvas';
 import type { NativeFrame } from '../view/webgpu/frame';
+import { viewportControls } from '../timeline/viewportControls';
 
 /** A single reusable capture context, with the same authored layers and shaders as combat. */
 export class EffectStage {
@@ -28,13 +29,19 @@ export class EffectStage {
     projectiles: [],
     tick: 0,
   } as unknown as WorldView;
-  constructor(readonly canvas: HTMLCanvasElement, private native?: NativeFrame) {
+  constructor(readonly canvas: HTMLCanvasElement, private native?: NativeFrame, interactive = false) {
     this.renderer = native?.renderer ?? new THREE.WebGLRenderer({canvas, antialias: true, preserveDrawingBuffer: true});
     this.renderer.setSize(240, 160, false);
     native?.bind(0);
     this.scene.background = new THREE.Color(0x141c20);
     this.camera.position.set(4, 3, 5);
     this.camera.lookAt(0, 0.45, 0);
+    if (interactive) {
+      const controls = viewportControls(this.camera, canvas, () => this.draw());
+      controls.target.set(0, .45, 0);
+      // The effects renderer is initialized below. Defer its first interactive redraw.
+      queueMicrotask(() => controls.update());
+    }
     const grid = new THREE.GridHelper(14, 28, 0x404c50, 0x293335);
     grid.position.y = -0.02;
     this.scene.add(grid);
@@ -90,7 +97,7 @@ export class EffectStage {
     if (revision !== this.revision) return duration;
     this.resetClip = () => {
       this.layers.reset();
-      this.source.reset();
+      this.source.reset(true);
       this.time.value = 0;
       this.layers.handle(
         {
@@ -121,6 +128,9 @@ export class EffectStage {
       this.source.update(dt, this.world, this.settings, 1);
       this.time.value += dt;
     }
+    this.draw();
+  }
+  private draw() {
     const native = this.native;
     if (native) native.draw(this.scene, this.camera, () => this.source.drawNative(native, this.camera));
     else this.renderer.render(this.scene, this.camera);
