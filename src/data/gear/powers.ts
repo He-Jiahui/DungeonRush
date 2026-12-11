@@ -3,6 +3,7 @@ import specialRows from './specials.json';
 import type { AttrKey } from './attributes';
 import type { Slot } from './budget';
 import type { Role } from '../../core/types';
+import { activeProject } from '../../objects/project';
 type SetSlot = Exclude<Slot, 'weapon' | 'relic'>;
 export interface PowerTrigger {
   kind: string;
@@ -49,3 +50,15 @@ export interface SpecialDef extends Power {
 }
 export const SETS: readonly SetDef[] = setRows as SetDef[];
 export const SPECIALS: readonly SpecialDef[] = specialRows as SpecialDef[];
+export interface PowerOverrides {sets:SetDef[];specials:SpecialDef[]}
+export const gearPowers:PowerOverrides={sets:[],specials:[]};
+export function editSet(value:SetDef){
+  const target=SETS.find(s=>s.id===value.id);if(!target)throw Error('套装不存在');
+  Object.assign(target,structuredClone(value));gearPowers.sets=gearPowers.sets.filter(s=>s.id!==value.id).concat(target);
+}
+export function editSpecial(value:SpecialDef){
+  const target=SPECIALS.find(s=>s.id===value.id);if(!target)throw Error('特殊效果不存在');
+  Object.assign(target,structuredClone(value));gearPowers.specials=gearPowers.specials.filter(s=>s.id!==value.id).concat(target);
+}
+for(const s of activeProject.gearPowers?.sets??[])editSet(s);
+for(const s of activeProject.gearPowers?.specials??[])editSpecial(s);

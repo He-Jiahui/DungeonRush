@@ -5,12 +5,15 @@ import { checkObjects } from './check';
 import type { ProjectConfig } from './project';
 import { isAttribute } from '../data/gear/attributes';
 import { GRADE_ORDER,SLOT_WEIGHT } from '../data/gear/budget';
+import {SETS,SPECIALS} from '../data/gear/powers';
 
 export function validateProject(config: ProjectConfig) {
   if (!config || config.version !== 1 || !Array.isArray(config.axes) || !Array.isArray(config.objects))
     throw Error('项目格式无效');
   const ids = new Set(nativeRows.map((a) => a.id));
   const gearIds=new Set<string>();
+  for(const s of config.gearPowers?.sets??[])if(!SETS.some(b=>b.id===s.id)||!isAttribute(s.bonus2.attune.extra.attr)||![s.bonus2.attune.extra.value,s.bonus2.attune.attunement,s.bonus6.crown.icd??0].every(Number.isFinite))throw Error('套装奖励无效');
+  for(const s of config.gearPowers?.specials??[])if(!SPECIALS.some(b=>b.id===s.id)||!s.name?.trim()||![s.magnitude.base,s.icd??0,s.trigger?.chance??1].every(Number.isFinite))throw Error('装备特效无效');
   for(const t of config.equipment??[]){
     const d=t.drop;
     if(!t.id||gearIds.has(t.id)||!t.name?.trim()||!Object.hasOwn(SLOT_WEIGHT,t.slot)||!d||
@@ -23,7 +26,7 @@ export function validateProject(config: ProjectConfig) {
   for (const axis of config.axes) {
     if (!ids.delete(axis?.id)) throw Error('重复或未知的基础技能 ' + axis?.id);
     try {
-      validateAxis(axis, { ids: extraIds, fx });
+      validateAxis(axis, { ids: extraIds, fx,models:config.models });
     } catch (e) {
       throw Error(axis.id + ' · ' + (e as Error).message);
     }
@@ -52,7 +55,13 @@ export function validateProject(config: ProjectConfig) {
     )
       throw Error('单位外观无效 ' + o.id);
   }
-  checkObjects(objects);
+  const hashes=new Set<string>();
+  for(const m of config.models??[]){
+    if(!/^[0-9a-f]{64}$/.test(m.hash)||m.id!=='glb.'+m.hash||!m.name||hashes.has(m.hash)||
+      !Array.isArray(m.motions)||m.motions.some((v,i)=>v.id!==m.id+'/'+i||!Number.isFinite(v.duration)||v.duration<0))throw Error('模型资源信息无效');
+    hashes.add(m.hash);
+  }
+  checkObjects(objects,config.models);
   for (const a of [...config.axes, ...objects.flatMap((o) => (o.kind === 'skill' ? [o.axis] : []))])
     references(a.events);
 }

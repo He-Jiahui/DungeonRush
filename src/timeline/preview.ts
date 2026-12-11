@@ -1,6 +1,7 @@
 import { effectPayloads } from '../core/effectPayloads';
 import { meta } from '../meta';
 import type { SkillFlow } from './flows';
+import {graphEdges} from './flows';
 import { authored, type UnitObject } from '../objects/catalog';
 import { installContent } from '../content';
 import { allClasses, allEnemies, getAbility, hasAbility } from '../core/registry';
@@ -49,6 +50,8 @@ export class Preview {
   flow?: SkillFlow;
   flowState = '';
   private nextStep = 0;
+  private graphState = '';
+  private graphCount = 0;
   private deadline = 0;
   private waitingRelease = false;
   private hostile!: Entity;
@@ -119,6 +122,7 @@ export class Preview {
     this.dirty = false;
     this.flowState = '';
     this.nextStep = 0;
+    this.graphState='';this.graphCount=0;
     this.deadline = 0;
     this.waitingRelease = false;
     const route = this.flow;
@@ -305,6 +309,15 @@ export class Preview {
     const flow = this.flow;
     if (!flow || this.nextStep >= flow.steps.length || this.waitingRelease || this.flowState.startsWith('停止'))
       return;
+    if(flow.edges && this.graphState){
+      const edge=graphEdges(this.session.world,this.actor)[0];
+      if(!edge){
+        if(!flow.edges.some(e=>e.from===this.graphState||e.from==='*'))this.flowState=`已完成 ${this.graphCount} 招`;
+        else if(this.simFrame>this.deadline)this.flowState='停止 · 未满足转移条件';
+        return;
+      }
+      this.nextStep=flow.steps.indexOf(edge.to);
+    }
     const id = flow.steps[this.nextStep],
       def = this.actor.abilities.find((s) => s.def.id === id)!.def;
     const target = def.targeting === 'ally' ? this.actor : this.hostile;
@@ -343,6 +356,7 @@ export class Preview {
       'zoneEnd',
       'objectFx',
       'skillCamera',
+      'presentationCue',
       'skillLink',
       'skillWave',
       'interrupted',
@@ -355,6 +369,11 @@ export class Preview {
         this.waitingRelease = false;
       }
       if (e.type === 'abilityRelease' && flow.steps[this.nextStep] === e.abilityId) {
+        if(flow.edges){
+          this.graphState=e.abilityId;this.graphCount++;this.waitingRelease=false;
+          this.deadline=this.simFrame+Math.ceil(60*Math.max(flow.window,...flow.edges.map(edge=>edge.end)));
+          this.flowState=`状态 ${e.abilityId} · 已释放 ${this.graphCount} 招`;
+        }else{
         this.nextStep++;
         this.deadline = this.simFrame + Math.ceil(flow.window * 60);
         this.waitingRelease = false;
@@ -362,6 +381,7 @@ export class Preview {
           this.nextStep === flow.steps.length
             ? `已完成 ${this.nextStep} 招`
             : `已释放 ${this.nextStep}/${flow.steps.length} 招`;
+        }
       }
     }
     if (

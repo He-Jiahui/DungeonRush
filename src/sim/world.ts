@@ -1,4 +1,4 @@
-import {clearFlow} from '../timeline/flows';
+import {clearFlow,graphHit} from '../timeline/flows';
 import {unitObject} from '../objects/catalog';
 import {applyGrowth} from '../objects/curve';
 import {cancelWarnings} from './skillPlacement';
@@ -178,6 +178,9 @@ export class World implements IWorld {
 
   emit(ev: SimEvent): void {
     if (this.currentCast && !('castId' in ev)) ev.castId = this.currentCast.id;
+    if(ev.type==='damage' && ev.abilityId && ev.srcId!=null && (ev.amount>0||ev.absorbed>0)){
+      const source=this.getEntity(ev.srcId);if(source)graphHit(source,ev.abilityId,ev.castId);
+    }
     if(this.currentCast?.key && ev.castId===this.currentCast.id) ev.timelineKey=this.currentCast.key;
     if (TIMED_COMBAT_EVENTS.has(ev.type) || (ev.type==='spawn' && ev.reinforcement)) {
       ev.simTick = this.tick;

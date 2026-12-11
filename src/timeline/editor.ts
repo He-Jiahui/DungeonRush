@@ -6,13 +6,23 @@ import { iconArt } from '../ui/iconArt';
 import { modelPage } from './modelPage';
 import { ITEM_BASES,equipmentTemplates } from '../data/items';
 import { gearPage } from '../objects/gearPage';
+import {gearPowers} from '../data/gear/powers';
+import {importModel,importedModels,modelServer} from '../objects/importedModel';
+import {activeProject} from '../objects/project';
+import {replaceReferences} from '../objects/assetOperations';
+import {askValues} from '../objects/workbench';
+import {previewObjectDrafts} from '../objects/workbench';
+import {installEquipment} from '../data/items';
+import {RigLibrary} from '../view/rig';
+import {PRESETS} from '../audio/presets';
+import {readPackage,uploadModel} from '../objects/modelPackage';
 import { assetReference } from './assetReference';
 import { showWorkspace } from './workspace';
 import { motionThumb } from '../objects/modelStage';
 import { trackDialog, laneColors } from './trackDialog';
 import { axisTracks, trackOf, itemKind, trackKindNames, type AxisTrack, type TrackKind } from './axis';
 import type { SkillFlow } from './flows';
-import { activate, currentTarget, remoteRevision } from '../objects/connection';
+import { activate, currentTarget, remoteRevision,rememberDeleted,undoDeleted } from '../objects/connection';
 import { validateProject } from '../objects/projectValidation';
 import { serverPanel } from '../objects/serverPanel';
 import type { ProjectConfig } from '../objects/project';
@@ -107,6 +117,7 @@ function skillList() {
   );
 }
 function changeSkill(id: string) {
+  multi.clear();
   if (axis.id !== id) skillViews.set(axis.id,{ selected,frame,undo,redo,activeLane });
   activeLane = '';
   if (preview) preview.unit = undefined;
@@ -244,6 +255,10 @@ function tick(now: number) {
   if (playing) playbackRequest = requestAnimationFrame(tick);
 }
 function clock() {
+  if(activeFlow?.edges){
+    const running=preview?.flowState.match(/^状态 (\S+)/)?.[1];
+    for(const b of document.querySelectorAll<HTMLElement>('.flow-graph [data-state]'))b.classList.toggle('running',b.dataset.state===running);
+  }
   el('flowNow').textContent = activeFlow ? activeFlow.name + ' · ' + (preview?.flowState ?? '') : '';
   el('time').textContent = `${frame} F · ${(frame / 60).toFixed(3)} s`;
   input('scrub').value = String(frame);
@@ -258,10 +273,15 @@ const assetsPerPage = 8;
 let assetPage = 0;
 function choicesFor(kind: string): [string, string][] {
   if(kind==='timing')return Object.entries(windowLabels);
-  if(kind==='presentation')return [['camera','镜头震动与推拉'],...choicesFor('fx')];
-  if (kind === 'fx') return fxIds().map((k) => [k, fxObject(k)?.name ?? parts[k as keyof typeof parts] ?? k]);
+  if(kind==='presentation')return [['camera','镜头震动与推拉'],['soundCue','空间音效'],['hitPause','打击停顿'],...choicesFor('fx')];
+  if (kind === 'fx') {
+    const draftFx=projectObjects().filter(o=>o.kind==='fx');
+    return [...new Map([...fxIds().map(k=>[k,fxObject(k)?.name??parts[k as keyof typeof parts]??k] as [string,string]),...draftFx.map(o=>[o.id,o.name] as [string,string])])];
+  }
   if (kind === 'battle') return Object.entries(effects);
   const model = modelForSkill(axis.id);
+  const imported=importedModels.get(model.model);
+  if(imported)return imported.motions.map(m=>[m.id,m.name]);
   return entries(Object.keys(motionAssets).filter((k) => compatibleMotion(k, model.visual.archetype, enemyLooks.get(model.model))));
 }
 function thumbnail(kind: string, id: string, refresh = false) {
@@ -403,6 +423,7 @@ function assets() {
   );
 }
 function newEffect(k: string): EffectDef {
+  if(k==='soundCue'||k==='hitPause')return {type:k,sound:'hit.crit',gain:1,duration:.06};
   const builtin = recipe(k);
   if (builtin) return builtin;
   if (k === 'projectile')
@@ -424,6 +445,7 @@ function newEffect(k: string): EffectDef {
       };
 }
 let activeLane = '';
+let multi = new Set<string>();
 const windowLabels={link:'连段取消窗口',dodge:'闪避取消窗口',buffer:'输入缓冲窗口'};
 const skillViews = new Map<string,{selected:string;frame:number;undo:SkillAxis[];redo:SkillAxis[];activeLane:string}>();
 function insert(a: SkillAxis, k: string, t: number, track?: string, kind = select('kind').value) {
@@ -432,7 +454,7 @@ function insert(a: SkillAxis, k: string, t: number, track?: string, kind = selec
     const at=snap(t),duration=.15;
     (a.windows??=[]).push({key,kind:'timing',action:k as keyof typeof windowLabels,at,duration,track});
     a.recovery=Math.max(a.recovery,snap(at+duration-a.windup-(a.channel?.duration??0)));
-  } else if (kind === 'battle' || kind==='presentation' && k==='camera') {
+  } else if (kind === 'battle' || kind==='presentation' && ['camera','soundCue','hitPause'].includes(k)) {
     const phase = t + 1e-6 < a.windup ? 'windup' : 'release',
       at = snap(phase === 'windup' ? t : t - a.windup);
     a.events.push({ key, phase, at, effect: newEffect(k), track, ...(kind==='presentation'?{presentation:true}:{}) });
@@ -441,7 +463,7 @@ function insert(a: SkillAxis, k: string, t: number, track?: string, kind = selec
   } else {
     const motion = kind === 'motion';
     const d = motion
-      ? (motionAssets[k as keyof typeof motionAssets]?.duration ?? 0.4)
+      ? (motionAssets[k as keyof typeof motionAssets]?.duration ?? importedModels.get(k.split('/')[0])?.motions.find(m=>m.id===k)?.duration ?? 0.4)
       : sourceDuration(k) + (fxObject(k)?.tail ?? 0);
     a.clips.push({
       key,
@@ -558,6 +580,7 @@ function lanes() {
   root.oncontextmenu = (ev) => menu(ev, trackActions());
   function row(id: string, name: string, lane?: AxisTrack) {
     const wrap = document.createElement('div');
+    wrap.style.minWidth=`${Number(input('axisZoom').value)*100}%`;
     wrap.className = 'lane';
     wrap.dataset.row = id;
     if (lane) {
@@ -620,7 +643,7 @@ function lanes() {
     if (index < 0) index = ends.length;
     ends[index] = t + Math.max(minSec, d);
     const b = document.createElement('button');
-    b.className = 'block' + (key === selected ? ' sel' : '');
+    b.className = 'block' + (key === selected || multi.has(key) ? ' sel' : '');
     b.textContent = label;
     b.title = label + ` · ${t.toFixed(3)} s`;
     b.dataset.key = key;
@@ -679,15 +702,15 @@ function lanes() {
     b.style.top = `${index * 24 + 3}px`;
     track.style.height = `${ends.length * 24 + 6}px`;
     track.append(b);
-    b.onclick = () => {
+    b.onclick = (ev) => {
+      if(ev.ctrlKey||ev.shiftKey){if(!multi.size)multi.add(selected);if(multi.has(key))multi.delete(key);else multi.add(key);}else multi.clear();
       selected = key;
       fields();
       if (preview) {
         preview.selectedEvent = selected;
         preview.seek(frame);
       }
-      root.querySelectorAll('.sel').forEach((x) => x.classList.remove('sel'));
-      b.classList.add('sel');
+      root.querySelectorAll<HTMLElement>('.block').forEach(x=>x.classList.toggle('sel',x.dataset.key===selected||multi.has(x.dataset.key!)));
     };
     b.onpointerdown = (e) => {
       if (!drag || e.button !== 0) return;
@@ -704,7 +727,7 @@ function lanes() {
       b.onpointerup = (v) => {
         b.onpointermove = null;
         b.style.transform = '';
-        if (Math.abs(v.clientX - start) > 3) {
+        if (Math.abs(v.clientX - start) > 3 || Math.abs(v.clientY-e.clientY)>4) {
           selected = key;
           const delta = ((v.clientX - start) / track.clientWidth) * end;
           if (resize)
@@ -718,6 +741,11 @@ function lanes() {
           });
           else edit((a) => {
             moveKey(a, key, t + delta);
+            if(multi.has(key))for(const other of multi){
+              if(other===key)continue;
+              const c=a.clips.find(i=>i.key===other),ev=a.events.find(i=>i.key===other),win=a.windows?.find(i=>i.key===other);
+              if(c||ev||win)moveKey(a,other,(c?clipTime(a,c):ev?eventTime(a,ev):win!.at)+delta);
+            }
             const dst = document.elementFromPoint(v.clientX,v.clientY)?.closest<HTMLElement>('.lane')?.dataset.row;
             const item = a.clips.find(i=>i.key===key) ?? a.events.find(i=>i.key===key);
             if (item && dst && axisTracks(a).some(l=>l.id===dst && l.kind===itemKind(item))) item.track=dst;
@@ -809,6 +837,7 @@ function fields() {
   const item = c ?? e;
   const window=axis.windows?.find(w=>w.key===selected);
   if(window) {
+    el<HTMLButtonElement>('copy').disabled=el<HTMLButtonElement>('del').disabled=false;
     title(windowLabels[window.action]);
     for(const [k,label] of [['at','开始帧'],['duration','持续帧']] as const)
       num(label,Math.round(window[k]*60),(a,v)=>{
@@ -827,9 +856,24 @@ function fields() {
     axisTracks(axis).filter((t) => t.kind === itemKind(item)).map((t) => [t.id, t.name]),
     (id) => edit((a) => { (c ? clip(a) : event(a)).track = id; activeLane = id; }));
   if (c) {
+    if(c.kind==='motion'){
+      field('动作层',c.poseLayer??'full',[['full','全身覆盖'],['upper','上半身覆盖'],['additive','叠加动作']],s=>edit(a=>{clip(a).poseLayer=s as AxisClip['poseLayer'];}));
+      button(panel,'编辑骨骼遮罩',()=>{
+        const m=modelForSkill(axis.id),rig=new RigLibrary().get(m.visual,m.player?'':m.model,m.player?m.model as import('../core/types').ClassKey:undefined);
+        const d=dialogPage('参与混合的骨骼'),checked=new Set(c.bones??rig.bones.map(b=>b.name));
+        for(const b of rig.bones){const l=document.createElement('label'),i=document.createElement('input');i.type='checkbox';i.checked=checked.has(b.name);i.onchange=()=>{if(i.checked)checked.add(b.name);else checked.delete(b.name);};l.append(i,b.name);d.append(l);}
+        d.append(command('应用遮罩',()=>{edit(a=>{clip(a).bones=[...checked];});d.close();}));
+      });
+    }
     reference('片段资产', c.kind, c.asset, choicesFor(c.kind), (id) => edit((a) => { clip(a).asset = id; }));
     if(c.kind==='fx')for(const p of fxObject(c.asset)?.parameters??[])
       num(`${p.name} (${p.min}–${p.max})`,c.parameters?.[p.id]??p.value,(a,v)=>{(clip(a).parameters??={})[p.id]=Math.min(p.max,Math.max(p.min,v));});
+    if(c.kind==='fx')for(const p of fxObject(c.asset)?.attributes??[]){
+      const value=c.attributes?.[p.id]??p.value;
+      if(Array.isArray(value))value.forEach((v,i)=>num(`${p.name} ${'XYZ'[i]}`,v,(a,n)=>{const next=[...value] as [number,number,number];next[i]=n;(clip(a).attributes??={})[p.id]=next;}));
+      else if(typeof value==='boolean')field(p.name,String(value),[['true','开启'],['false','关闭']],s=>edit(a=>{(clip(a).attributes??={})[p.id]=s==='true';}));
+      else {const l=document.createElement('label'),n=document.createElement('input');l.textContent=p.name;n.type='color';n.value=value;l.append(n);panel.append(l);n.onchange=()=>edit(a=>{(clip(a).attributes??={})[p.id]=n.value;});}
+    }
     if (c.kind === 'motion')
       field(
         '过渡曲线',
@@ -1004,7 +1048,11 @@ function fields() {
       field('伤害元素', eff.school ?? 'physical', entries(schools), (s) =>
         edit((a) => Object.assign(event(a).effect, { school: s })),
       );
-    if (!['damage', 'heal', 'projectile'].includes(eff.type)) {
+    if(eff.type==='soundCue') {
+      field('声音资源',eff.sound,entries([...PRESETS.keys()]),s=>edit(a=>Object.assign(event(a).effect,{sound:s})));
+      num('音量倍率',eff.gain,(a,v)=>Object.assign(event(a).effect,{gain:Math.max(0,v)}));
+    }else if(eff.type==='hitPause')num('停顿帧数',Math.round(eff.duration*60),(a,v)=>Object.assign(event(a).effect,{duration:Math.min(.35,Math.max(0,v/60))}));
+    else if (!['damage', 'heal', 'projectile'].includes(eff.type)) {
       const copy = structuredClone(eff);
       const commit = () => edit((a) => (event(a).effect = copy));
       if ('shape' in copy && copy.shape)
@@ -1156,21 +1204,23 @@ function render() {
 }
 el('copy').onclick = () =>
   edit((a) => {
-    const k = a.clips.find((c) => c.key === selected) ?? a.events.find((c) => c.key === selected) ?? a.windows?.find(c=>c.key===selected);
-    if (!k) return;
-    const cp = structuredClone(k);
-    cp.key = unique();
-    if ('asset' in cp) a.clips.push(cp);
-    else if('effect' in cp)a.events.push(cp);
-    else a.windows!.push(cp);
-    selected = cp.key;
+    const originals=[...a.clips,...a.events,...a.windows??[]].filter(c=>c.key===selected||multi.has(c.key));
+    const remap=new Map(originals.map(c=>[c.key,unique()]));
+    for(const k of originals){
+      const cp=structuredClone(k);cp.key=remap.get(k.key)!;
+      if('asset' in cp){if(cp.event&&remap.has(cp.event))cp.event=remap.get(cp.event);a.clips.push(cp);}
+      else if('effect' in cp)a.events.push(cp);else a.windows!.push(cp);
+    }
+    selected=remap.get(selected)??selected;multi=new Set(remap.values());
   });
 el('del').onclick = () =>
   edit((a) => {
-    a.clips = a.clips.filter((c) => c.key !== selected);
-    a.events = a.events.filter((c) => c.key !== selected);
-    if(a.windows)a.windows=a.windows.filter(c=>c.key!==selected);
-    for (const clip of a.clips) if (clip.event === selected) delete clip.event;
+    const removing=new Set([...multi,selected]);
+    a.clips = a.clips.filter((c) => !removing.has(c.key));
+    a.events = a.events.filter((c) => !removing.has(c.key));
+    if(a.windows)a.windows=a.windows.filter(c=>!removing.has(c.key));
+    for (const clip of a.clips) if (clip.event && removing.has(clip.event)) delete clip.event;
+    multi.clear();
     selected = 'timing';
   });
 function unique() {
@@ -1228,13 +1278,14 @@ async function save() {
   }
 }
 el('save').onclick = save;
+input('axisZoom').oninput=lanes;
 el('export').onclick = download;
 el('import').onclick = () => input('file').click();
 input('file').onchange = async () => {
   try {
     const f = input('file').files?.[0];
     if (!f) return;
-    const a: unknown = JSON.parse((await f.text()).replace(/^\uFEFF/, ''));
+    const a: unknown = await readPackage(f);
     if (a && typeof a === 'object' && 'axes' in a && 'objects' in a) {
       const project = a as ProjectConfig;
       validateProject(project);
@@ -1357,6 +1408,7 @@ const openFlow = installFlowPanel(
 );
 el('flowHome').onclick = () => {
   stop();
+  drawer.filter('flow');
   openFlow();
 };
 function refreshObjects() {
@@ -1376,6 +1428,8 @@ function suite(): ProjectConfig {
     axes: nativeAxes.map((row) => drafts.get(row.id) ?? bySkill.get(row.id) ?? baseline.get(row.id)!),
     objects,
     ...(equipmentTemplates.size?{equipment:[...equipmentTemplates.values()].map(v=>structuredClone(v))}:{}),
+    ...(importedModels.size?{models:[...importedModels.values()]}:{}),
+    ...(gearPowers.sets.length||gearPowers.specials.length?{gearPowers:structuredClone(gearPowers)}:{}),
   };
 }
 setupObjects({
@@ -1400,6 +1454,7 @@ setupObjects({
 const assetPageHost = document.createElement('section');
 assetPageHost.id = 'assetPageHost'; document.body.append(assetPageHost);
 const opened = new Map<string,AssetEntry>();
+let tabKey='';
 const unitCatalog = () => {
   const all = units();
   for (const o of projectObjects()) if (o.kind==='unit') all.set(o.id,o);
@@ -1409,7 +1464,7 @@ function assetEntries(): AssetEntry[] {
   const list: AssetEntry[] = [];
   for (const [id,base] of baseline) {
     const a=drafts.get(id)??base;
-    list.push({kind:'skill',id,name:abilityName(definition(id)),folder:category(id)});
+    list.push({kind:'skill',id,name:a.rules?.name!==base.rules?.name?a.rules?.name??abilityName(definition(id)):abilityName(definition(id)),folder:category(id)});
     for (const [i,f] of (a.flows??[]).entries()) list.push({kind:'flow',id:`${id}#${i}`,name:f.name,folder:f.owner});
   }
   for(const u of unitCatalog().values()) {
@@ -1419,17 +1474,26 @@ function assetEntries(): AssetEntry[] {
   const fx = new Map(choicesFor('fx')); for(const o of projectObjects()) if(o.kind==='fx')fx.set(o.id,o.name);
   for(const [id,name] of fx) list.push({kind:'fx',id,name,folder:id.split('/')[0]===id?'特效':id.split('/')[0]});
   for(const id of Object.keys(motionAssets)) list.push({kind:'motion',id,name:id,folder:'动作'});
+  for(const m of importedModels.values()){
+    list.push({kind:'model',id:m.id,name:m.name,folder:'导入的模型'});
+    for(const a of m.motions)list.push({kind:'motion',id:a.id,name:a.name,folder:m.name});
+  }
   for(const [id,name] of Object.entries(effects))list.push({kind:'battle',id,name,folder:'战斗事件'});
   for(const it of ITEM_BASES)list.push({kind:'gear',id:it.id,name:it.name,folder:it.slot});
   return list;
 }
 function markTab(r:AssetEntry) {
+  tabKey=refKey(r);
   opened.set(refKey(r),r);
   el('assetTabs').replaceChildren(...[...opened.values()].map(v=>{
-    const b=command(v.name,()=>openAsset(v));b.title=v.id;b.ariaCurrent=String(refKey(v)===refKey(r));return b;
+    const b=command(v.name,()=>openAsset(v));b.title=v.id;b.ariaCurrent=String(refKey(v)===tabKey);b.dataset.tab=refKey(v);
+    if(drafts.has(v.id))b.textContent+='  •';return b;
   }));
 }
 function openAsset(r:AssetRef, key?:string) {
+  if(['fx','unit','stats'].includes(document.body.dataset.page!)){
+    try{previewObjectDrafts();}catch(e){report(e);return;}
+  }
   const entry = 'name' in r ? r as AssetEntry : assetEntries().find(v=>refKey(v)===refKey(r));
   if(!entry)return report('找不到资产 '+r.id);
   stop(); markTab(entry); assetPageHost.replaceChildren();
@@ -1441,7 +1505,8 @@ function openAsset(r:AssetRef, key?:string) {
   else if(r.kind==='battle'){showWorkspace('skill');add(r.id,frame/60,undefined,'battle');}
   else if(r.kind==='model'||r.kind==='motion'){
     document.body.dataset.page='model';
-    const all=unitCatalog(), m=r.kind==='model'?all.get(r.id):[...all.values()].find(u=>compatibleMotion(r.id,u.visual.archetype,enemyLooks.get(u.model)));
+    const all=unitCatalog(),imported=importedModels.get(r.id.split('/')[0]);
+    const m=imported?{...all.values().next().value!,model:imported.id,name:imported.name}:r.kind==='model'?all.get(r.id):[...all.values()].find(u=>compatibleMotion(r.id,u.visual.archetype,enemyLooks.get(u.model)));
     if(m)void modelPage(assetPageHost,m,r.kind==='motion'?r.id:undefined).catch(report);
   } else {
     document.body.dataset.page='gear'; const item=ITEM_BASES.find(x=>x.id===r.id)!;
@@ -1458,14 +1523,40 @@ function showLinks(r:AssetEntry) {
     for(const l of matches){const target=reverse?l.owner:l.ref;d.append(command(`${l.field} · ${target.id}`,()=>{d.close();openAsset(target,reverse?l.clip:undefined);}));}
   }
 }
+function removeAsset(r:AssetEntry) {
+  const p=suite(),uses=assetLinks(p.axes.concat(p.objects.flatMap(o=>o.kind==='skill'?[o.axis]:[])),[...unitCatalog().values()],p.objects.filter(o=>o.kind==='fx'))
+    .filter(l=>refKey(l.ref)===refKey(r)&&refKey(l.owner)!==refKey(r));
+  const d=dialogPage(`删除 ${r.name}`);const info=document.createElement('p');
+  info.textContent=uses.length?`还有 ${uses.length} 处引用，请先选择替换资产。`:'此资产没有其他使用位置。';d.append(info);
+  for(const l of uses){const row=document.createElement('div');row.textContent=l.owner.id+' · '+l.field;d.append(row);}
+  const commit=async(replacement?:string)=>{
+    const copy=structuredClone(p);
+    if(replacement){
+      const saved=new Set(copy.objects.filter(o=>o.kind==='unit').map(o=>o.id));
+      for(const owner of uses.map(l=>l.owner))if(owner.kind==='unit'&&!saved.has(owner.id)){
+        const u=unitCatalog().get(owner.id);if(u){copy.objects.push(structuredClone(u));saved.add(owner.id);}
+      }
+    }
+    if(replacement)replaceReferences(copy,r,replacement);
+    copy.objects=copy.objects.filter(o=>o.id!==r.id||o.kind!==r.kind);
+    if(r.kind==='gear')copy.equipment=copy.equipment?.filter(v=>v.id!==r.id);
+    if(r.kind==='model')copy.models=copy.models?.filter(v=>v.id!==r.id);
+    try{validateProject(copy);await rememberDeleted({project:p,etag:remoteRevision,draft:true});await activate(currentTarget(),{project:copy,etag:remoteRevision,draft:true});}
+    catch(e){info.textContent=String(e);}
+  };
+  d.append(command(uses.length?'替换全部引用并删除…':'删除资产',()=>{
+    if(!uses.length)void commit();else chooseAsset('选择替换资产',assetEntries().filter(a=>a.kind===r.kind&&a.id!==r.id),a=>void commit(a.id));
+  }));
+}
 const drawer=contentBrowser({entries:assetEntries,open:openAsset,starred:r=>starred(refKey(r)),
   icon:r=>{
     if(r.kind==='skill')return iconArt('skill.'+r.id,definition(r.id).icon??'◇');
     if(r.kind==='gear')return iconArt('item.'+r.id,ITEM_BASES.find(v=>v.id===r.id)?.icon??'◇');
     if(['fx','motion','unit','model'].includes(r.kind)){
       const img=document.createElement('img');img.alt='';img.draggable=false;
-      const m=r.kind==='unit'||r.kind==='model'?units().get(r.id):undefined;
-      const job=m?motionThumb(m,m.motions.idle??'idle'):thumbnail(r.kind,r.id);
+      const imported=importedModels.get(r.id.split('/')[0]);
+      const m=imported?{...modelForSkill(axis.id),model:imported.id}:r.kind==='unit'||r.kind==='model'?units().get(r.id):undefined;
+      const job=m?motionThumb(m,r.kind==='motion'?r.id:imported?.motions[0]?.id??'idle'):thumbnail(r.kind,r.id);
       void job.then(url=>{img.src=url;}).catch(()=>{});return img;
     }
     return undefined;
@@ -1474,14 +1565,60 @@ const drawer=contentBrowser({entries:assetEntries,open:openAsset,starred:r=>star
     const actions:[string,()=>void][]=[['打开编辑',()=>openAsset(r)],['查看引用',()=>showLinks(r)]];
     if(r.kind==='skill') actions.push(['克隆',()=>createSkill(drafts.get(r.id)??baseline.get(r.id)!,id=>openAsset({kind:'skill',id}))]);
     if(r.kind==='unit'||r.kind==='fx')actions.push(['克隆',()=>{openAsset(r);el('objClone').click();}]);
+    if(r.kind==='gear')actions.push(['克隆',()=>{openAsset(r);[...assetPageHost.querySelectorAll('button')].find(b=>b.textContent==='克隆装备')?.click();}]);
+    if(['skill','unit','fx','gear','model'].includes(r.kind))actions.push(['重命名',()=>{
+      askValues('资产显示名称',[['名称',r.name]],([name])=>{
+        if(!name.trim())throw Error('名称不能为空');
+        if(r.kind==='skill'){openAsset(r);edit(a=>{if(a.rules)a.rules.name=name;});const o=authored.get('skill/'+r.id);if(o)o.name=name;}
+        else if(r.kind==='gear'){const g=ITEM_BASES.find(g=>g.id===r.id)!;installEquipment({...g,...equipmentTemplates.get(r.id),name,drop:equipmentTemplates.get(r.id)?.drop??{minDepth:1,maxDepth:50,weight:1,source:'any'}});}
+        else if(r.kind==='model'){const m=importedModels.get(r.id);if(!m)throw Error('原生模型显示名取自单位');m.name=name;}
+        else {openAsset(r);const n=el('objectProperties').querySelector<HTMLInputElement>('input');if(n){n.value=name;n.dispatchEvent(new Event('change'));}}
+        refresh();
+      });
+    }]);
+    if((r.kind==='model'&&importedModels.has(r.id))||(r.kind==='gear'&&equipmentTemplates.has(r.id))||
+       projectObjects().some(o=>o.id===r.id&&o.kind===r.kind&&(o.kind==='fx'||o.base!==o.id)))actions.push(['删除',()=>removeAsset(r)]);
     actions.push([starred(refKey(r))?'取消收藏':'收藏',()=>{favorite(refKey(r));refresh();}]);menu(ev,actions);
   }});
 el('drawerToggle').onclick=()=>drawer.show(!document.body.classList.contains('drawer-open'));
+const contentDock=el('contentDrawer'),glb=document.createElement('input');glb.type='file';glb.accept='.glb';glb.hidden=true;
+async function loadModel(file:File){
+  try{
+    const target=currentTarget();modelServer(target.origin);
+    const m=await importModel(file,uploadModel);
+    activeProject.models=[...importedModels.values()];drawer.locate({kind:'model',id:m.id});openAsset({kind:'model',id:m.id});status('已导入模型，保存整套配置后生效');
+  }catch(e){report(e);}
+}
+modelServer(currentTarget().origin);
+glb.onchange=()=>{if(glb.files?.[0])void loadModel(glb.files[0]);glb.value='';};
+contentDock.querySelector('header')!.append(command('导入 GLB',()=>glb.click()),glb);
+contentDock.querySelector('header')!.append(command('新建',()=>{
+  const d=dialogPage('新建资产');
+  d.append(command('技能',()=>{d.close();createSkill(axis,id=>openAsset({kind:'skill',id}));}),
+    command('特效',()=>{d.close();openObject('fx');el('objNew').click();}),
+    command('单位',()=>{d.close();openObject('unit');el('objNew').click();}),
+    command('连招状态机',()=>{d.close();showWorkspace('skill');
+      const owners=assetEntries().filter(r=>r.kind==='unit');
+      chooseAsset('选择连招所属单位',owners,u=>askValues('新建连招',[['名称',u.name+'连招']],([name])=>{
+        if(!name.trim())throw Error('请输入连招名称');
+        edit(a=>{(a.flows??=[]).push({owner:u.id,name,trigger:'attack',steps:[a.id],window:1,edges:[]});});
+        openFlow(name);drawer.filter('flow');
+      }));
+    }),command('装备',()=>{d.close();const all=assetEntries().filter(r=>r.kind==='gear');chooseAsset('选择装备模板',all,r=>{openAsset(r);[...assetPageHost.querySelectorAll('button')].find(b=>b.textContent==='克隆装备')?.click();});}));
+}));
+if(sessionStorage.getItem('dr.asset-delete.undo'))contentDock.querySelector('footer')!.append(command('撤销删除',()=>{
+  void undoDeleted().catch(report);
+}));
+contentDock.ondragover=e=>{if(e.dataTransfer?.types.includes('Files'))e.preventDefault();};
+contentDock.ondrop=e=>{const f=e.dataTransfer?.files[0];if(f){e.preventDefault();void loadModel(f);}};
 el('unitHome').onclick = () => {drawer.filter('unit');openAsset({kind:'unit',id:unitCatalog().keys().next().value!});};
 el('fxHome').onclick = () => {drawer.filter('fx');openAsset({kind:'fx',id:fxIds().includes(asset)?asset:fxIds()[0]});};
 document.addEventListener('keydown',e=>{
   if(document.querySelector('dialog[open]')|| (e.target instanceof HTMLElement && e.target.matches('input,textarea,select,[contenteditable]')))return;
   if(e.ctrlKey&&e.code==='Space'){e.preventDefault();el('drawerToggle').click();}
+  else if(['fx','unit'].includes(document.body.dataset.page!)&&e.ctrlKey&&['z','y','s'].includes(e.key.toLowerCase())){
+    e.preventDefault();el(e.key.toLowerCase()==='s'?'objSave':e.key.toLowerCase()==='y'||e.shiftKey?'objRedo':'objUndo').click();
+  }
   else if(document.body.dataset.page==='skill'&&e.ctrlKey&&['s','z','y','d'].includes(e.key.toLowerCase())){
     e.preventDefault();el(({s:'save',z:e.shiftKey?'redo':'undo',y:'redo',d:'copy'} as Record<string,string>)[e.key.toLowerCase()]).click();
   }

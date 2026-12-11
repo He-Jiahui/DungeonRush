@@ -141,6 +141,7 @@ export type Affects = 'enemies' | 'allies' | 'self' | 'all';
 export interface Selection {mode:'target'|'self'|'ground'|'mouse'|'nearest'|'casting';sample:'start'|'release'|'each';range:number;center:'caster'|'point'}
 export interface ScatterEffect extends EffectBase {type:'scatter';followWarning?:boolean;lockBefore?:number;impactFx?:string;residue?:ZoneEffect;count:number;radius:number;spacing:number;perWave:number;interval:number;delay:number;afterCast:boolean;shape:Shape;visual:string;onHit:EffectDef[]}
 export interface CameraEffect extends EffectBase {type:'camera';shake:number;zoom:number;offset:[number,number,number];focus:boolean;duration:number}
+export interface PresentationEffect extends EffectBase {type:'soundCue'|'hitPause';sound:string;gain:number;duration:number}
 interface EffectBase {
   selectAt?:Selection;
   affects?: Affects;
@@ -576,7 +577,7 @@ export interface PeriodicEffect extends EffectBase {
   consume?: readonly string[];
 }
 export type EffectDef =
-  | PulseWaveEffect | ScatterEffect | CameraEffect | DamageEffect | HealEffect | ShieldEffect | StatusEffect | ProjectileEffect | ZoneEffect | DashEffect | CoverEffect | SelectEnemiesEffect
+  | PulseWaveEffect | ScatterEffect | CameraEffect | PresentationEffect | DamageEffect | HealEffect | ShieldEffect | StatusEffect | ProjectileEffect | ZoneEffect | DashEffect | CoverEffect | SelectEnemiesEffect
   | DisplaceEffect | TauntEffect | InterruptEffect | ResourceEffect | RestoreChargesEffect | CleanseEffect | DetonateEffect
   | SummonEffect | ReviveEffect | CustomEffect | GroupCheckEffect | PartyZonesEffect | GaugeEffect | HazardPatternEffect | SelectPartyEffect | ChainEffect | BranchEffect | PrimeEffect | ScaleThreatEffect | FollowerEffect | PeriodicEffect | WithStacksEffect | ConsecutiveHitsEffect | ExtendStatusEffect | SpreadStatusEffect | FixateEffect | RepositionEffect | DetonateZoneEffect | DistractionEffect | CountEnemiesEffect | RaiseThreatEffect | PoiseStrikeEffect | ReturnStrikeEffect | RearmTrapsEffect | AdvanceComboEffect | NotchFinisherEffect | DamageResponseEffect | (EffectBase & {type:'payHealth'; fraction:number; floor:number}) | CallPackEffect | ReinforcementsEffect | (EffectBase & {type:'consumeCaster'});
 
@@ -1264,6 +1265,7 @@ export type SimEvent = { timelineKey?:string; castId?: number; simTick?: number;
   | {type:'skillWave';id:number;abilityId:string;pos:Vec2;radius:number;speed:number;style:PulseWaveEffect['style']}
   | {type:'objectFx';id:number;abilityId:string;asset:string;point:Vec2;yaw:number}
   | {type:'skillCamera';id:number;abilityId?:string;point:Vec2;cue:CameraEffect}
+  | {type:'presentationCue';id:number;abilityId?:string;point:Vec2;cue:PresentationEffect}
   | {type:'beatCue';pos:Vec2;note:number}
   | {type:'beatStart';id:string;roomId:string;stream:boolean}
   | {type:'beatResolve';id:string;grade:import('../run/beats/types').BeatGrade}

@@ -217,6 +217,7 @@ export function selectSounds(ev: SimEvent, ctx: SoundCtx, out: SoundAction[]): v
 
 function appendSounds(ev: SimEvent, ctx: SoundCtx, out: SoundAction[]): void {
   const pid = ctx.playerId;
+  if(ev.type==='presentationCue'&&ev.cue.type==='soundCue'){out.push(play(ev.cue.sound,ev.id===pid?null:ev.point,ev.cue.gain));return;}
   switch (ev.type) {
     case 'damage': {
       const toPlayer = ev.targetId === pid;

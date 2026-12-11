@@ -1,0 +1,146 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { makeFx } from '../../src/objects/catalog';
+import { compileModule } from '../../src/objects/particleGraph';
+import { expandFx } from '../../src/objects/render';
+import { sampleCurve } from '../../src/objects/curve';
+import { axes, applyAxis, type AxisClip } from '../../src/timeline/axis';
+import { validateAxis } from '../../src/timeline/validate';
+import { installContent } from '../../src/content';
+import { getAbility } from '../../src/core/registry';
+import { createWorld } from '../../src/sim';
+import { makeTestLayout, makeTestMemberSpec } from '../../src/sim/testing';
+import {
+  flowRelease,
+  graphEdges,
+  graphHit,
+  graphRequest,
+  acceptGraphInput,
+  type SkillFlow,
+} from '../../src/timeline/flows';
+import { replaceReferences } from '../../src/objects/assetOperations';
+installContent();
+test('phase windows and presentation lanes survive a v1 round trip and respect mute', () => {
+  const a = structuredClone(axes.get('tank.slam')!);
+  a.tracks = [
+    { kind: 'motion', id: 'motion', name: 'motion' },
+    { kind: 'battle', id: 'battle', name: 'battle' },
+    { kind: 'fx', id: 'fx', name: 'fx' },
+    { kind: 'timing', id: 't', name: 'timing' },
+    { kind: 'presentation', id: 'p', name: 'presentation' },
+  ];
+  a.windows = [{ key: 'window', kind: 'timing', action: 'dodge', track: 't', at: 0, duration: 1 / 60 }];
+  a.events.push({
+    key: 'sound',
+    phase: 'release',
+    at: 0,
+    track: 'p',
+    presentation: true,
+    effect: { type: 'soundCue', sound: 'hit.crit', duration: 0, gain: 0.5 },
+  });
+  validateAxis(JSON.parse(JSON.stringify(a)));
+  assert.equal(applyAxis(getAbility(a.id), a).timingWindows?.length, 1);
+  for (const t of a.tracks.slice(-2)) t.muted = true;
+  const def = applyAxis(getAbility(a.id), a);
+  assert.equal(def.timingWindows?.length, 0);
+  assert.ok(!def.effects.some((e) => e.type === 'soundCue'));
+});
+test('seed-independent emitter modules sample live parameters, typed overrides and interpolation', () => {
+  const fx = makeFx('demo');
+  fx.modules = [
+    {
+      id: 'multiply',
+      name: 'scale by age',
+      output: 'out',
+      nodes: [
+        { id: 'age', op: 'age', value: 0 },
+        { id: 'amp', op: 'parameter', parameter: 'amp', value: 0 },
+        { id: 'out', op: 'multiply', value: 0, a: 'age', b: 'amp' },
+      ],
+    },
+  ];
+  fx.parameters = [{ id: 'amp', name: 'intensity', min: 0, max: 10, value: 1, description: '' }];
+  fx.attributes = [{ id: 'v', name: 'velocity', type: 'vector', value: [0, 1, 0], description: '' }];
+  fx.layers[0].emitter!.modules = { size: 'multiply' };
+  fx.layers[0].velocityParameter = 'v';
+  const clip = {
+    asset: 'demo',
+    duration: 1,
+    at: 0,
+    speed: 1,
+    trim: 0,
+    parameters: { amp: 4 },
+    attributes: { v: [1, 2, 3] },
+  } as unknown as AxisClip;
+  const leaf = expandFx(clip, (id) => (id === 'demo' ? fx : undefined))[0];
+  assert.deepEqual(leaf.emitter?.velocity, [1, 2, 3]);
+  assert.equal(sampleCurve(leaf.emitter!.envelopes!.size!, 0.5), 2);
+  assert.equal(
+    sampleCurve(
+      [
+        { x: 0, y: 2, mode: 'step' },
+        { x: 1, y: 7 },
+      ],
+      0.9,
+    ),
+    2,
+  );
+  fx.modules[0].nodes[2].a = 'out';
+  assert.throws(() => compileModule(fx.modules![0], { amp: 1 }), /循环/);
+});
+test('player and AI resolve the same hit, miss and priority branches inside the authored window', () => {
+  const w = createWorld({ layout: makeTestLayout(20, 20), seed: 21 }),
+    e = w.spawnPartyMember(makeTestMemberSpec('tank'), { x: 9, z: 9 }, 0);
+  const [root, hit, miss] = ['tank.slam', 'tank.taunt', 'tank.wall'];
+  const f: SkillFlow = {
+    owner: e.defId,
+    name: 'test',
+    trigger: 'attack',
+    window: 1,
+    steps: [root, hit, miss],
+    edges: [
+      {
+        from: root,
+        to: hit,
+        input: 'repeat',
+        condition: 'hit',
+        minResource: 0,
+        start: 0.1,
+        end: 0.3,
+        priority: 3,
+      },
+      {
+        from: root,
+        to: miss,
+        input: 'repeat',
+        condition: 'miss',
+        minResource: 0,
+        start: 0.1,
+        end: 0.3,
+        priority: 1,
+      },
+    ],
+  };
+  flowRelease(w, e, { ...getAbility(root), flows: [f] });
+  assert.equal(graphEdges(w, e).length, 0);
+  for (let i = 0; i < 6; i++) w.step(1 / 60);
+  assert.equal(graphRequest(w, e, root)?.to, miss);
+  graphHit(e, root);
+  assert.equal(graphEdges(w, e)[0]?.to, hit);
+  assert.equal(graphRequest(w, e, root)?.to, hit);
+  for (let i = 0; i < 13; i++) w.step(1 / 60);
+  assert.equal(graphEdges(w, e).length, 0);
+  acceptGraphInput(w, e, miss);
+  flowRelease(w, e, { ...getAbility(root), id: miss, flows: [] });
+  assert.deepEqual(graphEdges(w, e), []);
+});
+test('replacing references leaves authored labels and unrelated IDs intact', () => {
+  const fx = makeFx('fx.demo', 'old'),
+    a = structuredClone(axes.get('tank.slam')!);
+  const p = { version: 1 as const, objects: [fx], axes: [a] };
+  fx.name = 'old';
+  replaceReferences(p, { kind: 'fx', id: 'old' }, 'new');
+  assert.equal(fx.layers[0].asset, 'new');
+  assert.equal(fx.name, 'old');
+  assert.equal(fx.id, 'fx.demo');
+});

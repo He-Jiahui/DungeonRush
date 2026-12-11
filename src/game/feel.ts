@@ -35,6 +35,7 @@ export class HitStop {
     const playerId = session.playerId;
     const f = TUNING.feel;
     for (const ev of events) {
+      if(ev.type==='presentationCue'&&ev.cue.type==='hitPause'&&ev.id===playerId)this.trigger(ev.cue.duration);
       if (ev.type === 'damage') {
         if (ev.dot || ev.pulseIndex!==undefined || !(ev.amount>0 || ev.absorbed>0)) continue;
         if (ev.targetId === playerId) this.trigger(f.hitStopPlayerHurt);

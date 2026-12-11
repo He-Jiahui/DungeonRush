@@ -12,6 +12,7 @@ export interface Frame {
   scale: number;
 }
 export interface Emitter {
+  modules?: Partial<Record<'size'|'alpha'|'speed',string>>;
   envelopes?: Partial<Record<'size'|'alpha'|'speed', import('./curve').CurveKey[]>>;
   bindings?: Partial<Record<'rate'|'burst'|'life'|'gravity'|'spread', string>>;
   rate: number;
@@ -24,6 +25,9 @@ export interface Emitter {
   curve: { t: number; color: string; size: number; alpha: number }[];
 }
 export interface FxLayer {
+  enabledParameter?:string;
+  colorParameter?:string;
+  velocityParameter?:string;
   muted?: boolean;
   asset: string;
   at: number;
@@ -33,6 +37,8 @@ export interface FxLayer {
   emitter?: Emitter;
 }
 export interface FxObject {
+  attributes?: {id:string;name:string;type:'vector'|'color'|'boolean';value:V3|string|boolean;description:string}[];
+  modules?: import('./particleGraph').ParticleModule[];
   parameters?: {id:string;name:string;value:number;min:number;max:number;description:string}[];
   version: 1;
   kind: 'fx';

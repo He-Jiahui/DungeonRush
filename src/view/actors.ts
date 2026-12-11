@@ -1,5 +1,7 @@
 import {unitObject,type V3} from '../objects/catalog';
 import { bindSourceHumanoid } from './scenes/greywolf-skeleton';
+import {importedModels,instantiateModel} from '../objects/importedModel';
+import {axes as importedAxes,liveClips as activeClips,clipTime as startTime,phaseTime as actionTime} from '../timeline/axis';
 import { applyPaintedSurface } from '../art/paintedSurface';
 import { axisPose, BeastMotion, CharacterMotion } from './characterMotion';
 import { artMap, type ArtMap } from './astraTexture';
@@ -124,6 +126,8 @@ export class ActorView {
   /** resting arm pose of the weapon (later classes only), dense channels or null */
   private readonly stance: Float32Array | null;
   private capeLag = 0;
+  private imported?:Awaited<ReturnType<typeof instantiateModel>>;
+  private disposed=false;
   lastStepPhase = 0;
   stepped = false;
 
@@ -185,6 +189,11 @@ export class ActorView {
       this.glow = null;
     }
     this.spawnT = fresh ? 0 : 1;
+    const unit=unitObject(this.definitionId),model=unit&&importedModels.get(unit.model);
+    if(model)void instantiateModel(model).then(instance=>{
+      if(this.disposed){instance.dispose();return;}
+      this.imported=instance;this.tilt.add(instance.root);this.body.visible=false;if(this.glow)this.glow.visible=false;
+    }).catch(error=>console.warn('无法载入角色模型',model.name,error));
     this.prevX = this.currX = this.x = e.pos.x;
     this.prevZ = this.currZ = this.z = e.pos.z;
     this.prevYaw = this.currYaw = this.yaw = e.yaw;
@@ -581,6 +590,15 @@ export class ActorView {
     this.group.rotation.y = this.yaw;
     this.group.scale.setScalar(this.scale * spawnS);
     this.group.visible = this.fade > 0.001;
+    if(this.imported){
+      const unit=unitObject(this.definitionId),state=e.action?'attack':this.flinch>.1?'hit':this.speed>2?'run':this.speed>.1?'walk':'idle';
+      const clip=unit?.motions[state]??unit?.motions.idle??(unit&&importedModels.get(unit.model)?.motions[0]?.id);
+      const axis=e.action&&importedAxes.get(e.action.abilityId);
+      const t=axis&&e.action?actionTime(e.action,axis):0;
+      const layer=axis&&activeClips(axis).filter(c=>c.kind==='motion'&&c.asset.startsWith(unit!.model+'/')&&t>=startTime(axis,c)&&t<startTime(axis,c)+c.duration).at(-1);
+      if(layer&&axis){const a=this.imported.action(layer.asset);if(a)a.time=layer.trim+(t-startTime(axis,layer))*layer.speed;this.imported.mixer.update(0);}
+      else {if(clip)this.imported.action(clip);this.imported.mixer.update(simDt);}
+    }
 
     // materials
     this.veil += (this.veilT - this.veil) * damp(this.veilT > this.veil ? 14 : 6, realDt);
@@ -606,7 +624,7 @@ export class ActorView {
       const g =
         Math.min(isBossish ? 1.6 : 2.0, 1 + 1.2 * this.charge + hitFlash * 0.4) * (this.downed > 0.5 ? 0.3 : 1);
       this.glowMat.color.setScalar(g * (active === OVERLAY.frozen ? 0.3 : active === OVERLAY.phased ? 0.6 : 1));
-      if (this.glow) this.glow.visible = active !== OVERLAY.petrified;
+      if (this.glow) this.glow.visible = !this.imported && active !== OVERLAY.petrified;
     }
     this.group.updateMatrixWorld(true);
   }
@@ -629,6 +647,7 @@ export class ActorView {
   };
 
   dispose(): void {
+    this.disposed=true;this.imported?.dispose();
     this.group.removeFromParent();
     this.mat.dispose();
     this.glowMat?.dispose();

@@ -80,6 +80,14 @@ export async function activate(t: Target, snapshot: Snapshot) {
   sessionStorage.setItem(key + '.pending', id);
   location.reload();
 }
+export async function rememberDeleted(snapshot:Snapshot){
+  await handoff('put','deleted-asset',snapshot);sessionStorage.setItem('dr.asset-delete.undo','available');
+}
+export async function undoDeleted(){
+  const snapshot=await handoff('get','deleted-asset');
+  if(!snapshot)throw Error('没有可恢复的删除记录');
+  sessionStorage.removeItem('dr.asset-delete.undo');await activate(target,{...snapshot,etag:remoteRevision});
+}
 export async function bootConnection() {
   try {
     let data: Snapshot | undefined;
@@ -107,4 +115,9 @@ export async function putProject(project: ProjectConfig) {
     body: JSON.stringify(project),
   });
   remoteRevision = etag;
+  if(project.models?.length||project.equipment?.length){
+    const snapshot=await fetchProject(target);
+    if(JSON.stringify(snapshot.project.models??[])!==JSON.stringify(project.models??[])||
+       JSON.stringify(snapshot.project.equipment??[])!==JSON.stringify(project.equipment??[]))throw Error('当前配置服务没有保存模型或装备字段，请重启项目开发服务后再保存。草稿仍在编辑器中。');
+  }
 }

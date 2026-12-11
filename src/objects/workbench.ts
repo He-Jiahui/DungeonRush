@@ -25,6 +25,8 @@ import { getAbility, hasAbility } from '../core/registry';
 import { storeObjects } from './store';
 import { fxEditor } from './fxEditor';
 import { unitStatsPage } from './unitStatsPage';
+import {importedModels} from './importedModel';
+import {packModels,readPackage} from './modelPackage';
 import { command,dropRef,chooseAsset } from '../timeline/contentBrowser';
 import { compatibleMotion } from '../timeline/assets';
 import { enemyLooks } from '../art/actorModels';
@@ -111,7 +113,7 @@ export function askValues(title: string, fields: [string, string][], done: (valu
       i = document.createElement('input');
     l.append(name, i);
     i.value = value;
-    i.required = true;
+    i.required = Boolean(value.trim());
     form.append(l);
     return i;
   });
@@ -160,9 +162,13 @@ export function speedValue(old: number, done: (v: number) => void) {
   });
 }
 export function fileDownload(name: string, value: unknown) {
-  const url = URL.createObjectURL(
-    new Blob([JSON.stringify(value, null, 2) + '\n'], { type: 'application/json' }),
-  );
+  if(value && typeof value==='object' && 'objects' in value && Array.isArray(value.objects)){
+    void packModels(value as {objects:GameObject[]}).then(blob=>downloadBlob(blob?name.replace(/\.json$/,'.zip'):name,blob??new Blob([JSON.stringify(value,null,2)],{type:'application/json'}))).catch(e=>{message(String(e));const s=document.getElementById('status');if(s)s.textContent=String(e);});return;
+  }
+  downloadBlob(name,new Blob([JSON.stringify(value,null,2)+'\n'],{type:'application/json'}));
+}
+function downloadBlob(name:string,blob:Blob){
+  const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
   a.download = name;
@@ -260,6 +266,14 @@ export function objectFields(
     const v = owner[key];
     if (v === undefined) return;
     const title = labels[key] ?? key;
+    if(typeof v==='string'&&(key==='enemyId'||key==='impactFx')){
+      const kind=key==='enemyId'?'unit':'fx';
+      const ids=kind==='unit'?[...units().values()].filter(u=>!u.player).map(u=>({id:u.id,name:u.name,kind} as const)):fxIds().map(id=>({id,name:fxObject(id)?.name??id,kind} as const));
+      const set=(id:string)=>{owner[key]=id;changed();};
+      const b=command(`${kind==='unit'?'召唤单位':'命中特效'} · ${ids.find(r=>r.id===v)?.name??v}`,()=>chooseAsset(title,ids,r=>set(r.id)));
+      b.ondragover=e=>e.preventDefault();b.ondrop=e=>{e.preventDefault();const r=dropRef(e);if(r?.kind===kind&&ids.some(x=>x.id===r.id))set(r.id);};
+      host.append(b);return;
+    }
     if (v !== null && typeof v === 'object') {
       const details = document.createElement('details');
       details.open = depth < 1;
@@ -328,6 +342,14 @@ let draft: GameObject | undefined;
 let kind: 'unit' | 'fx' = 'fx';
 let directory: FileSystemDirectoryHandle | undefined;
 const drafts = new Map<string, GameObject>();
+const objectHistory=new Map<string,{current:GameObject;undo:GameObject[];redo:GameObject[]}>();
+function restoreObject(redo:boolean){
+  if(!draft)return;
+  const state=objectHistory.get(objectKey(draft));if(!state)return;
+  const old=(redo?state.redo:state.undo).pop();if(!old)return;
+  (redo?state.undo:state.redo).push(state.current);state.current=structuredClone(old);
+  draft=structuredClone(old);drafts.set(objectKey(old),draft);draw();message('草稿已修改');
+}
 export function projectObjects() {
   const objects = new Map(authored);
   for (const [key, obj] of drafts) objects.set(key, obj);
@@ -363,6 +385,7 @@ function openItem(id: string) {
     draft.name = parts[id as keyof typeof parts] ?? id;
   }
   message(existing ? '已恢复草稿' : '');
+  if(!objectHistory.has(objectKey(draft)))objectHistory.set(objectKey(draft),{current:structuredClone(draft),undo:[],redo:[]});
   draw();
 }
 export function openObject(type: 'unit' | 'fx', id?: string) {
@@ -374,7 +397,12 @@ export function openObject(type: 'unit' | 'fx', id?: string) {
   openItem(id ?? lastObject.get(kind) ?? all[0]);
 }
 function changed() {
-  if (draft) drafts.set(objectKey(draft), draft);
+  if (draft){
+    const key=objectKey(draft),state=objectHistory.get(key);
+    if(state){state.undo.push(state.current);if(state.undo.length>60)state.undo.shift();state.redo=[];state.current=structuredClone(draft);}
+    else objectHistory.set(key,{current:structuredClone(draft),undo:[],redo:[]});
+    drafts.set(key,draft);
+  }
   message('草稿已修改');
 }
 function apply() {
@@ -385,6 +413,11 @@ function apply() {
   installObject(copy);
   hooks.changed();
   message('已应用到预览');
+}
+export function previewObjectDrafts(){
+  if(!draft || !drafts.has(objectKey(draft)))return;
+  checkObjects([draft]);
+  const o=structuredClone(draft);authored.set(objectKey(o),o);installObject(o);
 }
 function drawStrip(o: UnitObject | FxObject) {
   const host = $('objItems');
@@ -467,7 +500,7 @@ function draw() {
       try { checkObjects([o]); drawStrip(o); void viewport.show(o); } catch (e) { message(String(e)); }
     }
   }, {
-    skip: ['version', 'id', 'kind', 'player', 'base', 'axis','layers','parameters','model','motions','abilities','loadout','growth','contributions','stats'],
+    skip: ['version', 'id', 'kind', 'player', 'base', 'axis','layers','parameters','attributes','modules','model','motions','abilities','loadout','growth','contributions','stats'],
     choices: (k) =>
       k === 'model'
         ? [...units().values()].filter((u) => u.player === (o as UnitObject).player).map((u) => u.id)
@@ -517,12 +550,16 @@ function draw() {
       b.ondragover=e=>e.preventDefault();b.ondrop=e=>{e.preventDefault();const r=dropRef(e);if(r?.kind===kind&&choices.some(([k])=>k===r.id))set(r.id);else message(`需要兼容的${label}资产`);};pane.append(b);
     };
     const models=[...units().values()].filter(u=>u.player===o.player&&u.model===u.id);
-    slot('模型','model',o.model,models.map(u=>[u.id,u.name]),id=>{o.model=id;o.visual=structuredClone(models.find(u=>u.id===id)!.visual);});
+    slot('模型','model',o.model,[...models.map(u=>[u.id,u.name] as [string,string]),...[...importedModels.values()].map(m=>[m.id,m.name] as [string,string])],id=>{
+      const original=models.find(u=>u.id===id);if(original)o.visual=structuredClone(original.visual);
+      o.model=id;const imported=importedModels.get(id);
+      for(const [slot,m] of Object.entries(o.motions))if(imported?!imported.motions.some(a=>a.id===m):!compatibleMotion(m,o.visual.archetype,enemyLooks.get(o.model)))delete o.motions[slot];
+    });
     button(pane,'打开模型与骨架',()=>document.dispatchEvent(new CustomEvent('dr-open-asset',{detail:{kind:'model',id:o.model}})));
-    const skills:[string,string][]=[...axes.keys()].map(id=>[id,abilityName(getAbility(id))]);
+    const skills:[string,string][]=[...axes.keys()].filter(hasAbility).map(id=>[id,abilityName(getAbility(id))]);
     slot('添加技能','skill','',skills,id=>{if(!o.abilities.includes(id))o.abilities.push(id);});
     for(const [key,id] of Object.entries(o.loadout??{}))slot(key,'skill',id,skills,id=>{Object.assign(o.loadout!,{[key]:id});if(!o.abilities.includes(id))o.abilities.push(id);});
-    const motions:[string,string][]=Object.keys(motionAssets).filter(id=>compatibleMotion(id,o.visual.archetype,enemyLooks.get(o.model))).map(id=>[id,id]);
+    const motions:[string,string][]=importedModels.get(o.model)?.motions.map(m=>[m.id,m.name])??Object.keys(motionAssets).filter(id=>compatibleMotion(id,o.visual.archetype,enemyLooks.get(o.model))).map(id=>[id,id]);
     for(const key of new Set(['idle','walk','run','attack','hit',...Object.keys(o.motions)]))slot(key,'motion',o.motions[key]??'',motions,id=>{o.motions[key]=id;});
   }
 }
@@ -558,11 +595,12 @@ export function setupObjects(h: Hooks) {
     <div class="screen" id="objPreview"></div><div class="options" id="objControls"></div></section>
     <aside class="inspector"><h2>对象属性</h2><div id="objectProperties"></div></aside>
     <section class="object-strip"><h2 id="objStripTitle"></h2><div id="objItems"></div></section>
-    <footer class="objHead"><output id="objStatus" role="status"></output><button id="objApply">应用并预览</button>
+    <footer class="objHead"><output id="objStatus" role="status"></output><button id="objUndo">撤销</button><button id="objRedo">重做</button><button id="objApply">应用并预览</button>
     <button id="objFile">导出对象</button><button id="objPack">导出依赖包</button><button id="objExample">载入守灵者示例</button>
-    <button id="objLoad">导入</button><button id="objSave" class="primary">保存到项目</button><input id="objInput" type="file" accept=".json" hidden></footer>`;
+    <button id="objLoad">导入</button><button id="objSave" class="primary">保存到项目</button><input id="objInput" type="file" accept=".json,.zip" hidden></footer>`;
   document.body.append(d);
   viewport = new ObjectPreview($('objPreview'), $('objControls'), message);
+  $('objUndo').onclick=()=>restoreObject(false);$('objRedo').onclick=()=>restoreObject(true);
   $('objectFilter').oninput = () => {
     const query = $<HTMLInputElement>('objectFilter').value.toLowerCase().trim();
     for (const option of $<HTMLSelectElement>('objectList').options)
@@ -636,7 +674,7 @@ export function setupObjects(h: Hooks) {
   $<HTMLInputElement>('objInput').onchange = async (e) => {
     const input = e.target as HTMLInputElement;
     try {
-      const data = JSON.parse(await input.files![0].text()),
+      const data = await readPackage(input.files![0]),
         rows: GameObject[] = data.objects ?? [data];
       importObjects(rows);
       message('已导入 ' + rows.length + ' 个对象');

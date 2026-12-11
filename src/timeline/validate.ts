@@ -2,6 +2,7 @@ import { fxObject } from '../objects/catalog';
 import schema from './axis-schema.json';
 import { axes, trackOf, type SkillAxis } from './axis';
 import { motionAssets, parts, spells } from './assets';
+import {activeProject,type ImportedModel} from '../objects/project';
 type Node =
   | string
   | {
@@ -32,7 +33,7 @@ function matches(id: number, v: unknown): boolean {
 }
 export function validateAxis(
   raw: unknown,
-  others?: { ids: Set<string>; fx: Set<string> },
+  others?: { ids: Set<string>; fx: Set<string>; models?:ImportedModel[] },
 ): asserts raw is SkillAxis {
   const a = raw as SkillAxis;
   if (!a || (!axes.has(a.id) && !others?.ids.has(a.id)) || a.version !== 1)
@@ -66,6 +67,8 @@ export function validateAxis(
       throw Error(`连招 ${flow.name} 的起手、阶段或窗口无效`);
     for (const id of flow.steps)
       if (!axes.has(id) && !others?.ids.has(id)) throw Error(`连招 ${flow.name} 找不到技能 ${id}`);
+    for(const edge of flow.edges??[])if((edge.from!=='*'&&!flow.steps.includes(edge.from))||!flow.steps.includes(edge.to)||
+      edge.start<0||edge.end<=edge.start||edge.end>120||edge.minResource<0)throw Error(`连招 ${flow.name} 转移节点或窗口无效`);
   }
   if (a.rules && (a.rules.cooldown < 0 || (a.rules.cost ?? 0) < 0 || (a.rules.charges ?? 1) < 1))
     throw Error('技能冷却、消耗或充能无效');
@@ -181,7 +184,7 @@ export function validateAxis(
   for (const c of a.clips) {
     if (
       c.kind === 'motion'
-        ? !Object.hasOwn(motionAssets, c.asset)
+        ? !Object.hasOwn(motionAssets, c.asset) && !(others?.models??activeProject.models)?.some(m=>m.motions.some(v=>v.id===c.asset))
         : !(
             Object.hasOwn(parts, c.asset) ||
             spells.has(c.asset) ||

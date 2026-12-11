@@ -5,7 +5,9 @@ import { axes } from '../timeline/axis';
 import { validateAxis } from '../timeline/validate';
 import { motionAssets } from '../timeline/assets';
 import { checkCurve } from './curve';
-export function checkObjects(rows: GameObject[]) {
+import {compileModule} from './particleGraph';
+import {activeProject,type ImportedModel} from './project';
+export function checkObjects(rows: GameObject[], models:ImportedModel[]=activeProject.models??[]) {
   const map = new Map(authored),
     ids = new Set<string>();
   for (const o of rows) {
@@ -34,6 +36,12 @@ export function checkObjects(rows: GameObject[]) {
       if(!p.id||params.has(p.id)||!p.name.trim()||![p.value,p.min,p.max].every(Number.isFinite)||p.value<p.min||p.value>p.max)throw Error('暴露参数名称、范围或默认值无效');
       params.add(p.id);
     }
+    const values=Object.fromEntries((o.parameters??[]).map(p=>[p.id,p.value]));
+    for(const p of o.attributes??[]){
+      if(!p.id||!p.name.trim()||params.has(p.id)||(p.type==='color'?!/^#[\da-f]{6}$/i.test(String(p.value)):p.type==='boolean'?typeof p.value!=='boolean':!Array.isArray(p.value)||p.value.length!==3||!p.value.every(Number.isFinite)))throw Error('向量、颜色或布尔参数无效');
+      params.add(p.id);
+    }
+    for(const m of o.modules??[])compileModule(m,values);
     num(o.duration, '时长', 0.001);
     num(o.tail, '拖尾', 0);
     num(o.opacity, '透明度', 0);
@@ -57,6 +65,7 @@ export function checkObjects(rows: GameObject[]) {
         const e = l.emitter;
         if (!e || !e.curve.length) throw Error('发射器需要生命周期曲线');
         for(const curve of Object.values(e.envelopes??{}))checkCurve(curve);
+        for(const id of Object.values(e.modules??{}))if(!o.modules?.some(m=>m.id===id))throw Error('找不到粒子模块');
         for(const id of Object.values(e.bindings??{}))if(!params.has(id))throw Error('发射器引用了未知参数 '+id);
         num(e.rate, '发射率', 0);
         num(e.life, '粒子寿命', 0.001);
@@ -85,18 +94,20 @@ export function checkObjects(rows: GameObject[]) {
     if (o.kind === 'unit') {
       for(const curve of [...Object.values(o.growth??{}),...Object.values(o.contributions??{})])checkCurve(curve);
       const exists = (id: string) => (o.player ? hasClass(id as ClassKey) : hasEnemy(id));
-      if (!exists(o.base) || !exists(o.model)) throw Error('找不到单位模板或模型 ' + o.base + ' / ' + o.model);
+      const imported=models.find(m=>m.id===o.model);
+      if (!exists(o.base) || (!exists(o.model)&&!imported)) throw Error('找不到单位模板或模型 ' + o.base + ' / ' + o.model);
       if (!o.player && !hasBrain(o.brain)) throw Error('未知 AI ' + o.brain);
       if (o.player && !o.loadout) throw Error('职业需要技能槽');
       for (const id of [...o.abilities, ...Object.values(o.loadout ?? {})])
         if (!hasAbility(id) && !map.has('skill/' + id)) throw Error('未知技能 ' + id);
       for (const [k, v] of Object.entries(o.stats)) num(v, k);
       num(o.radius, '半径', 0.01);
-      for (const id of Object.values(o.motions)) if (!(id in motionAssets)) throw Error('未知动作 ' + id);
+      for (const id of Object.values(o.motions)) if (!(id in motionAssets)&&!imported?.motions.some(m=>m.id===id)) throw Error('未知动作 ' + id);
     }
     if (o.kind === 'skill') {
       if (!hasAbility(o.base) || o.axis.id !== o.id) throw Error('技能模板或轴 ID 无效');
       validateAxis(o.axis, {
+        models,
         ids: new Set([...map.values()].filter(item=>item.kind==='skill').map(item=>item.id)),
         fx: new Set([...map.values()].filter((x) => x.kind === 'fx').map((x) => x.id)),
       });

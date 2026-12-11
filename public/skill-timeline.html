@@ -18,7 +18,7 @@
       <button id="projectServer">服务器</button>
       <output id="status" role="status">加载技能库…</output><button id="import">导入 JSON</button
       ><button id="export">导出 JSON</button><button id="save" class="primary">保存到项目</button
-      ><input id="file" type="file" accept=".json" hidden />
+      ><input id="file" type="file" accept=".json,.zip" hidden />
     </header>
     <nav id="assetTabs" aria-label="已打开的资产"></nav>
     <main>
@@ -81,6 +81,7 @@
         <div class="transport">
           <h2>编排</h2>
           <button id="addTrack">＋ 轨道</button>
+          <label>缩放 <input id="axisZoom" type="range" min="1" max="6" step=".25" value="1" style="width:65px"></label>
           <button id="prev" aria-label="上一帧">◀│</button><button id="play" class="primary">播放</button
           ><button id="next" aria-label="下一帧">│▶</button><output id="time">0 F</output
           ><select id="speed" aria-label="播放速度">

@@ -6,6 +6,7 @@ import type { ClassKey } from '../core/types';
 import { previewMotion } from '../view/characterMotion';
 import { RigLibrary, type RigTemplate } from '../view/rig';
 import type { UnitObject } from './catalog';
+import {importedModels,instantiateModel} from './importedModel';
 
 type Model = Pick<UnitObject, 'model' | 'player' | 'visual'>;
 const rigs = new RigLibrary();
@@ -30,11 +31,19 @@ export class ModelStage {
   private skeleton?: THREE.Skeleton;
   private rig?: RigTemplate;
   private helper?: THREE.SkeletonHelper;
+  private imported?: Awaited<ReturnType<typeof instantiateModel>>;
+  private generation=0;
+  rootMotion=true;
+  materials(){
+    const values=new Set<string>();
+    this.actor.traverse(o=>{if(o instanceof THREE.Mesh)for(const m of Array.isArray(o.material)?o.material:[o.material])values.add(m.name||m.type);});
+    return [...values];
+  }
   private marker = new THREE.Mesh(new THREE.SphereGeometry(.045,10,8), new THREE.MeshBasicMaterial({color:0xffce6d,depthTest:false}));
-  bones() { return this.rig?.bones ?? []; }
+  bones() { return this.imported?.bones.map(b=>({name:b.name,parent:this.imported!.bones.indexOf(b.parent as THREE.Bone)}))??this.rig?.bones ?? []; }
   highlight(index: number) {
     this.marker.removeFromParent();
-    this.skeleton?.bones[index]?.add(this.marker); this.render();
+    (this.imported?.bones??this.skeleton?.bones)?.[index]?.add(this.marker); this.render();
   }
   showSkeleton(visible: boolean) { if (this.helper) this.helper.visible=visible; this.render(); }
   private radius = 1;
@@ -55,10 +64,21 @@ export class ModelStage {
     this.canvas.setAttribute('aria-label', '角色模型预览');
   }
   async show(model: Model) {
+    const generation=++this.generation;
     const texture = await paintMap();
+    if(generation!==this.generation)return;
     this.actor.clear();
+    this.imported?.dispose();this.imported=undefined;
     if (this.helper) { this.helper.removeFromParent(); this.helper.dispose(); }
     this.skeleton?.dispose();
+    this.skeleton=undefined;
+    const asset=importedModels.get(model.model);
+    if(asset){
+      const imported=await instantiateModel(asset);if(generation!==this.generation){imported.dispose();return;}
+      this.imported=imported;this.actor.scale.setScalar(1);this.actor.add(imported.root);
+      const box=new THREE.Box3().setFromObject(imported.root);box.getCenter(this.center);this.radius=Math.max(.12,box.getSize(new THREE.Vector3()).length()/2);
+      this.helper=new THREE.SkeletonHelper(imported.root);this.helper.visible=false;this.scene.add(this.helper);this.frame();return;
+    }
     const rig = this.rig = rigs.get(model.visual, model.player ? '' : model.model,
       model.player ? model.model as ClassKey : undefined);
     const bones = rig.bones.map((b) => {
@@ -106,6 +126,8 @@ export class ModelStage {
     this.render();
   }
   pose(asset: string, phase: number) {
+    if(this.imported){const a=this.imported.action(asset);if(a){a.setEffectiveWeight(1);a.stopFading();a.time=Math.min(.999999,phase)*a.getClip().duration;this.imported.mixer.update(0);
+      if(!this.rootMotion)for(const [i,b] of this.imported.roots.entries())b.position.copy(this.imported.rest[i]);}this.render();return;}
     if (this.skeleton && this.rig) previewMotion(this.skeleton.bones, this.rig, asset, phase);
     this.render();
   }

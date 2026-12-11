@@ -24,12 +24,13 @@ const scratch = new Quaternion(), next = new Quaternion(), proc = new Quaternion
 const clamp=(n:number)=>Math.max(0,Math.min(1,n));
 const pose=()=>Array.from({length:JOINTS},()=>new Quaternion());
 
-function blend(out:Quaternion[],key:keyof typeof library,phase:number,weight:number,upperOnly=false,additive=false):void {
+function blend(out:Quaternion[],key:keyof typeof library,phase:number,weight:number,upperOnly=false,additive=false,mask?:boolean[]):void {
   if(weight<=0)return;
   const entry=library[key];let data=bank.get(key);
   if(!data){const bytes=unzlibSync(Uint8Array.from(atob(entry.data),v=>v.charCodeAt(0)));data=new Int16Array(bytes.buffer,bytes.byteOffset,bytes.byteLength/2);bank.set(key,data);}
   const t=clamp(phase)*(entry.frames-1),a=Math.floor(t),b=Math.min(a+1,entry.frames-1);
   for(let j=upperOnly?1:0;j<(upperOnly?10:out.length);j++){
+    if(mask&&!mask[j])continue;
     const from=(a*out.length+j)*4,to=(b*out.length+j)*4;
     scratch.fromArray(data,from).normalize();next.fromArray(data,to).normalize();scratch.slerp(next,t-a);
     const amount=upperOnly&&j===1?weight*.65:weight;
@@ -128,7 +129,7 @@ export class CharacterMotion {
     // Barycentric forward/backward/strafe blend, with phase-locked walk and run cycles.
     if(!this.rider&&this.movingWeight>.001){
       const forward=Math.abs(p.fwd),side=Math.abs(p.side),sideMix=side/Math.max(.001,side+forward);
-      blend(this.target,p.fwd<0?'back':'walk',this.stride,this.movingWeight);
+      blend(this.target,p.fwd<0?'back':(custom?.walk&&custom.walk in library?custom.walk:'walk') as MotionClip,this.stride,this.movingWeight);
       if(p.fwd>=0)blend(this.target,(custom?.run && custom.run in library?custom.run:'run') as MotionClip,this.stride,this.movingWeight*this.runWeight);
       blend(this.target,p.side>0?'left':'right',this.stride,this.movingWeight*sideMix);
     }
@@ -137,7 +138,7 @@ export class CharacterMotion {
     if(base==='land')blend(this.target,'land',this.elapsed/.16,1-clamp(this.elapsed/.16)*.45);
     if(base==='dash')blend(this.target,this.dashClip,this.elapsed/this.dashDuration,1);
     if(base==='down')blend(this.target,'fall',this.elapsed/clips.fall.duration,1);
-    if(base==='stagger')blend(this.target,'hit',Math.min(.62,this.elapsed/clips.hit.duration),1);
+    if(base==='stagger')blend(this.target,(custom?.hit&&custom.hit in library?custom.hit:'hit') as MotionClip,Math.min(.62,this.elapsed/clips.hit.duration),1);
     const a=disabled?null:e.action;
     const motion=a && hasAbility(a.abilityId)?getAbility(a.abilityId).motion:this.releasedMotion;
     const impact=motion?.contact;
@@ -159,7 +160,7 @@ export class CharacterMotion {
     }
     if(!disabled&&upper&&motion?.clip!=='dashF'){
       const full=upper==='kick'&&base!=='dash'&&air===0;
-      blend(this.target,upper,phase,base==='dash'?.38:1,!full);
+      blend(this.target,(custom?.attack&&custom.attack in library?custom.attack:upper) as MotionClip,phase,base==='dash'?.38:1,!full);
     }else if(!disabled&&e.inCombat&&e.visual.weapon?.startsWith('shield'))blend(this.target,'guard',.60,.40,true);
     if(a?.phase==='channel'&&a.abilityId===this.pulseAbility&&this.pulseTime<.12){
       blend(this.target,'cast',.54+.15*this.pulseTime/.12,.40*(1-this.pulseTime/.12),true);
@@ -246,6 +247,7 @@ export function axisPose(bones:Bone[],rig:RigTemplate,e:ReplicatedEntity){
     const previous=clips.filter(other=>other!==clip&&other.kind==='motion'&&clipTime(axis,other)<clipTime(axis,clip)&&compatibleMotion(other.asset,rig.archetype,rig.look));
     const overlap=Math.max(0,...previous.map(other=>clipTime(axis,other)+other.duration-clipTime(axis,clip)));
     if(overlap>0&&t<overlap)w=Math.min(w,t/overlap);if(clip.transition==='smooth')w=w*w*(3-2*w);
-    blend(target,key,(clip.trim+t*clip.speed)/library[key].duration,w,false);
+    const mask=clip.bones?rig.bones.slice(offset+1,offset+1+count).map(b=>clip.bones!.includes(b.name)):undefined;
+    blend(target,key,(clip.trim+t*clip.speed)/library[key].duration,w,clip.poseLayer==='upper',clip.poseLayer==='additive',mask);
   }
 }

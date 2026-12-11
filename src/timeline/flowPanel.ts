@@ -5,6 +5,7 @@ import { abilityName, className } from '../ui/content';
 import { definition } from './preview';
 import { showWorkspace } from './workspace';
 import { iconArt } from '../ui/iconArt';
+import {flowGraph} from './flowGraph';
 interface Entry {
   root: string;
   index: number;
@@ -24,9 +25,8 @@ export function installFlowPanel(
     <aside class="inspector flow-inspector"><h2>连招属性</h2><section><h3></h3><p data-owner></p>
     <label>名称<input data-name></label><label>启动条件<select data-trigger></select></label>
     <label>续招时限 / 秒<input data-window type="number" step="0.1" min="0.1" max="120"></label>
-    <label class="stack">技能顺序（每行一个 ID）<textarea rows="6"></textarea></label>
     <button data-apply>应用到技能草稿</button></section><output aria-live="polite"></output></aside>
-    <section class="flow-strip object-strip"><div class="transport"><h2>连招顺序</h2><button data-play class="primary">试放整套</button></div><ol></ol></section>`;
+    <section class="flow-strip object-strip"><div class="transport"><h2>连招状态机</h2><button data-play class="primary">试放整套</button></div><div data-graph></div><ol hidden></ol></section>`;
   document.querySelector('main')!.append(dialog);
   const find = <T extends HTMLElement>(q: string) => dialog.querySelector<T>(q)!;
   const search = find<HTMLInputElement>('[type=search]'),
@@ -38,6 +38,7 @@ export function installFlowPanel(
   for (const e of allEnemies()) names.set(e.id, e.name);
   let items: Entry[] = [],
     entry: Entry | undefined;
+  let graphDraft:SkillFlow|undefined;
   const skill = (id: string) => abilityName(definition(id));
   function detail() {
     entry = items[list.selectedIndex];
@@ -52,6 +53,8 @@ export function installFlowPanel(
       return;
     }
     const f = entry.flow;
+    graphDraft=structuredClone(f);
+    flowGraph(find('[data-graph]'),graphDraft,all().map(a=>({kind:'skill',id:a.id,name:skill(a.id)})),()=>{find('output').textContent='转移已修改，应用后可试放';});
     find('h3').textContent = f.name;
     find('[data-owner]').textContent =
       `${names.get(f.owner) ?? f.owner} · ${f.owner}${f.phase ? ' · 阶段 ' + f.phase : ''} · ${triggerLabels[f.trigger]}`;
@@ -67,7 +70,6 @@ export function installFlowPanel(
     find<HTMLInputElement>('[data-name]').value = f.name;
     when.value = f.trigger;
     find<HTMLInputElement>('[data-window]').value = String(f.window);
-    find<HTMLTextAreaElement>('textarea').value = f.steps.join('\n');
     preview(entry, false);
   }
   function refresh(preferred?: string) {
@@ -96,11 +98,10 @@ export function installFlowPanel(
     if (!entry) return;
     try {
       const f = {
-        ...entry.flow,
+        ...graphDraft!,
         name: find<HTMLInputElement>('[data-name]').value.trim(),
         window: Number(find<HTMLInputElement>('[data-window]').value),
         trigger: when.value as SkillFlow['trigger'],
-        steps: find<HTMLTextAreaElement>('textarea').value.trim().split(/\s+/),
       };
       edit(entry.root, entry.index, f);
       refresh(f.name);

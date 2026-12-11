@@ -25,6 +25,7 @@ await mkdir(root + '/astra');
 await mkdir(root + '/assets/icons', { recursive: true });
 const files = {};
 const hd = hdFiles(JSON.parse(await readFile('dist/hd/index.json','utf8')));
+const models=(JSON.parse(await readFile('src/objects/server-project.json','utf8')).models??[]).map(m=>'assets/models/'+m.hash+'.glb');
 for (const [path, data] of [
   [
     'index.html',
@@ -34,7 +35,7 @@ for (const [path, data] of [
   ['build/' + filename, js],
   ['build/lan-socket.js', await readFile('src/net/socket-worker.js')],
   ['build/main.js.map', await readFile('dist/build/main.js.map')],
-  ...await Promise.all([...sampleFiles, ...sceneFiles, ...iconFiles, ...astraFiles, ...classPreviewFiles, 'actors/character-paint.webp', 'actors/SOURCES.md', ...hd].map(async path => [path, await readFile('dist/' + path)])),
+  ...await Promise.all([...sampleFiles, ...sceneFiles, ...iconFiles, ...astraFiles, ...classPreviewFiles, 'actors/character-paint.webp', 'actors/SOURCES.md', ...hd,...models].map(async path => [path, await readFile('dist/' + path)])),
   ['tuning.json', await readFile('dist/tuning.json')],
 ]) {
   await mkdir(dirname(root + '/' + path), {recursive: true});

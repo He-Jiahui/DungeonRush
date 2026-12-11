@@ -1,7 +1,7 @@
 import { createServer as createLock } from 'node:net';
 import { tmpdir } from 'node:os';
 import { createHash, randomUUID, timingSafeEqual } from 'node:crypto';
-import { readFile, writeFile, rename, unlink } from 'node:fs/promises';
+import { readFile, writeFile, rename, unlink, mkdir,stat } from 'node:fs/promises';
 import { spawn } from 'node:child_process';
 import { resolve, join } from 'node:path';
 import { build } from 'esbuild';
@@ -92,6 +92,7 @@ async function exclusive(file, fn) {
 }
 export function projectApi({
   root = process.cwd(),
+  modelRoot = join(root,'public/assets/models'),
   file = resolve(root, 'src/objects/server-project.json'),
   token = process.env.DR_EDITOR_TOKEN,
   origins = process.env.DR_EDITOR_ORIGINS ?? '',
@@ -106,6 +107,8 @@ export function projectApi({
       axes: base.axes.map((a) => {const o=overrides.get(a.id);return o?{...o,rules:o.rules??a.rules,flows:o.flows??a.flows}:a;}),
       objects: stored.objects ?? base.objects,
       ...(stored.equipment?.length ? {equipment:stored.equipment} : {}),
+      ...(stored.models?.length ? {models:stored.models} : {}),
+      ...(stored.gearPowers ? {gearPowers:stored.gearPowers} : {}),
     };
     const body = JSON.stringify(project);
     return { base, body, revision: tag(body) };
@@ -152,6 +155,19 @@ export function projectApi({
         )
           throw error(403, '通过网络保存请在服务端设置 DR_EDITOR_TOKEN');
       }
+      const assetHash=new URL(req.url,'http://localhost').searchParams.get('model');
+      if(assetHash!==null){
+        if(req.method!=='PUT'||!/^[a-f0-9]{64}$/.test(assetHash))throw error(400,'模型摘要或方法无效');
+        const chunks=[];let bytes=0;
+        for await(const chunk of req){bytes+=chunk.length;if(bytes>128*1024*1024)throw error(413,'GLB 超过 128 MiB');chunks.push(chunk);}
+        const data=Buffer.concat(chunks);
+        if(data.length<20||data.toString('ascii',0,4)!=='glTF'||data.readUInt32LE(4)!==2||data.readUInt32LE(8)!==bytes||createHash('sha256').update(data).digest('hex')!==assetHash)throw error(422,'GLB 格式或内容摘要不符');
+        const dir=modelRoot;await mkdir(dir,{recursive:true});
+        const dst=join(dir,assetHash+'.glb'),tmp=dst+'.'+randomUUID()+'.tmp';
+        try {await writeFile(tmp,data,{flag:'wx'});await rename(tmp,dst);}
+        finally{await unlink(tmp).catch(()=>{});}
+        return send(200,{hash:assetHash});
+      }
       if (req.method === 'GET') {
         const s = await state();
         return send(200, s.body, { ETag: s.revision });
@@ -166,6 +182,7 @@ export function projectApi({
         if (req.headers['if-match'] !== s.revision)
           throw error(412, '服务器配置已更新，当前草稿已保留。请先导出草稿，再加载最新版本。');
         await validate(candidate);
+        for(const m of candidate.models??[])if(!await stat(join(modelRoot,m.hash+'.glb')).catch(()=>null))throw error(422,'模型文件缺失 '+m.name);
         await exclusive(file, async () => {
           const latest = await state();
           if (latest.revision !== s.revision) throw error(412, '服务器配置已更新，请重新加载');
@@ -179,6 +196,8 @@ export function projectApi({
             axes: axes.filter((a, i) => JSON.stringify(a) !== JSON.stringify(s.base.axes[i])),
             objects: JSON.stringify(objects) === JSON.stringify(s.base.objects) ? null : objects,
             ...(candidate.equipment?.length ? {equipment:candidate.equipment} : {}),
+            ...(candidate.models?.length ? {models:candidate.models} : {}),
+            ...(candidate.gearPowers ? {gearPowers:candidate.gearPowers} : {}),
           };
           const tmp = file + '.' + randomUUID() + '.tmp';
           try {
@@ -187,7 +206,7 @@ export function projectApi({
           } finally {
             await unlink(tmp).catch(() => {});
           }
-          send(200, { saved: true }, { ETag: tag(JSON.stringify({ version: 1, axes, objects,...(overlay.equipment ? {equipment:overlay.equipment} : {}) })) });
+          send(200, { saved: true }, { ETag: tag(JSON.stringify({ version: 1, axes, objects,...(overlay.equipment ? {equipment:overlay.equipment} : {}),...(overlay.models?{models:overlay.models}:{}),...(overlay.gearPowers?{gearPowers:overlay.gearPowers}:{}) })) });
         });
       } finally {
         writing = false;

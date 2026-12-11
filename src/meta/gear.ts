@@ -336,7 +336,7 @@ export function rollLoot(p: Profile, rng: Rng, req: LootRequest): Item[] {
     if(authoredDrop){
       const weighted=pool.map(b=>{
         const t=equipmentTemplates.get(b.id),d=t?.drop;
-        const eligible=!d || (req.depth>=d.minDepth&&req.depth<=d.maxDepth&&(d.source==='any'||Number(d.source)===(req.sources?.[i]??0))&&(!t?.grade||grade===t.grade));
+        const eligible=!d || (req.depth>=d.minDepth&&req.depth<=d.maxDepth&&(d.source==='any'||Number(d.source)===(req.sources?.[i]??0))&&(!t?.grade||grade===t.grade)&&(!t?.setId||set?.id===t.setId));
         return {b,w:eligible?(d?.weight??1):0};
       }).filter(v=>v.w>0);
       if(!weighted.length)continue;
@@ -359,8 +359,9 @@ export function rollLoot(p: Profile, rng: Rng, req: LootRequest): Item[] {
       : dropLevel(req.depth, req.sealUpgrade ?? 0, req.sources?.[i] ?? 0, grade);
     const item=gradedItem(newUid(rng,taken),base,grade,budget,lines);
     if(set){item.setId=set.id;item.cls=setClass(set);}else fillSpecials(item,role,spec?.id,rng);
-      if(template?.specialId && SPECIALS.some(s=>s.id===template.specialId&&s.grades.some(g=>g===grade)))item.specials=[{id:template.specialId,roll:1}];
-      if(template?.setId && grade==='green'&&set?.id===template.setId)item.setId=template.setId;
+    if(template?.specialId && SPECIALS.some(s=>s.id===template.specialId&&s.grades.some(g=>g===grade)&&(!s.roles||s.roles.includes(role))&&(!s.slots||s.slots.includes(slot)))) {
+      item.specials=[{id:template.specialId,roll:rng.next()},...(item.specials??[]).filter(s=>s.id!==template.specialId).slice(0,Math.max(0,(item.specials?.length??1)-1))];
+    }
     item.name=powerName(item);items.push(item);
   }
   return items;

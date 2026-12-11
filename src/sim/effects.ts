@@ -293,6 +293,7 @@ function applyEffect(w: World, eff: EffectDef, ctx: EffectCtx, serial: number, t
   switch (eff.type) {
     case 'scatter':scatter(w,ctx,eff);return;
     case 'camera':w.emit({type:'skillCamera',id:caster.id,abilityId:ctx.abilityId,point:ctx.aimPoint,cue:eff});return;
+    case 'soundCue':case 'hitPause':w.emit({type:'presentationCue',id:caster.id,abilityId:ctx.abilityId,point:ctx.aimPoint,cue:eff});return;
     case 'damage': {
       // A pressure effect cannot fire without its own completed warning (including on scripted replay).
       const a = caster.action;

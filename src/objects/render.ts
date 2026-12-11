@@ -2,6 +2,7 @@
 import { fxObject, sourceDuration, transformAt, type FxObject, type Emitter } from './catalog';
 import type { AxisClip, SkillAxis } from '../timeline/axis';
 import { sampleCurve } from './curve';
+import {compileModule} from './particleGraph';
 export type Leaf = {
   clip: AxisClip;
   nodes: { fx: FxObject; origin: number; rate: number }[];
@@ -42,7 +43,23 @@ export function expandFx(clip: AxisClip, resolve = fxObject): Leaf[] {
     for (let cycle = first; cycle < last; cycle++)
       for (const l of fx.layers) {
         if(l.muted)continue;
+        const attribute=(id?:string)=>id?(c.attributes?.[id]??fx.attributes?.find(p=>p.id===id)?.value):undefined;
+        if(attribute(l.enabledParameter)===false)continue;
         const emitter=l.emitter && {...l.emitter};
+        if(emitter){
+          const color=attribute(l.colorParameter),velocity=attribute(l.velocityParameter);
+          if(typeof color==='string')emitter.curve=emitter.curve.map(k=>({...k,color}));
+          if(Array.isArray(velocity))emitter.velocity=velocity;
+        }
+        if(emitter?.modules){
+          const params=Object.fromEntries((fx.parameters??[]).map(p=>[p.id,Math.max(p.min,Math.min(p.max,c.parameters?.[p.id]??p.value))]));
+          emitter.envelopes={...emitter.envelopes};
+          for(const [field,id] of Object.entries(emitter.modules)){
+            const module=fx.modules?.find(m=>m.id===id);if(!module)continue;
+            const sample=compileModule(module,params);
+            emitter.envelopes[field as 'size'|'alpha'|'speed']=Array.from({length:61},(_,i)=>({x:i/60,y:Math.max(0,sample(i/60))}));
+          }
+        }
         if(emitter)for(const [field,id] of Object.entries(emitter.bindings??{})){
           const p=fx.parameters?.find(p=>p.id===id);
           if(p)emitter[field as keyof NonNullable<Emitter['bindings']>]=Math.max(p.min,Math.min(p.max,c.parameters?.[id]??p.value));

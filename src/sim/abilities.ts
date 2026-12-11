@@ -1,4 +1,4 @@
-import {flowRelease} from '../timeline/flows';
+import {flowRelease,graphRequest,acceptGraphInput} from '../timeline/flows';
 import { consumeTrapReadiness } from './followups';
 import {callCandidate} from './gathering';
 import {lockSelections} from './skillPlacement';
@@ -61,6 +61,8 @@ const hasteScale = (e: Entity): number => 1 / (1 + e.stats.haste+(e.stats.brisk?
 
 /** requesting the root of a basic chain while the chain is live resolves to its next step */
 function resolveChain(w: World, e: Entity, abilityId: string): string {
+  const edge=graphRequest(w,e,abilityId);
+  if(edge)return edge.to;
   if (e.comboNext && e.comboTimer > 0 && w.rt(e).chainRoot === abilityId) return e.comboNext;
   return abilityId;
 }
@@ -207,7 +209,7 @@ export function checkUse(w: World, e: Entity, requested: string, aim: AimInput |
       const motion=prev?.def.motion;
       const progress=motion&&motion.recover>0?a.t*motion.recover/Math.max(a.duration,1e-9):0;
       const chainOpen=inWindow(prev?.def,a,'link') ?? (motion?progress+1e-8>=motion.link:a.t>=a.duration*CHAIN_CANCEL_AT);
-      const chainCut = !!prev && prev.def.comboNext === id && chainOpen;
+      const chainCut = (!!prev && prev.def.comboNext === id || !!graphRequest(w,e,requested)) && chainOpen;
       if(def.tags?.includes('dodge')&&!(inWindow(prev?.def,a,'dodge') ?? (!motion||progress+1e-8>=motion.dodge)))return {check:'busy',state};
       if (!def.cancelsRecovery && !chainCut) return { check: 'busy', state };
     } else if (!def.cancelsWindup) {
@@ -237,6 +239,7 @@ function castTelegraph(def:AbilityDef,caster:Entity,yaw:number,point:Vec2,target
 }
 
 function beginAction(w: World, e: Entity, st: AbilityState, plan: UsePlan): void {
+  acceptGraphInput(w,e,st.def.id);
   const {def,potency,consume,mods,echo}=modifiedCast(e,st.def,w,plan.target);
   const r = w.rt(e);w.gear.beforeCast(e,def);
   packCast(w,e,def,true);
