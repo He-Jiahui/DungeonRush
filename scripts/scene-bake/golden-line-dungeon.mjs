@@ -2,6 +2,7 @@
 import { createHash } from 'node:crypto';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { deflateSync } from 'node:zlib';
+import { build } from 'esbuild';
 import { createWorld } from '../../references/golden-line/src/world/world.js';
 import { START_Z } from '../../references/golden-line/src/world/config.js';
 
@@ -48,12 +49,27 @@ for(const [source,blob,ctor,next,file] of [
   library=library.replace(block,`function ${ctor}(options){const worker=new Worker(new URL('./${file}',import.meta.url),{name:options?.name});workers.add(worker);return worker;}`);
 }
 const bootConstants=slice(script,'var iq=new URLSearchParams(location.search)',',uq=tq()');
+// Compile only the display filter. Its nodes must use the Three registry that
+// built the pinned player's scene pass, including when hosted inside an iframe.
+if(!library.includes('nw=Object.freeze({__proto__:null,BRDF_EON:'))throw Error('Missing pinned TSL registry');
+const outputFilter=await build({
+  entryPoints:['src/view/webgpu/scene-output.js'],bundle:true,write:false,format:'iife',
+  globalName:'DungeonDisplay',minify:true,target:'es2022',
+  plugins:[{name:'golden-player-three',setup(api){
+    api.onResolve({filter:/^three\/(?:tsl|webgpu)$/},({path})=>({path,namespace:'player-three'}));
+    api.onLoad({filter:/.*/,namespace:'player-three'},({path})=>({
+      contents:path==='three/tsl'?'module.exports=goldenTsl;':'export const TempNode=goldenTempNode, Vector2=goldenVector2;',
+      loader:'js',
+    }));
+  }}],
+});
 let boot=slice(script,'async function hq(){','let j={on:!1,samples:[]');
 function substitute(from,to) {
   if(!boot.includes(from))throw Error(`Missing upstream hook: ${from}`);
   boot=boot.replace(from,to);
 }
 substitute('document.body.appendChild(r)','container.appendChild(r);cleanup.push(()=>{t.setAnimationLoop(null);t.dispose();r.remove()})');
+substitute('t.setPixelRatio(lG(innerWidth,innerHeight))','t.setPixelRatio(hostPixelRatio ?? lG(innerWidth,innerHeight))');
 substitute('addEventListener(`resize`,()=>{o(),l.cameraChanged()})',
   'const observer=new ResizeObserver(()=>{o();l.cameraChanged()});observer.observe(container);cleanup.push(()=>observer.disconnect())');
 boot=boot.replaceAll('innerWidth','Math.max(1,container.clientWidth)').replaceAll('innerHeight','Math.max(1,container.clientHeight)');
@@ -63,6 +79,7 @@ substitute('for(;!g.isReady(e,t,n);){','for(;!g.isReady(e,t,n);){signal.throwIfA
 const moduleText=`// Baked from StarKnightt/golden-line 956bb2fe3ecd (MIT). Source SHA-256 ${digest}.
 export async function mountGoldenLine(container, signal) {
 const workers=new Set(),cleanup=[];
+let hostPixelRatio;
 function dispose(){for(const f of cleanup.splice(0).reverse())f();for(const w of workers)w.terminate();workers.clear();}
 ${library}
 ${bootConstants};
@@ -72,15 +89,23 @@ ${boot}
 // page may have been open for minutes before the train, or may reconnect mid-run.
 const nodeFrame=t._nodes.nodeFrame;
 nodeFrame.update=function(){this.frameId++;};
+const goldenTsl=nw,goldenTempNode=Object.getPrototypeOf(u.bloom.constructor),goldenVector2=u.scenePass.renderTarget.texture.repeat.constructor;
+${outputFilter.outputFiles[0].text}
+const graphics={},display=DungeonDisplay.sceneOutput(u.pipeline,u.scenePass.getTextureNode('output'),graphics);
+cleanup.push(()=>display.dispose());
 return {renderer:t,scene:i,camera:a,world:f,cameraman:S,streamer:g,lighting:l,tod:d,
- dungeon:{state:C,frame:T,step:D,render:()=>{nodeFrame.time=C.time;nodeFrame.deltaTime=T.dt;O();},stop:()=>t.setAnimationLoop(null),resetShot:()=>S.compose(w(),'drone',cq)}};
+ setGraphics(options,pixelRatio){
+   Object.assign(graphics,options);t.shadowMap.enabled=options.shadows;
+   if(hostPixelRatio!==pixelRatio){hostPixelRatio=pixelRatio;o();l.cameraChanged();}
+ },
+ dungeon:{state:C,frame:T,step:D,render:()=>{nodeFrame.time=C.time;nodeFrame.deltaTime=T.dt;display.update();O();},stop:()=>t.setAnimationLoop(null),resetShot:()=>S.compose(w(),'drone',cq)}};
 }
 try {const ride=await hq();signal.throwIfAborted();signal.addEventListener('abort',dispose,{once:true});return ride;}
 catch(error){dispose();throw error;}
 }\n`;
 await writeFile(`${dir}/player.mjs`,moduleText);
 await writeFile(`${dir}/frame.mjs`, `import {mountGoldenLine} from './player.mjs';\nconst controller=new AbortController();\naddEventListener('pagehide',()=>controller.abort(),{once:true});\nwindow.goldenReady=mountGoldenLine(document.body,controller.signal);\nwindow.goldenReady.catch(()=>{});\n`);
-await writeFile(`${dir}/index.html`,'<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Golden Line</title><style>html,body,canvas{margin:0;width:100%;height:100%;display:block;overflow:hidden}</style><script type="module" src="./frame.mjs"></script></head><body></body></html>\n');
+await writeFile(`${dir}/index.html`,'<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Golden Line</title><link rel="icon" href="data:,"><style>html,body,canvas{margin:0;width:100%;height:100%;display:block;overflow:hidden}</style><script type="module" src="./frame.mjs"></script></head><body></body></html>\n');
 await mkdir('assets/golden-line',{recursive:true});
 await writeFile('assets/golden-line/navigation.json',JSON.stringify(nav)+'\n');
 console.log(`Baked ${dir}, source ${digest}`);

@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import {assets_golden_line_navigation as site} from '../../objects/gameplayResources';
 import type { NativeFrame } from '../webgpu/frame';
 import type { DungeonLayout } from '../../core/types';
-import type { StandaloneScene } from './standalone';
+import type { StandaloneGraphics, StandaloneScene } from './standalone';
 import { CanvasFxaa } from './canvas-fxaa';
 
 interface NativeRide {
@@ -130,7 +130,9 @@ export function createGoldenLineScene(layout:DungeonLayout, content:THREE.Scene,
   frame.style.cssText='position:fixed;inset:0;width:100%;height:100%;border:0;pointer-events:none';
   canvas.before(frame);
   const abort=new AbortController();
-  let native: NativeRide | undefined, drawRide:ReturnType<typeof driveRide>|undefined;
+  type Backdrop = NativeRide & {setGraphics(options:StandaloneGraphics,pixelRatio:number):void};
+  let native: Backdrop | undefined, drawRide:ReturnType<typeof driveRide>|undefined;
+  let graphics:StandaloneGraphics|undefined;
   let fxaa:CanvasFxaa|undefined;
   const positions:number[]=[];
   const indices:number[]=[];
@@ -162,11 +164,11 @@ export function createGoldenLineScene(layout:DungeonLayout, content:THREE.Scene,
   async function open() {
     if(!navigator.gpu)throw Error('WebGPU unavailable');
     const root=new URL('hd/golden-line/',document.baseURI);
-    let ride: NativeRide;
+    let ride: Backdrop;
     if (frame instanceof HTMLIFrameElement) {
-      ride=await new Promise<NativeRide>((resolve,reject)=>{
+      ride=await new Promise<Backdrop>((resolve,reject)=>{
         frame.addEventListener('load',()=>{
-          const ready=(frame.contentWindow as (Window & {goldenReady?:Promise<NativeRide>}) | null)?.goldenReady;
+          const ready=(frame.contentWindow as (Window & {goldenReady?:Promise<Backdrop>}) | null)?.goldenReady;
           if(ready)ready.then(resolve,reject);
           else reject(Error('Golden Line frame did not start'));
         },{once:true,signal:abort.signal});
@@ -180,6 +182,7 @@ export function createGoldenLineScene(layout:DungeonLayout, content:THREE.Scene,
     }
     if(abort.signal.aborted)return;
     ride.dungeon.stop();
+    if(graphics)ride.setGraphics(graphics,renderer.getPixelRatio());
     drawRide=driveRide(ride,key,sky);
     native=ride;mat.colorWrite=false;
     frame.dataset.status='webgpu';
@@ -188,8 +191,10 @@ export function createGoldenLineScene(layout:DungeonLayout, content:THREE.Scene,
   const previousColor=new THREE.Color();
   return {
     ready,
-    setGraphics({edgeAA}) {
-      if (edgeAA==='fxaa') fxaa??=new CanvasFxaa();
+    setGraphics(options) {
+      graphics=options;
+      native?.setGraphics(options,renderer.getPixelRatio());
+      if (options.edgeAA==='fxaa') fxaa??=new CanvasFxaa();
       else { fxaa?.dispose();fxaa=undefined; }
     },
     draw(next:THREE.PerspectiveCamera,dt:number,worldTime?:number) {
@@ -204,7 +209,10 @@ export function createGoldenLineScene(layout:DungeonLayout, content:THREE.Scene,
       renderer.setClearColor(native?0:0x9bb2c7,native?0:1);
       try {renderer.render(content,next);fxaa?.draw(renderer);} finally {content.background=bg;renderer.setClearColor(previousColor,alpha);}
     },
-    resize(width,height) {frame.style.width=width+'px';frame.style.height=height+'px';},
+    resize(width,height) {
+      frame.style.width=width+'px';frame.style.height=height+'px';
+      if(graphics)native?.setGraphics(graphics,renderer.getPixelRatio());
+    },
     dispose() {
       abort.abort();
       frame.remove();
