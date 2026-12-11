@@ -121,6 +121,13 @@ for(const slot of ['helm','grips','boots','signet'] as const) {
 }
 for (const b of ITEM_BASES) for (const stat of [b.main, ...b.secondaries]) validateStatMod({stat, add: 1}, true);
 const BASES_BY_ID = new Map(ITEM_BASES.map((b) => [b.id, b] as const));
+const nativeBases=new Map(BASES_BY_ID);
+export function removeEquipmentOverride(id:string){
+  equipmentTemplates.delete(id);
+  const base=nativeBases.get(id),index=ITEM_BASES.findIndex(b=>b.id===id);
+  if(base){BASES_BY_ID.set(id,base);if(index>=0)ITEM_BASES[index]=base;}
+  else{BASES_BY_ID.delete(id);if(index>=0)ITEM_BASES.splice(index,1);}
+}
 export function installEquipment(t:EquipmentTemplate){
   const index=ITEM_BASES.findIndex(b=>b.id===t.id);
   if(index<0)ITEM_BASES.push(t);else ITEM_BASES[index]=t;

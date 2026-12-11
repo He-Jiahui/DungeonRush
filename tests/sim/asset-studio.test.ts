@@ -20,6 +20,11 @@ import {
   type SkillFlow,
 } from '../../src/timeline/flows';
 import { replaceReferences } from '../../src/objects/assetOperations';
+import {installEquipment,getItemBase,removeEquipmentOverride} from '../../src/data/items';
+import {newProfile} from '../../src/meta/profile';
+import {rollLoot,equip} from '../../src/meta/gear';
+import {buildMemberSpec,computeStats} from '../../src/meta/progression';
+import {makeRng} from '../../src/core/math';
 installContent();
 test('phase windows and presentation lanes survive a v1 round trip and respect mute', () => {
   const a = structuredClone(axes.get('tank.slam')!);
@@ -171,4 +176,22 @@ test('a confirmed graph edge preempts a recovery and records the exact pose tran
   e.resource=e.stats.maxResource;
   assert.ok(w.tryUseAbility(e,next.id));assert.equal(e.action?.blendSeconds,.18);
   assert.equal(inspectFlow(w,e)?.taken,0);assert.equal(inspectFlow(w,e)?.state,next.id);
+});
+test('an authored armor drop observes its floor and source; equipping the real roll agrees with the combat sheet',()=>{
+  const template={...getItemBase('arm.bulwarkplate')!,id:'custom.qa.armor',name:'QA armor',grade:'blue' as const,lines:['maxHp','resolve'] as ('maxHp'|'resolve')[],
+    drop:{minDepth:6,maxDepth:6,weight:100000,source:'4' as const}};
+  installEquipment(template);
+  const roll=(depth:number,source:0|4)=>{const profile=newProfile();return rollLoot(profile,makeRng(242),{cls:'tank',depth,count:480,luck:0,guaranteeRare:false,sources:Array(480).fill(source)});};
+  try{
+    assert.ok(!roll(5,4).some(i=>i.baseId===template.id));
+    assert.ok(!roll(6,0).some(i=>i.baseId===template.id));
+    const drop=roll(6,4).find(i=>i.baseId===template.id);assert.ok(drop);assert.equal(drop.grade,'blue');assert.equal(drop.slot,'armor');
+    const profile=newProfile(),before=computeStats(profile,'tank');
+    profile.inventory.push(drop);assert.equal(equip(profile,'tank',drop.uid),true);
+    const sheet=computeStats(profile,'tank'),spec=buildMemberSpec(profile,'tank',{isPlayer:true});
+    assert.notEqual(sheet.maxHp,before.maxHp);assert.deepEqual(spec.stats,sheet);
+    const world=createWorld({layout:makeTestLayout(20,20),seed:242});
+    const actor=world.spawnPartyMember(spec,{x:9,z:9},0);
+    assert.equal(actor.baseStats.maxHp,sheet.maxHp);
+  }finally{removeEquipmentOverride(template.id);}
 });
