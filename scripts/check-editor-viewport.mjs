@@ -65,10 +65,16 @@ try {
   await page.selectOption('#objectList', 'charge');
   await page.waitForSelector('#objPreview[data-preview-id=charge] canvas');
   await page.getByLabel('特效预览时间').fill('0.3');
-  assert.match(await page.locator('#objControls output').textContent(), /0\.30/);
+  await page.waitForFunction(() => document.querySelector('#objControls output')?.textContent.startsWith('0.30'));
   await page.locator('#skillHome').click();
   await page.setViewportSize({width:900,height:648});
   assert.ok(await cards.first().evaluate(c => c.offsetHeight >= 65));
+  await page.locator('#flowHome').click();
+  await page.getByLabel('查找连招').fill('pal.sc.mend2');
+  assert.match(await page.locator('#flowLibrary [data-owner]').textContent(), /paladin\.sanctum/);
+  assert.ok(!(await page.locator('#status').getAttribute('class'))?.includes('error'));
+  await page.locator('#flowLibrary [data-play]').click();
+  await page.waitForFunction(() => document.querySelector('#flowNow').textContent.includes('已完成 3 招'), undefined, {timeout:90000});
   assert.deepEqual(errors, []);
   console.log('WebGPU preview, five releases, viewport sizing, asset paging, track editing, references and object previews passed');
 } finally { await browser.close(); }

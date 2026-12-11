@@ -8,7 +8,7 @@ import {coverageProbe} from './coverageProbe';
 import { allEnemies } from '../../core/registry';
 import { SIM_DT } from '../../core/types';
 import type { ClassKey, Entity, IGameSession, IView, RunOptions, Settings, SimEvent, Vec2 } from '../../core/types';
-import { CLASS_ROLE } from '../../core/types';
+import { specRole } from '../../core/specs';
 import { meta } from '../../meta';
 import { HitStop } from '../../game/feel';
 import { runSelfTests } from '../../game/selfTests';
@@ -59,21 +59,23 @@ class Harness {
     if (opts.quality) this.setQuality(opts.quality);
     this.frozen = false;
     const dungeonId = opts.dungeonId ?? listDungeons()[0].id;
-    const role = opts.classKey ? CLASS_ROLE[opts.classKey] : (opts.role ?? 'dps');
+    const profile = newProfile(this.settings);
+    const classKey = opts.classKey ?? opts.role ?? 'dps';
+    const spec = opts.spec ?? 0;
     this.session = createSession(
       {
         dungeonId,
         depth: opts.depth ?? 2,
-        role,
-        classKey: opts.classKey,
-        spec: opts.spec,
+        role: specRole({ classKey, spec }),
+        classKey,
+        spec,
         loadout: opts.loadout,
         companions: opts.companions,
         partyMode: 'party',
         autoplay: opts.autoplay ?? true,
         seed: opts.seed ?? 7,
       },
-      newProfile(this.settings),
+      profile,
     );
     this.view.setSession(this.session);
     this.acc = 0;

@@ -4,8 +4,8 @@ import type { SkillFlow } from './flows';
 import { authored, type UnitObject } from '../objects/catalog';
 import { installContent } from '../content';
 import { allClasses, allEnemies, getAbility, hasAbility } from '../core/registry';
+import { specRole } from '../core/specs';
 import {
-  CLASS_ROLE,
   SIM_DT,
   type ClassKey,
   type Entity,
@@ -127,12 +127,13 @@ export class Preview {
     Object.assign(definition(a.id), def);
     this.settings = { ...this.settings, quality: this.quality };
     this.view.applySettings(this.settings);
+    const spec = ownerClass?.specs?.find((s) => s.id === route?.owner)?.index ?? 0;
     const s = (this.session = createSession(
       {
         dungeonId: 'dg.emberfall',
         classKey: cls,
-        spec: ownerClass?.specs?.find((s) => s.id === route?.owner)?.index,
-        role: CLASS_ROLE[cls],
+        spec,
+        role: specRole({ classKey: cls, spec }),
         depth: 1,
         seed: this.seed,
         partyMode: 'solo',
