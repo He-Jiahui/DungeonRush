@@ -146,7 +146,7 @@ export class SourceSpell {
     // combat cloud after that refresh, including when a cached spell is used again.
     if(this.glow<1 && this.effect?.nebula?.visible){
       const steps=this.effect.nebulaMaterial.uniforms.uSteps;
-      const cap=this.glow<=.17?18:24;
+      const cap=this.glow<=.17?9:12;
       steps.value=Math.min(steps.value,cap);
     }
     this.particles.flush();
