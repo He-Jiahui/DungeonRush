@@ -1,4 +1,5 @@
 import {gateLeaf} from './scenes/gates';
+import { prewarmOnEntry } from './scenes/assets';
 import {wardWeight,lightAtMonument} from './scenes/solstice';
 import type {GlyphLayer} from './billboards';
 import type {ClarityGovernor} from './clarity';
@@ -968,6 +969,7 @@ export class DungeonView {
         const m = new THREE.InstancedMesh(this.d.add(body), bodyMat, list.length);
         m.castShadow = true;
         m.receiveShadow = true;
+        if (kind === 'rubble') prewarmOnEntry(m);
         meshes.push(m);
       }
       if (glow) meshes.push(new THREE.InstancedMesh(this.d.add(glow), glowMat, list.length));

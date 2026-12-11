@@ -10,7 +10,7 @@ import type { Disposer } from '../util';
 import { terrainApron } from './apron';
 import { addTerrainTiles } from './terrain-tiles';
 import { generateTree, buildWood, buildLeaves } from './vale-trees.js';
-import { picture, batch, pose } from './assets';
+import { picture, batch, pose, prewarmOnEntry } from './assets';
 import { groundOf } from '../ground';
 import heights from './vale-heights.json';
 import region from './vale-region.json';
@@ -383,6 +383,7 @@ export function valeLandscape(l: DungeonLayout, root: T.Group, d: Disposer, time
       info.push(coords.getX(i)*2-1, (1-coords.getY(i))*len, len);
     plane.setAttribute('fallInfo',new T.Float32BufferAttribute(info,3));
     const f = new T.Mesh(plane, fmat);
+    if (atPool) prewarmOnEntry(f);
     f.rotation.x=Math.atan2(run,drop);
     f.position.set(x, top-drop/2, z-run/2);
     falls.push(f);
@@ -396,6 +397,7 @@ export function valeLandscape(l: DungeonLayout, root: T.Group, d: Disposer, time
     geo.setAttribute('fallInfo',new T.Float32BufferAttribute(src.info,3));
     const sheet = new T.Mesh(geo, fmat);
     sheet.name = 'Veilwater Petal Pool';
+    prewarmOnEntry(sheet);
     // Match the lip and landing of the central source ribbon to the shelf's solid plunge pool.
     // Each station in the bake contains the left and right bank and the authored travel distance.
     let last=0;
