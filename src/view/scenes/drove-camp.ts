@@ -8,6 +8,9 @@ import { campEdge, steppeHeight } from './steppe-land';
 /** Only the solid wagon landmarks in the starting ring use the camp bake. */
 export const isDroveWagon = (p: PropDef) => p.kind === 'crate' && p.solid && campEdge(p.pos.x, p.pos.z) < 0;
 
+// Keep the source meshes on the CPU. Each scene owns its renderable clones.
+let campMeshes: ReturnType<typeof decodeCamp> | undefined;
+
 // Meshes come from the pinned LanternTown hand_cart and log_bowl generators, not a baked night frame.
 // The packed corner normals, UVs and wear/AO-tinted pigment feed the same sun, IBL and shadow map as the field.
 function readMesh(b: DataView, start: number) {
@@ -52,10 +55,20 @@ function readMesh(b: DataView, start: number) {
   g.computeBoundingBox();
   return { g, cursor };
 }
+
+function decodeCamp(data: DataView) {
+  if (data.getUint32(0) !== 0x44524331) throw Error('Invalid camp mesh header');
+  const cart = readMesh(data, 4);
+  const fire = readMesh(data, cart.cursor);
+  if (fire.cursor !== data.byteLength) throw Error('Invalid camp mesh length');
+  const box = cart.g.boundingBox!;
+  cart.g.translate(-(box.min.x + box.max.x) / 2, -box.min.y, -(box.min.z + box.max.z) / 2);
+  const radius = 0.5 * Math.hypot(box.max.x - box.min.x, box.max.z - box.min.z);
+  return { cart: cart.g, fire: fire.g, radius };
+}
+
 export function droveCamp(l: DungeonLayout, root: T.Group, d: Disposer, time: T.IUniform) {
   if (typeof window === 'undefined') return;
-  const abort = new AbortController();
-  d.add({ dispose: () => abort.abort() });
   const map = picture(d, 'drove-materials');
   map.flipY = false;
   const material = d.add(new T.MeshStandardMaterial({ map, vertexColors: true, roughness: 1 }));
@@ -81,6 +94,31 @@ export function droveCamp(l: DungeonLayout, root: T.Group, d: Disposer, time: T.
         );
   };
   const height = steppeHeight(l);
+  const place = ({ cart, fire, radius }: ReturnType<typeof decodeCamp>) => {
+    const wagons = l.props.filter(isDroveWagon).map((p) =>
+      pose(
+        p.pos.x, height(p.pos.x, p.pos.z), p.pos.z,
+        p.yaw - Math.atan2(p.pos.z - 24, p.pos.x - 44) - Math.PI / 2,
+        p.scale / radius,
+      ),
+    );
+    const m = batch(root, d.add(cart.clone()), material, wagons);
+    if (m) {
+      m.name = 'Drove wagons';
+      prewarmOnEntry(m);
+    }
+    const f = batch(root, d.add(fire.clone()), material, [pose(44, height(44, 24) - 0.018, 24, 0.42, 1.15)]);
+    if (f) {
+      f.name = 'Wagon-ring fire';
+      prewarmOnEntry(f);
+    }
+  };
+  if (campMeshes) {
+    place(campMeshes);
+    return;
+  }
+  const abort = new AbortController();
+  d.add({ dispose: () => abort.abort() });
   void track(
     (async () => {
       const r = await fetch('./hd/steppe/drove-camp.mesh.gz', { signal: abort.signal });
@@ -89,38 +127,8 @@ export function droveCamp(l: DungeonLayout, root: T.Group, d: Disposer, time: T.
         await new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(),
       );
       if (abort.signal.aborted) return;
-      if (b.getUint32(0) !== 0x44524331) throw Error('Invalid camp mesh header');
-      const cart = readMesh(b, 4);
-      d.add(cart.g);
-      const fire = readMesh(b, cart.cursor);
-      d.add(fire.g);
-      if (fire.cursor !== b.byteLength) throw Error('Invalid camp mesh length');
-      const box = cart.g.boundingBox!,
-        cx = (box.min.x + box.max.x) * 0.5,
-        cz = (box.min.z + box.max.z) * 0.5;
-      cart.g.translate(-cx, -box.min.y, -cz);
-      const radius = 0.5 * Math.hypot(box.max.x - box.min.x, box.max.z - box.min.z);
-      const wagons = l.props
-        .filter(isDroveWagon)
-        .map((p) =>
-          pose(
-            p.pos.x,
-            height(p.pos.x, p.pos.z),
-            p.pos.z,
-            p.yaw - Math.atan2(p.pos.z - 24, p.pos.x - 44) - Math.PI / 2,
-            p.scale / radius,
-          ),
-        );
-      const m = batch(root, cart.g, material, wagons);
-      if (m) {
-        m.name = 'Drove wagons';
-        prewarmOnEntry(m);
-      }
-      const f = batch(root, fire.g, material, [pose(44, height(44, 24) - 0.018, 24, 0.42, 1.15)]);
-      if (f) {
-        f.name = 'Wagon-ring fire';
-        prewarmOnEntry(f);
-      }
+      campMeshes ??= decodeCamp(b);
+      place(campMeshes);
     })().catch((e) => {
       if (!abort.signal.aborted) throw e;
     }),
