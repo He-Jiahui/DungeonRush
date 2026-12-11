@@ -3,6 +3,40 @@ import test from 'node:test';
 import { DirectionalLight, InstancedMesh, Mesh, NoBlending, PerspectiveCamera, Scene, ShaderMaterial, type WebGLRenderer } from 'three';
 import { PostShaderCache, warmShaderPasses } from '../../src/view/shaderWarmup';
 
+test('native entry collects Grey Wolf surface variants and restores culling before linking finishes', async () => {
+  const modulePath = '../../public/hd/fx-native/frame.mjs';
+  const {NativeFrame} = await import(modulePath);
+  const scene = new Scene(), camera = new PerspectiveCamera();
+  const surface = new ShaderMaterial();
+  surface.userData.gw = {uniforms: {gwT0: {}, gwT1: {}}};
+  const wall = new Mesh(undefined, [new ShaderMaterial(), surface]), plain = new Mesh(), hidden = new Mesh();
+  hidden.material = wall.material;
+  hidden.visible = false;
+  scene.add(wall, plain, hidden);
+  let finish!: () => void;
+  const linking = new Promise<void>(resolve => { finish = resolve; });
+  let activeTarget = 'canvas';
+  const frame = {
+    renderer: {
+      getRenderTarget: () => activeTarget,
+      setRenderTarget: (target:string) => { activeTarget=target; },
+      compileAsync: () => {
+        assert.equal(activeTarget, 'world');
+        assert.equal(wall.frustumCulled, false);
+        assert.ok(plain.frustumCulled && hidden.frustumCulled);
+        return linking;
+      },
+    },
+    submit: (_scene:Scene, draw:()=>Promise<void>) => draw(),
+  };
+  const ready = NativeFrame.prototype.prepare.call(frame, scene, camera, [], 'world');
+  assert.ok(wall.frustumCulled);
+  assert.equal(activeTarget, 'canvas');
+  assert.equal(scene.children.length, 3);
+  finish();
+  await ready;
+});
+
 test('every linked variant is reflected once, with the real camera mask and target restored between polls', async () => {
   const scene = new Scene(), camera = new PerspectiveCamera(), mesh = new Mesh();
   mesh.visible = false;

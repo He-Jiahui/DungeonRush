@@ -220,11 +220,27 @@ export class NativeFrame {
       warm.add(proxy);
     });
     let ready;
+    const offscreenSurfaces:Mesh[]=[];
     try {
+      // r185 builds the compile list from the camera frustum. Include the
+      // donor's textured architecture so turning a corner can reuse its pipelines.
+      scene.traverseVisible(object=>{
+        const mesh=object as Mesh;
+        if(!mesh.isMesh || !mesh.frustumCulled)return;
+        const surfaces=Array.isArray(mesh.material)?mesh.material:[mesh.material];
+        if(surfaces.some(material=>material.userData.gw?.uniforms?.gwT0 && material.userData.gw.uniforms.gwT1)){
+          offscreenSurfaces.push(mesh);
+          mesh.frustumCulled=false;
+        }
+      });
       scene.add(warm);
       this.renderer.setRenderTarget(target);
       ready = this.submit(scene,()=>this.renderer.compileAsync(scene,camera));
-    } finally { warm.removeFromParent();this.renderer.setRenderTarget(previous); }
+    } finally {
+      for(const mesh of offscreenSurfaces)mesh.frustumCulled=true;
+      warm.removeFromParent();
+      this.renderer.setRenderTarget(previous);
+    }
     await ready;
   }
   private resizeTarget(target:RenderTarget,source?:RenderTarget) {
