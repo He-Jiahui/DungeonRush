@@ -10,6 +10,30 @@ import { ClarityGovernor } from '../../src/view/clarity';
 import { ReferenceCasts, referenceBindings, sourceForAbility } from '../../src/view/vfx/referenceCasts';
 installContent();
 
+test('shipped reference particle pools draw emitted slots across wrap and reset', async () => {
+  const manifest = JSON.parse(readFileSync('public/hd/fx-native/sources.json', 'utf8'));
+  for (const family of Object.keys(manifest.families)) {
+    const { ParticleEngine } = await import(`../../public/hd/fx-native/${family}.mjs`);
+    const engine = new ParticleEngine(new THREE.Group());
+    try {
+      const pool = engine.get('test-ring', { capacity: 4 });
+      const emit = (count: number) => pool.emit(count, { position: new THREE.Vector3(), time: 1 });
+      assert.equal(pool.geometry.instanceCount, 0, family);
+      emit(3);
+      assert.equal(pool.geometry.instanceCount, 3, family);
+      emit(3);
+      assert.equal(pool.cursor, 2, family);
+      assert.equal(pool.geometry.instanceCount, 4, family);
+      engine.reset();
+      assert.equal(pool.geometry.instanceCount, 0, family);
+      emit(1);
+      assert.equal(pool.geometry.instanceCount, 1, family);
+    } finally {
+      engine.dispose();
+    }
+  }
+});
+
 test('all original programs ship with the pinned source assets and resolve from reachable specialization actions',()=>{
   const reachable = new Set(allClasses().flatMap(c=>(c.specs??[]).flatMap(s=>[...s.pool,...Object.values(s.kit)])));
   for(const id of reachable){

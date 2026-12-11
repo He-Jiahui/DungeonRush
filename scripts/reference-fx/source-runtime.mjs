@@ -86,6 +86,20 @@ const result = await build({
   chunkNames:'shared-[hash]', outExtension:{'.js':'.mjs'}, write:false, minify:true, metafile:true,
   legalComments:'inline',
   plugins:[flatGeometryPlugin,nativeTownPlugin,nativeGoldenPlugin,nativeValePlugin,nativeRitualPlugin,nativeCourtsPlugin,nativeSolsticePlugin,nativeWatchPlugin,{name:'source-modules', setup(api) {
+    api.onLoad({filter:/[/\\]src[/\\]particles[/\\]ParticleSystem\.js$/},async({path})=>{
+      // The seven donor engines keep a fixed-capacity ring. Only slots emitted
+      // since the last reset can contribute; keep their original draw order.
+      let contents=await readFile(path,'utf8');
+      for(const [from,to] of [
+        ['geometry.instanceCount = capacity;', 'geometry.instanceCount = 0;'],
+        ['_markDirty(index) {', '_markDirty(index) {\n    this.geometry.instanceCount = Math.max(this.geometry.instanceCount, index + 1);'],
+        ['reset() {', 'reset() {\n    this.geometry.instanceCount = 0;'],
+      ]){
+        if(contents.split(from).length!==2)throw Error(`Unexpected particle ring in ${path}: ${from}`);
+        contents=contents.replace(from,to);
+      }
+      return {loader:'js',contents};
+    });
     api.onResolve({filter:/^source:/}, ({path})=>({path:path.slice(7),namespace:'source'}));
     api.onLoad({filter:/.*/,namespace:'source'}, ({path})=>({contents:inputs[path],resolveDir:resolve('.')}));
     api.onResolve({filter:/^three(?:\/|$)/}, ({path,importer})=> {
