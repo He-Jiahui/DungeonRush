@@ -23,6 +23,13 @@ import {checkValeShadows} from './scripts/scene-bake/check-vale-shadows.js';
 installContent();
 const {openNativeFrame}=await import('/hd/fx-native/frame.mjs');
 const frame=await openNativeFrame(document.querySelector('canvas'));
+// A GLSL warmup with a different environment builds a different r185 shader
+// even when geometry, material and light count already match the live draw.
+const compileSource=frame.compileSource;
+frame.compileSource=function(scene,camera,liveScene){
+  if(scene.environment!==liveScene.environment)throw Error('Source warmup uses a different scene environment');
+  return compileSource.call(this,scene,camera,liveScene);
+};
 frame.renderer.setSize(256,160);
 frame.bind(.12);
 window.handDetails=()=>checkHandDetails(frame);

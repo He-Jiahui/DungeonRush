@@ -55,7 +55,9 @@ export class NodeSpellWarmup {
       if (lib.frame.uEnvMap) lib.frame.uEnvMap.value = source.environment;
       if(native && source.nodeRenderer && lib.frame.uSceneDepth)lib.frame.uSceneDepth.value=native.softDepthTexture(source.family);
       const scene = new Scene(), root = new Group();
-      scene.environment = source.environment;
+      // Match the live pass: node spells light their scene with the donor HDR;
+      // GLSL spells use it through their authored uniforms.
+      scene.environment = source.nodeRenderer ? source.environment : this.pass.scene.environment;
       scene.add(root);
       const stage = new SourceSpell({...source,lib},root,0x71a9);
       const scratch = new WebGLRenderTarget(64,64,{type:HalfFloatType,samples});
@@ -118,7 +120,7 @@ export class NodeSpellWarmup {
           const hidden=liveScene.children.filter(o=>!o.isLight && o.visible);
           try {
             for(const o of hidden)o.visible=false;
-            liveScene.environment=source.environment;
+            liveScene.environment=scene.environment;
             liveScene.add(root);
             host.setRenderTarget(scratch);
             host.clear();
