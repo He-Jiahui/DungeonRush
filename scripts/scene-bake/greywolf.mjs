@@ -103,7 +103,10 @@ const library = [...modules].filter(([id]) => needed.has(id)).map(([id, source])
   }
   if (id === entries.createGfx) {
     source = replaceOnce(source, 'const fit = createShadowFit(sun);', 'const fit = createShadowFit(sun, softShadows);');
-    source = replaceOnce(source, 'const Q = Object.assign({}, QUALITY[opts.quality] || QUALITY.high);', '// Keep the shader\'s light count and sampling kernel stable across live preset changes.\n  const lightLayout = opts.loadMaterialSet ? {fireLights:3, shadowType:0} : {};\n  const Q = Object.assign({}, QUALITY[opts.quality] || QUALITY.high, lightLayout);');
+    source = replaceOnce(source, 'const Q = Object.assign({}, QUALITY[opts.quality] || QUALITY.high);', `// Size fixed dungeon fire pools before compiling the lighting shaders.
+  const fireLights = Math.min(3, Math.max(0, Math.trunc(opts.native?.fireLightCount ?? 3)));
+  const lightLayout = opts.loadMaterialSet ? {fireLights, shadowType:0} : {};
+  const Q = Object.assign({}, QUALITY[opts.quality] || QUALITY.high, lightLayout);`);
     source = replaceOnce(source, 'Object.assign(Q, q);', 'Object.assign(Q, q, lightLayout);');
     source = replaceOnce(source, 'render() {\n      if (contextLost) return;\n      if (!post.sceneTarget)', 'render(refreshShadow = true) {\n      if (contextLost) return;\n      if (!post.sceneTarget)');
     source = replaceOnce(source, 'sun.shadow.needsUpdate = true;', 'sun.shadow.needsUpdate = refreshShadow || !sun.shadow.map;');

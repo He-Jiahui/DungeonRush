@@ -64,6 +64,7 @@ export interface SourceLibrary {
   disposeTree(group:Group):void;
   createGfx(options:{canvas:HTMLCanvasElement;renderer?:SourceGfx['renderer'];native?:{
     maxTextureSize:number;
+    fireLightCount?:number;
     draw(scene:Scene,camera:PerspectiveCamera):void;
     drawHeight(scene:Scene,camera:import('three').Camera,target:import('three').RenderTarget):void;
     environment(scene:Scene,size:number):import('three').RenderTarget;

@@ -81,9 +81,11 @@ export class GreyWolfScene {
     const [theme,env]=dungeonEnvironments[layout.dungeonId] ?? [map?.theme==='youming'?'youming':'classic','outpost'];
     this.dungeonId=layout.dungeonId;this.costume=theme;
     this.library=sharedLibrary(theme);
+    const fireFixtures = layout.lights.filter(light => light.flicker);
     const gfx=this.gfx=this.library.createGfx({canvas:renderer.domElement,renderer,quality,loadMaterialSet:this.materials.load,
       native:native && {
         maxTextureSize:native.maxTextureSize,
+        fireLightCount:map ? undefined : fireFixtures.length,
         draw:(scene,camera)=>native.draw(scene,camera,()=>effects?.(camera)),
         drawHeight:(scene,camera,target)=>native.drawHeight(scene,camera,target),
         environment:(scene,size)=>native.environment(scene,size),
@@ -156,7 +158,7 @@ export class GreyWolfScene {
         if(theme==='youming' && prop.kind==='statue')this.library.ymStele(kit.b,x,y,z,1.2,2.8,.35,{});
         if(theme==='classic' && prop.kind==='crate')kit.crate(x,z,1,{y});
       }
-      for(const light of layout.lights.filter(l=>l.flicker)){
+      for(const light of fireFixtures){
         const {x,z}=light.pos;
         const burnerY=lanternPosts.get(`${x},${z}`);
         if(burnerY!==undefined){

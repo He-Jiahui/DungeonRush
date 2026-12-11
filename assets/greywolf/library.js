@@ -35203,8 +35203,9 @@ function createGfx(opts) {
   if (!hdr) console.warn('[gfx] no float colour buffers: running the 8-bit fallback path (no HDR, no environment map)');
   const softShadows = !opts.native && installSoftShadows();
 
-  // Keep the shader's light count and sampling kernel stable across live preset changes.
-  const lightLayout = opts.loadMaterialSet ? {fireLights:3, shadowType:0} : {};
+  // Size fixed dungeon fire pools before compiling the lighting shaders.
+  const fireLights = Math.min(3, Math.max(0, Math.trunc(opts.native?.fireLightCount ?? 3)));
+  const lightLayout = opts.loadMaterialSet ? {fireLights, shadowType:0} : {};
   const Q = Object.assign({}, QUALITY[opts.quality] || QUALITY.high, lightLayout);      // one mutable object: A2 keeps a reference
   const shadowTypes = [THREE.BasicShadowMap, THREE.PCFShadowMap, THREE.PCFSoftShadowMap];
   renderer.shadowMap.type = softShadows ? shadowTypes[Q.shadowType] : THREE.PCFSoftShadowMap;
