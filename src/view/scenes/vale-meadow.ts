@@ -5,6 +5,16 @@ import type { DungeonLayout } from '../../core/types';
 import { type Disposer, hash2 } from '../util';
 import { picture, batch, pose } from './assets';
 import { cropBatch } from './crops';
+// Both renderers use the same Unsung Vale blade deformation and pigmentation.
+export const valeBladePose = /* glsl */ `
+    vec2 xz=rootPosition.xz;float bi=position.z,t=position.y,rr=fract(sin(dot(xz,vec2(.31,.17))+bi*7.1)*173.3),yaw=rr*6.283;vec2 dir=vec2(cos(yaw),sin(yaw));float height=.13+.24*rr+.3*rr*rr*rr;
+    float wave=sin(uTime*1.1-dot(xz,vec2(.8,.6))*.22)*.5+sin(uTime*2.3+dot(xz,vec2(.31,.17)))*.25;
+    vec2 bend=(dir*(.28+.6*rr)+vec2(.8,.6)*(.22+.3*wave))*t*t;
+    transformed=vec3(dir.x*.17+bend.x*height,t*height*(1.-.3*min(dot(bend,bend),1.6)),dir.y*.17+bend.y*height);
+    transformed.xz+=vec2(-dir.y,dir.x)*position.x*.03*(1.-t*t*.9);
+    vec3 tip=mix(vec3(.07,.19,.028),vec3(.3,.26,.075),.5+.5*sin(xz.x*.09+sin(xz.y*.12)));
+    bladePigment=mix(tip*vec3(.58,.66,.6),tip,t);`;
+
 export function valeMeadow(
   l: DungeonLayout,
   root: T.Group,
@@ -25,6 +35,7 @@ export function valeMeadow(
   g.setIndex(ix);
   g.computeVertexNormals();
   const mat = d.add(new T.MeshLambertMaterial({ side: T.DoubleSide }));
+  mat.userData.valeBladeTime = time;
   mat.onBeforeCompile = (s) => {
     s.uniforms.uTime = time;
     const decl = 'varying vec3 bladePigment;';
@@ -35,13 +46,8 @@ export function valeMeadow(
         .replace(
           '#include <begin_vertex>',
           `#include <begin_vertex>
-    vec2 xz=instanceMatrix[3].xz;float bi=position.z,t=position.y,rr=fract(sin(dot(xz,vec2(.31,.17))+bi*7.1)*173.3),yaw=rr*6.283;vec2 dir=vec2(cos(yaw),sin(yaw));float height=.13+.24*rr+.3*rr*rr*rr;
-    float wave=sin(uTime*1.1-dot(xz,vec2(.8,.6))*.22)*.5+sin(uTime*2.3+dot(xz,vec2(.31,.17)))*.25;
-    vec2 bend=(dir*(.28+.6*rr)+vec2(.8,.6)*(.22+.3*wave))*t*t;
-    transformed=vec3(dir.x*.17+bend.x*height,t*height*(1.-.3*min(dot(bend,bend),1.6)),dir.y*.17+bend.y*height);
-    transformed.xz+=vec2(-dir.y,dir.x)*position.x*.03*(1.-t*t*.9);
-    vec3 tip=mix(vec3(.07,.19,.028),vec3(.3,.26,.075),.5+.5*sin(xz.x*.09+sin(xz.y*.12)));
-    bladePigment=mix(tip*vec3(.58,.66,.6),tip,t);`,
+    vec3 rootPosition=instanceMatrix[3].xyz;
+    ${valeBladePose}`,
         )
         .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\nobjectNormal=vec3(.1,.98,.14);');
     s.fragmentShader =

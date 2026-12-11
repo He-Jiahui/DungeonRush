@@ -11,6 +11,7 @@ const file=resolve('.cache/native-wgsl/combat-materials.cjs');
 await build({stdin:{resolveDir:process.cwd(),contents:`
 import {CanvasTexture,Group,Vector3} from 'three';
 import {DecalPool} from './src/view/decals';
+export {valeBladePose} from './src/view/scenes/vale-meadow';
 import {GlyphLayer,HealthBars} from './src/view/billboards';
 import {ContactLayer} from './src/view/vfx/contactLayer';
 import {createWardBarrierMaterial} from './src/view/vfx/upstream/linear-extended/materials/WardBarrierMaterial.js';
@@ -55,7 +56,7 @@ export const materials={
     .map(([name,pool])=>[name,pool(parent,1,time).meshes[0].material])),
   charge:chargePool(parent,time).meshes[0].material, impact:impactPool(parent,time).meshes[0].material,
 };`},platform:'node',format:'cjs',bundle:true,outfile:file});
-const {materials,FOG_PARS_VERTEX,FOG_VERTEX,FOG_PARS_FRAGMENT,FOG_FRAGMENT}=createRequire(import.meta.url)(file);
+const {materials,valeBladePose,FOG_PARS_VERTEX,FOG_VERTEX,FOG_PARS_FRAGMENT,FOG_FRAGMENT}=createRequire(import.meta.url)(file);
 const programs={};
 for (const [name,material] of Object.entries({...materials,...worldShaders()})) {
   for(const instanced of material.vertexShader.includes('USE_INSTANCING')?[false,true]:[false]){
@@ -104,5 +105,10 @@ for (const [name,material] of Object.entries({...materials,...worldShaders()})) 
 }
 const directory='src/view/webgpu/generated';
 mkdirSync(directory,{recursive:true});
+const valeBlade=materialStage('valeBlade','vert',`
+  attribute vec3 rootPosition; uniform float uTime; varying vec3 bladePigment;
+  void main(){vec3 transformed=position;${valeBladePose}
+    gl_Position=vec4(rootPosition+transformed,1.);}`);
+writeFileSync(`${directory}/vale-blade.json`,JSON.stringify(valeBlade)+'\n');
 writeFileSync(`${directory}/combat-programs.json`,JSON.stringify(programs)+'\n');
 console.log(`Compiled ${Object.keys(programs).length} native combat programs`);

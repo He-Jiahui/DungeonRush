@@ -1,7 +1,8 @@
-import { DataTexture, DepthTexture, InstancedInterleavedBuffer, MeshBasicNodeMaterial } from 'three/webgpu';
+import { DataTexture, DepthTexture, InstancedInterleavedBuffer, MeshBasicNodeMaterial, MeshLambertNodeMaterial } from 'three/webgpu';
 import { Fn, attribute, cameraPosition, cameraProjectionMatrix, cameraViewMatrix, expression, float, frontFacing, int, instancedDynamicBufferAttribute, mat3, mat4, modelNormalMatrix, modelViewMatrix,
-  modelWorldMatrix, normalLocal, positionLocal, samplerComparison, screenCoordinate, screenSize, texture, uniform, varyingProperty, vec2, vec3, vec4, wgslFn } from 'three/tsl';
+  modelWorldMatrix, normalLocal, positionGeometry, positionLocal, positionWorld, samplerComparison, screenCoordinate, screenSize, texture, transformNormalToView, uniform, varyingProperty, vec2, vec3, vec4, wgslFn } from 'three/tsl';
 import programs from './generated/combat-programs.json';
+import valeBlade from './generated/vale-blade.json';
 import { shaderKey } from './shader-key';
 import { gunzipSync } from 'fflate';
 
@@ -100,11 +101,35 @@ export function authoredBindings(stage, source, objectUniforms) {
 }
 
 export function combatMaterial(source,object) {
+  if(source.userData.valeBladeTime)return valeBladeMaterial(source);
   if(!source.isShaderMaterial)return;
   const key=shaderKey(source,object);
   const program=programs[key]??sourcePrograms.get(key);
   if(!program)return;
   return authoredMaterial(program,source);
+}
+
+function valeBladeMaterial(source) {
+  const material=new MeshLambertNodeMaterial({side:source.side});
+  const pigment=varyingProperty('vec3','valeGrassPigment');
+  const rootHeight=varyingProperty('float','valeGrassRootY');
+  const clock=source.userData.valeBladeTime;
+  const time=uniform(clock.value).onRenderUpdate(()=>clock.value);
+  material.name='Vale meadow blades';
+  material.positionNode=Fn(()=>{
+    // Meadow instances only translate. Lambert has already applied that
+    // translation when it evaluates positionNode.
+    const root=positionLocal.sub(positionGeometry).toVar('valeGrassRoot');
+    rootHeight.assign(modelWorldMatrix.mul(vec4(root,1)).y);
+    const pose=nativeStage(valeBlade)({in_position:positionGeometry,in_rootPosition:root,arg_uTime:time}).toVar('valeGrassPose');
+    pigment.assign(expression(valeBlade.outputs[0].read,'vec3'));
+    return pose.xyz;
+  })();
+  material.colorNode=pigment;
+  material.normalNode=transformNormalToView(vec3(.1,.98,.14).normalize());
+  material.depthNode=foliageDepth({p:positionWorld,root:rootHeight,flat:float(1),eye:cameraPosition,
+    view:cameraViewMatrix,proj:cameraProjectionMatrix});
+  return material;
 }
 
 export function authoredMaterial(program,source,objectUniforms) {
