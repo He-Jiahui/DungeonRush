@@ -1,4 +1,4 @@
-import{$a as X,Ab as Ue,Ib as $,L as we,La as Pe,N as he,Q as be,Ya as Re,Z as K,_ as Se,_a as Y,d as L,ha as Me,ia as Z,kb as Te,q as ye,qa as Ae,ra as ke,sa as Ce,sb as Fe,w as H,x as q,xa as ze,xb as Le,y as j,yb as Q,zb as De}from"./shared-irzc5qoh.mjs";import{f as xe}from"./shared-2h2acvzy.mjs";import{Fe as pe,Pg as me,ie as ue}from"./shared-4hymw6e2.mjs";var Ee={"1i01251.1w0zwan":{name:"grass",vertex:{uniforms:[{name:"uTime",type:"float"},{name:"uWindAttention",type:"vec3"},{name:"uHemiSky",type:"vec3"},{name:"uHemiGround",type:"vec3"},{name:"uHemiI",type:"float"},{name:"uKeyColor",type:"vec3"},{name:"uKeyI",type:"float"},{name:"uKeyDir",type:"vec3"},{name:"uAmbient",type:"float"},{name:"uLush",type:"vec3"},{name:"uDry",type:"vec3"},{name:"uRoot",type:"vec3"},{name:"uSheen",type:"vec3"},{name:"viewMatrix",type:"mat4"},{name:"projectionMatrix",type:"mat4"},{name:"cameraPosition",type:"vec3"}],textures:[],inputs:[{name:"aBlade",type:"vec4"},{name:"aRoot",type:"vec3"},{name:"aShape",type:"vec4"},{name:"aTint",type:"vec4"},{name:"aWarm",type:"vec3"},{name:"position",type:"vec3"}],outputs:[{name:"vFogDepth",type:"float",read:"dr_grass_vertResult.dr_grass_vert_vFogDepth"},{name:"vFogWorld",type:"vec3",read:"dr_grass_vertResult.dr_grass_vert_vFogWorld"},{name:"vCol",type:"vec3",read:"dr_grass_vertResult.dr_grass_vert_vCol"},{name:"vWorld",type:"vec3",read:"dr_grass_vertResult.dr_grass_vert_vWorld"},{name:"vRootY",type:"float",read:"dr_grass_vertResult.dr_grass_vert_vRootY"},{name:"vFlat",type:"float",read:"dr_grass_vertResult.dr_grass_vert_vFlat"}],wgsl:`fn dr_grass_vert(arg_uTime: f32, arg_uWindAttention: vec3f, arg_uHemiSky: vec3f, arg_uHemiGround: vec3f, arg_uHemiI: f32, arg_uKeyColor: vec3f, arg_uKeyI: f32, arg_uKeyDir: vec3f, arg_uAmbient: f32, arg_uLush: vec3f, arg_uDry: vec3f, arg_uRoot: vec3f, arg_uSheen: vec3f, arg_viewMatrix: mat4x4f, arg_projectionMatrix: mat4x4f, arg_cameraPosition: vec3f, in_aBlade: vec4f, in_aRoot: vec3f, in_aShape: vec4f, in_aTint: vec4f, in_aWarm: vec3f, in_position: vec3f) -> vec4f {
+import{$a as X,Ab as Ue,Ib as $,L as we,La as Pe,N as he,Q as be,Ya as Re,Z as K,_ as Se,_a as Y,d as L,ha as ke,ia as Z,kb as Te,q as ye,qa as Me,ra as Ae,sa as Ce,sb as Fe,w as H,x as q,xa as ze,xb as Le,y as j,yb as Q,zb as De}from"./shared-irzc5qoh.mjs";import{f as xe}from"./shared-2h2acvzy.mjs";import{Fe as pe,Pg as me,ie as ue}from"./shared-4hymw6e2.mjs";var Ee={"1i01251.1w0zwan":{name:"grass",vertex:{uniforms:[{name:"uTime",type:"float"},{name:"uWindAttention",type:"vec3"},{name:"uHemiSky",type:"vec3"},{name:"uHemiGround",type:"vec3"},{name:"uHemiI",type:"float"},{name:"uKeyColor",type:"vec3"},{name:"uKeyI",type:"float"},{name:"uKeyDir",type:"vec3"},{name:"uAmbient",type:"float"},{name:"uLush",type:"vec3"},{name:"uDry",type:"vec3"},{name:"uRoot",type:"vec3"},{name:"uSheen",type:"vec3"},{name:"viewMatrix",type:"mat4"},{name:"projectionMatrix",type:"mat4"},{name:"cameraPosition",type:"vec3"}],textures:[],inputs:[{name:"aBlade",type:"vec4"},{name:"aRoot",type:"vec3"},{name:"aShape",type:"vec4"},{name:"aTint",type:"vec4"},{name:"aWarm",type:"vec3"},{name:"position",type:"vec3"}],outputs:[{name:"vFogDepth",type:"float",read:"dr_grass_vertResult.dr_grass_vert_vFogDepth"},{name:"vFogWorld",type:"vec3",read:"dr_grass_vertResult.dr_grass_vert_vFogWorld"},{name:"vCol",type:"vec3",read:"dr_grass_vertResult.dr_grass_vert_vCol"},{name:"vWorld",type:"vec3",read:"dr_grass_vertResult.dr_grass_vert_vWorld"},{name:"vRootY",type:"float",read:"dr_grass_vertResult.dr_grass_vert_vRootY"},{name:"vFlat",type:"float",read:"dr_grass_vertResult.dr_grass_vert_vFlat"}],wgsl:`fn dr_grass_vert(arg_uTime: f32, arg_uWindAttention: vec3f, arg_uHemiSky: vec3f, arg_uHemiGround: vec3f, arg_uHemiI: f32, arg_uKeyColor: vec3f, arg_uKeyI: f32, arg_uKeyDir: vec3f, arg_uAmbient: f32, arg_uLush: vec3f, arg_uDry: vec3f, arg_uRoot: vec3f, arg_uSheen: vec3f, arg_viewMatrix: mat4x4f, arg_projectionMatrix: mat4x4f, arg_cameraPosition: vec3f, in_aBlade: vec4f, in_aRoot: vec3f, in_aShape: vec4f, in_aTint: vec4f, in_aWarm: vec3f, in_position: vec3f) -> vec4f {
 dr_grass_vert_global = dr_grass_vert_DrInputs(arg_uTime, arg_uWindAttention, arg_uHemiSky, arg_uHemiGround, arg_uHemiI, arg_uKeyColor, arg_uKeyI, arg_uKeyDir, arg_uAmbient, arg_uLush, arg_uDry, arg_uRoot, arg_uSheen, arg_viewMatrix, arg_projectionMatrix, arg_cameraPosition);
 dr_grass_vertResult = dr_grass_vert_main(in_aBlade, in_aRoot, in_aShape, in_aTint, in_aWarm, in_position);
 return dr_grass_vertResult.dr_grass_vert_gl_Position;
@@ -5540,7 +5540,7 @@ fn dr_station_frag_main(vP: vec2<f32>) -> dr_station_frag_FragmentOutput {
     let _e19 = dr_station_frag_drColor;
     return dr_station_frag_FragmentOutput(_e19);
 }
-`}},"1tbfz1z.xjco61":{name:"signature",vertex:{uniforms:[{name:"uWidth",type:"vec3"},{name:"uViewport",type:"vec4"},{name:"uSilhouette",type:"float"},{name:"uClock",type:"float"},{name:"uMotes",type:"float"},{name:"uPhase",type:"float"},{name:"modelMatrix",type:"mat4"},{name:"viewMatrix",type:"mat4"},{name:"modelViewMatrix",type:"mat4"},{name:"projectionMatrix",type:"mat4"},{name:"normalMatrix",type:"mat3"}],textures:[],inputs:[{name:"strokeCenter",type:"vec3"},{name:"fxSkin",type:"vec4"},{name:"ink",type:"float"},{name:"position",type:"vec3"}],outputs:[{name:"vSkin",type:"vec4",read:"dr_signature_vertResult.dr_signature_vert_vSkin"},{name:"vLocal",type:"vec3",read:"dr_signature_vertResult.dr_signature_vert_vLocal"},{name:"vWorld",type:"vec3",read:"dr_signature_vertResult.dr_signature_vert_vWorld"},{name:"vInk",type:"float",read:"dr_signature_vertResult.dr_signature_vert_vInk"},{name:"vFacing",type:"float",read:"dr_signature_vertResult.dr_signature_vert_vFacing"}],wgsl:`fn dr_signature_vert(arg_uWidth: vec3f, arg_uViewport: vec4f, arg_uSilhouette: f32, arg_uClock: f32, arg_uMotes: f32, arg_uPhase: f32, arg_modelMatrix: mat4x4f, arg_viewMatrix: mat4x4f, arg_modelViewMatrix: mat4x4f, arg_projectionMatrix: mat4x4f, arg_normalMatrix: mat3x3f, in_strokeCenter: vec3f, in_fxSkin: vec4f, in_ink: f32, in_position: vec3f) -> vec4f {
+`}},"1tbfz1z.1j4ckm0":{name:"signature",vertex:{uniforms:[{name:"uWidth",type:"vec3"},{name:"uViewport",type:"vec4"},{name:"uSilhouette",type:"float"},{name:"uClock",type:"float"},{name:"uMotes",type:"float"},{name:"uPhase",type:"float"},{name:"modelMatrix",type:"mat4"},{name:"viewMatrix",type:"mat4"},{name:"modelViewMatrix",type:"mat4"},{name:"projectionMatrix",type:"mat4"},{name:"normalMatrix",type:"mat3"}],textures:[],inputs:[{name:"strokeCenter",type:"vec3"},{name:"fxSkin",type:"vec4"},{name:"ink",type:"float"},{name:"position",type:"vec3"}],outputs:[{name:"vSkin",type:"vec4",read:"dr_signature_vertResult.dr_signature_vert_vSkin"},{name:"vLocal",type:"vec3",read:"dr_signature_vertResult.dr_signature_vert_vLocal"},{name:"vWorld",type:"vec3",read:"dr_signature_vertResult.dr_signature_vert_vWorld"},{name:"vInk",type:"float",read:"dr_signature_vertResult.dr_signature_vert_vInk"},{name:"vFacing",type:"float",read:"dr_signature_vertResult.dr_signature_vert_vFacing"}],wgsl:`fn dr_signature_vert(arg_uWidth: vec3f, arg_uViewport: vec4f, arg_uSilhouette: f32, arg_uClock: f32, arg_uMotes: f32, arg_uPhase: f32, arg_modelMatrix: mat4x4f, arg_viewMatrix: mat4x4f, arg_modelViewMatrix: mat4x4f, arg_projectionMatrix: mat4x4f, arg_normalMatrix: mat3x3f, in_strokeCenter: vec3f, in_fxSkin: vec4f, in_ink: f32, in_position: vec3f) -> vec4f {
 dr_signature_vert_global = dr_signature_vert_DrInputs(arg_uWidth, arg_uViewport, arg_uSilhouette, arg_uClock, arg_uMotes, arg_uPhase, arg_modelMatrix, arg_viewMatrix, arg_modelViewMatrix, arg_projectionMatrix, arg_normalMatrix);
 dr_signature_vertResult = dr_signature_vert_main(in_strokeCenter, in_fxSkin, in_ink, in_position);
 return dr_signature_vertResult.dr_signature_vert_gl_Position;
@@ -5916,108 +5916,253 @@ fn dr_signature_frag_petalVeins(u_1: f32, v_1: f32) -> f32 {
     return ((_e77 * 0.8f) + ((_e80 * 0.62f) * (1f - smoothstep(0.5f, 0.95f, abs(_e86)))));
 }
 
-fn dr_signature_frag_riskAt(world: vec2<f32>, pad: f32) -> f32 {
+fn dr_signature_frag_shapeRisk(world: vec2<f32>, pad: f32, m: vec4<f32>, s_1: vec4<f32>) -> f32 {
     var world_1: vec2<f32>;
     var pad_1: f32;
-    var risk: f32;
-    var i_2: i32 = 0i;
-    var m: vec4<f32>;
-    var s_1: vec4<f32>;
+    var m_1: vec4<f32>;
+    var s_2: vec4<f32>;
     var v_3: vec2<f32>;
     var q: vec2<f32>;
     var dist: f32;
     var hit: bool;
+    var local: f32;
 
     world_1 = world;
     pad_1 = pad;
-    let _e36 = dr_signature_frag_global.uExtraRisk;
-    risk = _e36;
-    loop {
-        let _e40 = i_2;
-        if !((_e40 < 12i)) {
-            break;
-        }
-        {
-            let _e47 = i_2;
-            let _e48 = dr_signature_frag_global.uMaskCount;
-            if (_e47 >= _e48) {
-                break;
-            }
-            let _e50 = i_2;
-            let _e52 = dr_signature_frag_global.uMasks[_e50];
-            m = _e52;
-            let _e54 = i_2;
-            let _e56 = dr_signature_frag_global.uSizes[_e54];
-            s_1 = _e56;
-            let _e58 = world_1;
-            let _e59 = m;
-            v_3 = (_e58 - _e59.xy);
-            let _e63 = v_3;
-            let _e64 = m;
-            let _e66 = m;
-            let _e71 = v_3;
-            let _e72 = m;
-            q = vec2<f32>(dot(_e63, vec2<f32>(_e64.w, -(_e66.z))), dot(_e71, _e72.zw));
-            let _e77 = q;
-            dist = length(_e77);
-            hit = false;
-            let _e82 = s_1;
-            if (_e82.x < 0.5f) {
-                let _e86 = dist;
-                let _e87 = s_1;
-                let _e89 = pad_1;
-                hit = (_e86 <= (_e87.y + _e89));
+    m_1 = m;
+    s_2 = s_1;
+    let _e40 = world_1;
+    let _e41 = m_1;
+    v_3 = (_e40 - _e41.xy);
+    let _e45 = v_3;
+    let _e46 = m_1;
+    let _e48 = m_1;
+    let _e53 = v_3;
+    let _e54 = m_1;
+    q = vec2<f32>(dot(_e45, vec2<f32>(_e46.w, -(_e48.z))), dot(_e53, _e54.zw));
+    let _e59 = q;
+    dist = length(_e59);
+    let _e63 = s_2;
+    if (_e63.x < 0.5f) {
+        let _e67 = dist;
+        let _e68 = s_2;
+        let _e70 = pad_1;
+        hit = (_e67 <= (_e68.y + _e70));
+    } else {
+        let _e73 = s_2;
+        if (_e73.x < 1.5f) {
+            let _e77 = dist;
+            let _e78 = s_2;
+            let _e80 = pad_1;
+            let _e83 = dist;
+            let _e84 = s_2;
+            let _e86 = pad_1;
+            hit = ((_e77 <= (_e78.z + _e80)) && (_e83 >= (_e84.y - _e86)));
+        } else {
+            let _e90 = s_2;
+            if (_e90.x < 2.5f) {
+                let _e94 = dist;
+                let _e95 = s_2;
+                let _e97 = pad_1;
+                let _e100 = dist;
+                let _e101 = pad_1;
+                let _e103 = q;
+                let _e105 = q;
+                let _e109 = s_2;
+                let _e112 = pad_1;
+                let _e114 = dist;
+                hit = ((_e94 <= (_e95.y + _e97)) && ((_e100 <= _e101) || (abs(atan2(_e103.x, _e105.y)) <= (_e109.z + asin(min(1f, (_e112 / max(0.001f, _e114))))))));
             } else {
-                let _e92 = s_1;
-                if (_e92.x < 1.5f) {
-                    let _e96 = dist;
-                    let _e97 = s_1;
-                    let _e99 = pad_1;
-                    let _e102 = dist;
-                    let _e103 = s_1;
-                    let _e105 = pad_1;
-                    hit = ((_e96 <= (_e97.z + _e99)) && (_e102 >= (_e103.y - _e105)));
-                } else {
-                    let _e109 = s_1;
-                    if (_e109.x < 2.5f) {
-                        let _e113 = dist;
-                        let _e114 = s_1;
-                        let _e116 = pad_1;
-                        let _e119 = dist;
-                        let _e120 = pad_1;
-                        let _e122 = q;
-                        let _e124 = q;
-                        let _e128 = s_1;
-                        let _e131 = pad_1;
-                        let _e133 = dist;
-                        hit = ((_e113 <= (_e114.y + _e116)) && ((_e119 <= _e120) || (abs(atan2(_e122.x, _e124.y)) <= (_e128.z + asin(min(1f, (_e131 / max(0.001f, _e133))))))));
-                    } else {
-                        let _e142 = q;
-                        let _e144 = pad_1;
-                        let _e147 = q;
-                        let _e149 = s_1;
-                        let _e151 = pad_1;
-                        let _e155 = q;
-                        let _e158 = s_1;
-                        let _e162 = pad_1;
-                        hit = (((_e142.y >= -(_e144)) && (_e147.y <= (_e149.y + _e151))) && (abs(_e155.x) <= ((_e158.z * 0.5f) + _e162)));
-                    }
-                }
+                let _e123 = q;
+                let _e125 = pad_1;
+                let _e128 = q;
+                let _e130 = s_2;
+                let _e132 = pad_1;
+                let _e136 = q;
+                let _e139 = s_2;
+                let _e143 = pad_1;
+                hit = (((_e123.y >= -(_e125)) && (_e128.y <= (_e130.y + _e132))) && (abs(_e136.x) <= ((_e139.z * 0.5f) + _e143)));
             }
-            let _e166 = hit;
-            if _e166 {
-                let _e167 = risk;
-                let _e168 = s_1;
-                risk = min(_e167, _e168.w);
-            }
-        }
-        continuing {
-            let _e44 = i_2;
-            i_2 = (_e44 + 1i);
         }
     }
-    let _e171 = risk;
-    return _e171;
+    let _e147 = hit;
+    if _e147 {
+        let _e148 = s_2;
+        local = _e148.w;
+    } else {
+        local = 2f;
+    }
+    let _e152 = local;
+    return _e152;
+}
+
+fn dr_signature_frag_riskAt(world_2: vec2<f32>, pad_2: f32) -> f32 {
+    var world_3: vec2<f32>;
+    var pad_3: f32;
+    var risk: f32;
+
+    world_3 = world_2;
+    pad_3 = pad_2;
+    let _e36 = dr_signature_frag_global.uExtraRisk;
+    risk = _e36;
+    let _e38 = dr_signature_frag_global.uMaskCount;
+    let _e41 = risk;
+    if ((_e38 <= 0i) || (_e41 <= 0f)) {
+        let _e45 = risk;
+        return _e45;
+    }
+    let _e46 = risk;
+    let _e47 = world_3;
+    let _e48 = pad_3;
+    let _e51 = dr_signature_frag_global.uMasks[0];
+    let _e54 = dr_signature_frag_global.uSizes[0];
+    let _e55 = dr_signature_frag_shapeRisk(_e47, _e48, _e51, _e54);
+    risk = min(_e46, _e55);
+    let _e57 = dr_signature_frag_global.uMaskCount;
+    let _e60 = risk;
+    if ((_e57 <= 1i) || (_e60 <= 0f)) {
+        let _e64 = risk;
+        return _e64;
+    }
+    let _e65 = risk;
+    let _e66 = world_3;
+    let _e67 = pad_3;
+    let _e70 = dr_signature_frag_global.uMasks[1];
+    let _e73 = dr_signature_frag_global.uSizes[1];
+    let _e74 = dr_signature_frag_shapeRisk(_e66, _e67, _e70, _e73);
+    risk = min(_e65, _e74);
+    let _e76 = dr_signature_frag_global.uMaskCount;
+    let _e79 = risk;
+    if ((_e76 <= 2i) || (_e79 <= 0f)) {
+        let _e83 = risk;
+        return _e83;
+    }
+    let _e84 = risk;
+    let _e85 = world_3;
+    let _e86 = pad_3;
+    let _e89 = dr_signature_frag_global.uMasks[2];
+    let _e92 = dr_signature_frag_global.uSizes[2];
+    let _e93 = dr_signature_frag_shapeRisk(_e85, _e86, _e89, _e92);
+    risk = min(_e84, _e93);
+    let _e95 = dr_signature_frag_global.uMaskCount;
+    let _e98 = risk;
+    if ((_e95 <= 3i) || (_e98 <= 0f)) {
+        let _e102 = risk;
+        return _e102;
+    }
+    let _e103 = risk;
+    let _e104 = world_3;
+    let _e105 = pad_3;
+    let _e108 = dr_signature_frag_global.uMasks[3];
+    let _e111 = dr_signature_frag_global.uSizes[3];
+    let _e112 = dr_signature_frag_shapeRisk(_e104, _e105, _e108, _e111);
+    risk = min(_e103, _e112);
+    let _e114 = dr_signature_frag_global.uMaskCount;
+    let _e117 = risk;
+    if ((_e114 <= 4i) || (_e117 <= 0f)) {
+        let _e121 = risk;
+        return _e121;
+    }
+    let _e122 = risk;
+    let _e123 = world_3;
+    let _e124 = pad_3;
+    let _e127 = dr_signature_frag_global.uMasks[4];
+    let _e130 = dr_signature_frag_global.uSizes[4];
+    let _e131 = dr_signature_frag_shapeRisk(_e123, _e124, _e127, _e130);
+    risk = min(_e122, _e131);
+    let _e133 = dr_signature_frag_global.uMaskCount;
+    let _e136 = risk;
+    if ((_e133 <= 5i) || (_e136 <= 0f)) {
+        let _e140 = risk;
+        return _e140;
+    }
+    let _e141 = risk;
+    let _e142 = world_3;
+    let _e143 = pad_3;
+    let _e146 = dr_signature_frag_global.uMasks[5];
+    let _e149 = dr_signature_frag_global.uSizes[5];
+    let _e150 = dr_signature_frag_shapeRisk(_e142, _e143, _e146, _e149);
+    risk = min(_e141, _e150);
+    let _e152 = dr_signature_frag_global.uMaskCount;
+    let _e155 = risk;
+    if ((_e152 <= 6i) || (_e155 <= 0f)) {
+        let _e159 = risk;
+        return _e159;
+    }
+    let _e160 = risk;
+    let _e161 = world_3;
+    let _e162 = pad_3;
+    let _e165 = dr_signature_frag_global.uMasks[6];
+    let _e168 = dr_signature_frag_global.uSizes[6];
+    let _e169 = dr_signature_frag_shapeRisk(_e161, _e162, _e165, _e168);
+    risk = min(_e160, _e169);
+    let _e171 = dr_signature_frag_global.uMaskCount;
+    let _e174 = risk;
+    if ((_e171 <= 7i) || (_e174 <= 0f)) {
+        let _e178 = risk;
+        return _e178;
+    }
+    let _e179 = risk;
+    let _e180 = world_3;
+    let _e181 = pad_3;
+    let _e184 = dr_signature_frag_global.uMasks[7];
+    let _e187 = dr_signature_frag_global.uSizes[7];
+    let _e188 = dr_signature_frag_shapeRisk(_e180, _e181, _e184, _e187);
+    risk = min(_e179, _e188);
+    let _e190 = dr_signature_frag_global.uMaskCount;
+    let _e193 = risk;
+    if ((_e190 <= 8i) || (_e193 <= 0f)) {
+        let _e197 = risk;
+        return _e197;
+    }
+    let _e198 = risk;
+    let _e199 = world_3;
+    let _e200 = pad_3;
+    let _e203 = dr_signature_frag_global.uMasks[8];
+    let _e206 = dr_signature_frag_global.uSizes[8];
+    let _e207 = dr_signature_frag_shapeRisk(_e199, _e200, _e203, _e206);
+    risk = min(_e198, _e207);
+    let _e209 = dr_signature_frag_global.uMaskCount;
+    let _e212 = risk;
+    if ((_e209 <= 9i) || (_e212 <= 0f)) {
+        let _e216 = risk;
+        return _e216;
+    }
+    let _e217 = risk;
+    let _e218 = world_3;
+    let _e219 = pad_3;
+    let _e222 = dr_signature_frag_global.uMasks[9];
+    let _e225 = dr_signature_frag_global.uSizes[9];
+    let _e226 = dr_signature_frag_shapeRisk(_e218, _e219, _e222, _e225);
+    risk = min(_e217, _e226);
+    let _e228 = dr_signature_frag_global.uMaskCount;
+    let _e231 = risk;
+    if ((_e228 <= 10i) || (_e231 <= 0f)) {
+        let _e235 = risk;
+        return _e235;
+    }
+    let _e236 = risk;
+    let _e237 = world_3;
+    let _e238 = pad_3;
+    let _e241 = dr_signature_frag_global.uMasks[10];
+    let _e244 = dr_signature_frag_global.uSizes[10];
+    let _e245 = dr_signature_frag_shapeRisk(_e237, _e238, _e241, _e244);
+    risk = min(_e236, _e245);
+    let _e247 = dr_signature_frag_global.uMaskCount;
+    let _e250 = risk;
+    if ((_e247 <= 11i) || (_e250 <= 0f)) {
+        let _e254 = risk;
+        return _e254;
+    }
+    let _e255 = risk;
+    let _e256 = world_3;
+    let _e257 = pad_3;
+    let _e260 = dr_signature_frag_global.uMasks[11];
+    let _e263 = dr_signature_frag_global.uSizes[11];
+    let _e264 = dr_signature_frag_shapeRisk(_e256, _e257, _e260, _e263);
+    risk = min(_e255, _e264);
+    let _e266 = risk;
+    return _e266;
 }
 
 fn dr_signature_frag_main_1() {
@@ -6055,8 +6200,8 @@ fn dr_signature_frag_main_1() {
     var warm: f32;
     var risk_1: f32;
     var border: f32;
-    var local: f32;
     var local_1: f32;
+    var local_2: f32;
 
     let _e32 = dr_signature_frag_vSkin_1;
     u_3 = _e32.x;
@@ -6358,19 +6503,19 @@ fn dr_signature_frag_main_1() {
             let _e721 = risk_1;
             if (_e721 < 0.5f) {
                 let _e724 = border;
-                local_1 = (_e724 * 0.6f);
+                local_2 = (_e724 * 0.6f);
             } else {
                 let _e727 = risk_1;
                 if (_e727 < 1.5f) {
                     let _e732 = border;
-                    local = mix(0.5f, 1f, _e732);
+                    local_1 = mix(0.5f, 1f, _e732);
                 } else {
-                    local = 1f;
+                    local_1 = 1f;
                 }
-                let _e736 = local;
-                local_1 = _e736;
+                let _e736 = local_1;
+                local_2 = _e736;
             }
-            let _e738 = local_1;
+            let _e738 = local_2;
             a_1 = (_e720 * _e738);
         }
     }
@@ -7740,7 +7885,7 @@ fn dr_emitter_frag_main(drTex0: texture_2d<f32>, drSampler0: sampler, drSpriteUV
     let _e17 = dr_emitter_frag_drColor;
     return dr_emitter_frag_FragmentOutput(_e17);
 }
-`}},"1ohzk0v.dn37q9":{name:"decal",vertex:{uniforms:[{name:"uMin",type:"vec2"},{name:"uMax",type:"vec2"},{name:"uConform",type:"float"},{name:"uCenter",type:"vec2"},{name:"uYaw",type:"float"},{name:"uLift",type:"float"},{name:"modelMatrix",type:"mat4"},{name:"viewMatrix",type:"mat4"},{name:"projectionMatrix",type:"mat4"}],textures:[],inputs:[{name:"position",type:"vec3"},{name:"uv",type:"vec2"}],outputs:[{name:"vLocal",type:"vec2",read:"dr_decal_vertResult.dr_decal_vert_vLocal"},{name:"vGroundXZ",type:"vec2",read:"dr_decal_vertResult.dr_decal_vert_vGroundXZ"}],wgsl:`fn dr_decal_vert(arg_uMin: vec2f, arg_uMax: vec2f, arg_uConform: f32, arg_uCenter: vec2f, arg_uYaw: f32, arg_uLift: f32, arg_modelMatrix: mat4x4f, arg_viewMatrix: mat4x4f, arg_projectionMatrix: mat4x4f, in_position: vec3f, in_uv: vec2f) -> vec4f {
+`}},"1ohzk0v.mfnkk2":{name:"decal",vertex:{uniforms:[{name:"uMin",type:"vec2"},{name:"uMax",type:"vec2"},{name:"uConform",type:"float"},{name:"uCenter",type:"vec2"},{name:"uYaw",type:"float"},{name:"uLift",type:"float"},{name:"modelMatrix",type:"mat4"},{name:"viewMatrix",type:"mat4"},{name:"projectionMatrix",type:"mat4"}],textures:[],inputs:[{name:"position",type:"vec3"},{name:"uv",type:"vec2"}],outputs:[{name:"vLocal",type:"vec2",read:"dr_decal_vertResult.dr_decal_vert_vLocal"},{name:"vGroundXZ",type:"vec2",read:"dr_decal_vertResult.dr_decal_vert_vGroundXZ"}],wgsl:`fn dr_decal_vert(arg_uMin: vec2f, arg_uMax: vec2f, arg_uConform: f32, arg_uCenter: vec2f, arg_uYaw: f32, arg_uLift: f32, arg_modelMatrix: mat4x4f, arg_viewMatrix: mat4x4f, arg_projectionMatrix: mat4x4f, in_position: vec3f, in_uv: vec2f) -> vec4f {
 dr_decal_vert_global = dr_decal_vert_DrInputs(arg_uMin, arg_uMax, arg_uConform, arg_uCenter, arg_uYaw, arg_uLift, arg_modelMatrix, arg_viewMatrix, arg_projectionMatrix);
 dr_decal_vertResult = dr_decal_vert_main(in_position, in_uv);
 return dr_decal_vertResult.dr_decal_vert_gl_Position;
@@ -7882,108 +8027,253 @@ var<private> dr_decal_frag_vGroundXZ_1: vec2<f32>;
 var<private> dr_decal_frag_drColor: vec4<f32>;
 var<private> dr_decal_frag_global: dr_decal_frag_DrInputs;
 
-fn dr_decal_frag_riskAt(world: vec2<f32>, pad: f32) -> f32 {
+fn dr_decal_frag_shapeRisk(world: vec2<f32>, pad: f32, m: vec4<f32>, s: vec4<f32>) -> f32 {
     var world_1: vec2<f32>;
     var pad_1: f32;
-    var risk: f32;
-    var i: i32 = 0i;
-    var m: vec4<f32>;
-    var s: vec4<f32>;
+    var m_1: vec4<f32>;
+    var s_1: vec4<f32>;
     var v: vec2<f32>;
     var q: vec2<f32>;
     var dist: f32;
     var hit: bool;
+    var local: f32;
 
     world_1 = world;
     pad_1 = pad;
-    let _e67 = dr_decal_frag_global.uExtraRisk;
-    risk = _e67;
-    loop {
-        let _e71 = i;
-        if !((_e71 < 12i)) {
-            break;
-        }
-        {
-            let _e78 = i;
-            let _e79 = dr_decal_frag_global.uMaskCount;
-            if (_e78 >= _e79) {
-                break;
-            }
-            let _e81 = i;
-            let _e83 = dr_decal_frag_global.uMasks[_e81];
-            m = _e83;
-            let _e85 = i;
-            let _e87 = dr_decal_frag_global.uSizes[_e85];
-            s = _e87;
-            let _e89 = world_1;
-            let _e90 = m;
-            v = (_e89 - _e90.xy);
-            let _e94 = v;
-            let _e95 = m;
-            let _e97 = m;
-            let _e102 = v;
-            let _e103 = m;
-            q = vec2<f32>(dot(_e94, vec2<f32>(_e95.w, -(_e97.z))), dot(_e102, _e103.zw));
-            let _e108 = q;
-            dist = length(_e108);
-            hit = false;
-            let _e113 = s;
-            if (_e113.x < 0.5f) {
-                let _e117 = dist;
-                let _e118 = s;
-                let _e120 = pad_1;
-                hit = (_e117 <= (_e118.y + _e120));
+    m_1 = m;
+    s_1 = s;
+    let _e71 = world_1;
+    let _e72 = m_1;
+    v = (_e71 - _e72.xy);
+    let _e76 = v;
+    let _e77 = m_1;
+    let _e79 = m_1;
+    let _e84 = v;
+    let _e85 = m_1;
+    q = vec2<f32>(dot(_e76, vec2<f32>(_e77.w, -(_e79.z))), dot(_e84, _e85.zw));
+    let _e90 = q;
+    dist = length(_e90);
+    let _e94 = s_1;
+    if (_e94.x < 0.5f) {
+        let _e98 = dist;
+        let _e99 = s_1;
+        let _e101 = pad_1;
+        hit = (_e98 <= (_e99.y + _e101));
+    } else {
+        let _e104 = s_1;
+        if (_e104.x < 1.5f) {
+            let _e108 = dist;
+            let _e109 = s_1;
+            let _e111 = pad_1;
+            let _e114 = dist;
+            let _e115 = s_1;
+            let _e117 = pad_1;
+            hit = ((_e108 <= (_e109.z + _e111)) && (_e114 >= (_e115.y - _e117)));
+        } else {
+            let _e121 = s_1;
+            if (_e121.x < 2.5f) {
+                let _e125 = dist;
+                let _e126 = s_1;
+                let _e128 = pad_1;
+                let _e131 = dist;
+                let _e132 = pad_1;
+                let _e134 = q;
+                let _e136 = q;
+                let _e140 = s_1;
+                let _e143 = pad_1;
+                let _e145 = dist;
+                hit = ((_e125 <= (_e126.y + _e128)) && ((_e131 <= _e132) || (abs(atan2(_e134.x, _e136.y)) <= (_e140.z + asin(min(1f, (_e143 / max(0.001f, _e145))))))));
             } else {
-                let _e123 = s;
-                if (_e123.x < 1.5f) {
-                    let _e127 = dist;
-                    let _e128 = s;
-                    let _e130 = pad_1;
-                    let _e133 = dist;
-                    let _e134 = s;
-                    let _e136 = pad_1;
-                    hit = ((_e127 <= (_e128.z + _e130)) && (_e133 >= (_e134.y - _e136)));
-                } else {
-                    let _e140 = s;
-                    if (_e140.x < 2.5f) {
-                        let _e144 = dist;
-                        let _e145 = s;
-                        let _e147 = pad_1;
-                        let _e150 = dist;
-                        let _e151 = pad_1;
-                        let _e153 = q;
-                        let _e155 = q;
-                        let _e159 = s;
-                        let _e162 = pad_1;
-                        let _e164 = dist;
-                        hit = ((_e144 <= (_e145.y + _e147)) && ((_e150 <= _e151) || (abs(atan2(_e153.x, _e155.y)) <= (_e159.z + asin(min(1f, (_e162 / max(0.001f, _e164))))))));
-                    } else {
-                        let _e173 = q;
-                        let _e175 = pad_1;
-                        let _e178 = q;
-                        let _e180 = s;
-                        let _e182 = pad_1;
-                        let _e186 = q;
-                        let _e189 = s;
-                        let _e193 = pad_1;
-                        hit = (((_e173.y >= -(_e175)) && (_e178.y <= (_e180.y + _e182))) && (abs(_e186.x) <= ((_e189.z * 0.5f) + _e193)));
-                    }
-                }
+                let _e154 = q;
+                let _e156 = pad_1;
+                let _e159 = q;
+                let _e161 = s_1;
+                let _e163 = pad_1;
+                let _e167 = q;
+                let _e170 = s_1;
+                let _e174 = pad_1;
+                hit = (((_e154.y >= -(_e156)) && (_e159.y <= (_e161.y + _e163))) && (abs(_e167.x) <= ((_e170.z * 0.5f) + _e174)));
             }
-            let _e197 = hit;
-            if _e197 {
-                let _e198 = risk;
-                let _e199 = s;
-                risk = min(_e198, _e199.w);
-            }
-        }
-        continuing {
-            let _e75 = i;
-            i = (_e75 + 1i);
         }
     }
-    let _e202 = risk;
-    return _e202;
+    let _e178 = hit;
+    if _e178 {
+        let _e179 = s_1;
+        local = _e179.w;
+    } else {
+        local = 2f;
+    }
+    let _e183 = local;
+    return _e183;
+}
+
+fn dr_decal_frag_riskAt(world_2: vec2<f32>, pad_2: f32) -> f32 {
+    var world_3: vec2<f32>;
+    var pad_3: f32;
+    var risk: f32;
+
+    world_3 = world_2;
+    pad_3 = pad_2;
+    let _e67 = dr_decal_frag_global.uExtraRisk;
+    risk = _e67;
+    let _e69 = dr_decal_frag_global.uMaskCount;
+    let _e72 = risk;
+    if ((_e69 <= 0i) || (_e72 <= 0f)) {
+        let _e76 = risk;
+        return _e76;
+    }
+    let _e77 = risk;
+    let _e78 = world_3;
+    let _e79 = pad_3;
+    let _e82 = dr_decal_frag_global.uMasks[0];
+    let _e85 = dr_decal_frag_global.uSizes[0];
+    let _e86 = dr_decal_frag_shapeRisk(_e78, _e79, _e82, _e85);
+    risk = min(_e77, _e86);
+    let _e88 = dr_decal_frag_global.uMaskCount;
+    let _e91 = risk;
+    if ((_e88 <= 1i) || (_e91 <= 0f)) {
+        let _e95 = risk;
+        return _e95;
+    }
+    let _e96 = risk;
+    let _e97 = world_3;
+    let _e98 = pad_3;
+    let _e101 = dr_decal_frag_global.uMasks[1];
+    let _e104 = dr_decal_frag_global.uSizes[1];
+    let _e105 = dr_decal_frag_shapeRisk(_e97, _e98, _e101, _e104);
+    risk = min(_e96, _e105);
+    let _e107 = dr_decal_frag_global.uMaskCount;
+    let _e110 = risk;
+    if ((_e107 <= 2i) || (_e110 <= 0f)) {
+        let _e114 = risk;
+        return _e114;
+    }
+    let _e115 = risk;
+    let _e116 = world_3;
+    let _e117 = pad_3;
+    let _e120 = dr_decal_frag_global.uMasks[2];
+    let _e123 = dr_decal_frag_global.uSizes[2];
+    let _e124 = dr_decal_frag_shapeRisk(_e116, _e117, _e120, _e123);
+    risk = min(_e115, _e124);
+    let _e126 = dr_decal_frag_global.uMaskCount;
+    let _e129 = risk;
+    if ((_e126 <= 3i) || (_e129 <= 0f)) {
+        let _e133 = risk;
+        return _e133;
+    }
+    let _e134 = risk;
+    let _e135 = world_3;
+    let _e136 = pad_3;
+    let _e139 = dr_decal_frag_global.uMasks[3];
+    let _e142 = dr_decal_frag_global.uSizes[3];
+    let _e143 = dr_decal_frag_shapeRisk(_e135, _e136, _e139, _e142);
+    risk = min(_e134, _e143);
+    let _e145 = dr_decal_frag_global.uMaskCount;
+    let _e148 = risk;
+    if ((_e145 <= 4i) || (_e148 <= 0f)) {
+        let _e152 = risk;
+        return _e152;
+    }
+    let _e153 = risk;
+    let _e154 = world_3;
+    let _e155 = pad_3;
+    let _e158 = dr_decal_frag_global.uMasks[4];
+    let _e161 = dr_decal_frag_global.uSizes[4];
+    let _e162 = dr_decal_frag_shapeRisk(_e154, _e155, _e158, _e161);
+    risk = min(_e153, _e162);
+    let _e164 = dr_decal_frag_global.uMaskCount;
+    let _e167 = risk;
+    if ((_e164 <= 5i) || (_e167 <= 0f)) {
+        let _e171 = risk;
+        return _e171;
+    }
+    let _e172 = risk;
+    let _e173 = world_3;
+    let _e174 = pad_3;
+    let _e177 = dr_decal_frag_global.uMasks[5];
+    let _e180 = dr_decal_frag_global.uSizes[5];
+    let _e181 = dr_decal_frag_shapeRisk(_e173, _e174, _e177, _e180);
+    risk = min(_e172, _e181);
+    let _e183 = dr_decal_frag_global.uMaskCount;
+    let _e186 = risk;
+    if ((_e183 <= 6i) || (_e186 <= 0f)) {
+        let _e190 = risk;
+        return _e190;
+    }
+    let _e191 = risk;
+    let _e192 = world_3;
+    let _e193 = pad_3;
+    let _e196 = dr_decal_frag_global.uMasks[6];
+    let _e199 = dr_decal_frag_global.uSizes[6];
+    let _e200 = dr_decal_frag_shapeRisk(_e192, _e193, _e196, _e199);
+    risk = min(_e191, _e200);
+    let _e202 = dr_decal_frag_global.uMaskCount;
+    let _e205 = risk;
+    if ((_e202 <= 7i) || (_e205 <= 0f)) {
+        let _e209 = risk;
+        return _e209;
+    }
+    let _e210 = risk;
+    let _e211 = world_3;
+    let _e212 = pad_3;
+    let _e215 = dr_decal_frag_global.uMasks[7];
+    let _e218 = dr_decal_frag_global.uSizes[7];
+    let _e219 = dr_decal_frag_shapeRisk(_e211, _e212, _e215, _e218);
+    risk = min(_e210, _e219);
+    let _e221 = dr_decal_frag_global.uMaskCount;
+    let _e224 = risk;
+    if ((_e221 <= 8i) || (_e224 <= 0f)) {
+        let _e228 = risk;
+        return _e228;
+    }
+    let _e229 = risk;
+    let _e230 = world_3;
+    let _e231 = pad_3;
+    let _e234 = dr_decal_frag_global.uMasks[8];
+    let _e237 = dr_decal_frag_global.uSizes[8];
+    let _e238 = dr_decal_frag_shapeRisk(_e230, _e231, _e234, _e237);
+    risk = min(_e229, _e238);
+    let _e240 = dr_decal_frag_global.uMaskCount;
+    let _e243 = risk;
+    if ((_e240 <= 9i) || (_e243 <= 0f)) {
+        let _e247 = risk;
+        return _e247;
+    }
+    let _e248 = risk;
+    let _e249 = world_3;
+    let _e250 = pad_3;
+    let _e253 = dr_decal_frag_global.uMasks[9];
+    let _e256 = dr_decal_frag_global.uSizes[9];
+    let _e257 = dr_decal_frag_shapeRisk(_e249, _e250, _e253, _e256);
+    risk = min(_e248, _e257);
+    let _e259 = dr_decal_frag_global.uMaskCount;
+    let _e262 = risk;
+    if ((_e259 <= 10i) || (_e262 <= 0f)) {
+        let _e266 = risk;
+        return _e266;
+    }
+    let _e267 = risk;
+    let _e268 = world_3;
+    let _e269 = pad_3;
+    let _e272 = dr_decal_frag_global.uMasks[10];
+    let _e275 = dr_decal_frag_global.uSizes[10];
+    let _e276 = dr_decal_frag_shapeRisk(_e268, _e269, _e272, _e275);
+    risk = min(_e267, _e276);
+    let _e278 = dr_decal_frag_global.uMaskCount;
+    let _e281 = risk;
+    if ((_e278 <= 11i) || (_e281 <= 0f)) {
+        let _e285 = risk;
+        return _e285;
+    }
+    let _e286 = risk;
+    let _e287 = world_3;
+    let _e288 = pad_3;
+    let _e291 = dr_decal_frag_global.uMasks[11];
+    let _e294 = dr_decal_frag_global.uSizes[11];
+    let _e295 = dr_decal_frag_shapeRisk(_e287, _e288, _e291, _e294);
+    risk = min(_e286, _e295);
+    let _e297 = risk;
+    return _e297;
 }
 
 fn dr_decal_frag_h21_(p: vec2<f32>) -> f32 {
@@ -8003,27 +8293,27 @@ fn dr_decal_frag_h21_(p: vec2<f32>) -> f32 {
 
 fn dr_decal_frag_vnoise(p_2: vec2<f32>) -> f32 {
     var p_3: vec2<f32>;
-    var i_1: vec2<f32>;
+    var i: vec2<f32>;
     var f: vec2<f32>;
     var u: vec2<f32>;
 
     p_3 = p_2;
     let _e65 = p_3;
-    i_1 = floor(_e65);
+    i = floor(_e65);
     let _e68 = p_3;
     f = fract(_e68);
     let _e71 = f;
     let _e72 = f;
     let _e76 = f;
     u = ((_e71 * _e72) * (vec2(3f) - (2f * _e76)));
-    let _e82 = i_1;
+    let _e82 = i;
     let _e83 = dr_decal_frag_h21_(_e82);
-    let _e84 = i_1;
+    let _e84 = i;
     let _e89 = dr_decal_frag_h21_((_e84 + vec2<f32>(1f, 0f)));
     let _e90 = u;
-    let _e93 = i_1;
+    let _e93 = i;
     let _e98 = dr_decal_frag_h21_((_e93 + vec2<f32>(0f, 1f)));
-    let _e99 = i_1;
+    let _e99 = i;
     let _e104 = dr_decal_frag_h21_((_e99 + vec2<f32>(1f, 1f)));
     let _e105 = u;
     let _e108 = u;
@@ -8033,32 +8323,32 @@ fn dr_decal_frag_vnoise(p_2: vec2<f32>) -> f32 {
 fn dr_decal_frag_fbm(p_4: vec2<f32>) -> f32 {
     var p_5: vec2<f32>;
     var a: f32 = 0.5f;
-    var s_1: f32 = 0f;
-    var i_2: i32 = 0i;
+    var s_2: f32 = 0f;
+    var i_1: i32 = 0i;
 
     p_5 = p_4;
     loop {
-        let _e71 = i_2;
+        let _e71 = i_1;
         if !((_e71 < 4i)) {
             break;
         }
         {
-            let _e78 = s_1;
+            let _e78 = s_2;
             let _e79 = a;
             let _e80 = p_5;
             let _e81 = dr_decal_frag_vnoise(_e80);
-            s_1 = (_e78 + (_e79 * _e81));
+            s_2 = (_e78 + (_e79 * _e81));
             let _e84 = p_5;
             p_5 = ((_e84 * 2.03f) + vec2(17.1f));
             let _e90 = a;
             a = (_e90 * 0.5f);
         }
         continuing {
-            let _e75 = i_2;
-            i_2 = (_e75 + 1i);
+            let _e75 = i_1;
+            i_1 = (_e75 + 1i);
         }
     }
-    let _e93 = s_1;
+    let _e93 = s_2;
     return _e93;
 }
 
@@ -8293,7 +8583,7 @@ fn dr_decal_frag_sdTriangle(p_12: vec2<f32>, p0_: vec2<f32>, p1_: vec2<f32>, p2_
     var pq0_: vec2<f32>;
     var pq1_: vec2<f32>;
     var pq2_: vec2<f32>;
-    var s_2: f32;
+    var s_3: f32;
     var d_5: vec2<f32>;
 
     p_13 = p_12;
@@ -8343,24 +8633,24 @@ fn dr_decal_frag_sdTriangle(p_12: vec2<f32>, p0_: vec2<f32>, p1_: vec2<f32>, p2_
     let _e142 = e2_;
     let _e145 = e0_;
     let _e147 = e2_;
-    s_2 = sign(((_e140.x * _e142.y) - (_e145.y * _e147.x)));
+    s_3 = sign(((_e140.x * _e142.y) - (_e145.y * _e147.x)));
     let _e153 = pq0_;
     let _e154 = pq0_;
-    let _e156 = s_2;
+    let _e156 = s_3;
     let _e157 = v0_;
     let _e159 = e0_;
     let _e162 = v0_;
     let _e164 = e0_;
     let _e170 = pq1_;
     let _e171 = pq1_;
-    let _e173 = s_2;
+    let _e173 = s_3;
     let _e174 = v1_;
     let _e176 = e1_;
     let _e179 = v1_;
     let _e181 = e1_;
     let _e188 = pq2_;
     let _e189 = pq2_;
-    let _e191 = s_2;
+    let _e191 = s_3;
     let _e192 = v2_;
     let _e194 = e2_;
     let _e197 = v2_;
@@ -8531,8 +8821,8 @@ fn dr_decal_frag_shapeSd(p_18: vec2<f32>, sd: ptr<function, f32>, fc_2: ptr<func
     var p_19: vec2<f32>;
     var halfArc: f32;
     var delta: f32;
-    var local: f32;
     var local_1: f32;
+    var local_2: f32;
     var side_2: f32;
 
     p_19 = p_18;
@@ -8577,22 +8867,22 @@ fn dr_decal_frag_shapeSd(p_18: vec2<f32>, sd: ptr<function, f32>, fc_2: ptr<func
                     delta = (_e113 - abs(atan2(_e114.x, _e116.y)));
                     let _e122 = halfArc;
                     if (_e122 >= 3.1415f) {
-                        local_1 = 1000f;
+                        local_2 = 1000f;
                     } else {
                         let _e126 = delta;
                         if (_e126 >= 0f) {
                             let _e129 = (*d_7);
                             let _e130 = delta;
-                            local = (_e129 * sin(min(_e130, 1.5708f)));
+                            local_1 = (_e129 * sin(min(_e130, 1.5708f)));
                         } else {
                             let _e135 = (*d_7);
                             let _e137 = delta;
-                            local = (-(_e135) * sin(min(-(_e137), 1.5708f)));
+                            local_1 = (-(_e135) * sin(min(-(_e137), 1.5708f)));
                         }
-                        let _e144 = local;
-                        local_1 = _e144;
+                        let _e144 = local_1;
+                        local_2 = _e144;
                     }
-                    let _e146 = local_1;
+                    let _e146 = local_2;
                     side_2 = _e146;
                     let _e148 = dr_decal_frag_global.uShape;
                     let _e150 = (*d_7);
@@ -8633,29 +8923,29 @@ fn dr_decal_frag_main_1() {
     var enemy: bool;
     var personal: bool;
     var progress: f32;
-    var local_2: f32;
     var local_3: f32;
-    var width: f32;
     var local_4: f32;
+    var width: f32;
+    var local_5: f32;
     var reach: f32;
     var zone: vec3<f32>;
     var outline_1: f32;
     var sweep_1: vec2<f32>;
     var filled: f32;
     var front_3: f32;
-    var local_5: f32;
-    var risk_1: f32;
     var local_6: f32;
+    var risk_1: f32;
     var local_7: f32;
-    var fillGain: f32;
     var local_8: f32;
+    var fillGain: f32;
     var local_9: f32;
     var local_10: f32;
-    var inkGain: f32;
     var local_11: f32;
+    var inkGain: f32;
     var local_12: f32;
-    var paint: f32;
     var local_13: f32;
+    var paint: f32;
+    var local_14: f32;
     var backing: f32;
     var rim: f32;
     var q_2: vec2<f32>;
@@ -8667,18 +8957,18 @@ fn dr_decal_frag_main_1() {
     var glint: f32;
     var turn: f32;
     var clock_4: f32;
-    var local_14: f32;
     var local_15: f32;
     var local_16: f32;
     var local_17: f32;
-    var count: f32;
     var local_18: f32;
+    var count: f32;
+    var local_19: f32;
     var phase: f32;
     var bed: vec2<f32>;
     var lobe: f32;
     var crest: f32;
     var grain: f32;
-    var local_19: f32;
+    var local_20: f32;
     var body_1: f32;
     var r_2: f32;
     var rot: mat2x2<f32>;
@@ -8688,7 +8978,7 @@ fn dr_decal_frag_main_1() {
     var bolt: f32;
     var n_4: f32;
     var n2_1: f32;
-    var s_3: f32;
+    var s_4: f32;
     var ang_2: f32;
     var rays: f32;
     var ringIn: f32;
@@ -8736,14 +9026,14 @@ fn dr_decal_frag_main_1() {
     var ang_4: f32;
     var turn_1: f32;
     var pr_1: f32;
-    var local_20: f32;
+    var local_21: f32;
     var dir_1: f32;
     var phase_1: f32;
     var at: f32;
     var side_3: f32;
     var ribbon: vec3<f32>;
     var body_2: f32;
-    var local_21: f32;
+    var local_22: f32;
     var reveal_1: f32;
     var front_4: f32;
     var rim_1: f32;
@@ -8763,8 +9053,8 @@ fn dr_decal_frag_main_1() {
     var bed_2: vec2<f32>;
     var worn: f32;
     var risk_2: f32;
-    var local_22: f32;
     var local_23: f32;
+    var local_24: f32;
     var angle_1: f32;
     var width_1: f32;
     var radius: f32;
@@ -8780,7 +9070,7 @@ fn dr_decal_frag_main_1() {
     var pip: f32;
     var f_2: f32;
     var ang_8: f32;
-    var local_24: f32;
+    var local_25: f32;
     var radius_1: f32;
     var strokeW: f32;
     var zone_2: vec3<f32>;
@@ -8791,32 +9081,32 @@ fn dr_decal_frag_main_1() {
     var q_4: vec2<f32>;
     var sh: f32;
     var outwards: bool;
-    var local_25: f32;
-    var q_5: vec2<f32>;
     var local_26: f32;
-    var at_1: f32;
+    var q_5: vec2<f32>;
     var local_27: f32;
-    var tip_1: f32;
+    var at_1: f32;
     var local_28: f32;
+    var tip_1: f32;
+    var local_29: f32;
     var n_6: f32;
     var id: f32;
     var phase_3: f32;
     var pd: f32;
-    var local_29: f32;
     var local_30: f32;
+    var local_31: f32;
     var endY: f32;
     var cap: f32;
     var hook: f32;
-    var local_31: f32;
+    var local_32: f32;
     var order: f32;
-    var local_32: vec2<f32>;
+    var local_33: vec2<f32>;
     var q_6: vec2<f32>;
     var dots: f32;
-    var local_33: f32;
+    var local_34: f32;
     var q_7: vec2<f32>;
     var keyline: f32;
     var ink: f32;
-    var local_34: vec3<f32>;
+    var local_35: vec3<f32>;
     var lip: f32;
     var shade: f32;
     var outA: f32;
@@ -8849,30 +9139,30 @@ fn dr_decal_frag_main_1() {
             let _e112 = enemy;
             let _e113 = personal;
             if (_e112 || _e113) {
-                local_2 = 0.14f;
+                local_3 = 0.14f;
             } else {
-                local_2 = 0.065f;
+                local_3 = 0.065f;
             }
-            let _e118 = local_2;
+            let _e118 = local_3;
             let _e119 = personal;
             if _e119 {
-                local_3 = 3f;
+                local_4 = 3f;
             } else {
-                local_3 = 1.8f;
+                local_4 = 1.8f;
             }
-            let _e123 = local_3;
+            let _e123 = local_4;
             let _e124 = aa_4;
             width = max(_e118, (_e123 * _e124));
             let _e129 = dr_decal_frag_global.uKind;
             if (_e129 == 1i) {
                 let _e132 = dr_decal_frag_global.uShape;
                 let _e134 = dr_decal_frag_global.uShape;
-                local_4 = (_e132.y - _e134.x);
+                local_5 = (_e132.y - _e134.x);
             } else {
                 let _e137 = dr_decal_frag_global.uShape;
-                local_4 = _e137.x;
+                local_5 = _e137.x;
             }
-            let _e140 = local_4;
+            let _e140 = local_5;
             reach = max(0.05f, _e140);
             let _e143 = reach;
             let _e144 = sd_1;
@@ -8898,68 +9188,68 @@ fn dr_decal_frag_main_1() {
             front_3 = (_e176.y * step(0.005f, _e179));
             let _e183 = enemy;
             if _e183 {
-                local_5 = 2f;
+                local_6 = 2f;
             } else {
                 let _e185 = dr_decal_frag_vGroundXZ_1;
                 let _e187 = dr_decal_frag_riskAt(_e185, 1f);
-                local_5 = _e187;
+                local_6 = _e187;
             }
-            let _e189 = local_5;
+            let _e189 = local_6;
             risk_1 = _e189;
             let _e191 = risk_1;
             if (_e191 < 0.5f) {
-                local_7 = 0f;
+                local_8 = 0f;
             } else {
                 let _e195 = risk_1;
                 if (_e195 < 1.5f) {
-                    local_6 = 0.48f;
+                    local_7 = 0.48f;
                 } else {
-                    local_6 = 1f;
+                    local_7 = 1f;
                 }
-                let _e201 = local_6;
-                local_7 = _e201;
+                let _e201 = local_7;
+                local_8 = _e201;
             }
-            let _e203 = local_7;
+            let _e203 = local_8;
             fillGain = _e203;
             let _e205 = enemy;
             if _e205 {
-                local_10 = 1f;
+                local_11 = 1f;
             } else {
                 let _e207 = risk_1;
                 if (_e207 < 0.5f) {
-                    local_9 = 0.27f;
+                    local_10 = 0.27f;
                 } else {
                     let _e211 = risk_1;
                     if (_e211 < 1.5f) {
-                        local_8 = 0.55f;
+                        local_9 = 0.55f;
                     } else {
-                        local_8 = 1f;
+                        local_9 = 1f;
                     }
-                    let _e217 = local_8;
-                    local_9 = _e217;
+                    let _e217 = local_9;
+                    local_10 = _e217;
                 }
-                let _e219 = local_9;
-                local_10 = _e219;
+                let _e219 = local_10;
+                local_11 = _e219;
             }
-            let _e221 = local_10;
+            let _e221 = local_11;
             inkGain = _e221;
             let _e223 = inside;
             let _e224 = zone;
             let _e226 = filled;
             let _e228 = enemy;
             if _e228 {
-                local_12 = 0.36f;
+                local_13 = 0.36f;
             } else {
                 let _e230 = personal;
                 if _e230 {
-                    local_11 = 0.24f;
+                    local_12 = 0.24f;
                 } else {
-                    local_11 = 0.14f;
+                    local_12 = 0.14f;
                 }
-                let _e234 = local_11;
-                local_12 = _e234;
+                let _e234 = local_12;
+                local_13 = _e234;
             }
-            let _e236 = local_12;
+            let _e236 = local_13;
             let _e238 = front_3;
             let _e243 = fillGain;
             paint = ((_e223 * (((_e224.z * _e226) * _e236) + (_e238 * 0.3f))) * _e243);
@@ -8981,11 +9271,11 @@ fn dr_decal_frag_main_1() {
             let _e268 = personal;
             let _e269 = enemy;
             if (_e268 || _e269) {
-                local_13 = 0.95f;
+                local_14 = 0.95f;
             } else {
-                local_13 = 0.6f;
+                local_14 = 0.6f;
             }
-            let _e274 = local_13;
+            let _e274 = local_14;
             a_1 = max(_e264, ((_e265 * _e266) * _e274));
             let _e277 = personal;
             if _e277 {
@@ -9082,43 +9372,43 @@ fn dr_decal_frag_main_1() {
                                 clock_4 = (_e487 * _e488);
                                 let _e491 = pt;
                                 if (_e491 == 7i) {
-                                    local_17 = 5f;
+                                    local_18 = 5f;
                                 } else {
                                     let _e495 = pt;
                                     if (_e495 == 11i) {
-                                        local_16 = 8f;
+                                        local_17 = 8f;
                                     } else {
                                         let _e499 = pt;
                                         if (_e499 == 13i) {
-                                            local_15 = 3f;
+                                            local_16 = 3f;
                                         } else {
                                             let _e503 = pt;
                                             if (_e503 == 2i) {
-                                                local_14 = 6f;
+                                                local_15 = 6f;
                                             } else {
-                                                local_14 = 4f;
+                                                local_15 = 4f;
                                             }
-                                            let _e509 = local_14;
-                                            local_15 = _e509;
+                                            let _e509 = local_15;
+                                            local_16 = _e509;
                                         }
-                                        let _e511 = local_15;
-                                        local_16 = _e511;
+                                        let _e511 = local_16;
+                                        local_17 = _e511;
                                     }
-                                    let _e513 = local_16;
-                                    local_17 = _e513;
+                                    let _e513 = local_17;
+                                    local_18 = _e513;
                                 }
-                                let _e515 = local_17;
+                                let _e515 = local_18;
                                 count = _e515;
                                 let _e517 = turn;
                                 let _e518 = count;
                                 let _e520 = clock_4;
                                 let _e521 = pt;
                                 if (_e521 == 11i) {
-                                    local_18 = 0.025f;
+                                    local_19 = 0.025f;
                                 } else {
-                                    local_18 = 0.065f;
+                                    local_19 = 0.065f;
                                 }
-                                let _e527 = local_18;
+                                let _e527 = local_19;
                                 phase = fract(((_e517 * _e518) + (_e520 * _e527)));
                                 let _e532 = q_2;
                                 let _e533 = clock_4;
@@ -9139,11 +9429,11 @@ fn dr_decal_frag_main_1() {
                                 let _e576 = bed;
                                 let _e578 = pt;
                                 if (_e578 == 11i) {
-                                    local_19 = 0.43f;
+                                    local_20 = 0.43f;
                                 } else {
-                                    local_19 = 0.15f;
+                                    local_20 = 0.15f;
                                 }
-                                let _e584 = local_19;
+                                let _e584 = local_20;
                                 body_1 = ((_e569 * (0.24f + (0.61f * _e572))) + (_e576.x * _e584));
                                 let _e588 = pt;
                                 if (_e588 == 13i) {
@@ -9231,12 +9521,12 @@ fn dr_decal_frag_main_1() {
                                             n2_1 = _e763;
                                             let _e765 = n_4;
                                             let _e768 = n2_1;
-                                            s_3 = clamp(((_e765 * 0.7f) + (_e768 * 0.4f)), 0f, 1f);
+                                            s_4 = clamp(((_e765 * 0.7f) + (_e768 * 0.4f)), 0f, 1f);
                                             let _e776 = dr_decal_frag_global.uColor;
                                             let _e779 = dr_decal_frag_global.uRim;
-                                            let _e780 = s_3;
+                                            let _e780 = s_4;
                                             col = mix((_e776 * 0.55f), _e779, vec3(_e780));
-                                            let _e785 = s_3;
+                                            let _e785 = s_4;
                                             a_1 = (0.08f + (0.16f * _e785));
                                         }
                                     } else {
@@ -9529,11 +9819,11 @@ fn dr_decal_frag_main_1() {
                                 pr_1 = clamp(_e1500, 0f, 1f);
                                 let _e1505 = dr_decal_frag_global.uSeed;
                                 if (fract((_e1505 * 0.37f)) > 0.5f) {
-                                    local_20 = 1f;
+                                    local_21 = 1f;
                                 } else {
-                                    local_20 = -1f;
+                                    local_21 = -1f;
                                 }
-                                let _e1515 = local_20;
+                                let _e1515 = local_21;
                                 dir_1 = _e1515;
                                 let _e1517 = turn_1;
                                 let _e1520 = dr_decal_frag_global.uTime;
@@ -9557,14 +9847,14 @@ fn dr_decal_frag_main_1() {
                                 body_2 = (_e1557.z * (1f - smoothstep(0.7f, 1f, abs(_e1562))));
                                 let _e1568 = pr_1;
                                 if (_e1568 >= 0.999f) {
-                                    local_21 = 1f;
+                                    local_22 = 1f;
                                 } else {
                                     let _e1573 = pr_1;
                                     let _e1576 = pr_1;
                                     let _e1579 = turn_1;
-                                    local_21 = (1f - smoothstep((_e1573 - 0.01f), (_e1576 + 0.01f), _e1579));
+                                    local_22 = (1f - smoothstep((_e1573 - 0.01f), (_e1576 + 0.01f), _e1579));
                                 }
-                                let _e1583 = local_21;
+                                let _e1583 = local_22;
                                 reveal_1 = _e1583;
                                 let _e1588 = turn_1;
                                 let _e1589 = pr_1;
@@ -9709,18 +9999,18 @@ fn dr_decal_frag_main_1() {
                                         let _e1898 = bed_2;
                                         let _e1903 = risk_2;
                                         if (_e1903 < 0.5f) {
-                                            local_23 = 0f;
+                                            local_24 = 0f;
                                         } else {
                                             let _e1907 = risk_2;
                                             if (_e1907 < 1.5f) {
-                                                local_22 = 0.4f;
+                                                local_23 = 0.4f;
                                             } else {
-                                                local_22 = 1f;
+                                                local_23 = 1f;
                                             }
-                                            let _e1913 = local_22;
-                                            local_23 = _e1913;
+                                            let _e1913 = local_23;
+                                            local_24 = _e1913;
                                         }
-                                        let _e1915 = local_23;
+                                        let _e1915 = local_24;
                                         a_1 = (((_e1893 * _e1894) * (0.12f + (0.42f * _e1898.x))) * _e1915);
                                     }
                                 } else {
@@ -9855,12 +10145,12 @@ fn dr_decal_frag_main_1() {
             let _e2153 = dr_decal_frag_global.uKind;
             if (_e2153 == 1i) {
                 let _e2156 = dr_decal_frag_global.uShape;
-                local_24 = _e2156.y;
+                local_25 = _e2156.y;
             } else {
                 let _e2158 = dr_decal_frag_global.uShape;
-                local_24 = _e2158.x;
+                local_25 = _e2158.x;
             }
-            let _e2161 = local_24;
+            let _e2161 = local_25;
             radius_1 = max(0.2f, _e2161);
             let _e2166 = dr_decal_frag_global.uUrgent;
             let _e2170 = dr_decal_frag_global.uRankRims;
@@ -9941,11 +10231,11 @@ fn dr_decal_frag_main_1() {
                     let _e2316 = outwards;
                     if _e2316 {
                         let _e2319 = dr_decal_frag_global.uProgress;
-                        local_25 = (1f - step(0.8f, _e2319));
+                        local_26 = (1f - step(0.8f, _e2319));
                     } else {
-                        local_25 = 1f;
+                        local_26 = 1f;
                     }
-                    let _e2324 = local_25;
+                    let _e2324 = local_26;
                     rimOnly = _e2324;
                     let _e2325 = p_20;
                     q_5 = abs(_e2325);
@@ -9957,21 +10247,21 @@ fn dr_decal_frag_main_1() {
                     let _e2339 = outwards;
                     if _e2339 {
                         let _e2340 = radius_1;
-                        local_26 = (_e2340 + 0.49f);
+                        local_27 = (_e2340 + 0.49f);
                     } else {
                         let _e2343 = radius_1;
-                        local_26 = (_e2343 * 0.75f);
+                        local_27 = (_e2343 * 0.75f);
                     }
-                    let _e2347 = local_26;
+                    let _e2347 = local_27;
                     at_1 = _e2347;
                     let _e2349 = at_1;
                     let _e2350 = outwards;
                     if _e2350 {
-                        local_27 = -1f;
+                        local_28 = -1f;
                     } else {
-                        local_27 = 1f;
+                        local_28 = 1f;
                     }
-                    let _e2355 = local_27;
+                    let _e2355 = local_28;
                     let _e2356 = q_5;
                     tip_1 = (_e2349 + (_e2355 * _e2356.x));
                     let _e2361 = q_5;
@@ -9986,11 +10276,11 @@ fn dr_decal_frag_main_1() {
                         {
                             let _e2378 = dr_decal_frag_global.uVerb;
                             if (_e2378 == 5i) {
-                                local_28 = 1f;
+                                local_29 = 1f;
                             } else {
-                                local_28 = 5f;
+                                local_29 = 5f;
                             }
-                            let _e2384 = local_28;
+                            let _e2384 = local_29;
                             n_6 = _e2384;
                             let _e2386 = ang_8;
                             let _e2391 = n_6;
@@ -10009,14 +10299,14 @@ fn dr_decal_frag_main_1() {
                             let _e2423 = dr_decal_frag_global.uPips;
                             if (_e2422 < _e2423) {
                                 let _e2428 = pd;
-                                local_29 = (1f - smoothstep(0.1f, 0.15f, _e2428));
+                                local_30 = (1f - smoothstep(0.1f, 0.15f, _e2428));
                             } else {
                                 let _e2431 = pd;
                                 let _e2434 = aa_4;
                                 let _e2435 = dr_decal_frag_bandAt(_e2431, 0.12f, 0.035f, _e2434);
-                                local_29 = _e2435;
+                                local_30 = _e2435;
                             }
-                            let _e2437 = local_29;
+                            let _e2437 = local_30;
                             mark_1 = max(_e2421, _e2437);
                         }
                     }
@@ -10044,11 +10334,11 @@ fn dr_decal_frag_main_1() {
                     let _e2477 = dr_decal_frag_global.uGapEnd;
                     if (_e2477 > 0f) {
                         let _e2480 = dr_decal_frag_global.uShape;
-                        local_30 = (_e2480.x + 0.18f);
+                        local_31 = (_e2480.x + 0.18f);
                     } else {
-                        local_30 = -0.18f;
+                        local_31 = -0.18f;
                     }
-                    let _e2487 = local_30;
+                    let _e2487 = local_31;
                     endY = _e2487;
                     let _e2489 = p_20;
                     let _e2491 = endY;
@@ -10080,16 +10370,16 @@ fn dr_decal_frag_main_1() {
                             let _e2545 = aa_4;
                             let _e2546 = dr_decal_frag_bandAt(_e2537, max(0.1f, (_e2539.x - 0.19f)), 0.065f, _e2545);
                             let _e2548 = ang_8;
-                            local_31 = (_e2546 * step(0.3f, fract((_e2548 * 1.27f))));
+                            local_32 = (_e2546 * step(0.3f, fract((_e2548 * 1.27f))));
                         } else {
                             let _e2554 = p_20;
                             let _e2557 = dr_decal_frag_global.uShape;
                             let _e2564 = aa_4;
                             let _e2565 = dr_decal_frag_bandAt(abs(_e2554.x), ((_e2557.y * 0.5f) + 0.18f), 0.065f, _e2564);
                             let _e2567 = p_20;
-                            local_31 = (_e2565 * step(0.6f, fract((_e2567.y * 0.22f))));
+                            local_32 = (_e2565 * step(0.6f, fract((_e2567.y * 0.22f))));
                         }
-                        let _e2575 = local_31;
+                        let _e2575 = local_32;
                         mark_1 = _e2575;
                     }
                 }
@@ -10120,14 +10410,14 @@ fn dr_decal_frag_main_1() {
                         let _e2610 = dr_decal_frag_global.uShape;
                         let _e2615 = p_20;
                         let _e2617 = dr_decal_frag_global.uShape;
-                        local_32 = vec2<f32>((_e2608.y - (_e2610.x * 0.52f)), ((_e2615.x - (_e2617.y * 0.5f)) + 0.26f));
+                        local_33 = vec2<f32>((_e2608.y - (_e2610.x * 0.52f)), ((_e2615.x - (_e2617.y * 0.5f)) + 0.26f));
                     } else {
                         let _e2625 = p_20;
                         let _e2627 = p_20;
                         let _e2629 = radius_1;
-                        local_32 = vec2<f32>(_e2625.x, ((_e2627.y - _e2629) + 0.28f));
+                        local_33 = vec2<f32>(_e2625.x, ((_e2627.y - _e2629) + 0.28f));
                     }
-                    let _e2635 = local_32;
+                    let _e2635 = local_33;
                     q_6 = _e2635;
                     let _e2640 = q_6;
                     dots = (1f - smoothstep(0.1f, 0.16f, length(_e2640)));
@@ -10186,11 +10476,11 @@ fn dr_decal_frag_main_1() {
                     let _e2727 = dr_decal_frag_global.uKind;
                     if (_e2727 == 3i) {
                         let _e2731 = dr_decal_frag_global.uShape;
-                        local_33 = (0.5f * _e2731.x);
+                        local_34 = (0.5f * _e2731.x);
                     } else {
-                        local_33 = 0f;
+                        local_34 = 0f;
                     }
-                    let _e2736 = local_33;
+                    let _e2736 = local_34;
                     q_7 = (_e2725 - vec2<f32>(0f, _e2736));
                     let _e2740 = mark_1;
                     let _e2741 = inside;
@@ -10229,12 +10519,12 @@ fn dr_decal_frag_main_1() {
             let _e2807 = col;
             let _e2808 = dr_decal_frag_global.uVerb;
             if (_e2808 == 6i) {
-                local_34 = vec3<f32>(0.35f, 0.92f, 1f);
+                local_35 = vec3<f32>(0.35f, 0.92f, 1f);
             } else {
                 let _e2815 = dr_decal_frag_global.uRim;
-                local_34 = _e2815;
+                local_35 = _e2815;
             }
-            let _e2817 = local_34;
+            let _e2817 = local_35;
             let _e2818 = ink;
             col = mix(_e2807, _e2817, vec3(_e2818));
             let _e2821 = col;
@@ -24177,7 +24467,7 @@ fn dr_foeGlow_frag_main(vUv: vec3<f32>, vCol: vec3<f32>, vShape: vec2<f32>) -> d
     let _e17 = dr_foeGlow_frag_drColor;
     return dr_foeGlow_frag_FragmentOutput(_e17);
 }
-`}}};var Ve=new Map;function We(e){let _=Ve.get(e);if(_!==void 0)return _;let n=2166136261;for(let r=0;r<e.length;r++)e.charCodeAt(r)!==13&&(n=Math.imul(n^e.charCodeAt(r),16777619));return _=(n>>>0).toString(36),Ve.set(e,_),_}function Ie(e,_){return[We(e.vertexShader),We(e.fragmentShader),...Object.entries(e.defines??{}).sort(([n],[r])=>n.localeCompare(r)).flat(),..._?.isInstancedMesh&&e.vertexShader.includes("USE_INSTANCING")?["instanced"]:[]].join(".")}var s=Uint8Array,M=Uint16Array,l_=Int32Array,Ge=new s([0,0,0,0,0,0,0,0,1,1,1,1,2,2,2,2,3,3,3,3,4,4,4,4,5,5,5,5,0,0,0,0]),Ne=new s([0,0,0,0,1,1,2,2,3,3,4,4,5,5,6,6,7,7,8,8,9,9,10,10,11,11,12,12,13,13,0,0]),f_=new s([16,17,18,0,8,7,9,6,10,5,11,4,12,3,13,2,14,1,15]),Be=function(e,_){for(var n=new M(31),r=0;r<31;++r)n[r]=_+=1<<e[r-1];for(var t=new l_(n[30]),r=1;r<30;++r)for(var l=n[r];l<n[r+1];++l)t[l]=l-n[r]<<5|r;return{b:n,r:t}},Oe=Be(Ge,2),He=Oe.b,v_=Oe.r;He[28]=258,v_[258]=28;var qe=Be(Ne,0),o_=qe.b,z_=qe.r,_e=new M(32768);for(f=0;f<32768;++f)w=(f&43690)>>1|(f&21845)<<1,w=(w&52428)>>2|(w&13107)<<2,w=(w&61680)>>4|(w&3855)<<4,_e[f]=((w&65280)>>8|(w&255)<<8)>>1;var w,f,P=(function(e,_,n){for(var r=e.length,t=0,l=new M(_);t<r;++t)e[t]&&++l[e[t]-1];var d=new M(_);for(t=1;t<_;++t)d[t]=d[t-1]+l[t-1]<<1;var c;if(n){c=new M(1<<_);var v=15-_;for(t=0;t<r;++t)if(e[t])for(var g=t<<4|e[t],o=_-e[t],a=d[e[t]-1]++<<o,i=a|(1<<o)-1;a<=i;++a)c[_e[a]>>v]=g}else for(c=new M(r),t=0;t<r;++t)e[t]&&(c[t]=_e[d[e[t]-1]++]>>15-e[t]);return c}),R=new s(288);for(f=0;f<144;++f)R[f]=8;var f;for(f=144;f<256;++f)R[f]=9;var f;for(f=256;f<280;++f)R[f]=7;var f;for(f=280;f<288;++f)R[f]=8;var f,je=new s(32);for(f=0;f<32;++f)je[f]=5;var f;var i_=P(R,9,1);var d_=P(je,5,1),J=function(e){for(var _=e[0],n=1;n<e.length;++n)e[n]>_&&(_=e[n]);return _},p=function(e,_,n){var r=_/8|0;return(e[r]|e[r+1]<<8)>>(_&7)&n},ee=function(e,_){var n=_/8|0;return(e[n]|e[n+1]<<8|e[n+2]<<16)>>(_&7)},c_=function(e){return(e+7)/8|0},g_=function(e,_,n){return(_==null||_<0)&&(_=0),(n==null||n>e.length)&&(n=e.length),new s(e.subarray(_,n))};var s_=["unexpected EOF","invalid block type","invalid length/literal","invalid distance","stream finished","no stream handler",,"no callback","invalid UTF-8 data","extra field too long","date not in range 1980-2099","filename too long","stream finishing","invalid zip data"],m=function(e,_,n){var r=new Error(_||s_[e]);if(r.code=e,Error.captureStackTrace&&Error.captureStackTrace(r,m),!n)throw r;return r},u_=function(e,_,n,r){var t=e.length,l=r?r.length:0;if(!t||_.f&&!_.l)return n||new s(0);var d=!n,c=d||_.i!=2,v=_.i;d&&(n=new s(t*3));var g=function(ce){var ge=n.length;if(ce>ge){var se=new s(Math.max(ge*2,ce));se.set(n),n=se}},o=_.f||0,a=_.p||0,i=_.b||0,y=_.l,T=_.d,A=_.m,k=_.n,U=t*8;do{if(!y){o=p(e,a,1);var E=p(e,a+1,3);if(a+=3,E)if(E==1)y=i_,T=d_,A=9,k=5;else if(E==2){var I=p(e,a,31)+257,te=p(e,a+10,15)+4,ae=I+p(e,a+5,31)+1;a+=14;for(var C=new s(ae),G=new s(19),u=0;u<te;++u)G[f_[u]]=p(e,a+u*3,7);a+=te*3;for(var le=J(G),e_=(1<<le)-1,__=P(G,le,1),u=0;u<ae;){var fe=__[p(e,a,e_)];a+=fe&15;var x=fe>>4;if(x<16)C[u++]=x;else{var b=0,F=0;for(x==16?(F=3+p(e,a,3),a+=2,b=C[u-1]):x==17?(F=3+p(e,a,7),a+=3):x==18&&(F=11+p(e,a,127),a+=7);F--;)C[u++]=b}}var ve=C.subarray(0,I),h=C.subarray(I);A=J(ve),k=J(h),y=P(ve,A,1),T=P(h,k,1)}else m(1);else{var x=c_(a)+4,V=e[x-4]|e[x-3]<<8,W=x+V;if(W>t){v&&m(0);break}c&&g(i+V),n.set(e.subarray(x,W),i),_.b=i+=V,_.p=a=W*8,_.f=o;continue}if(a>U){v&&m(0);break}}c&&g(i+131072);for(var n_=(1<<A)-1,r_=(1<<k)-1,N=a;;N=a){var b=y[ee(e,a)&n_],S=b>>4;if(a+=b&15,a>U){v&&m(0);break}if(b||m(2),S<256)n[i++]=S;else if(S==256){N=a,y=null;break}else{var oe=S-254;if(S>264){var u=S-257,z=Ge[u];oe=p(e,a,(1<<z)-1)+He[u],a+=z}var B=T[ee(e,a)&r_],O=B>>4;B||m(3),a+=B&15;var h=o_[O];if(O>3){var z=Ne[O];h+=ee(e,a)&(1<<z)-1,a+=z}if(a>U){v&&m(0);break}c&&g(i+131072);var ie=i+oe;if(i<h){var de=l-h,t_=Math.min(h,ie);for(de+i<0&&m(3);i<t_;++i)n[i]=r[de+i]}for(;i<ie;++i)n[i]=n[i-h]}}_.l=y,_.p=N,_.b=i,_.f=o,y&&(o=1,_.m=A,_.d=T,_.n=k)}while(!o);return i!=n.length&&d?g_(n,0,i):n.subarray(0,i)};var p_=new s(0);var m_=function(e){(e[0]!=31||e[1]!=139||e[2]!=8)&&m(6,"invalid gzip data");var _=e[3],n=10;_&4&&(n+=(e[10]|e[11]<<8)+2);for(var r=(_>>3&1)+(_>>4&1);r>0;r-=!e[n++]);return n+(_&2)},x_=function(e){var _=e.length;return(e[_-4]|e[_-3]<<8|e[_-2]<<16|e[_-1]<<24)>>>0};function Ke(e,_){var n=m_(e);return n+8>e.length&&m(6,"invalid gzip data"),u_(e.subarray(n,-8),{i:2},_&&_.out||new s(x_(e)),_&&_.dictionary)}var y_=typeof TextDecoder<"u"&&new TextDecoder,w_=0;try{y_.decode(p_,{stream:!0}),w_=1}catch{}var D=new Map,$e=new Map,h_=new Set(["linear","ext","avatar","extended","hand"]);function U_(e){if(!h_.has(e))return Promise.resolve(!1);if(!D.has(e)){let _=async()=>{let n=await fetch(new URL(`${e}-wgsl.json.gz`,import.meta.url));if(!n.ok)throw Error(`Native spell programs ${e}: HTTP ${n.status}`);let r=new Uint8Array(await n.arrayBuffer()),{programs:t,stages:l}=JSON.parse(new TextDecoder().decode(r[0]===31&&r[1]===139?Ke(r):r));for(let[d,[c,v]]of Object.entries(t))$e.set(d,{name:"spell",vertex:l[c],fragment:l[v]});return!0};D.set(e,_().catch(n=>{throw D.delete(e),n}))}return D.get(e)}var Ze=new WeakMap,b_=L((e,_)=>{let n=_.object.instanceMatrix,r=Ze.get(n);r||(r=new me(n.array,16),Ze.set(n,r));let t=[0,4,8,12].map(l=>K(r,"vec4",16,l));return t[0].onObjectUpdate(()=>{r.version=n.version}),Z(...t)}),Ye={modelMatrix:Ce,viewMatrix:j,modelViewMatrix:ke,normalMatrix:Ae,projectionMatrix:q,cameraPosition:H,drViewportSize:X},ne=new WeakMap,Je=new ue(new Uint8Array([0,0,0,0]),1,1);Je.needsUpdate=!0;var S_=new pe(1,1),M_=$(`fn foliageDepth(p:vec3f,root:f32,flat:f32,eye:vec3f,view:mat4x4f,proj:mat4x4f)->f32 {
+`}}};var Ve=new Map;function We(e){let _=Ve.get(e);if(_!==void 0)return _;let n=2166136261;for(let r=0;r<e.length;r++)e.charCodeAt(r)!==13&&(n=Math.imul(n^e.charCodeAt(r),16777619));return _=(n>>>0).toString(36),Ve.set(e,_),_}function Ie(e,_){return[We(e.vertexShader),We(e.fragmentShader),...Object.entries(e.defines??{}).sort(([n],[r])=>n.localeCompare(r)).flat(),..._?.isInstancedMesh&&e.vertexShader.includes("USE_INSTANCING")?["instanced"]:[]].join(".")}var s=Uint8Array,k=Uint16Array,l_=Int32Array,Ge=new s([0,0,0,0,0,0,0,0,1,1,1,1,2,2,2,2,3,3,3,3,4,4,4,4,5,5,5,5,0,0,0,0]),Ne=new s([0,0,0,0,1,1,2,2,3,3,4,4,5,5,6,6,7,7,8,8,9,9,10,10,11,11,12,12,13,13,0,0]),f_=new s([16,17,18,0,8,7,9,6,10,5,11,4,12,3,13,2,14,1,15]),Be=function(e,_){for(var n=new k(31),r=0;r<31;++r)n[r]=_+=1<<e[r-1];for(var t=new l_(n[30]),r=1;r<30;++r)for(var l=n[r];l<n[r+1];++l)t[l]=l-n[r]<<5|r;return{b:n,r:t}},Oe=Be(Ge,2),He=Oe.b,v_=Oe.r;He[28]=258,v_[258]=28;var qe=Be(Ne,0),o_=qe.b,z_=qe.r,_e=new k(32768);for(f=0;f<32768;++f)w=(f&43690)>>1|(f&21845)<<1,w=(w&52428)>>2|(w&13107)<<2,w=(w&61680)>>4|(w&3855)<<4,_e[f]=((w&65280)>>8|(w&255)<<8)>>1;var w,f,P=(function(e,_,n){for(var r=e.length,t=0,l=new k(_);t<r;++t)e[t]&&++l[e[t]-1];var d=new k(_);for(t=1;t<_;++t)d[t]=d[t-1]+l[t-1]<<1;var g;if(n){g=new k(1<<_);var v=15-_;for(t=0;t<r;++t)if(e[t])for(var c=t<<4|e[t],o=_-e[t],a=d[e[t]-1]++<<o,i=a|(1<<o)-1;a<=i;++a)g[_e[a]>>v]=c}else for(g=new k(r),t=0;t<r;++t)e[t]&&(g[t]=_e[d[e[t]-1]++]>>15-e[t]);return g}),R=new s(288);for(f=0;f<144;++f)R[f]=8;var f;for(f=144;f<256;++f)R[f]=9;var f;for(f=256;f<280;++f)R[f]=7;var f;for(f=280;f<288;++f)R[f]=8;var f,je=new s(32);for(f=0;f<32;++f)je[f]=5;var f;var i_=P(R,9,1);var d_=P(je,5,1),J=function(e){for(var _=e[0],n=1;n<e.length;++n)e[n]>_&&(_=e[n]);return _},p=function(e,_,n){var r=_/8|0;return(e[r]|e[r+1]<<8)>>(_&7)&n},ee=function(e,_){var n=_/8|0;return(e[n]|e[n+1]<<8|e[n+2]<<16)>>(_&7)},g_=function(e){return(e+7)/8|0},c_=function(e,_,n){return(_==null||_<0)&&(_=0),(n==null||n>e.length)&&(n=e.length),new s(e.subarray(_,n))};var s_=["unexpected EOF","invalid block type","invalid length/literal","invalid distance","stream finished","no stream handler",,"no callback","invalid UTF-8 data","extra field too long","date not in range 1980-2099","filename too long","stream finishing","invalid zip data"],m=function(e,_,n){var r=new Error(_||s_[e]);if(r.code=e,Error.captureStackTrace&&Error.captureStackTrace(r,m),!n)throw r;return r},u_=function(e,_,n,r){var t=e.length,l=r?r.length:0;if(!t||_.f&&!_.l)return n||new s(0);var d=!n,g=d||_.i!=2,v=_.i;d&&(n=new s(t*3));var c=function(ge){var ce=n.length;if(ge>ce){var se=new s(Math.max(ce*2,ge));se.set(n),n=se}},o=_.f||0,a=_.p||0,i=_.b||0,y=_.l,T=_.d,M=_.m,A=_.n,U=t*8;do{if(!y){o=p(e,a,1);var E=p(e,a+1,3);if(a+=3,E)if(E==1)y=i_,T=d_,M=9,A=5;else if(E==2){var I=p(e,a,31)+257,te=p(e,a+10,15)+4,ae=I+p(e,a+5,31)+1;a+=14;for(var C=new s(ae),G=new s(19),u=0;u<te;++u)G[f_[u]]=p(e,a+u*3,7);a+=te*3;for(var le=J(G),e_=(1<<le)-1,__=P(G,le,1),u=0;u<ae;){var fe=__[p(e,a,e_)];a+=fe&15;var x=fe>>4;if(x<16)C[u++]=x;else{var b=0,F=0;for(x==16?(F=3+p(e,a,3),a+=2,b=C[u-1]):x==17?(F=3+p(e,a,7),a+=3):x==18&&(F=11+p(e,a,127),a+=7);F--;)C[u++]=b}}var ve=C.subarray(0,I),h=C.subarray(I);M=J(ve),A=J(h),y=P(ve,M,1),T=P(h,A,1)}else m(1);else{var x=g_(a)+4,V=e[x-4]|e[x-3]<<8,W=x+V;if(W>t){v&&m(0);break}g&&c(i+V),n.set(e.subarray(x,W),i),_.b=i+=V,_.p=a=W*8,_.f=o;continue}if(a>U){v&&m(0);break}}g&&c(i+131072);for(var n_=(1<<M)-1,r_=(1<<A)-1,N=a;;N=a){var b=y[ee(e,a)&n_],S=b>>4;if(a+=b&15,a>U){v&&m(0);break}if(b||m(2),S<256)n[i++]=S;else if(S==256){N=a,y=null;break}else{var oe=S-254;if(S>264){var u=S-257,z=Ge[u];oe=p(e,a,(1<<z)-1)+He[u],a+=z}var B=T[ee(e,a)&r_],O=B>>4;B||m(3),a+=B&15;var h=o_[O];if(O>3){var z=Ne[O];h+=ee(e,a)&(1<<z)-1,a+=z}if(a>U){v&&m(0);break}g&&c(i+131072);var ie=i+oe;if(i<h){var de=l-h,t_=Math.min(h,ie);for(de+i<0&&m(3);i<t_;++i)n[i]=r[de+i]}for(;i<ie;++i)n[i]=n[i-h]}}_.l=y,_.p=N,_.b=i,_.f=o,y&&(o=1,_.m=M,_.d=T,_.n=A)}while(!o);return i!=n.length&&d?c_(n,0,i):n.subarray(0,i)};var p_=new s(0);var m_=function(e){(e[0]!=31||e[1]!=139||e[2]!=8)&&m(6,"invalid gzip data");var _=e[3],n=10;_&4&&(n+=(e[10]|e[11]<<8)+2);for(var r=(_>>3&1)+(_>>4&1);r>0;r-=!e[n++]);return n+(_&2)},x_=function(e){var _=e.length;return(e[_-4]|e[_-3]<<8|e[_-2]<<16|e[_-1]<<24)>>>0};function Ke(e,_){var n=m_(e);return n+8>e.length&&m(6,"invalid gzip data"),u_(e.subarray(n,-8),{i:2},_&&_.out||new s(x_(e)),_&&_.dictionary)}var y_=typeof TextDecoder<"u"&&new TextDecoder,w_=0;try{y_.decode(p_,{stream:!0}),w_=1}catch{}var D=new Map,$e=new Map,h_=new Set(["linear","ext","avatar","extended","hand"]);function U_(e){if(!h_.has(e))return Promise.resolve(!1);if(!D.has(e)){let _=async()=>{let n=await fetch(new URL(`${e}-wgsl.json.gz`,import.meta.url));if(!n.ok)throw Error(`Native spell programs ${e}: HTTP ${n.status}`);let r=new Uint8Array(await n.arrayBuffer()),{programs:t,stages:l}=JSON.parse(new TextDecoder().decode(r[0]===31&&r[1]===139?Ke(r):r));for(let[d,[g,v]]of Object.entries(t))$e.set(d,{name:"spell",vertex:l[g],fragment:l[v]});return!0};D.set(e,_().catch(n=>{throw D.delete(e),n}))}return D.get(e)}var Ze=new WeakMap,b_=L((e,_)=>{let n=_.object.instanceMatrix,r=Ze.get(n);r||(r=new me(n.array,16),Ze.set(n,r));let t=[0,4,8,12].map(l=>K(r,"vec4",16,l));return t[0].onObjectUpdate(()=>{r.version=n.version}),Z(...t)}),Ye={modelMatrix:Ce,viewMatrix:j,modelViewMatrix:Ae,normalMatrix:Me,projectionMatrix:q,cameraPosition:H,drViewportSize:X},ne=new WeakMap,Je=new ue(new Uint8Array([0,0,0,0]),1,1);Je.needsUpdate=!0;var S_=new pe(1,1),k_=$(`fn foliageDepth(p:vec3f,root:f32,flat:f32,eye:vec3f,view:mat4x4f,proj:mat4x4f)->f32 {
   var hit=p;
   if(flat>.5 && eye.y>p.y+.02) {
     let y=root+.004+max(p.y-root,0.)*.03;
@@ -24185,4 +24475,4 @@ fn dr_foeGlow_frag_main(vUv: vec3<f32>, vCol: vec3<f32>, vShape: vec2<f32>) -> d
   }
   let clip=proj*view*vec4f(hit,1.);
   return clamp(clip.z/clip.w,0.,1.);
-}`),re=class extends xe{setupPosition(_){this.useSourceSkin&&_.object.isSkinnedMesh&&super.setupPosition(_)}};function Xe(e){return ne.has(e)||ne.set(e,$(e.wgsl)),ne.get(e)}function Qe(e,_,n){let r={};for(let t of e.uniforms){let l="arg_"+t.name;if(n?.[t.name]){r[l]=n[t.name];continue}if(t.name==="instanceMatrix"){r[l]=b_();continue}if(Ye[t.name]){r[l]=Ye[t.name];continue}let d=_.uniforms[t.name];if(!d){let v={float:he,int:Se,vec2:Q,vec3:De,vec4:Ue,mat3:Me,mat4:Z}[t.type](0);if(!t.count)r[l]=v;else for(let g=0;g<t.count;g++)r[`${l}_${g}`]=v;continue}let c=v=>Fe(v(),v()?.isColor?"color":t.type).onRenderUpdate(v);if(!t.count)r[l]=c(()=>d.value);else for(let v=0;v<t.count;v++)r[`${l}_${v}`]=c(()=>d.value[v])}for(let[t,l]of e.textures.entries()){let d=_.uniforms[l.name],c=l.depth?S_:Je,v=Te(d.value??c),g=l.type==="sampler2DShadow",o=(g?v.compare(0):l.loadOnly?v:v.gather(0)).onRenderUpdate(()=>d.value??c);r[`drTex${t}`]=o,l.loadOnly||(r[`drSampler${t}`]=g?Re(o):o)}return r}function E_(e,_){if(!e.isShaderMaterial)return;let n=Ie(e,_),r=Ee[n]??$e.get(n);if(r)return A_(r,e)}function A_(e,_,n){let{vertex:r,fragment:t}=e,l=new re;l.useSourceSkin=r.inputs.some(o=>o.name==="drSkinnedPosition"),l.name="Dungeon "+e.name;let d=Qe(r,_,n),c=Qe(t,_,n);for(let o of r.inputs){let a={drSkinnedPosition:Pe,drSkinnedNormal:ze}[o.name];d["in_"+o.name]=o.name==="instanceColor"?L((i,y)=>K(y.object.instanceColor,"vec3"))():a??ye(o.name,o.type)}let v=new Map(r.outputs.map(o=>[o.name,Le(o.type,"drV_"+o.name)])),g=new Map(v);g.set("drWindowXY",Q(Y.x,X.y.sub(Y.y))),g.set("drFront",be.select(1,0));for(let o of t.inputs)c["in_"+o.name]=g.get(o.name);return l.vertexNode=L(()=>{let o=Xe(r)(d).toVar("drClip");for(let a of r.outputs)v.get(a.name).assign(we(a.read,a.type));return o})(),l.fragmentNode=Xe(t)(c),e.groundDepth&&(l.depthNode=M_({p:v.get("vWorld"),root:v.get("vRootY"),flat:v.get("vFlat"),eye:H,view:j,proj:q})),l}function V_(e,_){for(let n of["transparent","depthTest","depthWrite","depthFunc","colorWrite","side","forceSinglePass","blending","blendSrc","blendDst","blendEquation","blendSrcAlpha","blendDstAlpha","blendEquationAlpha","polygonOffset","polygonOffsetFactor","polygonOffsetUnits","toneMapped","fog","visible"])e[n]=_[n]}export{Ke as a,U_ as b,Qe as c,E_ as d,A_ as e,V_ as f};
+}`),re=class extends xe{setupPosition(_){this.useSourceSkin&&_.object.isSkinnedMesh&&super.setupPosition(_)}};function Xe(e){return ne.has(e)||ne.set(e,$(e.wgsl)),ne.get(e)}function Qe(e,_,n){let r={};for(let t of e.uniforms){let l="arg_"+t.name;if(n?.[t.name]){r[l]=n[t.name];continue}if(t.name==="instanceMatrix"){r[l]=b_();continue}if(Ye[t.name]){r[l]=Ye[t.name];continue}let d=_.uniforms[t.name];if(!d){let v={float:he,int:Se,vec2:Q,vec3:De,vec4:Ue,mat3:ke,mat4:Z}[t.type](0);if(!t.count)r[l]=v;else for(let c=0;c<t.count;c++)r[`${l}_${c}`]=v;continue}let g=v=>Fe(v(),v()?.isColor?"color":t.type).onRenderUpdate(v);if(!t.count)r[l]=g(()=>d.value);else for(let v=0;v<t.count;v++)r[`${l}_${v}`]=g(()=>d.value[v])}for(let[t,l]of e.textures.entries()){let d=_.uniforms[l.name],g=l.depth?S_:Je,v=Te(d.value??g),c=l.type==="sampler2DShadow",o=(c?v.compare(0):l.loadOnly?v:v.gather(0)).onRenderUpdate(()=>d.value??g);r[`drTex${t}`]=o,l.loadOnly||(r[`drSampler${t}`]=c?Re(o):o)}return r}function E_(e,_){if(!e.isShaderMaterial)return;let n=Ie(e,_),r=Ee[n]??$e.get(n);if(r)return M_(r,e)}function M_(e,_,n){let{vertex:r,fragment:t}=e,l=new re;l.useSourceSkin=r.inputs.some(o=>o.name==="drSkinnedPosition"),l.name="Dungeon "+e.name;let d=Qe(r,_,n),g=Qe(t,_,n);for(let o of r.inputs){let a={drSkinnedPosition:Pe,drSkinnedNormal:ze}[o.name];d["in_"+o.name]=o.name==="instanceColor"?L((i,y)=>K(y.object.instanceColor,"vec3"))():a??ye(o.name,o.type)}let v=new Map(r.outputs.map(o=>[o.name,Le(o.type,"drV_"+o.name)])),c=new Map(v);c.set("drWindowXY",Q(Y.x,X.y.sub(Y.y))),c.set("drFront",be.select(1,0));for(let o of t.inputs)g["in_"+o.name]=c.get(o.name);return l.vertexNode=L(()=>{let o=Xe(r)(d).toVar("drClip");for(let a of r.outputs)v.get(a.name).assign(we(a.read,a.type));return o})(),l.fragmentNode=Xe(t)(g),e.groundDepth&&(l.depthNode=k_({p:v.get("vWorld"),root:v.get("vRootY"),flat:v.get("vFlat"),eye:H,view:j,proj:q})),l}function V_(e,_){for(let n of["transparent","depthTest","depthWrite","depthFunc","colorWrite","side","forceSinglePass","blending","blendSrc","blendDst","blendEquation","blendSrcAlpha","blendDstAlpha","blendEquationAlpha","polygonOffset","polygonOffsetFactor","polygonOffsetUnits","toneMapped","fog","visible"])e[n]=_[n]}export{Ke as a,U_ as b,Qe as c,E_ as d,M_ as e,V_ as f};
