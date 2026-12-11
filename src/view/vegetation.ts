@@ -754,8 +754,7 @@ function chunked(inst: Inst, size: number, sortField?: string): Map<number, numb
   return out;
 }
 
-/** pack chosen fields of the given rows into an instanced attribute */
-function attr(inst: Inst, rows: number[], fields: readonly string[]): THREE.InstancedBufferAttribute {
+function instanceData(inst: Inst, rows: number[], fields: readonly string[]): Float32Array {
   const w = fields.length;
   const out = new Float32Array(rows.length * w);
   const at = fields.map((f) => inst.fields.indexOf(f));
@@ -763,8 +762,22 @@ function attr(inst: Inst, rows: number[], fields: readonly string[]): THREE.Inst
     const o = rows[k] * inst.stride;
     for (let j = 0; j < w; j++) out[k * w + j] = at[j] >= 0 ? inst.data[o + at[j]] : 0;
   }
-  return new THREE.InstancedBufferAttribute(out, w);
+  return out;
 }
+
+/** Pack chosen fields of the given rows into an instanced attribute. */
+function attr(inst: Inst, rows: number[], fields: readonly string[]): THREE.InstancedBufferAttribute {
+  return new THREE.InstancedBufferAttribute(instanceData(inst, rows, fields), fields.length);
+}
+
+const plantLayout = {
+  aRoot: ['x', 'y', 'z'],
+  aXf: ['size', 'height', 'yaw', 'seed'],
+  aCol: ['r', 'g', 'b', 'glow'],
+  aEnv: ['wr', 'wg', 'wb', 'lit'],
+  aTilt: ['tilt'],
+};
+const plantFields = Object.values(plantLayout).flat();
 
 export class VegetationView {
   readonly root = new THREE.Group();
@@ -871,11 +884,13 @@ export class VegetationView {
         const geo = new THREE.InstancedBufferGeometry();
         geo.index = base.index;
         for (const k of ['position', 'normal', 'uv', 'aBend', 'aPart']) geo.setAttribute(k, base.getAttribute(k));
-        geo.setAttribute('aRoot', attr(inst, rows, ['x', 'y', 'z']));
-        geo.setAttribute('aXf', attr(inst, rows, ['size', 'height', 'yaw', 'seed']));
-        geo.setAttribute('aCol', attr(inst, rows, ['r', 'g', 'b', 'glow']));
-        geo.setAttribute('aEnv', attr(inst, rows, ['wr', 'wg', 'wb', 'lit']));
-        geo.setAttribute('aTilt', attr(inst, rows, ['tilt']));
+        // Five mesh attributes plus one instance stream fit the WebGPU eight-buffer limit.
+        const data = new THREE.InstancedInterleavedBuffer(instanceData(inst, rows, plantFields), plantFields.length);
+        let offset = 0;
+        for (const [name, fields] of Object.entries(plantLayout)) {
+          geo.setAttribute(name, new THREE.InterleavedBufferAttribute(data, fields.length, offset));
+          offset += fields.length;
+        }
         geo.instanceCount = rows.length;
         const box = this.boundsOf(inst, rows, name === 'ivy' ? 1 : 1.4);
         geo.boundingBox = box.clone();
