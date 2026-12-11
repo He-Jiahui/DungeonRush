@@ -1,3 +1,4 @@
+import {volumeEditor} from '../timeline/volumeEditor';
 import { battles, storeBattle, type BattleAsset } from './battleAssets';
 import { command } from '../timeline/contentBrowser';
 import { objectFields } from './workbench';
@@ -44,6 +45,7 @@ export function battlePage(host: HTMLElement, id: string, onChange: () => void, 
     undo.disabled = !state.undo.length;
     redo.disabled = !state.redo.length;
     tools.append(name, undo, redo, command('插入当前技能', insert));
+    if(draft.effect.type==='hitVolume'){volumeEditor(host.querySelector('[data-battle-fields]')!,draft.effect,v=>{draft.effect=v;edit();});return;}
     objectFields(host.querySelector('[data-battle-fields]')!, draft.effect, edit, {
       skip: ['type'],
       choices: (k) =>

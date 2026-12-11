@@ -120,6 +120,11 @@ export function validateAxis(
         (e.falloff ?? 1) > 1)
     )
       throw Error(key + ' 连锁参数无效');
+    if(e.type==='hitVolume'){
+      if(!Number.isFinite(e.duration)||e.duration<0||!e.layers.some(l=>l.operation==='add')||!e.onHit.length)throw Error(key+' 判定体需要叠加层和命中效果');
+      for(const l of e.layers)if(![l.x,l.y,l.z,l.yaw,l.radius,l.height,l.width,l.length,l.arc].every(Number.isFinite)||Math.min(l.radius,l.height,l.width,l.length)<=0||l.arc<=0||l.arc>360)throw Error(key+' 判定体尺寸无效');
+      if(e.onHit.some(hit=>hit.shape?.kind!=='target'))throw Error(key+' 命中效果须作用于判定体命中的单位');
+    }
     if (e.type === 'pulseWave' && (e.speed <= 0 || e.radius <= 0 || e.radius / e.speed > 60))
       throw Error(key + ' 波速或半径无效');
     if (e.selectAt && e.selectAt.range < 0) throw Error(key + ' 选点距离无效');

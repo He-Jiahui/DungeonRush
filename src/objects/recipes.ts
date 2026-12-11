@@ -1,5 +1,7 @@
 import type { EffectDef, School, Shape } from '../core/types';
+import {volumeLayer} from '../core/hitVolume';
 export const effectNames = {
+  hitVolume:'命中判定体',status:'施加状态',
   lightningChain:'闪电链',mendingChain:'治疗链',mendingWave:'治疗波',lightWave:'光波',
   damage: '伤害',
   heal: '治疗',
@@ -66,6 +68,8 @@ export function recipe(k: string): EffectDef | undefined {
       };
     case 'zone':
       return poison;
+    case 'hitVolume':return {type:'hitVolume',duration:0,anchor:'caster',follow:true,splitDamage:false,affects:'enemies',layers:[volumeLayer()],onHit:[{type:'damage',shape:{kind:'target'},amount:{power:1}}]};
+    case 'status':return {type:'status',shape:{kind:'target'},status:'st.sundered'};
     case 'summon':
       return {
         type: 'summon',

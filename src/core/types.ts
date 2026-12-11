@@ -140,6 +140,10 @@ export type Affects = 'enemies' | 'allies' | 'self' | 'all';
 
 export interface Selection {mode:'target'|'self'|'ground'|'mouse'|'nearest'|'casting';sample:'start'|'release'|'each';range:number;center:'caster'|'point'}
 export interface ScatterEffect extends EffectBase {type:'scatter';followWarning?:boolean;lockBefore?:number;impactFx?:string;residue?:ZoneEffect;count:number;radius:number;spacing:number;perWave:number;interval:number;delay:number;afterCast:boolean;shape:Shape;visual:string;onHit:EffectDef[]}
+export interface HitVolumeEffect extends EffectBase {
+  type:'hitVolume';duration:number;anchor:'caster'|'aim'|'target';follow:boolean;splitDamage:boolean;
+  layers:import('./hitVolume').VolumeLayer[];onHit:(DamageEffect|HealEffect|StatusEffect)[];
+}
 export interface CameraEffect extends EffectBase {type:'camera';shake:number;zoom:number;offset:[number,number,number];focus:boolean;duration:number}
 export interface PresentationEffect extends EffectBase {type:'soundCue'|'hitPause';sound:string;gain:number;duration:number}
 interface EffectBase {
@@ -577,7 +581,7 @@ export interface PeriodicEffect extends EffectBase {
   consume?: readonly string[];
 }
 export type EffectDef =
-  | PulseWaveEffect | ScatterEffect | CameraEffect | PresentationEffect | DamageEffect | HealEffect | ShieldEffect | StatusEffect | ProjectileEffect | ZoneEffect | DashEffect | CoverEffect | SelectEnemiesEffect
+  | HitVolumeEffect | PulseWaveEffect | ScatterEffect | CameraEffect | PresentationEffect | DamageEffect | HealEffect | ShieldEffect | StatusEffect | ProjectileEffect | ZoneEffect | DashEffect | CoverEffect | SelectEnemiesEffect
   | DisplaceEffect | TauntEffect | InterruptEffect | ResourceEffect | RestoreChargesEffect | CleanseEffect | DetonateEffect
   | SummonEffect | ReviveEffect | CustomEffect | GroupCheckEffect | PartyZonesEffect | GaugeEffect | HazardPatternEffect | SelectPartyEffect | ChainEffect | BranchEffect | PrimeEffect | ScaleThreatEffect | FollowerEffect | PeriodicEffect | WithStacksEffect | ConsecutiveHitsEffect | ExtendStatusEffect | SpreadStatusEffect | FixateEffect | RepositionEffect | DetonateZoneEffect | DistractionEffect | CountEnemiesEffect | RaiseThreatEffect | PoiseStrikeEffect | ReturnStrikeEffect | RearmTrapsEffect | AdvanceComboEffect | NotchFinisherEffect | DamageResponseEffect | (EffectBase & {type:'payHealth'; fraction:number; floor:number}) | CallPackEffect | ReinforcementsEffect | (EffectBase & {type:'consumeCaster'});
 

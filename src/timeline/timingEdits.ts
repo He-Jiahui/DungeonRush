@@ -91,6 +91,12 @@ export function editPhase(a: SkillAxis, key: string, edge: Edge, delta: number) 
 }
 
 export function trimAxisItem(a: SkillAxis, key: string, edge: 'left' | 'right', delta: number) {
+  const event=a.events.find(e=>e.key===key);
+  if(event?.effect.type==='hitVolume'&&!event.eventAsset){
+    if(edge==='right')event.effect.duration=atLeast(event.effect.duration+delta,frame);
+    else {const start=eventTime(a,event),shift=Math.max(-start,Math.min(snap(delta),event.effect.duration-frame));repositionEvent(a,event,start+shift);event.effect.duration-=shift;}
+    fitRecovery(a);return;
+  }
   const item = a.clips.find((c) => c.key === key) ?? a.windows?.find((w) => w.key === key);
   if (!item) return;
   if (edge === 'right') item.duration = atLeast(item.duration + delta, frame);

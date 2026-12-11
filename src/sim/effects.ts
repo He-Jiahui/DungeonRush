@@ -1,3 +1,4 @@
+import {activateHitVolume} from './hitVolume';
 import {runChain,runPulseWave} from './propagation';
 import {detonateZone,distract,resolveFieldCount} from './fieldActions';
 import {advanceCombo, rearmTraps, returnStrike} from './followups';
@@ -291,6 +292,7 @@ function applyEffect(w: World, eff: EffectDef, ctx: EffectCtx, serial: number, t
   const caster = ctx.caster;
   const mult = ctx.amountMult ?? 1;
   switch (eff.type) {
+    case 'hitVolume':activateHitVolume(w,eff,ctx);return;
     case 'scatter':scatter(w,ctx,eff);return;
     case 'camera':w.emit({type:'skillCamera',id:caster.id,abilityId:ctx.abilityId,point:ctx.aimPoint,cue:eff});return;
     case 'soundCue':case 'hitPause':w.emit({type:'presentationCue',id:caster.id,abilityId:ctx.abilityId,point:ctx.aimPoint,cue:eff});return;
