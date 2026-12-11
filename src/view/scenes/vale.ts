@@ -98,7 +98,7 @@ export function valeSurface(d: Disposer, layer: number | 'architecture' | 'meado
   m.customProgramCacheKey = () => `vale-${layer}-${wet}-${outdoor}`;
   return m;
 }
-export function valeLandscape(l: DungeonLayout, root: T.Group, d: Disposer, time: T.IUniform, high = false) {
+export function valeLandscape(l: DungeonLayout, root: T.Group, d: Disposer, time: T.IUniform, high = false, native = false) {
   const floor = groundOf(l);
   const pos: number[] = [],
     idx: number[] = [];
@@ -162,7 +162,7 @@ export function valeLandscape(l: DungeonLayout, root: T.Group, d: Disposer, time
   basin.rotation.x=-Math.PI/2;
   basin.position.set(pool.pos.x,poolY,pool.pos.z);
   root.add(basin);
-  valeMeadow(l, root, d, h, time);
+  valeMeadow(l, root, d, h, time, native);
   const mat = valeSurface(d, 'architecture', false, true);
   const put = (b: MeshBuilder, x: number, y: number, z: number, s: number, yaw = 0) => {
     const m = new T.Mesh(d.add(b.build()), mat);

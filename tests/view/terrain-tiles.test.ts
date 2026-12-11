@@ -1,8 +1,44 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {BufferGeometry, Float32BufferAttribute, Group, Mesh, MeshStandardMaterial, Vector3} from 'three';
+import {BufferGeometry, Float32BufferAttribute, Frustum, Group, InstancedMesh, Matrix4, Mesh, MeshStandardMaterial, PerspectiveCamera, Scene, Vector3, type Material, type WebGLRenderer} from 'three';
 import {Disposer} from '../../src/view/util';
 import {addTerrainTiles} from '../../src/view/scenes/terrain-tiles';
+import {valeMeadow} from '../../src/view/scenes/vale-meadow';
+import {buildLayout} from '../../src/run';
+
+test('Crags grass and both flower species keep the visible tile instances after camera turns', () => {
+  const original = new Group(), native = new Group(), owner = new Disposer();
+  const layout = buildLayout('dg.crags', 242);
+  const height = (x:number,z:number) => .2*x-.05*z;
+  for (const root of [original, native]) {
+    valeMeadow(layout, root, owner, height, {value:0}, root === native);
+    root.position.set(-4, 1, 2);
+    root.updateMatrixWorld(true);
+  }
+  const camera = new PerspectiveCamera(52, 1.6, .1, 90), frustum = new Frustum();
+  const batches = native.children as InstancedMesh<BufferGeometry,Material>[];
+  assert.equal(batches.length, 3);
+  const draws = new Set<string>();
+  for (const [x,z,dx,dz] of [[28,30,1,1],[28,30,-1,1],[95,70,-1,-1]]) {
+    camera.position.set(x,height(x,z)+3,z);
+    camera.lookAt(x+dx,camera.position.y-.08,z+dz);
+    camera.updateMatrixWorld();
+    frustum.setFromProjectionMatrix(new Matrix4().multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
+    for (const mesh of batches) {
+      mesh.onBeforeRender({} as WebGLRenderer,new Scene(),camera,mesh.geometry,mesh.material,native);
+      let count=0;
+      for (const tile of original.children as InstancedMesh[]) {
+        if (tile.name!==mesh.name || !frustum.intersectsObject(tile)) continue;
+        assert.deepEqual(mesh.instanceMatrix.array.subarray(count*16,(count+tile.count)*16),tile.instanceMatrix.array);
+        count+=tile.count;
+      }
+      assert.equal(mesh.count,count);
+      if (count>0) draws.add(mesh.name);
+    }
+  }
+  assert.equal(draws.size,3);
+  owner.dispose();
+});
 
 test('uneven terrain tiles cover every source triangle once and bound their shared edge vertices',()=>{
   const columns=52,rows=57,positions=[],indices=[];

@@ -4,12 +4,14 @@ import * as T from 'three';
 import type { DungeonLayout } from '../../core/types';
 import { type Disposer, hash2 } from '../util';
 import { picture, batch, pose } from './assets';
+import { cropBatch } from './crops';
 export function valeMeadow(
   l: DungeonLayout,
   root: T.Group,
   d: Disposer,
   h: (x: number, z: number) => number,
   time: T.IUniform,
+  native = false,
 ) {
   const g = d.add(new T.BufferGeometry()),
     pos: number[] = [],
@@ -56,6 +58,11 @@ export function valeMeadow(
     d.add(new T.MeshLambertMaterial({ map: picture(d, 'vale-' + n), alphaTest: 0.42, side: T.DoubleSide })),
   );
   for (const m of [mat,...flowers]) floorCoverDepth(m);
+  const species = [
+    { name: 'Vale blades', geometry: g, material: mat },
+    { name: 'Vale lupins', geometry: fg, material: flowers[0] },
+    { name: 'Vale poppies', geometry: fg, material: flowers[1] },
+  ].map(plant => ({...plant, tiles: [] as T.InstancedMesh[]}));
   for (let z0 = 0; z0 < l.rows; z0 += 24)
     for (let x0 = 0; x0 < l.cols; x0 += 24) {
       const grass: T.Matrix4[] = [],
@@ -76,8 +83,21 @@ export function valeMeadow(
           for (const angle of [0, Math.PI / 2])
             fl[(x0 + z0) % 5 === 0 ? 1 : 0].push(pose(x, y - 0.03, z, angle + k, 0.56 + 0.33 * hash2(k, 4)));
       }
-      const tufts = batch(root, g, mat, grass, false);
-      if (tufts) tufts.name = 'Vale blades';
-      fl.forEach((arr, i) => batch(root, fg, flowers[i], arr, false));
+      for (const [kind, instances] of [grass, ...fl].entries()) {
+        const plant = species[kind];
+        const tile = batch(root, plant.geometry, plant.material, instances, false);
+        if (!tile) continue;
+        tile.name = plant.name;
+        if (native) {
+          tile.removeFromParent();
+          tile.computeBoundingSphere();
+          plant.tiles.push(tile);
+        }
+      }
     }
+  for (const {tiles, geometry, material, name} of species) {
+    if (!tiles.length) continue;
+    const capacity = tiles.reduce((sum, tile) => sum + tile.count, 0);
+    cropBatch(root, d, geometry, material, name, capacity, false).tiles.push(...tiles);
+  }
 }
