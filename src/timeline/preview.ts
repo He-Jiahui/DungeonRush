@@ -47,6 +47,8 @@ export function modelForSkill(id: string) {
 }
 export type Scenario = 'hit' | 'miss' | 'interrupt';
 export class Preview {
+  formation?:import('./formation').Formation;
+  private formationTarget?:Entity;
   flow?: SkillFlow;
   flowState = '';
   graphFrame:ReturnType<typeof inspectFlow>;
@@ -148,6 +150,8 @@ export class Preview {
         ? (this.unit.id as ClassKey)
         : (ownerClass?.key ?? players.get(object?.kind === 'skill' ? object.base : a.id) ?? 'tank');
     // The preview runs in its own page. Cache lookups in the actor graph read the same draft as the simulation.
+    if(!a.display){delete def.display;delete definition(a.id).display;}
+    if(!a.powerEnvelope){delete def.powerEnvelope;delete definition(a.id).powerEnvelope;}
     Object.assign(definition(a.id), def);
     this.settings = { ...this.settings, quality: this.quality };
     this.view.applySettings(this.settings);
@@ -170,12 +174,14 @@ export class Preview {
     for (const e of [...w.hostiles()]) w.despawn(e.id);
     const dist = this.scenario === 'miss' ? Math.max(14, def.range + 4) : this.distance;
     const center = w.layout.rooms.find((r) => r.kind === 'boss')!.center;
-    w.teleport(p, w.nearestWalkable(center, p.radius), 0);
+    const formation=this.formation;
+    const placed=(v:{x:number;z:number})=>({x:center.x+v.x,z:center.z+v.z});
+    w.teleport(p, w.nearestWalkable(formation?placed(formation.player):center, p.radius), 0);
     const enemy = w.spawnEnemy(
       this.unit && !this.unit.player
         ? this.unit.id
         : (ownerEnemy?.id ?? owners.get(a.id) ?? 'mob.ember.crusher'),
-      w.nearestWalkable({ x: p.pos.x, z: p.pos.z + dist }, 0.75),
+      w.nearestWalkable(formation?placed(formation.enemy):{ x: p.pos.x, z: p.pos.z + dist }, 0.75),
     );
     enemy.brain = null;
     this.actor = (this.unit ? this.unit.player : players.has(a.id) || object?.kind === 'skill') ? p : enemy;
@@ -189,7 +195,17 @@ export class Preview {
     this.target = def.targeting === 'ally' ? this.actor : this.actor === p ? enemy : p;
     this.target.hp = Math.max(1, Math.floor(this.target.stats.maxHp * 0.55));
     const payload = effectPayloads([...(def.effects ?? []), ...(def.channelEffects ?? [])]);
-    if (payload.some((e) => e.type === 'chain' || e.type === 'pulseWave')) {
+    this.formationTarget=undefined;
+    if(formation){
+      const staged=new Map<string,Entity>([['player',p],['enemy',enemy]]);
+      for(const extra of formation.extras){
+        const pos=w.nearestWalkable(placed(extra),.6);
+        const actor=extra.side==='enemy'?w.spawnEnemy(extra.unit,pos):w.spawnPartyMember(meta.buildMemberSpec(newProfile(this.settings),extra.unit as ClassKey,{isPlayer:false,playerRole:specRole({classKey:cls,spec})}),pos,0);
+        actor.brain=null;if(extra.side==='friend')actor.hp*=.6;staged.set(extra.key,actor);
+      }
+      const chosen=staged.get(formation.target??'');
+      if(chosen && (def.targeting==='ally'?chosen.team===this.actor.team:chosen.team!==this.actor.team)){this.target=chosen;this.formationTarget=chosen;}
+    } else if (payload.some((e) => e.type === 'chain' || e.type === 'pulseWave')) {
       // Stage a diagonal so neighbouring recipients are visible from the player's orbit.
       for (const [i, cls] of (['healer', 'dps'] as const).entries()) {
         const z = p.pos.z + 2 + i * 2;
@@ -207,7 +223,8 @@ export class Preview {
         mob.brain = null;
       }
     }
-    if (this.actor !== p) w.teleport(enemy, enemy.pos, Math.PI);
+    if (formation)w.teleport(this.actor,this.actor.pos,Math.atan2(this.target.pos.x-this.actor.pos.x,this.target.pos.z-this.actor.pos.z));
+    else if (this.actor !== p) w.teleport(enemy, enemy.pos, Math.PI);
     this.actor.abilities = [
       ...this.actor.abilities.filter((x) => x.def.id !== a.id),
       { def, cooldownLeft: 0, lockout: 0, charges: 1 },
@@ -331,7 +348,8 @@ export class Preview {
     }
     const id = flow.steps[this.nextStep],
       def = this.actor.abilities.find((s) => s.def.id === id)!.def;
-    const target = def.targeting === 'ally' ? this.actor : this.hostile;
+    const candidate=this.formationTarget;
+    const target=candidate && (def.targeting==='ally'?candidate.team===this.actor.team:candidate.team!==this.actor.team)?candidate:def.targeting === 'ally' ? this.actor : this.hostile;
     this.target = target;
     const w = this.session.world;
     const aim = { yaw: this.actor.yaw, targetId: target.id, point: { ...target.pos } };

@@ -654,6 +654,8 @@ export const HUD_ROLE_TAGS = [
 export type HudRoleTag = typeof HUD_ROLE_TAGS[number];
 
 export interface AbilityDef {
+  display?:{name?:string;description?:string;iconAsset?:string};
+  powerEnvelope?:import('../objects/curve').CurveKey[];
   timingWindows?: import('../timeline/axis').TimingWindow[];
   flows?:import('../timeline/flows').SkillFlow[];
   timedEffects?: import('../timeline/axis').BattleKey[];

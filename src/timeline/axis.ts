@@ -76,6 +76,8 @@ export type SkillRules = Pick<AbilityDef, 'name' | 'description' | 'cooldown'> &
     >
   >;
 export interface SkillAxis {
+  display?:{name?:string;description?:string;iconAsset?:string};
+  powerEnvelope?:import('../objects/curve').CurveKey[];
   sourceGain?: number;
   rules?: SkillRules;
   flows?: import('./flows').SkillFlow[];
@@ -138,6 +140,8 @@ export function applyAxis(def: AbilityDef, axis = axes.get(def.id)): AbilityDef 
     ...def,
     ...axis.rules,
     flows: axis.flows,
+    ...(axis.display ? {display:axis.display} : {}),
+    ...(axis.powerEnvelope?{powerEnvelope:axis.powerEnvelope}:{}),
     timingWindows: axis.windows?.filter(w=>!trackOf(axis,w)?.muted),
     ...(axis.targeting ? { targeting: axis.targeting } : {}),
     ...(axis.range !== undefined ? { range: axis.range } : {}),

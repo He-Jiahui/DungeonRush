@@ -1,5 +1,7 @@
 import { installFlowPanel } from './flowPanel';
 import { detailsFilter, installEditorMenus, installOutline } from './editorChrome';
+import {skillProperties} from './skillProperties';
+import {formationEditor,type Formation} from './formation';
 import { contentBrowser, chooseAsset, dialogPage, command, dropRef, refKey, type AssetEntry, type AssetRef } from './contentBrowser';
 import { assetLinks } from './assetLinks';
 import { units } from '../objects/install';
@@ -124,6 +126,7 @@ function changeSkill(id: string) {
   if (preview) preview.unit = undefined;
   select('skills').value = id;
   axis = structuredClone(drafts.get(id) ?? baseline.get(id)!);
+  preview.formation=formations.get(id);
   const saved = skillViews.get(id);
   selected = saved?.selected ?? 'timing';
   undo = saved?.undo ?? [];
@@ -456,6 +459,7 @@ function newEffect(k: string): EffectDef {
       };
 }
 let activeLane = '';
+const formations=new Map<string,Formation>();
 let multi = new Set<string>();
 const windowLabels={link:'连段取消窗口',dodge:'闪避取消窗口',buffer:'输入缓冲窗口'};
 const skillViews = new Map<string,{selected:string;frame:number;undo:SkillAxis[];redo:SkillAxis[];activeLane:string;camera:ReturnType<Preview['cameraPose']>;zoom:string}>();
@@ -501,7 +505,7 @@ function insert(a: SkillAxis, k: string, t: number, track?: string, kind = selec
 function add(k: string, t = frame / 60, target?: AxisTrack, kind = (target?.kind ?? select('kind').value) as TrackKind) {
   if (!k) return;
   const lanes = axisTracks(axis);
-  const lane = target ?? lanes.find((v) => v.id === activeLane && v.kind === kind) ?? lanes.find((v) => v.kind === kind);
+  const lane = (target&&lanes.find(l=>l.id===target.id)) ?? lanes.find((v) => v.id === activeLane && v.kind === kind) ?? lanes.find((v) => v.kind === kind);
   if (lane && lane.kind !== kind) return status('请选择同类型素材', true);
   edit((a) => {
     const created = { id: unique(), name: trackKindNames[kind], kind };
@@ -564,6 +568,7 @@ function lanes() {
       root.querySelector('.active-lane')?.scrollIntoView({block: 'nearest'});
     });
     const actions: [string, () => void][] = [['增加轨道…', create]];
+    actions.push(['在此帧添加战斗事件…',()=>pickClip(lane?.kind==='battle'?lane:axisTracks(axis).find(l=>l.kind==='battle')??{id:unique(),kind:'battle',name:trackKindNames.battle},time)]);
     if (!lane) return actions;
     actions.unshift(['插入片段…', () => pickClip(lane,time)]);
     actions.push(['编辑轨道…', () => trackDialog(lane, false, (next) =>
@@ -616,6 +621,7 @@ function lanes() {
       root.querySelector('.active-lane')?.classList.remove('active-lane');
       wrap.classList.add('active-lane');
     });
+    if(lane)label.onclick=ev=>{if(ev.target===label){selected='track:'+lane.id;fields();}};
     track.onpointerdown = (e) => {
       if (e.button === 0 && e.target === track) {
         stop();
@@ -807,6 +813,14 @@ function lanes() {
 function fields() {
   const panel = el('fields');
   panel.replaceChildren();
+  skillProperties(panel,axis,definition(axis.id),edit);
+  const selectedTrack=selected.startsWith('track:')?axisTracks(axis).find(t=>t.id===selected.slice(6)):undefined;
+  if(selectedTrack){
+    title('轨道属性 · '+selectedTrack.name);
+    button(panel,'编辑名称与颜色',()=>trackDialog(selectedTrack,false,t=>edit(a=>{a.tracks=axisTracks(a).map(v=>v.id===t.id?t:v);})));
+    button(panel,selectedTrack.muted?'启用轨道':'静音轨道',()=>edit(a=>{a.tracks=axisTracks(a).map(v=>v.id===selectedTrack.id?{...v,muted:!v.muted}:v);}));
+    el<HTMLButtonElement>('copy').disabled=el<HTMLButtonElement>('del').disabled=true;return;
+  }
   function title(t: string) {
     const h = document.createElement('h3');
     h.textContent = t;
@@ -833,7 +847,13 @@ function fields() {
     };
   }
   function num(t: string, v: number, set: (a: SkillAxis, n: number) => void) {
-    field(t, v, null, (s) => edit((a) => set(a, Number(s))));
+    const row=document.createElement('label'),control=document.createElement('span'),slider=document.createElement('input'),value=document.createElement('output');
+    slider.type='range';slider.ariaLabel=t;const integral=/帧|数量|弹数|穿透|次数/.test(t),signed=/偏移|朝向|角度|重力/.test(t);
+    const ceiling=/原作特效强度/.test(t)?1:/度/.test(t)&&! /速度|强度/.test(t)?360:Math.max(integral?60:2,Math.ceil(Math.abs(v)*2));
+    slider.min=String(Math.min(v,signed?-ceiling:0));slider.max=String(Math.max(v,ceiling));slider.step=integral?'1':'any';slider.value=String(v);
+    const number=()=>integral?Math.round(Number(slider.value)):Math.round(Number(slider.value)*1000)/1000;
+    value.textContent=String(v);slider.oninput=()=>{value.textContent=String(number());};slider.onchange=()=>edit(a=>set(a,number()));
+    control.className='scrub-value';control.append(slider,value);row.append(t,control);panel.append(row);
   }
   const c = axis.clips.find((v) => v.key === selected),
     e = axis.events.find((v) => v.key === selected);
@@ -1187,6 +1207,12 @@ function fields() {
     num('释放 / 秒', axis.windup, (a, n) => (a.windup = n));
     num('后摇 / 秒', axis.recovery, (a, n) => (a.recovery = n));
     if (axis.channel) {
+      button(panel,'删除引导阶段',()=>edit(a=>{
+        const removed=new Set(a.events.filter(k=>k.phase==='channel'||k.phase==='pulse').map(k=>k.key));
+        a.events=a.events.filter(k=>!removed.has(k.key));a.clips=a.clips.filter(c=>c.trigger!=='pulse'&&(!c.event||!removed.has(c.event)));
+        const end=Math.max(a.windup+a.recovery,...a.events.filter(k=>k.phase==='release').map(k=>a.windup+k.at),...(a.windows??[]).map(w=>w.at+w.duration));
+        a.recovery=Math.max(a.recovery,end-a.windup);delete a.channel;selected='timing';
+      }));
       num('引导 / 秒', axis.channel.duration, (a, n) => (a.channel!.duration = n));
       num('脉冲间隔 / 秒', axis.channel.interval, (a, n) => (a.channel!.interval = n));
     }
@@ -1211,7 +1237,7 @@ function fields() {
 }
 function render() {
   el('skillId').textContent = axis.id;
-  el('name').textContent = abilityName(definition(axis.id));
+  el('name').textContent = axis.display?.name??abilityName({...definition(axis.id),display:undefined});
   fields();
   lanes();
   el<HTMLButtonElement>('undo').disabled = !undo.length;
@@ -1482,7 +1508,7 @@ function assetEntries(): AssetEntry[] {
   const list: AssetEntry[] = [];
   for (const [id,base] of baseline) {
     const a=drafts.get(id)??base;
-    list.push({kind:'skill',id,name:a.rules?.name!==base.rules?.name?a.rules?.name??abilityName(definition(id)):abilityName(definition(id)),folder:category(id)});
+    list.push({kind:'skill',id,name:a.display?.name??(a.rules?.name!==base.rules?.name?a.rules?.name??abilityName(definition(id)):abilityName({...definition(id),display:undefined})),folder:category(id)});
     for (const [i,f] of (a.flows??[]).entries()) list.push({kind:'flow',id:`${id}#${i}`,name:f.name,folder:f.owner});
   }
   for(const u of unitCatalog().values()) {
@@ -1567,7 +1593,7 @@ function removeAsset(r:AssetEntry) {
   }));
 }
 function studioIcon(r:AssetRef){
-    if(r.kind==='skill')return iconArt('skill.'+r.id,definition(r.id).icon??'◇');
+    if(r.kind==='skill')return iconArt((drafts.get(r.id)??baseline.get(r.id))?.display?.iconAsset??'skill.'+r.id,definition(r.id).icon??'◇');
     if(r.kind==='gear')return iconArt('item.'+r.id,ITEM_BASES.find(v=>v.id===r.id)?.icon??'◇');
     if(['fx','motion','unit','model'].includes(r.kind)){
       const img=document.createElement('img');img.alt='';img.draggable=false;
@@ -1601,6 +1627,10 @@ const drawer=contentBrowser({entries:assetEntries,open:openAsset,starred:r=>star
   }});
 configureReferences({open:openAsset,locate:drawer.locate,icon:studioIcon});
 el('drawerToggle').onclick=()=>drawer.show(!document.body.classList.contains('drawer-open'));
+el('formation').onclick=()=>formationEditor(formations.get(axis.id),preview.distance,assetEntries().filter(r=>r.kind==='unit'),f=>{
+  if(f)formations.set(axis.id,f);else formations.delete(axis.id);
+  preview.formation=f;stop();currentPreview().load(axis);seek(0);play();
+});
 el('browseCurrent').onclick=()=>{const current=opened.get(tabKey);if(current)drawer.locate(current);};
 const contentDock=el('contentDrawer'),glb=document.createElement('input');glb.type='file';glb.accept='.glb';glb.hidden=true;
 async function loadModel(file:File){

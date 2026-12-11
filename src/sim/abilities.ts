@@ -1,4 +1,5 @@
 import {flowRelease,graphRequest,acceptGraphInput} from '../timeline/flows';
+import {sampleCurve} from '../objects/curve';
 import { consumeTrapReadiness } from './followups';
 import {callCandidate} from './gathering';
 import {lockSelections} from './skillPlacement';
@@ -299,9 +300,17 @@ function actionTarget(w: World, a: ActionState): Entity | null {
 }
 
 function effectCtx(w: World, e: Entity, a: ActionState): EffectCtx {
+  const cast=w.rt(e).castSnapshot,def=cast?.def??findState(e,a.abilityId)?.def;
+  let amountMult=cast?.potency??1;
+  if(def?.powerEnvelope?.length){
+    const channel=def.channel?.duration??0, release=def.castTime;
+    const elapsed=a.duration>0?Math.min(1,a.t/a.duration):1;
+    const at=a.phase==='windup'?release*elapsed:a.phase==='channel'?release+channel*elapsed:release+channel+def.recovery*elapsed;
+    amountMult*=Math.max(0,sampleCurve(def.powerEnvelope,at));
+  }
   return {
     caster: e, abilityId: a.abilityId, origin: { x: e.pos.x, z: e.pos.z }, yaw: a.yaw,
-    aimPoint: { x: a.aimPoint.x, z: a.aimPoint.z }, target: actionTarget(w, a), amountMult: w.rt(e).castSnapshot?.potency??1,
+    aimPoint: { x: a.aimPoint.x, z: a.aimPoint.z }, target: actionTarget(w, a), amountMult,
   };
 }
 

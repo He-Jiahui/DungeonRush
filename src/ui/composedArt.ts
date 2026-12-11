@@ -7,6 +7,7 @@ import { mark } from './glyphs/marks';
 import { iconArt, roleFallback } from './iconArt';
 
 export function skillArt(def: AbilityDef | undefined, fallback: string): HTMLElement {
+  if(def?.display?.iconAsset)return iconArt(def.display.iconAsset,fallback);
   const layers = def && skillLayers(def);
   if (!layers) return iconArt('skill.' + (def?.id ?? ''), fallback);
   return h('span', {
