@@ -76,6 +76,7 @@ export interface ItemBase {
   slot: GearSlot;
   name: string;
   icon: string;
+  iconAsset?: string;
   /** only this role may equip it; undefined = any role */
   role?: Role;
   main: StatKey;
@@ -136,6 +137,9 @@ export function installEquipment(t:EquipmentTemplate){
 for(const t of activeProject.equipment??[])installEquipment(t);
 export function getItemBase(id: string): ItemBase | undefined {
   return BASES_BY_ID.get(id);
+}
+export function gearIconId(id:string) {
+  return getItemBase(id)?.iconAsset??'gear.'+id;
 }
 
 /** starter base per role (party seat) and slot (common, ilvl 10, equipped on new profiles; every class of the seat starts with these) */

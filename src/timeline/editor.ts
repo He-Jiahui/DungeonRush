@@ -24,7 +24,7 @@ import {bakedMotions} from '../objects/motionData';
 import {replaceReferences} from '../objects/assetOperations';
 import {askValues} from '../objects/workbench';
 import {previewObjectDrafts} from '../objects/workbench';
-import {installEquipment} from '../data/items';
+import {installEquipment,gearIconId} from '../data/items';
 import {RigLibrary} from '../view/rig';
 import {PRESETS} from '../audio/presets';
 import {readPackage,uploadModel} from '../objects/modelPackage';
@@ -1683,7 +1683,7 @@ async function copyMotion(id:string,name:string){
 }
 function studioIcon(r:AssetRef){
     if(r.kind==='skill')return iconArt((drafts.get(r.id)??baseline.get(r.id))?.display?.iconAsset??'skill.'+r.id,definition(r.id).icon??'◇');
-    if(r.kind==='gear')return iconArt('item.'+r.id,ITEM_BASES.find(v=>v.id===r.id)?.icon??'◇');
+    if(r.kind==='gear')return iconArt(gearIconId(r.id),ITEM_BASES.find(v=>v.id===r.id)?.icon??'◇');
     if(['fx','motion','unit','model'].includes(r.kind)){
       const img=document.createElement('img');img.alt='';img.draggable=false;
       const m=r.kind==='model'?(drawerModels??editorModels()).get(r.id):r.kind==='motion'?modelForMotion(r.id,drawerModels):r.kind==='unit'?(drawerUnits??units()).get(r.id):undefined;

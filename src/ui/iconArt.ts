@@ -8,6 +8,7 @@ import type { ClassDef, Role, SpecDef } from '../core/types';
 interface Rect { atlas: string; x: number; y: number; w: number; h: number }
 const icons: Record<string, Rect> = atlasMap.icons;
 export const skillIconIds=Object.keys(icons).filter(id=>id.startsWith('skill.'));
+export const gearIconIds=Object.keys(icons).filter(id=>id.startsWith('gear.'));
 const atlases: Record<string, { w: number; h: number }> = atlasMap.atlases;
 const loads = new Map<string, Promise<boolean>>();
 const originalAtlases = new Map<string, Promise<string | undefined>>();

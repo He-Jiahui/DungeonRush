@@ -4,7 +4,7 @@ import {powerDetail} from './powerDetail';
 import {attrMark} from './glyphs/attr/marks';
 import {isAttribute,isAdvanced,isSecondary,ADVANCED} from '../data/gear/attributes';
 import {glyph,symbol,roleMark,gearGlyph} from './glyphs';
-import {getItemBase} from '../data/items';
+import {getItemBase,gearIconId} from '../data/items';
 import { iconArt } from './iconArt';
 import { abilityDesc, abilityName, className, initial, itemName, perkDesc, perkName } from './content';
 import { t, t as tr } from '../i18n';
@@ -171,7 +171,7 @@ export function classSwitch(ctx: UiCtx, selected: ClassKey, onPick: (cls: ClassK
 
 export function itemGlyph(item: Item) {
   const label = itemName(item);
-  const base = iconArt('gear.' + item.baseId, () =>
+  const base = iconArt(gearIconId(item.baseId), () =>
     gearGlyph(item.slot, label, item.baseId, item.grade, getItemBase(item.baseId)?.role));
   if (!item.specials?.length) return base;
   const stars = glyph({layers:item.specials.map((_, i) => ({
@@ -252,7 +252,7 @@ export function itemDetail(ctx: UiCtx, item: Item, deltas: StatDelta[] | null, v
     h('div', { class: 'dr-item-detail-head' },
       h('span', { class: 'dr-item-glyph big dr-grade-surround', ...plate('frame.' + item.grade), 'aria-hidden': 'true' }, itemGlyph(item)),
       h('div', null,
-        h('div',{class:'dr-item-name'},iconArt('gear.' + item.baseId), ' ', itemName(item),item.legacy?h('small',{class:'dr-heritage'},tr('gear.legacy')):null),
+        h('div',{class:'dr-item-name'},iconArt(gearIconId(item.baseId)), ' ', itemName(item),item.legacy?h('small',{class:'dr-heritage'},tr('gear.legacy')):null),
         h('div', { class: 'dr-item-sub' }, tr('gear.levelParts', parts)),
         item.setId && h('small', {class:'dr-muted'}, tr('gear.setGrowth')),
         h('div', { class: 'dr-item-sub' }, tr('gear.itemLevelUpgrades', { rarity: rarityLabel(item.grade), slot: slotLabel(item.slot), ilvl: item.ilvl, upgrade: item.upgrade, cap })),

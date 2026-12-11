@@ -2,7 +2,8 @@ import type { AbilityDef } from '../core/types';
 import { abilityName, abilityDesc } from '../ui/content';
 import { iconArt, skillIconIds } from '../ui/iconArt';
 import type { SkillAxis } from './axis';
-import { command, dialogPage } from './contentBrowser';
+import { command } from './contentBrowser';
+import {chooseIcon} from './iconPicker';
 import { curveEditor } from './curveEditor';
 
 export function skillProperties(
@@ -16,39 +17,11 @@ export function skillProperties(
     desc = axis.display?.description ?? abilityDesc(base);
   const div = document.createElement('section');
   div.className = 'skill-properties';
-  const art = command('', () => {
-    const dialog = dialogPage('选择技能图标'),
-      search = document.createElement('input'),
-      grid = document.createElement('div');
-    search.type = 'search';
-    search.placeholder = '搜索图标';
-    grid.className = 'icon-choices';
-    dialog.append(search, grid);
-    function draw() {
-      grid.replaceChildren(
-        ...skillIconIds
-          .filter((id) => id.toLowerCase().includes(search.value.toLowerCase()))
-          .map((id) => {
-            const b = command('', () => {
-              dialog.close();
-              edit((a) => {
-                (a.display ??= {}).iconAsset = id;
-              });
-            });
-            b.title = id;
-            b.ariaLabel = id;
-            b.append(iconArt(id, '◇'));
-            return b;
-          }),
-      );
-    }
-    search.oninput = draw;
-    draw();
-    search.focus();
-  });
+  const currentIcon=axis.display?.iconAsset??'skill.'+axis.id;
+  const art=command('',()=>chooseIcon('选择技能图标',skillIconIds,currentIcon,id=>edit(a=>{(a.display??={}).iconAsset=id;})));
   art.title = '更换技能图标';
   art.ariaLabel = art.title;
-  art.append(iconArt(axis.display?.iconAsset ?? 'skill.' + axis.id, def.icon ?? '◇'));
+  art.append(iconArt(currentIcon, def.icon ?? '◇'));
   const copy = document.createElement('div'),
     name = document.createElement('input'),
     description = document.createElement('textarea');

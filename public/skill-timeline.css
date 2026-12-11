@@ -1441,3 +1441,8 @@ dialog footer {
 .bone-map{display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:5px;max-height:42vh;overflow:auto;margin:9px 0}.bone-map label{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;gap:4px}.bone-map select{max-width:100%}.formation-map button:focus-visible{outline:2px solid #fff}
 .document-tab{display:inline-flex;align-items:stretch;flex:none}.document-tab:has([aria-current=true]){background:var(--toolbar);border-radius:4px 4px 0 0}.document-tab .tab-close{min-width:20px!important;width:20px!important;max-width:20px!important;padding:0!important;text-align:center!important;background:transparent!important}.document-tab .tab-close::before{display:none!important}.document-tab .tab-close:disabled{display:none!important}
 body[data-page=battle]>main{display:none}body[data-page=battle] #assetPageHost{display:block;overflow:auto}.battle-properties{max-width:780px;margin:12px auto}.battle-tools{display:flex;gap:6px;align-items:center;margin-bottom:8px}.battle-properties label{display:grid;grid-template-columns:minmax(110px,40%) minmax(0,1fr);align-items:center;min-height:27px;border-bottom:1px solid var(--border)}.battle-properties details{padding:4px 9px}.battle-properties summary{cursor:pointer;background:var(--toolbar);padding:3px 6px}
+.icon-scroller{height:min(296px,52vh);overflow:auto;scrollbar-gutter:stable}
+.icon-scroller>.icon-choices{max-height:none;overflow:visible;grid-auto-rows:44px}
+.icon-choices button[aria-pressed=true]{outline:2px solid var(--accent);outline-offset:-2px}
+.gear-icon-choice{width:54px;height:54px;padding:3px;vertical-align:middle}
+.gear-icon-choice .dr-art{display:block;width:100%;height:100%;background-repeat:no-repeat}

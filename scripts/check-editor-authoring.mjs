@@ -324,6 +324,36 @@ try {
     assert.equal(snapshot.objects.find((o) => o.id === 'mage').motions.idle, motion);
     console.log('Independent native model and motion clones survived binding and reload', model, motion);
   }
+  await open('gear', 'wpn.wardmaul');
+  const gearIcon = p.getByRole('button', { name: '更换装备图标', exact: true });
+  const displayedIcon = () => gearIcon.locator('[data-icon]').getAttribute('data-icon');
+  assert.equal(await displayedIcon(), 'gear.wpn.wardmaul');
+  await p.getByRole('button', { name: '克隆装备', exact: true }).click();
+  await p.locator('.objPrompt form button').click();
+  const gearCopy = (await p.locator('#assetTabs [aria-current=true]').getAttribute('data-tab')).slice(5);
+  assert.equal(await displayedIcon(), 'gear.wpn.wardmaul');
+  await gearIcon.click();
+  await p
+    .locator('.icon-choices')
+    .getByRole('button', { name: 'gear.arm.bulwarkplate', exact: true })
+    .click();
+  assert.equal(await displayedIcon(), 'gear.arm.bulwarkplate');
+  await p.locator('#gearUndo').click();
+  assert.equal(await displayedIcon(), 'gear.wpn.wardmaul');
+  await p.locator('#gearRedo').click();
+  assert.equal(await displayedIcon(), 'gear.arm.bulwarkplate');
+  await p.locator('#save').click();
+  await p.waitForFunction(() => document.querySelector('#status').textContent.includes('已保存'));
+  await p.reload({ waitUntil: 'domcontentloaded' });
+  await p.locator('#outlineRows summary').first().waitFor();
+  await p.locator('#drawerToggle').click();
+  await open('gear', gearCopy);
+  assert.equal(await displayedIcon(), 'gear.arm.bulwarkplate');
+  assert.equal(
+    await p.locator(`.drawer-grid [data-asset="gear/${gearCopy}"] [data-icon]`).getAttribute('data-icon'),
+    'gear.arm.bulwarkplate',
+  );
+  console.log('Gear clone, art selection, undo/redo and persisted drawer thumbnail passed');
   assert.deepEqual(errors, []);
 } finally {
   await browser.close();
