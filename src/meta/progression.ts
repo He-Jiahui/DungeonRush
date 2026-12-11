@@ -1,4 +1,6 @@
 import {effectKeys} from '../timeline/axis';
+import {unitObject} from '../objects/catalog';
+import {applyGrowth,sampleCurve} from '../objects/curve';
 import { MAX_HERO_LEVEL } from '../data/gear/budget';
 import { sealEquipment } from '../run/sealPressure';
 import {powerBuild,permanentMods,bindAbility} from '../data/gear/build';
@@ -176,11 +178,11 @@ export function levelStats(cls: ClassDef, level: number): Stats {
   const l = Math.min(LEVEL_CAP, Math.max(1, level));
   const power = Math.round(cls.baseStats.power * (1 + POWER_PER_LEVEL * (l - 1)) * 10) / 10;
   const {coef} = CLASS_APTITUDE[cls.key];
-  return {
+  return applyGrowth({
     ...cls.baseStats,
     maxHp: Math.round(cls.baseStats.maxHp * (1 + HP_PER_LEVEL * (l - 1))),
     power, weaponHit: power * LEGACY_HIT_SHARE, mainAttr: coef, attrCoef: coef,
-  };
+  },unitObject(cls.key)?.growth,l);
 }
 
 interface Build { cls: ClassDef; level: number; talents: Record<string, number>; gear: Item[] }
@@ -191,11 +193,19 @@ function buildStats(b: Build,fixedReserve=false,index:SpecIndex=0): Stats {
     for (const m of it.stats) if (Number.isFinite(m.add ?? 0) && Number.isFinite(m.mul ?? 1)) mods.push(fixedReserve && !it.legacy && m.stat==='maxResource'?{stat:'resourceRegen',add:(m.add??0)*.04}:m);
     if (it.perk?.mods && perkActiveFor(it, b.cls.key)) rankedStatMods(it.perk.mods, 1, mods);
   }
+  const beforeTalent=mods.length;
   for (const t of b.cls.talents) {
     const rank = b.talents[t.id] ?? 0;
     if (rank > 0) rankedStatMods(t.mods, rank, mods);
   }
-  return applyStatMods(levelStats(b.cls, b.level), gearConversions(mods));
+  const contributions=unitObject(b.cls.key)?.contributions;
+  const weighted=contributions?mods.map((mod,i)=>{
+    const curve=contributions[i<beforeTalent?'gear':'talent'];
+    if(!curve)return mod;
+    const scale=Math.max(0,sampleCurve(curve,b.level));
+    return {...mod,...(mod.add!==undefined?{add:mod.add*scale}:{}),...(mod.mul!==undefined?{mul:1+(mod.mul-1)*scale}:{})};
+  }):mods;
+  return applyStatMods(levelStats(b.cls, b.level), gearConversions(weighted));
 }
 
 function equippedItems(gear: Record<GearSlot, Item | null>): Item[] {

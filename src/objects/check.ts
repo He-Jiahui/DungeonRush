@@ -83,6 +83,7 @@ export function checkObjects(rows: GameObject[]) {
   for (const o of rows) {
     if (o.kind === 'fx') fx(o, new Set());
     if (o.kind === 'unit') {
+      for(const curve of [...Object.values(o.growth??{}),...Object.values(o.contributions??{})])checkCurve(curve);
       const exists = (id: string) => (o.player ? hasClass(id as ClassKey) : hasEnemy(id));
       if (!exists(o.base) || !exists(o.model)) throw Error('找不到单位模板或模型 ' + o.base + ' / ' + o.model);
       if (!o.player && !hasBrain(o.brain)) throw Error('未知 AI ' + o.brain);

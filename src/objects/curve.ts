@@ -12,3 +12,11 @@ export function sampleCurve(keys:readonly CurveKey[],x:number) {
 export function checkCurve(keys:CurveKey[]) {
   if(!Array.isArray(keys)||!keys.length||keys.length>512||keys.some((k,i)=>!k||!Number.isFinite(k.x)||!Number.isFinite(k.y)||(i>0&&keys[i-1].x>=k.x)||(k.slope!==undefined&&!Number.isFinite(k.slope))||(k.mode!==undefined&&!['linear','step','smooth'].includes(k.mode))))throw Error('曲线需要按横坐标递增的有效关键帧');
 }
+export function applyGrowth(stats:import('../core/types').Stats, curves:import('./catalog').UnitObject['growth'], level:number){
+  if(!curves)return stats;
+  for(const [id,curve] of Object.entries(curves)){
+    const key=id as keyof typeof stats;
+    stats[key]=(stats[key]??0)*Math.max(0,sampleCurve(curve,level));
+  }
+  return stats;
+}

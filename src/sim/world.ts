@@ -1,4 +1,6 @@
 import {clearFlow} from '../timeline/flows';
+import {unitObject} from '../objects/catalog';
+import {applyGrowth} from '../objects/curve';
 import {cancelWarnings} from './skillPlacement';
 import { bandOf } from '../mechanics/library';
 import { tuneHostileCooldowns } from '../mechanics/encounterTempo';
@@ -384,7 +386,7 @@ export class World implements IWorld {
     if (defId === QUINTAIN_ID) opts = {yaw: opts.yaw, inCombat: opts.inCombat};
     const hpMult = finiteOr(opts.hpMult ?? 1, 1);
     const dmgMult = finiteOr(opts.dmgMult ?? 1, 1);
-    let base = defaultStats({ critBonus: 0, ...def.stats });
+    let base = applyGrowth(defaultStats({ critBonus: 0, ...def.stats }),unitObject(defId)?.growth,this.depth);
     if(opts.tags?.includes('rank.great'))base.poise*=2;
     if(this.depth>=5 && ['elite','boss','miniboss'].includes(def.tier) && defId!==QUINTAIN_ID){
       const reduction=def.tier==='boss'?.2:.1;base.armor=1-(1-base.armor)*(1-reduction);base.maxHp*=1-reduction;

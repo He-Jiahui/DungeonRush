@@ -48,6 +48,8 @@ export interface FxObject {
   layers: FxLayer[];
 }
 export interface UnitObject {
+  growth?: Partial<Record<import('../core/types').StatKey,import('./curve').CurveKey[]>>;
+  contributions?: Partial<Record<'gear'|'talent',import('./curve').CurveKey[]>>;
   version: 1;
   kind: 'unit';
   id: string;

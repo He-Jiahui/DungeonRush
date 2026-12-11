@@ -24,6 +24,7 @@ import { parts, motionAssets } from '../timeline/assets';
 import { getAbility, hasAbility } from '../core/registry';
 import { storeObjects } from './store';
 import { fxEditor } from './fxEditor';
+import { unitStatsPage } from './unitStatsPage';
 import { command,dropRef,chooseAsset } from '../timeline/contentBrowser';
 import { compatibleMotion } from '../timeline/assets';
 import { enemyLooks } from '../art/actorModels';
@@ -509,6 +510,7 @@ function draw() {
         });
     }
   } else if (o.kind === 'unit') {
+    button(pane,'属性与成长曲线',()=>unitStatsPage(o,changed));
     const slot=(label:string,kind:'skill'|'model'|'motion',id:string,choices:[string,string][],assign:(id:string)=>void)=>{
       const set=(value:string)=>{assign(value);changed();draw();};
       const b=command(`${label} · ${choices.find(([key])=>key===id)?.[1]??(id||'选择资产')}`,()=>chooseAsset(label,choices.map(([key,name])=>({kind,id:key,name})),r=>set(r.id)));
