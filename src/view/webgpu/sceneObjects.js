@@ -2,6 +2,7 @@ import { DirectionalLight, HemisphereLight, PointLight, SpotLight } from 'three'
 export { RenderPipeline } from 'three/webgpu';
 
 const classes = {DirectionalLight, HemisphereLight, PointLight, SpotLight};
+const nativeSunMatrices = new DirectionalLight().shadow.updateMatrices;
 
 // The gameplay graph is shared with the r180 renderer. The spell backend is
 // pinned to r185 and keys light implementations by constructor identity.
@@ -11,5 +12,11 @@ export function prepareSceneObject(renderer, object) {
   if (object.isLight && !library.getLightNodeClass(object.constructor)) {
     const known = classes[object.type];
     if (known) library.addLight(library.getLightNodeClass(known),object.constructor);
+  }
+  // r180 remaps the sun's clip-space Z from [-1,1]. The native shadow camera already
+  // projects to [0,1]. Use the renderer's matrix update on the same fitted shadow camera.
+  if (object.isDirectionalLight && object.castShadow && !(object instanceof DirectionalLight) &&
+      !Object.hasOwn(object.shadow,'updateMatrices')) {
+    object.shadow.updateMatrices = nativeSunMatrices;
   }
 }

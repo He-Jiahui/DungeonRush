@@ -96,7 +96,13 @@ const library = [...modules].filter(([id]) => needed.has(id)).map(([id, source])
       return [passFor(intermediate.map(keep), () => R.comp), passFor(keep(mFxaa), () => null)];
     },`);
   }
+  if (id === '__m165_shadows_js') {
+    source = replaceOnce(source, 'function createShadowFit(light) {', 'function createShadowFit(light, pcss) {');
+    source = replaceOnce(source, 'light.shadow.radius = span;', 'light.shadow.radius = pcss ? span : 1;');
+    source = replaceOnce(source, 'light.shadow.intensity = Math.max(2, depth);', 'light.shadow.intensity = pcss ? Math.max(2, depth) : 1;');
+  }
   if (id === entries.createGfx) {
+    source = replaceOnce(source, 'const fit = createShadowFit(sun);', 'const fit = createShadowFit(sun, softShadows);');
     source = replaceOnce(source, 'const Q = Object.assign({}, QUALITY[opts.quality] || QUALITY.high);', '// Keep the shader\'s light count and sampling kernel stable across live preset changes.\n  const lightLayout = opts.loadMaterialSet ? {fireLights:3, shadowType:0} : {};\n  const Q = Object.assign({}, QUALITY[opts.quality] || QUALITY.high, lightLayout);');
     source = replaceOnce(source, 'Object.assign(Q, q);', 'Object.assign(Q, q, lightLayout);');
     source = replaceOnce(source, 'render() {\n      if (contextLost) return;\n      if (!post.sceneTarget)', 'render(refreshShadow = true) {\n      if (contextLost) return;\n      if (!post.sceneTarget)');

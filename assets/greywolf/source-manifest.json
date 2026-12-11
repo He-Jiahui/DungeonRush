@@ -38,7 +38,7 @@
   ],
   "outputs": {
     "library.js": {
-      "sha256LF": "00184662cd6cc959e3171ac4d50b792891858140f4c876f979a0afc582dbffdf",
+      "sha256LF": "6794c1b2c4ce17fff8f165fe736d6238ec0f14d0c19f63947c55874744be608c",
       "modules": [
         {
           "path": "src/geo_kit.js",
@@ -453,12 +453,12 @@
         {
           "path": "src/texbake.js",
           "sourceSha256": "aa43d2af715280b201a99b0cf1f703e263ecfa28c69fd3a2228e66ef83df1211",
-          "outputSha256": "aa43d2af715280b201a99b0cf1f703e263ecfa28c69fd3a2228e66ef83df1211"
+          "outputSha256": "6e3500c0d09317f0a26ce9bc559f251f0a1777a3c4fdcbb7616c3725b68e24d3"
         },
         {
           "path": "src/class_art/class_fabrics.js",
           "sourceSha256": "c922ff8c3bf96251f0af41803e95323f06663d4b41db6b1a2733c09018debb4a",
-          "outputSha256": "c922ff8c3bf96251f0af41803e95323f06663d4b41db6b1a2733c09018debb4a"
+          "outputSha256": "990addbc07d05cf39e373cbbadcd7e3cbd06fbb901adf5d6f64b4e72e031a3a9"
         },
         {
           "path": "src/class_art/class_archetypes.js",
@@ -648,7 +648,7 @@
         {
           "path": "src/char_models.js",
           "sourceSha256": "7ec34db2b7a4790ff1183a1e01e68772ab40f20c38f20a7b2942d86f021269cb",
-          "outputSha256": "7ec34db2b7a4790ff1183a1e01e68772ab40f20c38f20a7b2942d86f021269cb"
+          "outputSha256": "f3a326933beb47aab0ad17eda47ca5c92f0892153bd9e40fc56fea1ad5ef92b5"
         },
         {
           "path": "src/youming_foe_glow.js",
@@ -663,7 +663,7 @@
         {
           "path": "src/character.js",
           "sourceSha256": "fba3b3cbab88e30f90ee6a8c81d7583fb09e76102803c2e4c67ea178ca317dd2",
-          "outputSha256": "fba3b3cbab88e30f90ee6a8c81d7583fb09e76102803c2e4c67ea178ca317dd2"
+          "outputSha256": "cd58e1dd919a50a3179b911140e981dff1f6607dfeb6a77078050d137dd1667e"
         },
         {
           "path": "src/world_geo.js",
@@ -738,17 +738,17 @@
         {
           "path": "src/sky.js",
           "sourceSha256": "be5c592f1329d915ede457131300259622f7a6d5123d635e0c60ca4a1333a4ab",
-          "outputSha256": "be5c592f1329d915ede457131300259622f7a6d5123d635e0c60ca4a1333a4ab"
+          "outputSha256": "654caa58ad6009d2fc25104f5bc34542f1652c10bac0885b8361c8e90bf34439"
         },
         {
           "path": "src/shadows.js",
           "sourceSha256": "8917bff2c95d851cda8d8ed05e6f642d182ebef65c59d8ea3be50f2a4ad6e22d",
-          "outputSha256": "8917bff2c95d851cda8d8ed05e6f642d182ebef65c59d8ea3be50f2a4ad6e22d"
+          "outputSha256": "934cbcc998029c0428a4b898ba909bfc3bc5ad019570ce66101aceb8db1ec523"
         },
         {
           "path": "src/post.js",
           "sourceSha256": "c7d04034f28e5c3b0b51648590ac7ce5595e04507d3e1d4c72928cb0587339f3",
-          "outputSha256": "c7d04034f28e5c3b0b51648590ac7ce5595e04507d3e1d4c72928cb0587339f3"
+          "outputSha256": "017884ace15ab64ed7aecdcc677726aa7ab45778471957e5fc41b09699b4db7b"
         },
         {
           "path": "src/weather.js",
@@ -798,7 +798,7 @@
         {
           "path": "src/render.js",
           "sourceSha256": "c3e08145326506d1dedd2cd5d6bf49554c85e7f8bf3ac6c30c9bab5bc2d8b02d",
-          "outputSha256": "b2614454c5719dd6ecf756f7c163ea2085af21d3648284299bd6c8c92be027f3"
+          "outputSha256": "04a182a606154a36d3bd4fa3481a045ae7bf050262fdccd90d961585c3316436"
         },
         {
           "path": "src/lan_teams.js",

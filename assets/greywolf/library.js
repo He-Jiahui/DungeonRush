@@ -30733,7 +30733,7 @@ function uninstallSoftShadows() {
 // fit.update(sunDir, camera, mapSize, maxSpan) places the light and its ortho camera. If the whole box fits into
 // `maxSpan` metres the frustum is static; otherwise a `maxSpan` square follows the camera in whole-texel steps (no
 // shimmer) and is clamped to the box. Returns true when the frustum moved.
-function createShadowFit(light) {
+function createShadowFit(light, pcss) {
   const bmin = new THREE.Vector3(-40, -4, -40), bmax = new THREE.Vector3(40, 16, 40);
   const ax = new THREE.Vector3(), ay = new THREE.Vector3(), az = new THREE.Vector3(), tmp = new THREE.Vector3(), fwd = new THREE.Vector3();
   const up = new THREE.Vector3(0, 1, 0);
@@ -30787,8 +30787,8 @@ function createShadowFit(light) {
       c.up.copy(ay);
       c.updateProjectionMatrix();
       fit.span = span; fit.depth = depth; fit.texel = texel;
-      light.shadow.radius = span;
-      light.shadow.intensity = Math.max(2, depth);
+      light.shadow.radius = pcss ? span : 1;
+      light.shadow.intensity = pcss ? Math.max(2, depth) : 1;
       light.shadow.bias = -Math.min(0.06, texel * 0.55) / depth;
       light.shadow.normalBias = Math.min(0.12, texel * 1.25);
       return true;
@@ -35242,7 +35242,7 @@ function createGfx(opts) {
   const flashLight = new THREE.DirectionalLight(0xb8ccff, 0);
   flashLight.name = 'lightning'; flashLight.castShadow = false;
   scene.add(sun, sun.target, hemi, flashLight, flashLight.target);
-  const fit = createShadowFit(sun);
+  const fit = createShadowFit(sun, softShadows);
   // camera-side fill: a weak, cold, shadowless light from over the camera's shoulder. Invisible on anything the sun or
   // a fire reaches; in shade it gives the hero's back and nearby walls form and a sheen instead of a black cut-out.
   const camFill = new THREE.DirectionalLight(0xffffff, 0);
