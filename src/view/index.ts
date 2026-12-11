@@ -300,6 +300,9 @@ class View implements IView {
       await this.native.prepare(this.scene,this.rig.camera,this.fx?.shaderSamples(),this.standaloneScene?.entryTarget);
     if (this.session !== session) return;
     this.render(0, 0, 1);
+    // The entry draw submits the first shadow and compositor work to the GPU.
+    // Keep simulation under the loading dialog until that frame has finished.
+    await this.native?.waitForSubmittedWork();
   }
 
   prewarmLoadout(ids: readonly string[], dungeonId?: string) {

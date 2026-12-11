@@ -64,6 +64,8 @@ export class NativeFrame {
   get maxTextureSize() { return this.device.limits.maxTextureDimension2D; }
   readonly loadSourcePrograms=loadSourcePrograms;
 
+  waitForSubmittedWork() { return this.device.queue.onSubmittedWorkDone(); }
+
   constructor(readonly renderer: WebGPURenderer, private readonly device: GPUDevice) {
     this.hidden.visible = false;
     const linear=this.packedDepth.textures[1];
