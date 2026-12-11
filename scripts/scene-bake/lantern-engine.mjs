@@ -14,7 +14,8 @@ const contents=`
 import {createLiteEngine,BakedTown,loadBake} from './engine/lite.js';
 import {THREE,haloCore,lampFalloff,sourceRadius} from './engine/engine.js';
 import {TIERS} from './engine/town.js';
-export async function createTown(canvas,width,height,quality='high'){
+import {sceneOutput} from 'dungeon-scene-output';
+export async function createTown(canvas,width,height,quality='high',options){
  const base=new URL('./lantern-town/',import.meta.url).href.replace(/\\/$/,'');
  const Q=new URLSearchParams(location.search),T=TIERS[quality];
  const bake=await loadBake(base,quality,'town',{stale:false});
@@ -24,11 +25,14 @@ export async function createTown(canvas,width,height,quality='high'){
  // between game ticks, even without an animation callback.
  eng.renderer._animation.stop();
  ${setup}
+ const graphics={...options};
+ const output=sceneOutput(eng.pipeline,eng.colorTex,graphics);
  const town=new BakedTown(eng,bake,{wait:Q.has('shot')?'all':'near'});
  await town.load(base+'/out/town/town.json',()=>{});
  if(town.data.frame&&Number.isFinite(town.data.frame.water_z))eng.lib.u.tideY.value=town.data.frame.water_z;
  let disposed=false,lastTime=0,frameIndex=0;
  return {
+  setGraphics(next){Object.assign(graphics,next);},
   canvas,camera:eng.camera,async settle(t){
    const mode=town.wait;town.wait='all';
    try{await Promise.all([town.baseDone,town.sharp,town.detail,town.tcDone,town.gaoDone]);await town.settle(eng.camera,t);}
@@ -37,10 +41,11 @@ export async function createTown(canvas,width,height,quality='high'){
   resize:(w,h)=>eng.setSize(w,h,1),
   render(t){
    const frame=eng.renderer._nodes.nodeFrame;frame.frameId=++frameIndex;frame.deltaTime=Math.max(0,t-lastTime);lastTime=t;frame.time=t;eng.renderer.info.frame=frame.frameId;
-   eng.update(t);town.update(eng.camera,t);eng.render();
+   eng.update(t);town.update(eng.camera,t);output.update();eng.render();
   },
   dispose(){
    if(disposed)return;disposed=true;
+   output.dispose();
    const resources=new Set();
    eng.scene.traverse(o=>{if(o.geometry)resources.add(o.geometry);for(const m of Array.isArray(o.material)?o.material:[o.material])if(m)resources.add(m);});
    for(const value of Object.values(eng))if(value?.isRenderTarget)resources.add(value);
@@ -48,6 +53,14 @@ export async function createTown(canvas,width,height,quality='high'){
   }
  };
 }`;
-const common={bundle:true,format:'esm',minify:true,target:'es2022',alias:aliases};
+const common={bundle:true,format:'esm',minify:true,target:'es2022',alias:{
+  ...aliases,'dungeon-scene-output':resolve('src/view/webgpu/scene-output.js'),
+},plugins:[{name:'dungeon-town-bake',setup(api){
+  api.onLoad({filter:/[/\\]engine[/\\]lite\.js$/},async({path})=>({
+    contents:(await readFile(path,'utf8')).replace(/const lean = BAKED_TIERS[^;]+;/,'const lean = false;')
+      .replace('lite: true, renderer, scene, camera, pipeline','lite: true, colorTex, renderer, scene, camera, pipeline'),
+    loader:'js',
+  }));
+}}]};
 await build({...common,stdin:{contents,resolveDir:project},outfile:'public/scenes/lantern-town.mjs'});
 await build({...common,entryPoints:[project+'/engine/lite_tc_worker.js'],outfile:'public/scenes/lite_tc_worker.js'});

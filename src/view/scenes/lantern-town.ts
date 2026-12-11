@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 import site from '../../../assets/lanterntown/navigation.json';
-import type { StandaloneScene } from './standalone';
+import type { StandaloneGraphics, StandaloneScene } from './standalone';
 import type { NativeFrame } from '../webgpu/frame';
 import type { Settings } from '../../core/types';
 
@@ -52,6 +52,7 @@ export function nativeLanternTown(content:THREE.Scene,frame:NativeFrame,quality:
 
 interface TownStream {
   camera:THREE.PerspectiveCamera;
+  setGraphics(options:StandaloneGraphics):void;
   render(time:number):void;
   settle(time:number):Promise<void>;
   resize(width:number,height:number):void;
@@ -69,10 +70,12 @@ export function createLanternTownScene(content: THREE.Scene, renderer: THREE.Web
   const canvas=document.createElement('canvas');
   let plate:THREE.CanvasTexture|undefined;
   let width=renderer.domElement.width,height=renderer.domElement.height,clock=0,stream:TownStream|undefined;
+  let graphics:StandaloneGraphics|undefined;
   const source=new URL('scenes/lantern-town.mjs',document.baseURI);
-  const streamReady = import(source.href).then(m=>m.createTown(canvas,width,height)).then((town:TownStream)=>{
+  const streamReady = import(source.href).then(m=>m.createTown(canvas,width,height,graphics?.quality,graphics)).then((town:TownStream)=>{
     if(disposed){town.dispose();return;}
     stream=town;
+    if(graphics)town.setGraphics(graphics);
     town.resize(width,height);
     // The native engine has already claimed this canvas. Present its WebGPU
     // surface directly beneath combat instead of re-uploading it to GL each frame.
@@ -121,6 +124,7 @@ export function createLanternTownScene(content: THREE.Scene, renderer: THREE.Web
   const lens=new THREE.PerspectiveCamera(62,1,.08,1500);
   const stage={
     ready: Promise.all([streamReady, modelReady]),
+    setGraphics(options:StandaloneGraphics){graphics=options;stream?.setGraphics(options);},
     async settle(){await stream?.settle(clock);},
     draw(camera:THREE.PerspectiveCamera,dt:number,worldTime?:number){
       if(failure)throw failure;
