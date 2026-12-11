@@ -321,6 +321,9 @@ export class ActorView {
   }
   clearNativeMotion():void {this.nativeRig=null;this.nativeFocus=undefined;}
   socket(which: 'handR' | 'handL' | 'head', out: THREE.Vector3): THREE.Vector3 {
+    const name=unitObject(this.definitionId)?.socketBones?.[which];
+    const bound=name&&this.imported?.bones.find(b=>b.name===name);
+    if(bound)return bound.localToWorld(out.fromArray(this.socketOffsets?.[which]??[0,0,0]));
     const visible=this.nativeRig?.joints[which];
     const node=visible??this.bones[this.tpl[which]],off=this.socketOffsets?.[which];
     if(off)return node.localToWorld(out.fromArray(off));return node.getWorldPosition(out);
@@ -331,6 +334,11 @@ export class ActorView {
     if(off){const c=Math.cos(this.yaw),s=Math.sin(this.yaw);point.x+=(off[0]*c+off[2]*s)*this.scale;point.y+=off[1]*this.scale;point.z+=(off[2]*c-off[0]*s)*this.scale;}return point;
   }
   private baseCastPoint(out:THREE.Vector3,fallback:'handR'|'handL'){
+    if(this.imported){
+      const name=unitObject(this.definitionId)?.socketBones?.weapon;
+      const bound=name&&this.imported.bones.find(b=>b.name===name);
+      return bound?bound.getWorldPosition(out):this.socket(fallback,out);
+    }
     if(this.nativeFocus?.(out))return out;
     const f = this.tpl.focus;
     if (!f) return this.socket(fallback, out);

@@ -11,7 +11,7 @@ export interface ProjectConfig {
   axes: SkillAxis[];
   objects: GameObject[];
 }
-export interface ImportedModel {id:string;name:string;hash:string;motions:{id:string;name:string;duration:number}[]}
+export interface ImportedModel {id:string;name:string;hash:string;bones?:string[];motions:{id:string;name:string;duration:number}[]}
 export type ProjectOverlay = Omit<ProjectConfig, 'objects'> & { objects: GameObject[] | null };
 export let activeProject: ProjectOverlay = embedded as ProjectOverlay;
 export function selectProject(project: ProjectOverlay) {

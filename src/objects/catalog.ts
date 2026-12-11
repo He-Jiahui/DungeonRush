@@ -54,6 +54,7 @@ export interface FxObject {
   layers: FxLayer[];
 }
 export interface UnitObject {
+  socketBones?: Partial<Record<'weapon'|'handR'|'handL'|'head',string>>;
   growth?: Partial<Record<import('../core/types').StatKey,import('./curve').CurveKey[]>>;
   contributions?: Partial<Record<'gear'|'talent',import('./curve').CurveKey[]>>;
   version: 1;

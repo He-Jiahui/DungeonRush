@@ -500,7 +500,7 @@ function draw() {
       try { checkObjects([o]); drawStrip(o); void viewport.show(o); } catch (e) { message(String(e)); }
     }
   }, {
-    skip: ['version', 'id', 'kind', 'player', 'base', 'axis','layers','parameters','attributes','modules','model','motions','abilities','loadout','growth','contributions','stats'],
+    skip: ['version', 'id', 'kind', 'player', 'base', 'axis','layers','parameters','attributes','modules','model','motions','abilities','loadout','growth','contributions','stats','socketBones'],
     choices: (k) =>
       k === 'model'
         ? [...units().values()].filter((u) => u.player === (o as UnitObject).player).map((u) => u.id)
@@ -553,9 +553,16 @@ function draw() {
     slot('模型','model',o.model,[...models.map(u=>[u.id,u.name] as [string,string]),...[...importedModels.values()].map(m=>[m.id,m.name] as [string,string])],id=>{
       const original=models.find(u=>u.id===id);if(original)o.visual=structuredClone(original.visual);
       o.model=id;const imported=importedModels.get(id);
+      if(o.socketBones)for(const key of Object.keys(o.socketBones) as (keyof NonNullable<typeof o.socketBones>)[])if(!imported?.bones?.includes(o.socketBones[key]!))delete o.socketBones[key];
       for(const [slot,m] of Object.entries(o.motions))if(imported?!imported.motions.some(a=>a.id===m):!compatibleMotion(m,o.visual.archetype,enemyLooks.get(o.model)))delete o.motions[slot];
     });
     button(pane,'打开模型与骨架',()=>document.dispatchEvent(new CustomEvent('dr-open-asset',{detail:{kind:'model',id:o.model}})));
+    const joints=importedModels.get(o.model)?.bones;
+    if(joints?.length)for(const [key,name] of [['head','头部'],['weapon','武器'],['handR','右手'],['handL','左手']] as const){
+      const row=document.createElement('label'),bones=document.createElement('select');row.textContent=name+'挂点';bones.ariaLabel=name+'挂点';row.append(bones);pane.append(row);
+      bones.add(new Option('自动映射',''));for(const bone of joints)bones.add(new Option(bone,bone));
+      bones.value=o.socketBones?.[key]??'';bones.onchange=()=>{const mapping=o.socketBones??={};if(bones.value)mapping[key]=bones.value;else delete mapping[key];changed();};
+    }
     const skills:[string,string][]=[...axes.keys()].filter(hasAbility).map(id=>[id,abilityName(getAbility(id))]);
     slot('添加技能','skill','',skills,id=>{if(!o.abilities.includes(id))o.abilities.push(id);});
     for(const [key,id] of Object.entries(o.loadout??{}))slot(key,'skill',id,skills,id=>{Object.assign(o.loadout!,{[key]:id});if(!o.abilities.includes(id))o.abilities.push(id);});

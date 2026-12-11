@@ -25,6 +25,7 @@ export async function importModel(file: File, store: (hash: string, data: ArrayB
   const model: ImportedModel = {
     id,
     hash,
+    bones:[],
     name: file.name.replace(/\.glb$/i, ''),
     motions: gltf.animations.map((a, i) => ({
       id: `${id}/${i}`,
@@ -32,6 +33,7 @@ export async function importModel(file: File, store: (hash: string, data: ArrayB
       duration: a.duration,
     })),
   };
+  gltf.scene.traverse(node=>{if(node instanceof THREE.Bone&&node.name&&!model.bones!.includes(node.name))model.bones!.push(node.name);});
   importedModels.set(id, model);
   cached.set(hash, Promise.resolve(gltf));
   return model;
