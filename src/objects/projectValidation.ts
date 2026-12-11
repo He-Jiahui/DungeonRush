@@ -7,6 +7,7 @@ import { isAttribute } from '../data/gear/attributes';
 import { GRADE_ORDER,SLOT_WEIGHT } from '../data/gear/budget';
 import {SETS,SPECIALS} from '../data/gear/powers';
 import {motionSamples} from './motionData';
+import {battleCatalog,intrinsicBattle} from './battleAssets';
 
 export function validateProject(config: ProjectConfig) {
   if (!config || config.version !== 1 || !Array.isArray(config.axes) || !Array.isArray(config.objects))
@@ -24,10 +25,20 @@ export function validateProject(config: ProjectConfig) {
   }
   const extraIds=new Set(config.objects.filter(o=>o?.kind==='skill').map(o=>o.id));
   const fx = new Set(config.objects.filter((o) => o?.kind === 'fx').map((o) => o.id));
+  const library=config.battleAssets??{items:[],removed:[]};
+  if(!Array.isArray(library.items)||!Array.isArray(library.removed)||library.removed.some(id=>!intrinsicBattle(id))||new Set(library.removed).size!==library.removed.length)throw Error('战斗事件目录无效');
+  const battle=battleCatalog(library);
+  const known={ids:extraIds,fx,models:config.models,motions:config.motions??[],battle};
+  const eventIds=new Set<string>();
+  for(const item of library.items){
+    if(!item?.name?.trim()||!item.id||eventIds.has(item.id)||library.removed.includes(item.id))throw Error('战斗事件名称或标识无效');
+    eventIds.add(item.id);
+    validateAxis({...nativeRows[0],events:[{key:item.id,phase:'release',at:0,effect:item.effect}],clips:[],tracks:undefined,windows:undefined,flows:[]},known);
+  }
   for (const axis of config.axes) {
     if (!ids.delete(axis?.id)) throw Error('重复或未知的基础技能 ' + axis?.id);
     try {
-      validateAxis(axis, { ids: extraIds, fx,models:config.models,motions:config.motions??[] });
+      validateAxis(axis,known);
     } catch (e) {
       throw Error(axis.id + ' · ' + (e as Error).message);
     }
@@ -67,7 +78,8 @@ export function validateProject(config: ProjectConfig) {
     if(!m.id.startsWith('rt.')||motionIds.has(m.id)||!m.name?.trim()||!m.target||!m.source)throw Error('重定向动作标识无效');
     motionIds.add(m.id);motionSamples(m);
   }
-  checkObjects(objects,config.models,config.motions??[]);
+  checkObjects(objects,config.models,config.motions??[],battle);
   for (const a of [...config.axes, ...objects.flatMap((o) => (o.kind === 'skill' ? [o.axis] : []))])
     references(a.events);
+  for(const item of library.items)references(item.effect);
 }

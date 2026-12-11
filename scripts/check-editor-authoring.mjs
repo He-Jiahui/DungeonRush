@@ -164,6 +164,60 @@ try {
   await p.locator(`.block[data-key="${k}"]`).click();
   assert.equal(await p.locator('.asset-reference[data-field="片段资产"] code').textContent(), fxId);
   console.log('Replacing references, deletion and undo restored the exact clip and its asset');
+  await open('battle', 'damage');
+  await p.waitForSelector('body[data-page=battle] .battle-properties');
+  const builtIn = p.locator('.drawer-grid [data-asset="battle/damage"]');
+  await builtIn.click({ button: 'right' });
+  await p.locator('#objectMenu').getByRole('button', { name: '克隆', exact: true }).click();
+  const eventId = (await p.locator('#assetTabs [aria-current=true]').getAttribute('data-tab')).slice(
+    'battle/'.length,
+  );
+  assert.ok(eventId.startsWith('event.'));
+  await p.getByLabel('战斗事件名称', { exact: true }).fill('试验重击');
+  await p.getByLabel('战斗事件名称', { exact: true }).press('Tab');
+  const coefficient = p.locator('.battle-properties').getByLabel('威力系数', { exact: true });
+  await coefficient.fill('2.5');
+  await coefficient.press('Tab');
+  await p.getByRole('button', { name: '插入当前技能', exact: true }).click();
+  const eventKey = await p.locator('.block.sel').getAttribute('data-key');
+  const eventRef = p.locator('.asset-reference[data-field="战斗事件引用"]');
+  assert.equal(await eventRef.locator('code').textContent(), eventId);
+  const [savedEvent] = await Promise.all([
+    p.waitForResponse((r) => r.url().endsWith(apiPath) && r.request().method() === 'PUT'),
+    p.locator('#save').click(),
+  ]);
+  if (savedEvent.status() !== 200)
+    assert.fail(`保存事件返回 HTTP ${savedEvent.status()} · ${await savedEvent.text()}`);
+  await p.waitForFunction(() => document.querySelector('#status').textContent.includes('已保存'));
+  await p.reload({ waitUntil: 'domcontentloaded' });
+  await p.locator('#outlineRows summary').first().waitFor();
+  await p.locator('#drawerToggle').click();
+  await open('skill', id);
+  await p.locator(`.block[data-key="${eventKey}"]`).click();
+  assert.equal(await eventRef.locator('code').textContent(), eventId);
+  assert.equal(await p.locator('#fields').getByLabel('威力系数', { exact: true }).inputValue(), '2.5');
+  await filter.selectOption('battle');
+  await search.fill(eventId);
+  await p.locator(`.drawer-grid [data-asset="battle/${eventId}"]`).click({ button: 'right' });
+  await p.locator('#objectMenu').getByRole('button', { name: '删除', exact: true }).click();
+  assert.ok((await p.locator('dialog[open]').last().textContent()).includes(id));
+  await p.getByRole('button', { name: '替换全部引用并删除…' }).click();
+  await p.locator('dialog[open]').last().getByRole('searchbox').fill('heal');
+  await p
+    .locator('dialog[open]')
+    .last()
+    .locator('.studio-choices button')
+    .filter({ hasText: /heal$/ })
+    .first()
+    .click();
+  await p.waitForFunction(() =>
+    document.querySelector('#contentDrawer footer')?.textContent.includes('撤销删除'),
+  );
+  await p.locator('#drawerToggle').click();
+  await open('skill', id);
+  await p.locator(`.block[data-key="${eventKey}"]`).click();
+  assert.equal(await eventRef.locator('code').textContent(), 'heal');
+  console.log('Battle event open, clone, edit, linked insertion, persistence and replacement passed');
   assert.deepEqual(errors, []);
 } finally {
   await browser.close();

@@ -110,6 +110,7 @@ export function projectApi({
       ...(stored.models?.length ? {models:stored.models} : {}),
       ...(stored.gearPowers ? {gearPowers:stored.gearPowers} : {}),
       ...(stored.motions?.length ? {motions:stored.motions} : {}),
+      ...(stored.battleAssets ? {battleAssets:stored.battleAssets} : {}),
     };
     const body = JSON.stringify(project);
     return { base, body, revision: tag(body) };
@@ -200,6 +201,7 @@ export function projectApi({
             ...(candidate.models?.length ? {models:candidate.models} : {}),
             ...(candidate.gearPowers ? {gearPowers:candidate.gearPowers} : {}),
             ...(candidate.motions?.length ? {motions:candidate.motions} : {}),
+            ...(candidate.battleAssets ? {battleAssets:candidate.battleAssets} : {}),
           };
           const tmp = file + '.' + randomUUID() + '.tmp';
           try {
@@ -208,7 +210,7 @@ export function projectApi({
           } finally {
             await unlink(tmp).catch(() => {});
           }
-          send(200, { saved: true }, { ETag: tag(JSON.stringify({ version: 1, axes, objects,...(overlay.equipment ? {equipment:overlay.equipment} : {}),...(overlay.models?{models:overlay.models}:{}),...(overlay.gearPowers?{gearPowers:overlay.gearPowers}:{}),...(overlay.motions?{motions:overlay.motions}:{}) })) });
+          send(200, { saved: true }, { ETag: tag(JSON.stringify({ ...overlay, axes,objects })) });
         });
       } finally {
         writing = false;

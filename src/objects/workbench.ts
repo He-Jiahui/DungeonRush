@@ -28,6 +28,7 @@ import {emitterModules} from './emitterStack';
 import { unitStatsPage } from './unitStatsPage';
 import {importedModels} from './importedModel';
 import {bakedMotions} from './motionData';
+import {battles,storeBattle,type BattleLibrary} from './battleAssets';
 import {packModels,readPackage} from './modelPackage';
 import {assetReference} from '../timeline/assetReference';
 import { compatibleMotion } from '../timeline/assets';
@@ -292,6 +293,23 @@ export function objectFields(
     const l = document.createElement('label');
     l.append(title);
     const choices = options.choices?.(key, v);
+    if(typeof v==='number' && !choices){
+      const box=document.createElement('span'),slider=document.createElement('input'),readout=document.createElement('button');
+      box.className='scrub-value';slider.type='range';slider.ariaLabel=title;slider.step='any';
+      const signed=v<0||['gravity','yaw','rotation','zoom'].includes(key);
+      const extent=Math.max(4,Math.abs(v)*2);
+      slider.min=String(signed?-extent:0);slider.max=String(extent);slider.value=String(v);
+      const numeric=()=>Number(Number(slider.value).toFixed(4));
+      readout.type='button';readout.textContent=String(v);readout.title='精确输入';
+      slider.oninput=()=>{readout.textContent=String(numeric());};
+      slider.onchange=()=>{owner[key]=numeric();changed();};
+      readout.onclick=()=>askValues(title,[['数值',String(owner[key])]],([text])=>{
+        const value=Number(text);if(!Number.isFinite(value))throw Error('请输入有效数值');
+        owner[key]=value;slider.min=String(Math.min(value,Number(slider.min)));slider.max=String(Math.max(value,Number(slider.max)));
+        slider.value=text;readout.textContent=String(value);changed();
+      });
+      box.append(slider,readout);l.append(box);host.append(l);return;
+    }
     const i = choices ? document.createElement('select') : document.createElement('input');
     if (i instanceof HTMLSelectElement) {
       for (const x of new Set([String(v ?? ''), ...choices!])) i.add(new Option(x, x));
@@ -704,7 +722,7 @@ export function setupObjects(h: Hooks) {
     try {
       const data = await readPackage(input.files![0]),
         rows: GameObject[] = data.objects ?? [data];
-      importObjects(rows);
+      importObjects(rows,data.battleAssets);
       message('已导入 ' + rows.length + ' 个对象');
     } catch (err) {
       message(String(err));
@@ -790,9 +808,12 @@ export function libraryTiming(id: string, what: 'trim' | 'speed', refresh: () =>
   else trimValues(0, o.duration, 1, (t, d) => change(1, t, d));
 }
 
-export function importObjects(rows: GameObject[]) {
+export function importObjects(rows: GameObject[],library?:BattleLibrary) {
   if (!rows.length) throw Error('对象包为空');
-  checkObjects(rows);
+  const next=new Map(battles);
+  for(const item of library?.items??[])next.set(item.id,item);
+  checkObjects(rows,undefined,undefined,next);
+  for(const item of library?.items??[])storeBattle(item);
   for (const o of rows) {
     authored.set(objectKey(o), o);
     drafts.delete(objectKey(o));

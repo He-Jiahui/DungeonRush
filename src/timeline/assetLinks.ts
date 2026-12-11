@@ -40,7 +40,10 @@ export function assetLinks(axes: SkillAxis[], units: UnitObject[], effects: FxOb
         else visit(child, key);
       }
     }
-    for (const e of a.events) visit(e.effect, e.key);
+    for (const e of a.events){
+      if(e.eventAsset)link(owner,'battle',e.eventAsset.id,'战斗事件',e.key);
+      else visit(e.effect,e.key);
+    }
   }
   for (const u of units) {
     const owner: AssetRef = { kind: 'unit', id: u.id };
@@ -56,6 +59,16 @@ export function assetLinks(axes: SkillAxis[], units: UnitObject[], effects: FxOb
         link({ kind: 'fx', id: fx.id }, 'fx', l.asset, `第 ${i + 1} 层`,String(i));
     });
   for(const obj of project?.objects??[])if(obj.kind==='skill'&&obj.id!==obj.base)link({kind:'skill',id:obj.id},'skill',obj.base,'继承模板');
+  for(const item of project?.battleAssets?.items??[]){
+    const owner:AssetRef={kind:'battle',id:item.id};
+    function walk(v:unknown){
+      if(!v||typeof v!=='object')return;
+      if('impactFx' in v&&typeof v.impactFx==='string')link(owner,'fx',v.impactFx,'命中特效');
+      if('enemyId' in v&&typeof v.enemyId==='string')link(owner,'unit',v.enemyId,'召唤单位');
+      Object.values(v).forEach(walk);
+    }
+    walk(item.effect);
+  }
   for(const m of project?.models??[])for(const a of m.motions)link({kind:'motion',id:a.id},'model',m.id,'所属骨架');
   for(const m of project?.motions??[]){
     link({kind:'motion',id:m.id},'model',m.target,'目标骨架');

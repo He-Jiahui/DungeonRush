@@ -20,6 +20,8 @@ import {
   type SkillFlow,
 } from '../../src/timeline/flows';
 import { replaceReferences } from '../../src/objects/assetOperations';
+import {battles,battleCatalog,eraseBattle,type BattleAsset,type BattleLibrary} from '../../src/objects/battleAssets';
+import {effectKeys} from '../../src/timeline/axis';
 import {installEquipment,getItemBase,removeEquipmentOverride} from '../../src/data/items';
 import {newProfile} from '../../src/meta/profile';
 import {rollLoot,equip} from '../../src/meta/gear';
@@ -159,6 +161,29 @@ test('replacing references leaves authored labels and unrelated IDs intact', () 
   assert.equal(fx.layers[0].asset, 'new');
   assert.equal(fx.name, 'old');
   assert.equal(fx.id, 'fx.demo');
+});
+test('two keyed battle clips share the event definition and retain independent hit identities; an unlinked clip keeps its own damage',()=>{
+  const data=structuredClone(axes.get('tank.slam')!);
+  const template:BattleAsset={id:'test.studio.shared',name:'Double strike',effect:{type:'damage',affects:'enemies',amount:{base:14},shape:{kind:'target'}}};
+  const local={type:'damage',affects:'enemies',shape:{kind:'target'},amount:{base:6}} as const;
+  const ref={kind:'battle' as const,id:template.id};
+  data.events=[{key:'a',phase:'release',at:0,eventAsset:ref,effect:local},{key:'b',phase:'release',at:0,eventAsset:ref,effect:local},{key:'standalone',phase:'release',at:0,effect:local}];
+  delete data.tracks;
+  battles.set(template.id,template);
+  try{
+    const compile=()=>applyAxis(getAbility(data.id),data).effects;
+    assert.deepEqual(compile().map(e=>e.type==='damage'&&e.amount.base),[14,14,6]);
+    if(template.effect.type==='damage')template.effect.amount.base=48;
+    const keys=compile();
+    assert.deepEqual(keys.map(e=>e.type==='damage'&&e.amount.base),[48,48,6]);assert.deepEqual(keys.map(e=>effectKeys.get(e)),['a','b','standalone']);
+    assert.notEqual(keys[0],keys[1]);
+    const removed:BattleLibrary={items:[],removed:[]};eraseBattle(removed,'damage');
+    assert.ok(!battleCatalog(removed).has('damage'));
+    const restored=structuredClone(data);battles.delete(template.id);
+    assert.throws(()=>validateAxis(restored),/找不到战斗事件资产/);
+    replaceReferences({version:1,axes:[restored],objects:[]},{kind:'battle',id:template.id},'heal');
+    assert.doesNotThrow(()=>validateAxis(restored));assert.equal(applyAxis(getAbility(data.id),restored).effects[0].type,'heal');
+  }finally{battles.delete(template.id);}
 });
 test('a confirmed graph edge preempts a recovery and records the exact pose transition for replay',()=>{
   const w=createWorld({layout:makeTestLayout(20,20),seed:9});

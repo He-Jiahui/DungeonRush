@@ -1,5 +1,6 @@
 import { activeProject } from '../objects/project';
 import rows from '../data/skill-axes';
+import {battles} from '../objects/battleAssets';
 import type { AbilityDef, ActionState, EffectDef, VfxSpec } from '../core/types';
 import type { WeaponAction } from '../core/weaponAction';
 
@@ -18,6 +19,7 @@ export interface AxisTrack {
   muted?: boolean;
 }
 export interface BattleKey {
+  eventAsset?:{kind:'battle';id:string};
   presentation?: boolean;
   key: string;
   phase: Phase;
@@ -116,8 +118,14 @@ export function liveClips(axis: SkillAxis): AxisClip[] {
   return axis.clips.filter((c) => !trackOf(axis, c)?.muted);
 }
 export function liveEvents(axis: SkillAxis): BattleKey[] {
-  if (!axis.tracks?.some((t) => t.muted)) return axis.events;
-  return axis.events.filter((k) => !trackOf(axis, k)?.muted);
+  const events=axis.tracks?.some(t=>t.muted)?axis.events.filter(k=>!trackOf(axis,k)?.muted):axis.events;
+  if(!events.some(k=>k.eventAsset))return events;
+  return events.map(k=>{
+    if(!k.eventAsset)return k;
+    const asset=battles.get(k.eventAsset.id);
+    if(!asset)throw Error('找不到战斗事件资产 '+k.eventAsset.id);
+    return {...k,effect:structuredClone(asset.effect)};
+  });
 }
 export const axes = new Map(rows.map((axis) => [axis.id, axis]));
 for (const axis of activeProject.axes) {

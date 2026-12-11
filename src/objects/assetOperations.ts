@@ -4,6 +4,13 @@ import type { SkillAxis } from '../timeline/axis';
 /** Rewrite only typed references. Names, labels and unrelated IDs can legitimately have identical text. */
 export function replaceReferences(p: ProjectConfig, from: AssetRef, to: string) {
   const swap = (kind: AssetRef['kind'], v: string) => (kind === from.kind && v === from.id ? to : v);
+  function event(v:unknown){
+    if(!v||typeof v!=='object')return;const value=v as Record<string,unknown>;
+    for(const [k,child] of Object.entries(value)){
+      if(k==='impactFx'&&typeof child==='string')value[k]=swap('fx',child);
+      else if(k==='enemyId'&&typeof child==='string')value[k]=swap('unit',child);else event(child);
+    }
+  }
   function axis(a: SkillAxis) {
     for (const c of a.clips) c.asset = swap(c.kind, c.asset);
     if (a.motion) a.motion.clip = swap('motion', a.motion.clip) as typeof a.motion.clip;
@@ -22,18 +29,11 @@ export function replaceReferences(p: ProjectConfig, from: AssetRef, to: string) 
         edge.to = swap('skill', edge.to);
       }
     }
-    function event(v: unknown) {
-      if (!v || typeof v !== 'object') return;
-      const value = v as Record<string, unknown>;
-      for (const [k, child] of Object.entries(value)) {
-        if (k === 'impactFx' && typeof child === 'string') value[k] = swap('fx', child);
-        else if (k === 'enemyId' && typeof child === 'string') value[k] = swap('unit', child);
-        else event(child);
-      }
-    }
+    for(const k of a.events)if(k.eventAsset)k.eventAsset.id=swap('battle',k.eventAsset.id);
     event(a.events);
   }
   p.axes.forEach(axis);
+  for(const item of p.battleAssets?.items??[])event(item.effect);
   for(const m of p.motions??[]){m.source=swap('motion',m.source);m.target=swap('model',m.target);}
   for (const o of p.objects) {
     if (o.kind === 'skill') {

@@ -5,10 +5,11 @@ import { axes } from '../timeline/axis';
 import { validateAxis } from '../timeline/validate';
 import { motionAssets } from '../timeline/assets';
 import { checkCurve } from './curve';
+import {battles,type BattleAsset} from './battleAssets';
 import {compileModule} from './particleGraph';
 import {emitterModules,evaluateStack} from './emitterStack';
 import {activeProject,type ImportedModel} from './project';
-export function checkObjects(rows: GameObject[], models:ImportedModel[]=activeProject.models??[], motions=activeProject.motions??[]) {
+export function checkObjects(rows: GameObject[], models:ImportedModel[]=activeProject.models??[], motions=activeProject.motions??[],battle:ReadonlyMap<string,BattleAsset>=battles) {
   const map = new Map(authored),
     ids = new Set<string>();
   for (const o of rows) {
@@ -114,6 +115,7 @@ export function checkObjects(rows: GameObject[], models:ImportedModel[]=activePr
     if (o.kind === 'skill') {
       if (!hasAbility(o.base) || o.axis.id !== o.id) throw Error('技能模板或轴 ID 无效');
       validateAxis(o.axis, {
+        battle,
         models,
         motions,
         ids: new Set([...map.values()].filter(item=>item.kind==='skill').map(item=>item.id)),
@@ -124,6 +126,7 @@ export function checkObjects(rows: GameObject[], models:ImportedModel[]=activePr
 }
 export function dependencyPack(root: GameObject) {
   const out = new Map<string, GameObject>();
+  const templates=new Map<string,BattleAsset>();
   function add(o: GameObject) {
     const k = objectKey(o);
     if (out.has(k)) return;
@@ -148,10 +151,14 @@ export function dependencyPack(root: GameObject) {
         Object.values(v).forEach(walk);
       };
       walk(o.axis.events);
+      for(const k of o.axis.events){
+        const item=k.eventAsset&&battles.get(k.eventAsset.id);
+        if(item){templates.set(item.id,item);walk(item.effect);}
+      }
       if (o.axis.source) child('fx', o.axis.source.family + '/' + o.axis.source.key);
       child('skill', o.base);
     }
   }
   add(root);
-  return { version: 1, objects: [...out.values()] };
+  return { version: 1, objects: [...out.values()],...(templates.size?{battleAssets:{items:[...templates.values()],removed:[]}}:{}) };
 }

@@ -4,6 +4,7 @@ import { axes, trackOf, type SkillAxis } from './axis';
 import { motionAssets, parts, spells } from './assets';
 import {activeProject,type ImportedModel} from '../objects/project';
 import {checkCurve} from '../objects/curve';
+import {battles,type BattleAsset} from '../objects/battleAssets';
 type Node =
   | string
   | {
@@ -34,7 +35,7 @@ function matches(id: number, v: unknown): boolean {
 }
 export function validateAxis(
   raw: unknown,
-  others?: { ids: Set<string>; fx: Set<string>; models?:ImportedModel[]; motions?:import('../objects/motionData').BakedMotion[] },
+  others?: { ids: Set<string>; fx: Set<string>; models?:ImportedModel[]; motions?:import('../objects/motionData').BakedMotion[];battle?:ReadonlyMap<string,BattleAsset> },
 ): asserts raw is SkillAxis {
   const a = raw as SkillAxis;
   if (!a || (!axes.has(a.id) && !others?.ids.has(a.id)) || a.version !== 1)
@@ -166,7 +167,9 @@ export function validateAxis(
   }
   if (a.range !== undefined && a.range < 0) throw Error('最大施法距离无效');
   for (const k of a.events) {
-    effectRules(k.effect, k.key);
+    const source=k.eventAsset&&(others?.battle??battles).get(k.eventAsset.id);
+    if(k.eventAsset&&!source)throw Error(`片段 ${k.key} 找不到战斗事件资产 ${k.eventAsset.id}`);
+    effectRules(source?.effect??k.effect,k.key);
     const max =
       k.phase === 'windup'
         ? a.windup
@@ -179,7 +182,7 @@ export function validateAxis(
               : a.recovery + (a.channel?.duration ?? 0);
     if (k.at > max + 1e-8 || (['channel', 'pulse'].includes(k.phase) && !a.channel))
       throw Error(`${k.key} 超出对应阶段，请延长该阶段或移动关键帧`);
-    const e = k.effect;
+    const e = source?.effect??k.effect;
     if (e.type === 'projectile' && (e.speed <= 0 || e.range <= 0 || e.radius <= 0))
       throw Error(`${k.key} 的弹体速度、射程和半径须大于零`);
   }

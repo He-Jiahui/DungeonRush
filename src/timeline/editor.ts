@@ -2,6 +2,8 @@ import { installFlowPanel } from './flowPanel';
 import { detailsFilter, installEditorMenus, installOutline } from './editorChrome';
 import {skillProperties} from './skillProperties';
 import {installContextMenus} from './contextMenus';
+import {battles,storeBattle,eraseBattle} from '../objects/battleAssets';
+import {battlePage} from '../objects/battlePage';
 import {formationEditor,type Formation} from './formation';
 import { contentBrowser, chooseAsset, dialogPage, command, dropRef, refKey, type AssetEntry, type AssetRef } from './contentBrowser';
 import { assetLinks } from './assetLinks';
@@ -52,7 +54,7 @@ import {
   libraryTiming,
 } from '../objects/workbench';
 import { authored, fxObject, sourceDuration } from '../objects/catalog';
-import { recipe, effectNames, selectionNames, schools, shape as makeShape } from '../objects/recipes';
+import { recipe, selectionNames, schools, shape as makeShape } from '../objects/recipes';
 import { anchors, axes, clipTime, eventTime, type SkillAxis, type AxisClip, type BattleKey } from './axis';
 import { motionAssets, parts, spells, compatibleMotion } from './assets';
 import { validateAxis } from './validate';
@@ -79,7 +81,6 @@ const sockets = {
   ground: '瞄准地面',
   projectile: '弹体',
 };
-const effects = effectNames;
 const snap = (s: number) => Math.max(0, Math.round(s * 60) / 60);
 const pretty = (v: unknown) => JSON.stringify(v, null, 2) + '\n';
 let axis = structuredClone(axes.get('tank.slam')!),
@@ -159,7 +160,16 @@ function load() {
 }
 function edit(fn: (a: SkillAxis) => void) {
   const next = structuredClone(axis);
+  const linked=new Map<string,{id:string;payload:string}>();
+  for(const e of next.events){
+    const asset=e.eventAsset&&battles.get(e.eventAsset.id);
+    if(asset){e.effect=structuredClone(asset.effect);linked.set(e.key,{id:asset.id,payload:JSON.stringify(asset.effect)});}
+  }
   fn(next);
+  for(const e of next.events){
+    const before=linked.get(e.key);
+    if(before&&e.eventAsset?.id===before.id&&JSON.stringify(e.effect)!==before.payload)delete e.eventAsset;
+  }
   if (next.motion) {
     if (next.recovery !== axis.recovery) {
       next.motion.link = Math.min(next.motion.link, Math.round(next.recovery * 60));
@@ -296,7 +306,7 @@ function choicesFor(kind: string): [string, string][] {
     const draftFx=projectObjects().filter(o=>o.kind==='fx');
     return [...new Map([...fxIds().map(k=>[k,fxObject(k)?.name??parts[k as keyof typeof parts]??k] as [string,string]),...draftFx.map(o=>[o.id,o.name] as [string,string])])];
   }
-  if (kind === 'battle') return Object.entries(effects);
+  if (kind === 'battle') return [...battles.values()].map(e=>[e.id,e.name]);
   const model = modelForSkill(axis.id);
   const imported=importedModels.get(model.model);
   const available=imported?imported.motions.map(m=>[m.id,m.name] as [string,string]):entries(Object.keys(motionAssets).filter((k) => compatibleMotion(k, model.visual.archetype, enemyLooks.get(model.model))));
@@ -443,25 +453,10 @@ function assets() {
 }
 function newEffect(k: string): EffectDef {
   if(k==='soundCue'||k==='hitPause')return {type:k,sound:'hit.crit',gain:1,duration:.06};
-  const builtin = recipe(k);
-  if (builtin) return builtin;
-  if (k === 'projectile')
-    return {
-      type: 'projectile',
-      speed: 10,
-      range: 12,
-      radius: 0.22,
-      visual: 'bolt',
-      onHit: [{ type: 'damage', shape: { kind: 'target' }, amount: { power: 1 } }],
-    };
-  return k === 'heal'
-    ? { type: 'heal', affects: 'allies', shape: { kind: 'target' }, amount: { power: 1 } }
-    : {
-        type: 'damage',
-        affects: 'enemies',
-        shape: { kind: 'cone', range: 3, arcDeg: 90 },
-        amount: { power: 1 },
-      };
+  const asset=battles.get(k);
+  if(asset)return structuredClone(asset.effect);
+  if(k==='camera')return recipe(k)!;
+  throw Error('找不到战斗事件 '+k);
 }
 let activeLane = '';
 const formations=new Map<string,Formation>();
@@ -477,7 +472,7 @@ function insert(a: SkillAxis, k: string, t: number, track?: string, kind = selec
   } else if (kind === 'battle' || kind==='presentation' && ['camera','soundCue','hitPause'].includes(k)) {
     const phase = t + 1e-6 < a.windup ? 'windup' : 'release',
       at = snap(phase === 'windup' ? t : t - a.windup);
-    a.events.push({ key, phase, at, effect: newEffect(k), track, ...(kind==='presentation'?{presentation:true}:{}) });
+    a.events.push({ key, phase, at, effect: newEffect(k), track, ...(kind==='presentation'?{presentation:true}:{eventAsset:{kind:'battle' as const,id:k}}) });
     if (phase === 'release' && at > a.recovery + (a.channel?.duration ?? 0))
       a.recovery = snap(at - (a.channel?.duration ?? 0) + 0.1);
   } else {
@@ -988,7 +983,9 @@ function fields() {
       }),
     );
     num('延迟 / 秒', e.at, (a, n) => (event(a).at = n));
-    const eff = e.effect;
+    const eff = (e.eventAsset&&battles.get(e.eventAsset.id)?.effect)||e.effect;
+    assetReference(panel,{label:'战斗事件引用',kind:'battle',id:e.eventAsset?.id??'',choices:[['','独立事件'],...choicesFor('battle')],compact:true,
+      replace:id=>edit(a=>{const k=event(a);if(id){k.eventAsset={kind:'battle',id};k.effect=newEffect(id);}else delete k.eventAsset;})});
     if (eff.type === 'damage' || eff.type === 'heal') {
       num('基础数值', eff.amount.base ?? 0, (a, n) => {
         const v = event(a).effect;
@@ -1353,7 +1350,7 @@ input('file').onchange = async () => {
       return;
     }
     if (a && typeof a === 'object' && 'objects' in a && Array.isArray(a.objects)) {
-      importObjects(a.objects);
+      importObjects(a.objects,'battleAssets' in a?a.battleAssets as import('../objects/battleAssets').BattleLibrary:undefined);
       return;
     }
     validateAxis(a);
@@ -1489,6 +1486,7 @@ function suite(): ProjectConfig {
     ...(equipmentTemplates.size?{equipment:[...equipmentTemplates.values()].map(v=>structuredClone(v))}:{}),
     ...(importedModels.size?{models:[...importedModels.values()]}:{}),
     ...(bakedMotions.size?{motions:[...bakedMotions.values()]}:{}),
+    ...(activeProject.battleAssets?{battleAssets:structuredClone(activeProject.battleAssets)}:{}),
     ...(gearPowers.sets.length||gearPowers.specials.length?{gearPowers:structuredClone(gearPowers)}:{}),
   };
 }
@@ -1540,7 +1538,7 @@ function assetEntries(): AssetEntry[] {
     list.push({kind:'model',id:m.id,name:m.name,folder:'导入的模型'});
     for(const a of m.motions)list.push({kind:'motion',id:a.id,name:a.name,folder:m.name});
   }
-  for(const [id,name] of Object.entries(effects))list.push({kind:'battle',id,name,folder:'战斗事件'});
+  for(const e of battles.values())list.push({kind:'battle',id:e.id,name:e.name,folder:'战斗事件'});
   for(const it of ITEM_BASES)list.push({kind:'gear',id:it.id,name:it.name,folder:it.slot});
   return list;
 }
@@ -1589,7 +1587,12 @@ function openAsset(r:AssetRef, key?:string) {
     }
   }
   else if(r.kind==='flow'){openFlow('',entry.id);if(key)[...document.querySelectorAll<HTMLButtonElement>('.flow-graph [data-state]')].find(n=>n.dataset.state===key)?.click();}
-  else if(r.kind==='battle'){showWorkspace('skill');add(r.id,frame/60,undefined,'battle');}
+  else if(r.kind==='battle'){
+    document.body.dataset.page='battle';
+    battlePage(assetPageHost,r.id,()=>document.dispatchEvent(new CustomEvent('dr-document-dirty',{detail:{kind:'battle',id:r.id,name:battles.get(r.id)!.name}})),()=>{
+      openAsset({kind:'skill',id:axis.id});add(r.id,frame/60,undefined,'battle');
+    });
+  }
   else if(r.kind==='model'||r.kind==='motion'){
     document.body.dataset.page='model';
     const all=unitCatalog(),target=bakedMotions.get(r.id)?.target,imported=importedModels.get(target??r.id.split('/')[0]);
@@ -1629,6 +1632,7 @@ function removeAsset(r:AssetEntry) {
     copy.objects=copy.objects.filter(o=>o.id!==r.id||o.kind!==r.kind);
     if(r.kind==='gear')copy.equipment=copy.equipment?.filter(v=>v.id!==r.id);
     if(r.kind==='model')copy.models=copy.models?.filter(v=>v.id!==r.id);
+    if(r.kind==='battle')eraseBattle(copy.battleAssets??={items:[],removed:[]},r.id);
     if(r.kind==='motion')copy.motions=copy.motions?.filter(v=>v.id!==r.id);
     try{validateProject(copy);await rememberDeleted({project:p,etag:remoteRevision,draft:true});await activate(currentTarget(),{project:copy,etag:remoteRevision,draft:true});}
     catch(e){info.textContent=String(e);}
@@ -1657,6 +1661,11 @@ const drawer=contentBrowser({entries:assetEntries,open:openAsset,starred:r=>star
       for(const [label,value] of [['名称',r.name],['资产 ID',r.id],['目录',r.folder??'内容']]){const row=document.createElement('p');row.textContent=`${label}　${value}`;d.append(row);}
       d.append(command('编辑属性',()=>{d.close();openAsset(r);}),command('查看引用',()=>{d.close();showLinks(r);}));
     }],['查看引用',()=>showLinks(r)]];
+    if(r.kind==='battle'){
+      const value=battles.get(r.id)!;
+      actions.push(['克隆',()=>{const copy={...structuredClone(value),id:'event.'+unique(),name:r.name+' 副本'};storeBattle(copy);refresh();openAsset({kind:'battle',id:copy.id});}],
+        ['重命名',()=>askValues('战斗事件名称',[['名称',r.name]],([name])=>{storeBattle({...value,name});refresh();})],['删除',()=>removeAsset(r)]);
+    }
     if(r.kind==='motion'&&bakedMotions.has(r.id)){
       actions.push(['克隆',()=>{const m=structuredClone(bakedMotions.get(r.id)!);m.id='rt.'+unique();m.name+=' 副本';bakedMotions.set(m.id,m);document.dispatchEvent(new Event('dr-asset-created'));openAsset({kind:'motion',id:m.id});}]);
       actions.push(['重命名',()=>askValues('动作名称',[['名称',r.name]],([name])=>{
@@ -1740,6 +1749,9 @@ document.addEventListener('keydown',e=>{
   }
   else if(document.body.dataset.page==='gear'&&e.ctrlKey&&['z','y','s'].includes(e.key.toLowerCase())){
     e.preventDefault();el(e.key.toLowerCase()==='s'?'save':e.key.toLowerCase()==='y'||e.shiftKey?'gearRedo':'gearUndo').click();
+  }
+  else if(document.body.dataset.page==='battle'&&e.ctrlKey&&['z','y','s'].includes(e.key.toLowerCase())){
+    e.preventDefault();el(e.key.toLowerCase()==='s'?'save':e.key.toLowerCase()==='y'||e.shiftKey?'battleRedo':'battleUndo').click();
   }
   else if(document.body.dataset.page==='skill'&&e.ctrlKey&&['s','z','y','d'].includes(e.key.toLowerCase())){
     e.preventDefault();el(({s:'save',z:e.shiftKey?'redo':'undo',y:'redo',d:'copy'} as Record<string,string>)[e.key.toLowerCase()]).click();
