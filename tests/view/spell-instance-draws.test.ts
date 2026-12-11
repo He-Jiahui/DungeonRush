@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { BoxGeometry, BufferGeometry, Float32BufferAttribute, Group, InstancedBufferAttribute,
   InstancedMesh, Matrix4, MeshStandardMaterial } from 'three';
-import { ShardDraws } from '../../src/view/webgpu/shard-draws.js';
+import { SpellInstanceDraws } from '../../src/view/webgpu/spell-instance-draws.js';
 
 function crystal(offset: number) {
   const geometry = new BufferGeometry();
@@ -16,8 +16,34 @@ function crystal(offset: number) {
   return mesh;
 }
 
+test('Earth plates and boulders retain independent draw buffers through overlapping casts', () => {
+  const draws = new SpellInstanceDraws();
+  const plates = crystal(1), boulders = crystal(3), next = crystal(7);
+  for (const source of [plates, boulders, next]) source.name = '';
+  plates.userData.spellInstanceDraw = next.userData.spellInstanceDraw = 'EarthPlates';
+  boulders.userData.spellInstanceDraw = 'EarthBoulders';
+  const plateDraw = draws.acquire(plates)!;
+  const rockDraw = draws.acquire(boulders)!;
+  assert.notEqual(plateDraw, rockDraw);
+  new Group().add(plateDraw);
+  assert.equal(draws.acquire(next), undefined);
+  assert.equal(plateDraw.instanceMatrix.array[12], 1);
+  plateDraw.removeFromParent();
+  assert.equal(draws.acquire(next), plateDraw);
+  assert.equal(plateDraw.instanceMatrix.array[12], 7);
+  assert.equal(rockDraw.instanceMatrix.array[12], 3);
+  next.userData.spellInstanceDraw = 'other';
+  assert.equal(draws.acquire(next), undefined);
+  draws.dispose();
+  for (const source of [plates,boulders,next]) {
+    source.dispose();
+    source.geometry.dispose();
+    source.material.dispose();
+  }
+});
+
 test('recasting a crystal keeps the native pipeline resources and reads the new cast data', () => {
-  const draws = new ShardDraws(), first = crystal(1), next = crystal(5);
+  const draws = new SpellInstanceDraws(), first = crystal(1), next = crystal(5);
   const mesh = draws.acquire(first)!;
   const geometry = mesh.geometry, material = mesh.material;
   assert.notEqual(geometry, first.geometry);

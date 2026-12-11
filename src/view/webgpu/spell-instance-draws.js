@@ -5,7 +5,7 @@ function compatibleAttribute(a, b) {
     a.itemSize === b.itemSize && a.normalized === b.normalized;
 }
 
-// A shard pool can rebuild a crystal's topology when the source settings change.
+// A donor pool can rebuild its mesh topology when the source settings change.
 // Keep our buffers across casts only while their layout still matches.
 function matchesLayout(geometry, source) {
   const names = Object.keys(source.attributes);
@@ -15,22 +15,23 @@ function matchesLayout(geometry, source) {
 }
 
 // r185 keys instanced pipelines by mesh identity and releases them with their
-// geometry or material. Own all three for each authored crystal variant.
-export class ShardDraws {
+// geometry or material. Own all three for each supported source variant.
+export class SpellInstanceDraws {
   slots = new Map();
 
   acquire(source) {
     if (!source.isInstancedMesh || source.instanceColor || source.morphTexture ||
-        source.material.type !== 'MeshStandardMaterial' || !source.material.visible ||
-        !/^(?:ShardCrystals[012]|RendShards[01])$/.test(source.name)) return;
-    let slot = this.slots.get(source.name);
+        source.material.type !== 'MeshStandardMaterial' || !source.material.visible) return;
+    const variant = source.userData.spellInstanceDraw ?? source.name;
+    if (!/^(?:ShardCrystals[012]|RendShards[01]|EarthPlates|EarthBoulders)$/.test(variant)) return;
+    let slot = this.slots.get(variant);
     if (!slot) {
       const mesh = new InstancedMesh(source.geometry.clone(), new MeshStandardMaterial(), source.instanceMatrix.count);
-      mesh.name = source.name;
+      mesh.name = variant;
       mesh.frustumCulled = false;
       mesh.matrixAutoUpdate = false;
       slot = { mesh, sourceGeometry: null, sourceMaterial: null, materialVersion: -1, versions: new Map() };
-      this.slots.set(source.name, slot);
+      this.slots.set(variant, slot);
     }
     const {mesh, versions} = slot;
     // A preview compile may still own this draw object. Use the donor mesh
@@ -73,7 +74,7 @@ export class ShardDraws {
       slot.sourceMaterial = live;
       slot.materialVersion = live.version;
     }
-    // Both families update these material properties from their live settings.
+    // Source abilities update these material properties from their live settings.
     material.depthWrite = false;
     material.opacity = live.opacity;
     material.color.copy(live.color);

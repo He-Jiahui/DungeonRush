@@ -9,7 +9,7 @@ import { greywolfMaterial } from './greywolf-materials';
 import { combatMaterial, loadSourcePrograms, syncPipelineState } from './combat-materials';
 import { particleGeometry } from './particle-geometry';
 import { pointSpriteMesh } from './point-sprites';
-import { ShardDraws } from './shard-draws';
+import { SpellInstanceDraws } from './spell-instance-draws';
 import { SpellGrade } from './spell-grade';
 
 function depthPacker(depthTexture:DepthTexture){
@@ -41,7 +41,7 @@ export class NativeFrame {
   readonly particles = new WeakMap<Material, Material>();
   readonly pendingMaterials = new Set<string>();
   private readonly hidden = new Material();
-  private readonly shardDraws = new ShardDraws();
+  private readonly spellInstanceDraws = new SpellInstanceDraws();
   private pipeline?: PostProcessing;
   private readonly worldTarget = new RenderTarget(1,1,{type:HalfFloatType,depthTexture:new DepthTexture(1,1),samples:0});
   private sceneTarget?:RenderTarget;
@@ -177,10 +177,10 @@ export class NativeFrame {
         const mesh = object as Mesh;
         const source = mesh.material;
         if (!source) return;
-        const shard = spell && this.shardDraws.acquire(mesh);
-        if (shard) {
-          object.add(shard);
-          proxies.push(shard);
+        const instanceDraw = spell && this.spellInstanceDraws.acquire(mesh);
+        if (instanceDraw) {
+          object.add(instanceDraw);
+          proxies.push(instanceDraw);
           restore.push([mesh, source]);
           mesh.material = this.hidden;
           return;
@@ -402,7 +402,7 @@ export class NativeFrame {
     for(const release of this.releaseSpellMaterials)release();
     for (const material of this.owned) material.dispose();
     this.owned.clear();
-    this.shardDraws.dispose();
+    this.spellInstanceDraws.dispose();
     this.hidden.dispose();
     this.pmrem?.dispose();
     this.world.dispose();

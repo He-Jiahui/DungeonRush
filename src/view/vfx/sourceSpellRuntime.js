@@ -101,6 +101,10 @@ export class SourceSpell {
     if (this.family === 'avatar') {
       const curve = new engine.CatmullRomCurve3([this.origin.clone(), new engine.Vector3(0,0,distance/2),new engine.Vector3(0,0,distance)]);
       this.effect = this.manager.cast(curve,this.key);
+      if (this.key === 'earth' && this.effect?.plates?.isInstancedMesh && this.effect.rocks?.isInstancedMesh) {
+        this.effect.plates.userData.spellInstanceDraw = 'EarthPlates';
+        this.effect.rocks.userData.spellInstanceDraw = 'EarthBoulders';
+      }
     } else this.effect = this.manager.cast(this.origin,this.forward,distance,this.key);
     this.elapsed = 0;
   }
