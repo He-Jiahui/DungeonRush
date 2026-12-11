@@ -11,6 +11,7 @@ import { particleGeometry } from './particle-geometry';
 import { pointSpriteMesh } from './point-sprites';
 import { SpellInstanceDraws } from './spell-instance-draws';
 import { SpellGrade } from './spell-grade';
+import { sceneOutput } from './scene-output';
 
 function depthPacker(depthTexture:DepthTexture){
   const packMaterial=new NodeMaterial();
@@ -43,6 +44,7 @@ export class NativeFrame {
   private readonly hidden = new Material();
   private readonly spellInstanceDraws = new SpellInstanceDraws();
   private pipeline?: PostProcessing;
+  private output?: ReturnType<typeof sceneOutput>;
   private readonly worldTarget = new RenderTarget(1,1,{type:HalfFloatType,depthTexture:new DepthTexture(1,1),samples:0});
   private sceneTarget?:RenderTarget;
   get world(){return this.sceneTarget ?? this.worldTarget;}
@@ -56,7 +58,7 @@ export class NativeFrame {
   private readonly pack = depthPacker(this.worldTarget.depthTexture!);
   private multisamplePack?:ReturnType<typeof depthPacker>;
   spellSamples=0;
-  readonly graphics: {shadows?:boolean} = {};
+  readonly graphics: {shadows?:boolean;postEffects?:boolean;edgeAA?:'auto'|'off'|'fxaa'} = {};
   private depthReady = false;
   private readonly size = new Vector2();
   private glow?: ReturnType<typeof bloom>;
@@ -120,6 +122,7 @@ export class NativeFrame {
     const color = texture(this.world.texture);
     this.glow = bloom(color,strength,.4,1);
     this.pipeline = new RenderPipeline(this.renderer,color.add(this.glow));
+    this.output=sceneOutput(this.pipeline,color,this.graphics);
   }
   setBloom(strength: number) {
     if (this.glow) this.glow.strength.value = strength;
@@ -321,6 +324,7 @@ export class NativeFrame {
       this.depthReady=false;
       effects();
     } finally { r.setRenderTarget(previous); }
+    this.output?.update();
     this.pipeline.render();
   }
   drawHeight(scene:Scene,camera:Camera,target:RenderTarget) {
@@ -393,6 +397,8 @@ export class NativeFrame {
     this.pack.input.value=this.pack.raw.value=this.worldTarget.depthTexture!;
     for(const release of this.releaseMaterials)release();
     this.sceneMaterials=new WeakMap();
+    this.output?.dispose();
+    this.output=undefined;
     this.pipeline?.dispose();
     this.glow?.dispose();
     this.pipeline = this.glow = undefined;

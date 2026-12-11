@@ -86,6 +86,8 @@ const filter=wgslFn(`fn solsticeSunShadow(depth:texture_depth_2d,p:vec3f,world:v
   return 1.-(1.-lit/12.)*edge*exp(-dist*dist/8100.);
 }`);
 
+import {sceneOutput} from './scene-output';
+
 export async function openSolstice(renderer,signal,overlay,_id,graphics={}){
   const pixels=await loadSolsticeSurfaces(signal);
   signal.throwIfAborted();
@@ -94,6 +96,7 @@ export async function openSolstice(renderer,signal,overlay,_id,graphics={}){
   camera.coordinateSystem=renderer.coordinateSystem;
   const target=new T.RenderTarget(1,1,{samples:4,type:T.HalfFloatType,depthTexture:new T.DepthTexture()});
   const grade=new T.RenderPipeline(renderer,texture(target.texture));
+  const outputSettings=sceneOutput(grade,grade.outputNode,graphics);
   const size=new T.Vector2();
   const replacements=new Map([[model.groundMat,surfaceMaterial('ground',model.groundMat,U)],
     [model.stoneMat,surfaceMaterial('stone',model.stoneMat,U)],
@@ -128,10 +131,11 @@ export async function openSolstice(renderer,signal,overlay,_id,graphics={}){
       if(adapter.shadowMap.needsUpdate){sunLight.shadow.needsUpdate=true;adapter.shadowMap.needsUpdate=false;}
       renderer.setRenderTarget(target);renderer.render(scene,camera);
       overlay(target,camera);
-      renderer.setRenderTarget(previous);grade.render();
+      renderer.setRenderTarget(previous);outputSettings.update();grade.render();
     }finally{renderer.setRenderTarget(previous);renderer.toneMappingExposure=exposure;renderer.shadowMap.enabled=shadows;}
   }
   function dispose(){
+    outputSettings.dispose();
     grade.dispose();target.dispose();model.dispose();
     for(const source of replacements.keys())source.dispose();
   }

@@ -1680,6 +1680,8 @@ export interface Settings {
   actorContour?: 'off' | 'soft' | 'strong';
   textureDetail?: 'auto' | 'compact' | 'full';
   dynamicShadows?: 'auto' | 'on' | 'off';
+  postEffects?: 'auto' | 'on' | 'off';
+  edgeAA?: 'auto' | 'fxaa' | 'off';
   showDamageNumbers: boolean;
   numberMode?: 'mine'|'all'|'key'|'off';
   fxDensity?: 'full'|'focus'|'essential';

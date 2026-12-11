@@ -45,7 +45,9 @@ function createFloor(ground,indices){
   return material;
 }
 
-export async function openCastingCourt(renderer,signal,overlay,id){
+import {sceneOutput} from './scene-output';
+
+export async function openCastingCourt(renderer,signal,overlay,id,graphics={}){
   signal.throwIfAborted();
   const spec=courts[id],settings=spec.settings;
   const host={gl:renderer},camera=new PerspectiveCamera(62,1,.1,400);
@@ -73,8 +75,10 @@ export async function openCastingCourt(renderer,signal,overlay,id){
     uLift:uniform(post.lift),uGain:uniform(post.gain),uGrain:uniform(post.grain),uFlashStrength:uniform(0),uFlashColor:uniform(new Color(1,1,1))};
   const pipeline=new RenderPipeline(renderer,gradeNode(display,grade));
   pipeline.outputColorTransform=false;
+  const outputSettings=sceneOutput(pipeline,color,graphics);
   let floorMaterial;
   function dispose(){
+    outputSettings.dispose();
     pipeline.dispose();glow.dispose();display.renderTarget?.dispose();display.dispose();scenePass.dispose();
     floorMaterial?.dispose();dust.dispose();motes.dispose();ground.dispose();env.dispose();scene.clear();
   }
@@ -101,7 +105,7 @@ export async function openCastingCourt(renderer,signal,overlay,id){
         env.setFocus(player.x,player.z);env.update();ground.update(t);
         dust.setPixelRatio(renderer.getPixelRatio());dust.update(t,player);
         sprites.visible=dust.points.visible;sprites.position.copy(dust.points.position);sprites.updateMatrix();
-        pipeline.render();
+        outputSettings.update();pipeline.render();
       }finally{renderer.toneMappingExposure=exposure;}
     }};
   }catch(error){dispose();throw error;}

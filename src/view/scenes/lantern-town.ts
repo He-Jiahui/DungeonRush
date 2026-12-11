@@ -22,7 +22,7 @@ export function nativeLanternTown(content:THREE.Scene,frame:NativeFrame,quality:
   const ready=import(new URL('hd/fx-native/lanterntown.mjs',document.baseURI).href)
     .then(async mod=>{
       if(abort.signal.aborted)return;
-      const opened=await mod.openTown(frame.renderer,quality,abort.signal,overlay);
+      const opened=await mod.openTown(frame.renderer,quality,abort.signal,overlay,frame.graphics);
       if(abort.signal.aborted)opened.dispose();else town=opened;
     }).catch(error=>{if(!abort.signal.aborted)throw error;});
   void ready.catch(()=>{}); // LAN can enter before its scene has finished streaming.

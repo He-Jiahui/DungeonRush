@@ -79,7 +79,9 @@ function leafMaterial(name,system,leaves){
   return mat;
 }
 
-export async function openNightWatch(renderer,signal,overlay){
+import {sceneOutput} from './scene-output';
+
+export async function openNightWatch(renderer,signal,overlay,_id,graphics={}){
   signal.throwIfAborted();
   const owned=new Set();
   const host={gl:renderer,convertCache(source){
@@ -104,6 +106,7 @@ export async function openNightWatch(renderer,signal,overlay){
     uContrast:uniform(post.contrast),uSaturation:uniform(post.saturation),uTemperature:uniform(post.temperature),
     uLift:uniform(post.lift),uGain:uniform(post.gain),uGrain:uniform(post.grain),uFlashStrength:uniform(0),uFlashColor:uniform(new Color())};
   const pipeline=new RenderPipeline(renderer,gradeNode(display,grade));pipeline.outputColorTransform=false;
+  const outputSettings=sceneOutput(pipeline,color,graphics);
   scene.fogNode=callStage(stages.haze,air.uniforms,{vRadiance:output.rgb,vSurface:positionWorld});
   const textureLoader=new TextureLoader();
   const url=name=>{
@@ -114,6 +117,7 @@ export async function openNightWatch(renderer,signal,overlay){
   const assets={loadTexture:name=>textureLoader.loadAsync(url(name))};
   function assign(mesh,material){mesh.material=material;owned.add(material);}
   function dispose(){
+    outputSettings.dispose();
     for(const m of owned)m.dispose();
     for(const obj of [leaves,fog,ground,terrain,moon,sky,env,glow,passNode,pipeline])obj?.dispose();
     display.renderTarget?.dispose();display.dispose();scene.clear();
@@ -151,7 +155,7 @@ export async function openNightWatch(renderer,signal,overlay){
     signal.throwIfAborted();
     return {camera,env,target:passNode.renderTarget,dispose,render(dt,t,p){
       const exposure=renderer.toneMappingExposure;
-      try{renderer.toneMappingExposure=post.exposure;update(dt,t,p);pipeline.render();}
+      try{renderer.toneMappingExposure=post.exposure;update(dt,t,p);outputSettings.update();pipeline.render();}
       finally{renderer.toneMappingExposure=exposure;}
     }};
   }catch(error){dispose();throw error;}

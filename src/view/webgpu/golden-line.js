@@ -1,9 +1,10 @@
 import {createRide} from 'golden-ride';
+import {sceneOutput} from './scene-output';
 
 export async function openGoldenLine(renderer,signal,overlay,graphics={}){
   const owned={};
   const previousShadow=renderer.shadowMap.enabled, previousExposure=renderer.toneMappingExposure;
-  let disposed=false,restored=false;
+  let disposed=false,restored=false,outputSettings;
   function restore(){
     if(restored)return;
     restored=true;
@@ -13,6 +14,7 @@ export async function openGoldenLine(renderer,signal,overlay,graphics={}){
   function dispose(){
     if(disposed)return;
     disposed=true;
+    outputSettings?.dispose();
     owned.streamer?.dispose();
     owned.lighting?.csm.dispose();
     owned.atmosphere?.dispose();
@@ -36,6 +38,7 @@ export async function openGoldenLine(renderer,signal,overlay,graphics={}){
     signal.addEventListener('abort',restore,{once:true});
     renderer.shadowMap.enabled=graphics.shadows??true;
     const ride=await createRide(renderer,signal,part=>Object.assign(owned,part),overlay);
-    return {ride,dispose,target:owned.post.scenePass.renderTarget};
+    outputSettings=sceneOutput(owned.post.pipeline,owned.post.scenePass.getTextureNode('output'),graphics);
+    return {ride,dispose,target:owned.post.scenePass.renderTarget,updateOutput:outputSettings.update};
   }catch(error){dispose();throw error;}
 }

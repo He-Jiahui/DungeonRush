@@ -1326,6 +1326,8 @@ export const en = {
   'settings.actorContour': "Painted character contours",
   'settings.textureDetail': "Dungeon surface textures",
   'settings.dynamicShadows': "Dynamic shadows",
+  'settings.postEffects': "Cinematic post effects",
+  'settings.edgeAA': "Screen-space edge smoothing",
   'settings.graphics.on': "On",
   'settings.graphics.off': "Off",
   'settings.texture.compact': "Up to 512 px",

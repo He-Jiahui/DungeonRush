@@ -1,5 +1,6 @@
 import {DepthTexture,FloatType,HalfFloatType,NearestFilter,NodeMaterial,PerspectiveCamera,QuadMesh,RedFormat,RenderPipeline,RenderTarget,Vector2} from 'three/webgpu';
-import {ivec2,outputStruct,screenCoordinate,screenSize,textureLoad,uniform} from 'three/tsl';
+import {ivec2,outputStruct,screenCoordinate,screenSize,texture,textureLoad,uniform} from 'three/tsl';
+import {sceneOutput} from './scene-output';
 import {Sky} from '../../../references/unsung-vale/src/engine/sky.js';
 import {BloomPass} from '../../../references/unsung-vale/src/engine/post.js';
 import {WORLD} from '../../../references/unsung-vale/src/world/layout.js';
@@ -31,7 +32,7 @@ export async function openNativeVale(renderer,quality,signal,overlay,enqueue=wor
     uProjInv:{value:camera.projectionMatrixInverse},uCamWorld:{value:camera.matrixWorld},
     uSunDir:{value:sky.sunDir},uSunColor:{value:sky.sunColor}}});
   const grade=new RenderPipeline(renderer);
-  let world,baked,post;
+  let world,baked,post,outputSettings;
   grade.outputColorTransform=false;
   const uniforms={uColor:{value:target.texture},uBloom:{value:target.texture},uBloomStrength:{value:.1},uExposure:{value:.29},
     uSaturation:{value:1.42},uContrast:{value:1.14},uVignette:{value:.22},uSharpen:{value:.5},uTexel:{value:new Vector2()}};
@@ -47,6 +48,7 @@ export async function openNativeVale(renderer,quality,signal,overlay,enqueue=wor
     uniforms.uSharpen.value=.45+.5*Math.min(1,(1-post.scale)/.45);
   }
   function dispose(){
+    outputSettings?.dispose();
     world?.dispose();
     post?.dispose();
     baked?.dispose();
@@ -71,10 +73,13 @@ export async function openNativeVale(renderer,quality,signal,overlay,enqueue=wor
     signal.throwIfAborted();
     uniforms.uBloom.value=bloom.ups[0].texture;
     grade.outputNode=valeFragment('TONEMAP',uniforms,{flipY:true});
+    outputSettings=sceneOutput(grade,texture(target.texture),graphics);
     return {camera,target,sky,dispose,render(dt){
       resize();
       camera.updateProjectionMatrix();camera.updateMatrixWorld();
-      post.jitter(target.width,target.height);
+      const cinematic=graphics.postEffects!==false;
+      if(cinematic)post.jitter(target.width,target.height);
+      else post.taa.reset=true;
       sky.update(dt);
       world.update(camera,dt);
       const previous=renderer.getRenderTarget();
@@ -89,12 +94,14 @@ export async function openNativeVale(renderer,quality,signal,overlay,enqueue=wor
           facade.setRenderTarget(target);facade.render(world.surfaces,camera);
         };
         if(overlay)overlay(target,camera,water);else water();
-        windowDepth.value=1;
-        facade.setRenderTarget(snapshot);facade.render(copy,copy.camera);
-        const resolved=post.render(facade,snapshot.texture,linearDepth,target.width,target.height);
-        uniforms.uColor.value=resolved;
-        uniforms.uBloom.value=bloom.render(facade,resolved);
-        renderer.setRenderTarget(previous);grade.render();
+        if(cinematic){
+          windowDepth.value=1;
+          facade.setRenderTarget(snapshot);facade.render(copy,copy.camera);
+          const resolved=post.render(facade,snapshot.texture,linearDepth,target.width,target.height);
+          uniforms.uColor.value=resolved;
+          uniforms.uBloom.value=bloom.render(facade,resolved);
+        }
+        renderer.setRenderTarget(previous);outputSettings.update();grade.render();
       }finally{renderer.setRenderTarget(previous);}
     }};
   }catch(error){dispose();throw error;}

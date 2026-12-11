@@ -11,6 +11,7 @@ import {AssetLoader} from 'ritual-source/loaders/AssetLoader.js';
 import {settings} from 'ritual-source/config/settings.js';
 import {frame} from 'ritual-source/core/FrameUniforms.js';
 import manifest from '../../../assets/combat-stages/apps.json';
+import {sceneOutput} from './scene-output';
 
 export async function openRitualCircle(renderer,signal,overlay,_id,graphics={}){
   signal.throwIfAborted();
@@ -31,10 +32,12 @@ export async function openRitualCircle(renderer,signal,overlay,_id,graphics={}){
   npcs.group.visible=settings.npcs.enabled;
   const post=new PostProcessing(host,scene,camera),pass=post.scenePass;
   pass.options.samples=4;pass.renderTarget.samples=4;
+  const outputSettings=sceneOutput(post.pipeline,pass.getTextureNode('output'),graphics);
   const renderWorld=pass.updateBefore.bind(pass);
   pass.updateBefore=nodeFrame=>{renderWorld(nodeFrame);overlay(pass.renderTarget,camera);};
   const flash={strength:0,color:new Color(1,1,1)};
   function dispose(){
+    outputSettings.dispose();
     for(const resource of [post,dust,npcs,candles,ground,reflection,runes,env])resource.dispose();
     scene.clear();
   }
@@ -68,7 +71,7 @@ export async function openRitualCircle(renderer,signal,overlay,_id,graphics={}){
         env.sun.castShadow=renderer.shadowMap.enabled;
         env.sun.shadow.needsUpdate=env.sun.castShadow;
         reflection.render(scene,camera,[ground.mesh]);
-        post.sync(t,flash);post.render();
+        post.sync(t,flash);outputSettings.update();post.render();
       }finally{
         renderer.shadowMap.enabled=shadow;renderer.toneMappingExposure=exposure;renderer.setRenderTarget(previous);
       }

@@ -96,7 +96,8 @@ export function nativeGoldenLine(content:THREE.Scene,frame:NativeFrame,effects:(
       await frame.prepareSpellPasses(result.target);
       if(abort.signal.aborted)return;
       entryTarget=result.target;
-      draw=driveRide(result.ride,sun,sky);
+      const drive=driveRide(result.ride,sun,sky);
+      draw=(camera,dt,t)=>{result.updateOutput();drive(camera,dt,t);};
     })).catch(error=>{if(!abort.signal.aborted)throw error;});
   void ready.catch(()=>{});
   return {

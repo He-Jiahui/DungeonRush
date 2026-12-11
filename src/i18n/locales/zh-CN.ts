@@ -1334,6 +1334,8 @@ export const zhCN = {
     "settings.actorContour": "手绘角色轮廓",
     "settings.textureDetail": "副本烘焙材质精度",
     "settings.dynamicShadows": "动态阴影",
+    "settings.postEffects": "画面后处理",
+    "settings.edgeAA": "屏幕边缘抗锯齿",
     "settings.graphics.on": "开",
     "settings.graphics.off": "关",
     "settings.texture.compact": "最高 512 像素",

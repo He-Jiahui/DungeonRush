@@ -35644,6 +35644,9 @@ function createGfx(opts) {
     renderer, scene, camera, mats, shared, sunDir,
     loadMaterialSet: opts.loadMaterialSet,
     get sceneTarget() { return post.sceneTarget; },
+    setPostEffects(enabled,fxaa) {
+      Object.assign(post.toggles,{ao:enabled,fog:enabled,bloom:enabled,streak:enabled,fxaa});
+    },
     setShadows(enabled) {
       if (sun.castShadow === enabled && renderer.shadowMap.enabled === enabled) return;
       sun.castShadow = renderer.shadowMap.enabled = enabled;

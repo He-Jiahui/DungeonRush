@@ -26,6 +26,7 @@ export interface SourceGfx {
   setEnvironment(name:string):void;
   setQuality(name:string):void;
   setShadows(enabled:boolean):void;
+  setPostEffects(enabled:boolean,fxaa:boolean):void;
   setShadowBounds(min:Vector3,max:Vector3):void;
   setFireLights(fires:object[]):void;
   resize(renderScale?:number):void;

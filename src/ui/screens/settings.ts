@@ -175,6 +175,16 @@ export function buildSettings(ctx: UiCtx, opts: { allowReset: boolean; openFolio
         options:(['auto','on','off'] as const).map(value=>({value,label:value==='auto'?tr('settings.graphicsAuto'):tr(`settings.graphics.${value}`)})),
         onPick:dynamicShadows=>app.updateSettings({dynamicShadows}),
       }).el,
+      choiceStrip(ctx,{
+        key:'set-post-effects',label:tr('settings.postEffects'),value:s().postEffects??'auto',
+        options:(['auto','on','off'] as const).map(value=>({value,label:value==='auto'?tr('settings.graphicsAuto'):tr(`settings.graphics.${value}`)})),
+        onPick:postEffects=>app.updateSettings({postEffects}),
+      }).el,
+      choiceStrip(ctx,{
+        key:'set-edge-aa',label:tr('settings.edgeAA'),value:s().edgeAA??'auto',
+        options:(['auto','fxaa','off'] as const).map(value=>({value,label:value==='auto'?tr('settings.graphicsAuto'):value==='fxaa'?'FXAA':tr('settings.graphics.off')})),
+        onPick:edgeAA=>app.updateSettings({edgeAA}),
+      }).el,
       choiceStrip(ctx, {
         key: 'set-number-mode',
         label: tr('settings.damageNumbers'),
