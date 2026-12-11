@@ -37,20 +37,25 @@ const _s = new THREE.Vector3();
 function rimMaterial(rim: THREE.Color, uniforms: ReturnType<typeof surfaceUniforms>, bodyCeiling:THREE.IUniform): THREE.MeshStandardMaterial {
   const mat = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: false, roughness: 0.78, metalness: 0.025, alphaHash: true });
   mat.userData.paintedActor=true;
+  mat.userData.contour={value:.55};
   const uRim = { value: rim };
   mat.onBeforeCompile = (shader) => {
     withAtmosphere(shader);
     shader.uniforms.uRimColor = uRim;
+    shader.uniforms.uContour = mat.userData.contour;
     shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 uRimColor;');
     patchSurface(shader, uniforms);
     shader.fragmentShader = '#define DR_COMBAT_SURFACE\n' + shader.fragmentShader;
     applyPaintedSurface(shader);
     shader.uniforms.uBodyCeiling = bodyCeiling;
     shader.fragmentShader =
-      'uniform float uBodyCeiling;\n' +
+      'uniform float uBodyCeiling; uniform float uContour;\n' +
       shader.fragmentShader.replace(
         '#include <opaque_fragment>',
-        `outgoingLight*=min(1.,uBodyCeiling/max(.001,dot(outgoingLight,vec3(.2126,.7152,.0722))));\n#include <opaque_fragment>`,
+        `float ink=(1.-smoothstep(.035,.28,abs(dot(normalize(normal),normalize(vViewPosition)))))*uContour;
+         outgoingLight=mix(outgoingLight,diffuseColor.rgb*.16,ink*.82);
+         outgoingLight*=min(1.,uBodyCeiling/max(.001,dot(outgoingLight,vec3(.2126,.7152,.0722))));
+         #include <opaque_fragment>`,
       );
   };
   mat.customProgramCacheKey = () => 'dr-actor-painted-light-bands';
@@ -764,6 +769,11 @@ export class ActorManager {
   private lastTick = -1;
   /** floor height lookup for the bound layout (flat until the view binds one) */
   private lowQuality=false;
+  private contour = .55;
+  setContour(mode: 'off'|'soft'|'strong' = 'soft'){
+    this.contour=mode==='off'?0:mode==='strong'?1:.55;
+    for(const actor of this.views.values())actor.mat.userData.contour.value=this.contour;
+  }
   get low():boolean {return this.lowQuality;}
   set low(value:boolean) {
     if(this.lowQuality===value)return;
@@ -839,6 +849,7 @@ export class ActorManager {
       let v = this.views.get(e.id);
       if (!v) {
         v = new ActorView(e, this.lib.get(e.visual,e.defId,e.classKey,this.low), this.started && e.team === 'hostile', this.frost,this.actorPaint());
+        v.mat.userData.contour.value=this.contour;
         this.views.set(e.id, v);
         this.parent.add(v.group);
       } else if (steps > 0) {

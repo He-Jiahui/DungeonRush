@@ -615,6 +615,7 @@ class View implements IView {
     const qualityChanged = !!(this.renderer || this.native) && settings.quality !== this.appliedQuality;
     this.settings = settings;
     this.rig?.applySettings(settings);
+    this.actors?.setContour(settings.actorContour);
     if (this.overlay) this.overlay.reduceFlash = !!settings.reduceFlash;
     this.referenceScene?.setReducedFlash(!!settings.reduceFlash);
     if (this.actors) this.actors.low=settings.quality==='low';

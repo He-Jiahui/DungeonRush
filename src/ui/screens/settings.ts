@@ -160,6 +160,11 @@ export function buildSettings(ctx: UiCtx, opts: { allowReset: boolean; openFolio
         options:[.5,.75,1].map(n=>({value:String(n),label:`${n*100}%`})),
         onPick:v=>app.updateSettings({resolutionScale:Number(v)}),
       }).el,
+      choiceStrip(ctx,{
+        key:'set-contour',label:tr('settings.actorContour'),value:s().actorContour??'soft',
+        options:(['off','soft','strong'] as const).map(value=>({value,label:tr(`settings.contour.${value}`)})),
+        onPick:actorContour=>app.updateSettings({actorContour}),
+      }).el,
       choiceStrip(ctx, {
         key: 'set-number-mode',
         label: tr('settings.damageNumbers'),

@@ -1670,6 +1670,7 @@ export interface Settings {
   deviceQuality?: boolean;
   frameRate?: 'adaptive' | 'display' | 30 | 60 | 90;
   resolutionScale?: number;
+  actorContour?: 'off' | 'soft' | 'strong';
   showDamageNumbers: boolean;
   numberMode?: 'mine'|'all'|'key'|'off';
   fxDensity?: 'full'|'focus'|'essential';
