@@ -312,10 +312,14 @@ export class FxSystem {
     this.referenceCasts.drawNative(frame,camera);
   }
 
-  reset(): void {
+  rewindPreview(world: WorldView): void {
+    this.world = world;
+    this.reset(true);
+  }
+  reset(keepStages = false): void {
     this.alertBudget = 6;
     this.axisEffects.reset();
-    this.referenceCasts.reset();
+    this.referenceCasts.reset(keepStages);
     this.contacts.reset();
     this.fragments.reset();
     this.nativeTimeline.reset();

@@ -113,4 +113,12 @@ export class QuarksLayer {
     this.batch.parent?.remove(this.batch);
     this.mat.dispose();
   }
+
+  clear(): void {
+    for (const slot of this.slots) {
+      slot.system.stop();
+      slot.busyUntil = 0;
+    }
+    this.free = this.slots.slice();
+  }
 }

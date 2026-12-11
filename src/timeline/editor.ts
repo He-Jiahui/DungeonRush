@@ -114,6 +114,7 @@ function changeSkill(id: string) {
 }
 let activeFlow: SkillFlow | undefined;
 let playbackRequest = 0;
+let scrubRequest = 0;
 const motionTiming = new Map<string, { speed: number; trim: number; duration: number }>();
 let reloadTimer = 0;
 function load() {
@@ -175,6 +176,7 @@ function endTime() {
   );
 }
 function stop() {
+  cancelAnimationFrame(scrubRequest);
   cancelAnimationFrame(playbackRequest);
   playing = false;
   el('play').textContent = '播放';
@@ -224,11 +226,10 @@ function tick(now: number) {
   if (acc >= 1) {
     const steps = Math.floor(acc);
     acc -= steps;
-    seek(frame + steps);
-    if (frame >= Math.ceil(endTime() * 60)) {
-      if (input('loop').checked) seek(0);
-      else stop();
-    }
+    const end = Math.ceil(endTime() * 60);
+    const next = frame + steps;
+    seek(input('loop').checked ? next % (end + 1) : Math.min(next, end));
+    if (!input('loop').checked && next >= end) stop();
   }
   if (playing) playbackRequest = requestAnimationFrame(tick);
 }
@@ -1226,7 +1227,8 @@ el('next').onclick = () => {
 };
 input('scrub').oninput = () => {
   stop();
-  seek(Number(input('scrub').value));
+  const requested = Number(input('scrub').value);
+  scrubRequest = requestAnimationFrame(() => seek(requested));
 };
 for (const k of ['scenario', 'distance', 'quality', 'shapes'])
   el(k).onchange = () => {

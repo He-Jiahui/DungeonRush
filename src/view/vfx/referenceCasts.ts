@@ -430,10 +430,13 @@ export class ReferenceCasts {
   clearAuthoredLayers(){
     for(const cast of this.casts)if(cast.layer)this.remove(cast);
   }
-  reset() {
-    for (const cast of this.casts) this.remove(cast,false);
-    for (const {stage} of this.idle.values()) stage.dispose();
-    this.idle.clear();this.restored=undefined;
+  reset(reuse = false) {
+    for (const cast of this.casts) this.remove(cast,reuse);
+    if (!reuse) {
+      for (const {stage} of this.idle.values()) stage.dispose();
+      this.idle.clear();
+    }
+    this.restored=undefined;
   }
   dispose() {
     this.nativeGLSLPrograms.retain(new Set());

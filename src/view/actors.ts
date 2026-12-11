@@ -58,8 +58,8 @@ export class ActorView {
   private socketOffsets?:Record<string,V3>;
   readonly id: number;
   readonly tpl: RigTemplate;
-  readonly motion: CharacterMotion | null;
-  readonly beastMotion: BeastMotion | null;
+  motion: CharacterMotion | null;
+  beastMotion: BeastMotion | null;
   readonly group = new THREE.Group();
   readonly tilt = new THREE.Group();
   readonly bones: THREE.Bone[];
@@ -238,6 +238,23 @@ export class ActorView {
   onStart(): void {
     this.motion?.onStart();
     this.swingClip = null;
+  }
+
+  resetPreviewPose(e: ReplicatedEntity) {
+    if (this.motion) this.motion = new CharacterMotion(this.tpl);
+    this.beastMotion = BeastMotion.forRig(this.tpl);
+    this.prevX = this.currX = this.x = e.pos.x;
+    this.prevZ = this.currZ = this.z = e.pos.z;
+    this.prevYaw = this.currYaw = this.yaw = e.yaw;
+    this.swingClip = this.castLook = null;
+    this.leap = undefined;
+    this.charge = this.flinch = this.flash = this.dash = this.downed = this.deathT = 0;
+    this.gait = this.speed = this.amp = this.alt = this.animT = this.capeLag = 0;
+    this.collapse = this.slump = this.veil = this.veilT = this.ghostT = this.tremble = 0;
+    this.fwd = this.side = this.lastStepPhase = 0;
+    this.spawnT = this.fade = 1;
+    this.lagHp = e.hp / Math.max(1,e.stats.maxHp);
+    this.ch.fill(0);
   }
 
   onRelease(look: AbilityLook): void {
@@ -734,6 +751,20 @@ export class ActorManager {
     this.ghosts.clear();
     this.started = false;
     this.lastTick = -1;
+  }
+
+  rewindPreview(world: WorldView): void {
+    this.ghosts.clear();
+    this.lastTick = -1;
+    for (const [id, v] of this.views) {
+      const e = world.getEntity(id);
+      if (!e) {
+        v.dispose();
+        this.views.delete(id);
+        continue;
+      }
+      v.resetPreviewPose(e);
+    }
   }
 
   /** a ghost of the actor's current pose */

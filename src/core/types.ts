@@ -2080,6 +2080,8 @@ export interface IView {
   init(canvas: HTMLCanvasElement, settings: Settings): void;
   /** build (or tear down, when null) the dungeon scene for a session */
   setSession(session: ISessionView | null): void;
+  /** Restart an editor take in the identical seeded layout, retaining the compiled scene. */
+  rewindPreview?(session: ISessionView): void;
   entryReady?(): Promise<void> | undefined;
   /** feed sim events from the ticks stepped this frame (spawn VFX, shake, floating numbers…) */
   handleEvents(events: SimEvent[]): void;
@@ -2088,7 +2090,7 @@ export interface IView {
   /** current aim derived from the camera */
   getAim(): AimState;
   /** render one frame. realDt = wall-clock seconds; simDt = scaled game seconds this frame (0 while hit-stopped / paused); alpha = interpolation 0..1 between sim ticks */
-  render(realDt: number, simDt: number, alpha: number): void;
+  render(realDt: number, simDt: number, alpha: number, present?: boolean): void;
   resize(width: number, height: number): void;
   applySettings(settings: Settings): void;
   /** project a world position (+height) to CSS pixels; null when behind the camera */

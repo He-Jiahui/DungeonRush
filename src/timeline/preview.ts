@@ -19,6 +19,7 @@ import { roomCastById } from '../run/beats/casts';
 import { applyAxis, axes, liveEvents, type SkillAxis } from './axis';
 import { resolveShape } from '../sim/shapes';
 import { KITS } from '../data';
+import { PreviewReplay } from './replay';
 installContent();
 const players = new Map<string, ClassKey>();
 for (const k of KITS) for (const a of k.abilities) players.set(a.id, k.def.key);
@@ -49,6 +50,10 @@ export class Preview {
   private waitingRelease = false;
   private hostile!: Entity;
   private session!: IGameSession;
+  private replay!: PreviewReplay;
+  private simFrame = 0;
+  private simFlow = '';
+  private log: Preview['events'] = [];
   private actor!: Entity;
   private target!: Entity;
   private axis!: SkillAxis;
@@ -121,7 +126,7 @@ export class Preview {
         seed: this.seed,
         partyMode: 'solo',
       },
-      newProfile(this.settings),
+      newProfile(this.settings), false,
     ));
     const w = s.world,
       p = s.player;
@@ -179,7 +184,28 @@ export class Preview {
       }
     if (route?.trigger === 'wounded' || route?.trigger === 'defend') this.actor.hp *= 0.45;
     this.actor.resource = Math.max(def.cost ?? 0, this.actor.stats.maxResource);
-    this.view.setSession(s);
+    this.frame = this.simFrame = 0;
+    this.replay = new PreviewReplay(s);
+    this.log = [];
+    this.events.length = 0;
+    w.onEvent((e) => this.record(e));
+    if (route) this.fireStep();
+    else {
+      const used = w.tryUseAbility(this.actor, a.id, {
+        yaw: this.actor.yaw, targetId: this.target.id, point: { ...this.target.pos },
+      });
+      if (!used) this.log.push({ frame: 0, type: '施放受限 · ' + w.canUse(this.actor, a.id) });
+    }
+    this.simFlow = this.flowState;
+    this.replay.record([], this.simFlow, this.target.id, this.log.length);
+    this.replay.show(0);
+    this.view.setSession(this.replay);
+    this.prepareScene(s);
+    this.paintShape();
+  }
+  private sceneGeneration = 0;
+  private prepareScene(s: IGameSession) {
+    const generation = ++this.sceneGeneration;
     this.view.resize(this.canvas.parentElement!.clientWidth, this.canvas.parentElement!.clientHeight);
     (this.view as unknown as { debugPose(yaw: number, pitch: number, d: number): void }).debugPose(
       0.24,
@@ -192,27 +218,11 @@ export class Preview {
     Promise.resolve(this.view.entryReady?.()).catch(error => {
       if (this.session === s) console.error(error);
     }).finally(() => {
-      if (this.session !== s) return;
+      if (this.sceneGeneration !== generation) return;
       this.preparing = false;
       delete screen.dataset.loading;
       this.paint();
     });
-    this.frame = 0;
-    this.events.length = 0;
-    w.onEvent((e) => this.record(e));
-    this.view.render(1 / 60, 0, 1);
-    if (route) {
-      this.fireStep();
-      this.paintShape();
-      return;
-    }
-    const used = w.tryUseAbility(this.actor, a.id, {
-      yaw: this.actor.yaw,
-      targetId: this.target.id,
-      point: { ...this.target.pos },
-    });
-    if (!used) this.events.push({ frame: 0, type: '施放受限 · ' + w.canUse(this.actor, a.id) });
-    this.paintShape();
   }
   private fireStep() {
     const flow = this.flow;
@@ -224,7 +234,7 @@ export class Preview {
     this.target = target;
     const w = this.session.world;
     const aim = { yaw: this.actor.yaw, targetId: target.id, point: { ...target.pos } };
-    if (this.nextStep > 0 && this.frame > this.deadline) {
+    if (this.nextStep > 0 && this.simFrame > this.deadline) {
       this.flowState = '停止 · 超出续招时限';
       return;
     }
@@ -269,7 +279,7 @@ export class Preview {
       }
       if (e.type === 'abilityRelease' && flow.steps[this.nextStep] === e.abilityId) {
         this.nextStep++;
-        this.deadline = this.frame + Math.ceil(flow.window * 60);
+        this.deadline = this.simFrame + Math.ceil(flow.window * 60);
         this.waitingRelease = false;
         this.flowState =
           this.nextStep === flow.steps.length
@@ -282,13 +292,15 @@ export class Preview {
       ('abilityId' in e && e.abilityId !== this.axis.id && !(e.abilityId && flow?.steps.includes(e.abilityId)))
     )
       return;
-    this.events.push({
-      frame: this.frame,
+    this.log.push({
+      frame: this.simFrame,
       type: e.type,
       key: flow && 'abilityId' in e ? e.abilityId : e.timelineKey,
     });
   }
   private paintShape() {
+    const state = this.replay.world;
+    const actor = state.getEntity(this.actor.id), target = state.getEntity(state.state.target);
     const events = liveEvents(this.axis);
     const entry = events.find((k) => k.key === this.selectedEvent) ?? events.find((k) => 'shape' in k.effect);
     const shape =
@@ -298,24 +310,46 @@ export class Preview {
           ? { kind: 'line' as const, length: entry.effect.range, width: entry.effect.radius * 2 }
           : null;
     this.view.setGroundPreview?.(
-      this.shape && shape
-        ? resolveShape(shape, this.actor.pos, this.actor.yaw, this.target.pos, this.target)
+      this.shape && shape && actor && target
+        ? resolveShape(shape, actor.pos, actor.yaw, target.pos, target)
         : null,
     );
   }
   seek(frame: number) {
     this.requestedFrame = frame;
     if (!this.visible) return;
-    if (this.dirty || frame < this.frame) this.reset();
-    while (this.frame < frame) {
-      this.frame++;
-      if (this.scenario === 'interrupt' && this.frame === Math.max(1, Math.floor(this.axis.windup * 30)))
+    if (this.dirty) this.reset();
+    this.flowState = this.simFlow;
+    while (this.simFrame < frame) {
+      this.simFrame++;
+      if (this.scenario === 'interrupt' && this.simFrame === Math.max(1, Math.floor(this.axis.windup * 30)))
         this.session.world.interrupt(this.actor, { force: true });
       if (this.flow) this.fireStep();
       const events = this.session.step();
-      this.view.handleEvents(events);
-      this.view.render(SIM_DT, SIM_DT, 1);
+      this.replay.record(events, this.flowState, this.target.id, this.log.length);
     }
+    this.simFlow = this.flowState;
+    if (frame < this.frame || frame - this.frame > 60) {
+      this.frame = this.replay.restoreBefore(frame);
+      this.view.rewindPreview!(this.replay);
+      // Restore long-lived casts before their subsequent release/interrupt events are delivered.
+      if (this.frame) this.view.render(0, 0, 1, false);
+    }
+    // Jump across quiet spans, but deliver each recorded event at its own tick.
+    while (this.frame < frame) {
+      let next = this.frame + 1;
+      const limit = Math.min(frame, this.frame + 6);
+      while (next < limit && !this.replay.frames[next].events.length && !this.replay.frames[next+1].events.length) next++;
+      const elapsed = (next - this.frame) * SIM_DT;
+      this.frame = next;
+      this.replay.show(next);
+      this.view.handleEvents(this.replay.frames[next].events);
+      this.view.render(elapsed, elapsed, 1, false);
+    }
+    const state = this.replay.frames[frame];
+    this.flowState = state.flow;
+    this.events.length = Math.min(this.events.length, state.logLength);
+    while (this.events.length < state.logLength) this.events.push(this.log[this.events.length]);
     this.paintShape();
     this.view.render(0, 0, 1);
   }

@@ -349,6 +349,18 @@ class View implements IView {
     this.session = null;
   }
 
+  rewindPreview(session: ISessionView): void {
+    this.session = session;
+    this.lens.clear();
+    this.preview = null;
+    this.fx?.rewindPreview(session.world);
+    this.quarks?.clear();
+    this.actors?.rewindPreview(session.world);
+    this.overlay?.clear();
+    this.numbers?.clear();
+    this.time.value = 0;
+  }
+
   handleEvents(events: SimEvent[]): void {
     if (!this.session || !this.fx) return;
     for (const ev of events) {
@@ -409,7 +421,7 @@ class View implements IView {
 
   private ghostColor = (e: ReplicatedEntity): THREE.Color => _ghost.setHex(e.role ? ROLE_COLOR[e.role] : (e.visual.glow ?? e.visual.secondary ?? 0xffffff)).multiplyScalar(0.8);
 
-  render(realDt: number, simDt: number, alpha: number): void {
+  render(realDt: number, simDt: number, alpha: number, present = true): void {
     const rdt = Math.min(0.25, Math.max(0, finiteOr(realDt, 0)));
     const sdt = Math.min(0.25, Math.max(0, finiteOr(simDt, 0)));
     if (rdt > 0) this.fps += (1 / Math.max(rdt, 1e-3) - this.fps) * Math.min(1, rdt * 2);
@@ -522,7 +534,7 @@ class View implements IView {
     this.norm.flush();
     this.numbers.update(rdt, rig.camera);
     this.overlay.update(rdt);
-    this.lens.render(rig.camera,sdt,()=>this.draw(sdt));
+    this.lens.render(rig.camera,sdt,()=>{ if (present) this.draw(sdt); });
   }
 
   private draw(dt=0): void {
