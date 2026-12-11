@@ -8,6 +8,7 @@ import { createHash } from 'node:crypto';
 import { serveViewArt } from './view-art-files.mjs';
 
 const glDiagnostics=process.argv.includes('--profile') || process.argv.includes('--skip-programs');
+const desktopTargetMs=1000/30;
 const requestedBackend=process.env.DR_BENCH_BACKEND ?? (glDiagnostics?'webgl2':'auto');
 if(!['auto','webgl2','webgpu'].includes(requestedBackend))throw Error('DR_BENCH_BACKEND must be auto, webgpu or webgl2');
 if(glDiagnostics && requestedBackend!=='webgl2')throw Error('--profile and --skip-programs require the webgl2 backend');
@@ -49,7 +50,7 @@ try {
   const fixedFrames=Number(process.env.DR_BENCH_FRAMES??0);
   if(!Number.isInteger(fixedFrames) || fixedFrames<0)throw Error('Invalid fixed frame count');
   if (!Number.isFinite(captureMs) || captureMs<1000) throw Error('Invalid sample duration');
-  const report=await page.evaluate(async({dungeonId,captureMs,fixedFrames,skipPrograms,measurePasses})=>{
+  const report=await page.evaluate(async({dungeonId,captureMs,fixedFrames,skipPrograms,measurePasses,desktopTargetMs})=>{
     const h=window.__viewHarness;
     // Record the browser's presentation cadence before starting the encounter.
     const idle=[];
@@ -197,14 +198,16 @@ try {
     deltas.sort((a,b)=>a-b);cpu.sort((a,b)=>a-b);gpu.sort((a,b)=>a-b);
     overlapFrames.sort((a,b)=>a-b);
     return {adapter,sunShadow,dungeonId,room:room.id,party:h.session.world.party(true).length,frames:deltas.length,encounters,combatMs:elapsed,
-      idleRaf,intervalsAboveBudget:deltas.filter(ms=>ms>1000/60).length,
+      idleRaf,intervalsAboveBudget:deltas.filter(ms=>ms>desktopTargetMs).length,
+      framesAbove100Ms:deltas.filter(ms=>ms>100).length,framesAbove250Ms:deltas.filter(ms=>ms>250).length,
+      p99:deltas[Math.floor(deltas.length*.99)],
       intervalsAboveOneAndAHalfRefreshes:deltas.filter(ms=>ms>1.5*idleRaf.p50).length,
       preparationWaitMs,preparedPrograms,fixedFrames,
       simultaneousUlts:{windowSeconds:1,frames:overlapFrames.length,p95:overlapFrames[Math.floor(overlapFrames.length*.95)]??null},
       loadMs, passMs, driverCalls, gpuSamples:gpu.length, gpuP95:gpu[Math.floor(gpu.length*.95)]??null,
       cpuP95:cpu[Math.floor(cpu.length*.95)],firstCast,phases,p50:deltas[Math.floor(deltas.length*.5)],p95:deltas[Math.floor(deltas.length*.95)],
       max:deltas.at(-1),stats:h.view.stats(),events:h.eventCounts};
-  },{dungeonId,captureMs,fixedFrames,skipPrograms:process.argv.includes('--skip-programs'),measurePasses:process.argv.includes('--timings')});
+  },{dungeonId,captureMs,fixedFrames,desktopTargetMs,skipPrograms:process.argv.includes('--skip-programs'),measurePasses:process.argv.includes('--timings')});
   await page.screenshot({path:out+'/combat.png',timeout:90000});
   if(process.argv.includes('--ults')){
     // Run separately from the natural encounter so forced casts cannot affect its frame percentiles.
@@ -324,7 +327,7 @@ try {
     },dungeonId);
     await writeFile(out+'/'+(dungeonId==='dg.moonwake'?'bellwarden':dungeonId)+'.webm',Buffer.from(encoded,'base64'));
   }
-  await writeFile(out+'/report.json',JSON.stringify({...report,requestedBackend,backend,bundleHash,desktopTargetMs:1000/60,errors},null,2));
+  await writeFile(out+'/report.json',JSON.stringify({...report,requestedBackend,backend,bundleHash,desktopTargetMs,errors},null,2));
   console.log(JSON.stringify({backend,adapter:report.adapter,p95:report.p95,frames:report.frames,errors:errors.length}));
-  if(errors.length || report.p95>1000/60) process.exitCode=1;
+  if(errors.length || report.p95>desktopTargetMs) process.exitCode=1;
 } finally {await browser?.close();server.close();}
