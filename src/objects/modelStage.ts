@@ -6,6 +6,8 @@ import type { ClassKey } from '../core/types';
 import { previewMotion } from '../view/characterMotion';
 import { RigLibrary, type RigTemplate } from '../view/rig';
 import type { UnitObject } from './catalog';
+import {bakedMotions} from './motionData';
+import {poseBaked} from './retargetMotion';
 import {importedModels,instantiateModel} from './importedModel';
 
 type Model = Pick<UnitObject, 'model' | 'player' | 'visual'>;
@@ -83,6 +85,7 @@ export class ModelStage {
       model.player ? model.model as ClassKey : undefined);
     const bones = rig.bones.map((b) => {
       const bone = new THREE.Bone();
+      bone.name=b.name;
       bone.position.copy(b.local);
       return bone;
     });
@@ -126,6 +129,8 @@ export class ModelStage {
     this.render();
   }
   pose(asset: string, phase: number) {
+    const baked=bakedMotions.get(asset),bones=this.imported?.bones??this.skeleton?.bones;
+    if(baked&&bones){poseBaked(baked,bones,phase,this.rootMotion);this.render();return;}
     if(this.imported){const a=this.imported.action(asset);if(a){a.setEffectiveWeight(1);a.stopFading();a.time=Math.min(.999999,phase)*a.getClip().duration;this.imported.mixer.update(0);
       if(!this.rootMotion)for(const [i,b] of this.imported.roots.entries())b.position.copy(this.imported.rest[i]);}this.render();return;}
     if (this.skeleton && this.rig) previewMotion(this.skeleton.bones, this.rig, asset, phase);

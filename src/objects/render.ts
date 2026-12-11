@@ -91,14 +91,20 @@ export function expandFx(clip: AxisClip, resolve = fxObject): Leaf[] {
 }
 export function placeLeaf(leaf: Leaf, age: number, g: THREE.Object3D) {
   for (const n of leaf.nodes) {
-    const f = transformAt(n.fx.frames, (leaf.clip.at + age - n.origin) * n.rate);
+    const time=(leaf.clip.at+age-n.origin)*n.rate;
+    const f = transformAt(n.fx.frames,time);
     const v = new THREE.Vector3(...f.position).multiply(g.scale).applyQuaternion(g.quaternion);
     g.position.add(v);
     g.rotateY((f.rotation[1] * Math.PI) / 180);
     g.rotateX((f.rotation[0] * Math.PI) / 180);
     g.rotateZ((f.rotation[2] * Math.PI) / 180);
-    g.scale.multiplyScalar(f.scale);
+    g.scale.multiplyScalar(f.scale*(n.fx.envelopes?.scale?Math.max(0,sampleCurve(n.fx.envelopes.scale,time)):1));
   }
+}
+export function envelopeGain(leaf:Leaf,age:number){
+  let gain=1;
+  for(const n of leaf.nodes)if(n.fx.envelopes?.gain)gain*=Math.max(0,sampleCurve(n.fx.envelopes.gain,(leaf.clip.at+age-n.origin)*n.rate));
+  return gain;
 }
 function noise(i: number) {
   const a = Math.sin(i * 12.9898 + 78.233) * 43758.5453;

@@ -1,6 +1,8 @@
 import {unitObject,type V3} from '../objects/catalog';
 import { bindSourceHumanoid } from './scenes/greywolf-skeleton';
 import {importedModels,instantiateModel} from '../objects/importedModel';
+import {bakedMotions} from '../objects/motionData';
+import {poseBaked} from '../objects/retargetMotion';
 import {axes as importedAxes,liveClips as activeClips,clipTime as startTime,phaseTime as actionTime} from '../timeline/axis';
 import { applyPaintedSurface } from '../art/paintedSurface';
 import { axisPose, BeastMotion, CharacterMotion } from './characterMotion';
@@ -559,6 +561,13 @@ export class ActorView {
         }
       }
       axisPose(this.bones,this.tpl,e);
+      if(!this.imported&&bakedMotions.size){
+        const unit=unitObject(this.definitionId),state=e.action?'attack':this.flinch>.1?'hit':this.speed>2?'run':this.speed>.1?'walk':'idle';
+        const axis=e.action&&importedAxes.get(e.action.abilityId),t=axis&&e.action?actionTime(e.action,axis):0;
+        const layer=axis&&activeClips(axis).find(c=>c.kind==='motion'&&bakedMotions.has(c.asset)&&t>=startTime(axis,c)&&t<startTime(axis,c)+c.duration);
+        const motion=bakedMotions.get(layer?.asset??unit?.motions[state]??'');
+        if(motion&&motion.target===(unit?.model??this.definitionId))poseBaked(motion,this.bones,layer&&axis?(layer.trim+(t-startTime(axis,layer))*layer.speed)/motion.duration:(this.animT%motion.duration)/motion.duration,false);
+      }
     } else this.capeLag = 0;
 
     // whole-body posture
@@ -603,8 +612,10 @@ export class ActorView {
       const clip=unit?.motions[state]??unit?.motions.idle??(unit&&importedModels.get(unit.model)?.motions[0]?.id);
       const axis=e.action&&importedAxes.get(e.action.abilityId);
       const t=axis&&e.action?actionTime(e.action,axis):0;
-      const layer=axis&&activeClips(axis).filter(c=>c.kind==='motion'&&c.asset.startsWith(unit!.model+'/')&&t>=startTime(axis,c)&&t<startTime(axis,c)+c.duration).at(-1);
-      if(layer&&axis){const a=this.imported.action(layer.asset,e.action?.blendSeconds);if(a)a.time=layer.trim+(t-startTime(axis,layer))*layer.speed;this.imported.mixer.update(0);}
+      const layer=axis&&activeClips(axis).filter(c=>c.kind==='motion'&&(c.asset.startsWith(unit!.model+'/')||bakedMotions.get(c.asset)?.target===unit!.model)&&t>=startTime(axis,c)&&t<startTime(axis,c)+c.duration).at(-1);
+      const baked=bakedMotions.get(layer?.asset??clip??'');
+      if(baked){this.imported.mixer.stopAllAction();poseBaked(baked,this.imported.bones,layer&&axis?(layer.trim+(t-startTime(axis,layer))*layer.speed)/baked.duration:(this.animT%baked.duration)/baked.duration,false);}
+      else if(layer&&axis){const a=this.imported.action(layer.asset,e.action?.blendSeconds);if(a)a.time=layer.trim+(t-startTime(axis,layer))*layer.speed;this.imported.mixer.update(0);}
       else {if(clip)this.imported.action(clip,e.action?.blendSeconds);this.imported.mixer.update(simDt);}
     }
 

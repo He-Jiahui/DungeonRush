@@ -3,6 +3,8 @@ import type { UnitObject } from '../objects/catalog';
 import { compatibleMotion, motionAssets } from './assets';
 import { enemyLooks } from '../art/actorModels';
 import { command } from './contentBrowser';
+import {retargetPanel} from './retargetPanel';
+import {bakedMotions} from '../objects/motionData';
 import { importedModels } from '../objects/importedModel';
 let stage: ModelStage | undefined,
   generation = 0;
@@ -49,6 +51,11 @@ export async function modelPage(host: HTMLElement, model: UnitObject, initial?: 
     Object.entries(motionAssets).filter(([id]) =>
       compatibleMotion(id, model.visual.archetype, enemyLooks.get(model.model)),
     );
+  for(const m of bakedMotions.values())if(m.target===model.model)clips.push([m.id,m]);
+  host.querySelector('aside:last-child')!.prepend(command('骨骼重定向…',()=>retargetPanel(model,m=>{
+    clips.push([m.id,m]);clip=clips.at(-1)!;list();pose(0);
+    document.dispatchEvent(new CustomEvent('dr-asset-created',{detail:{kind:'motion',id:m.id}}));
+  })));
   const range = host.querySelector<HTMLInputElement>('[type=range]')!,
     play = host.querySelector<HTMLButtonElement>('footer button')!;
   let playing = false,

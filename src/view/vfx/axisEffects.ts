@@ -2,6 +2,7 @@ import type {ClarityGovernor} from '../clarity';
 import {PropagationLayer} from './propagationLayer';
 import { AuthoredParticles, authoredSourceClip, emitterPoints, expandFx, impactClip, placeLeaf, type Leaf } from '../../objects/render';
 import { fxObject } from '../../objects/catalog';
+import {envelopeGain} from '../../objects/render';
 import * as THREE from 'three';
 import { axes, liveClips, type AxisClip } from '../../timeline/axis';
 import { parts, spells } from '../../timeline/assets';
@@ -199,7 +200,7 @@ export class AxisEffects {
             q.age * clip.speed + clip.trim,
             Math.max(0, clip.duration * clip.speed + clip.trim - q.leaf.emitter.life),
             q.tint,
-            q.gain*attenuation,
+            q.gain*attenuation*envelopeGain(q.leaf,q.age),
           );
         } else if (source && !q.launched) {
           q.launched = true;
@@ -221,7 +222,7 @@ export class AxisEffects {
             {
               source,
               tint: q.tint,
-              gain: q.gain,
+              get gain(){return q.gain*envelopeGain(q.leaf,q.age);},
               duration: clip.duration,
               speed: clip.speed,
               age: clip.trim,
@@ -233,7 +234,7 @@ export class AxisEffects {
               },
             },
           );
-        } else if (clip.asset in parts) this.draw(q, yaw,attenuation);
+        } else if (clip.asset in parts) this.draw(q, yaw,attenuation*envelopeGain(q.leaf,q.age));
       }
       q.age += dt;
     }

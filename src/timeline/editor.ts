@@ -1,6 +1,7 @@
 import { installFlowPanel } from './flowPanel';
 import { detailsFilter, installEditorMenus, installOutline } from './editorChrome';
 import {skillProperties} from './skillProperties';
+import {installContextMenus} from './contextMenus';
 import {formationEditor,type Formation} from './formation';
 import { contentBrowser, chooseAsset, dialogPage, command, dropRef, refKey, type AssetEntry, type AssetRef } from './contentBrowser';
 import { assetLinks } from './assetLinks';
@@ -12,6 +13,7 @@ import { gearPage } from '../objects/gearPage';
 import {gearPowers} from '../data/gear/powers';
 import {importModel,importedModels,modelServer} from '../objects/importedModel';
 import {activeProject} from '../objects/project';
+import {bakedMotions} from '../objects/motionData';
 import {replaceReferences} from '../objects/assetOperations';
 import {askValues} from '../objects/workbench';
 import {previewObjectDrafts} from '../objects/workbench';
@@ -295,8 +297,9 @@ function choicesFor(kind: string): [string, string][] {
   if (kind === 'battle') return Object.entries(effects);
   const model = modelForSkill(axis.id);
   const imported=importedModels.get(model.model);
-  if(imported)return imported.motions.map(m=>[m.id,m.name]);
-  return entries(Object.keys(motionAssets).filter((k) => compatibleMotion(k, model.visual.archetype, enemyLooks.get(model.model))));
+  const available=imported?imported.motions.map(m=>[m.id,m.name] as [string,string]):entries(Object.keys(motionAssets).filter((k) => compatibleMotion(k, model.visual.archetype, enemyLooks.get(model.model))));
+  for(const m of bakedMotions.values())if(m.target===model.model)available.push([m.id,m.name]);
+  return available;
 }
 function thumbnail(kind: string, id: string, refresh = false) {
   return kind === 'fx' ? thumb(id, refresh) : motionThumb(modelForSkill(axis.id), id, refresh);
@@ -478,7 +481,7 @@ function insert(a: SkillAxis, k: string, t: number, track?: string, kind = selec
   } else {
     const motion = kind === 'motion';
     const d = motion
-      ? (motionAssets[k as keyof typeof motionAssets]?.duration ?? importedModels.get(k.split('/')[0])?.motions.find(m=>m.id===k)?.duration ?? 0.4)
+      ? (bakedMotions.get(k)?.duration??motionAssets[k as keyof typeof motionAssets]?.duration ?? importedModels.get(k.split('/')[0])?.motions.find(m=>m.id===k)?.duration ?? 0.4)
       : sourceDuration(k) + (fxObject(k)?.tail ?? 0);
     a.clips.push({
       key,
@@ -1473,6 +1476,7 @@ function suite(): ProjectConfig {
     objects,
     ...(equipmentTemplates.size?{equipment:[...equipmentTemplates.values()].map(v=>structuredClone(v))}:{}),
     ...(importedModels.size?{models:[...importedModels.values()]}:{}),
+    ...(bakedMotions.size?{motions:[...bakedMotions.values()]}:{}),
     ...(gearPowers.sets.length||gearPowers.specials.length?{gearPowers:structuredClone(gearPowers)}:{}),
   };
 }
@@ -1518,6 +1522,7 @@ function assetEntries(): AssetEntry[] {
   const fx = new Map(choicesFor('fx')); for(const o of projectObjects()) if(o.kind==='fx')fx.set(o.id,o.name);
   for(const [id,name] of fx) list.push({kind:'fx',id,name,folder:id.split('/')[0]===id?'特效':id.split('/')[0]});
   for(const id of Object.keys(motionAssets)) list.push({kind:'motion',id,name:id,folder:'动作'});
+  for(const m of bakedMotions.values())list.push({kind:'motion',id:m.id,name:m.name,folder:'重定向动作'});
   for(const m of importedModels.values()){
     list.push({kind:'model',id:m.id,name:m.name,folder:'导入的模型'});
     for(const a of m.motions)list.push({kind:'motion',id:a.id,name:a.name,folder:m.name});
@@ -1549,8 +1554,8 @@ function openAsset(r:AssetRef, key?:string) {
   else if(r.kind==='battle'){showWorkspace('skill');add(r.id,frame/60,undefined,'battle');}
   else if(r.kind==='model'||r.kind==='motion'){
     document.body.dataset.page='model';
-    const all=unitCatalog(),imported=importedModels.get(r.id.split('/')[0]);
-    const m=imported?{...all.values().next().value!,model:imported.id,name:imported.name}:r.kind==='model'?all.get(r.id):[...all.values()].find(u=>compatibleMotion(r.id,u.visual.archetype,enemyLooks.get(u.model)));
+    const all=unitCatalog(),target=bakedMotions.get(r.id)?.target,imported=importedModels.get(target??r.id.split('/')[0]);
+    const m=imported?{...all.values().next().value!,model:imported.id,name:imported.name}:target?all.get(target):r.kind==='model'?all.get(r.id):[...all.values()].find(u=>compatibleMotion(r.id,u.visual.archetype,enemyLooks.get(u.model)));
     if(m)void modelPage(assetPageHost,m,r.kind==='motion'?r.id:undefined).catch(report);
   } else {
     document.body.dataset.page='gear'; const item=ITEM_BASES.find(x=>x.id===r.id)!;
@@ -1626,6 +1631,8 @@ const drawer=contentBrowser({entries:assetEntries,open:openAsset,starred:r=>star
     actions.push([starred(refKey(r))?'取消收藏':'收藏',()=>{favorite(refKey(r));refresh();}]);menu(ev,actions);
   }});
 configureReferences({open:openAsset,locate:drawer.locate,icon:studioIcon});
+installContextMenus(drawer.locate,openAsset);
+document.addEventListener('dr-asset-created',()=>{activeProject.motions=[...bakedMotions.values()];drawer.refresh();status('已生成重定向动作，保存到项目后生效');});
 el('drawerToggle').onclick=()=>drawer.show(!document.body.classList.contains('drawer-open'));
 el('formation').onclick=()=>formationEditor(formations.get(axis.id),preview.distance,assetEntries().filter(r=>r.kind==='unit'),f=>{
   if(f)formations.set(axis.id,f);else formations.delete(axis.id);

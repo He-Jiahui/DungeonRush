@@ -27,6 +27,7 @@ import { fxEditor } from './fxEditor';
 import {emitterModules} from './emitterStack';
 import { unitStatsPage } from './unitStatsPage';
 import {importedModels} from './importedModel';
+import {bakedMotions} from './motionData';
 import {packModels,readPackage} from './modelPackage';
 import {assetReference} from '../timeline/assetReference';
 import { compatibleMotion } from '../timeline/assets';
@@ -71,9 +72,10 @@ export function favorite(id: string) {
   else favorites.add(id);
   localStorage.setItem('dr.object.favorites', JSON.stringify([...favorites]));
 }
+let dismissContext:(()=>void)|undefined;
 export function menu(e: MouseEvent, actions: [string, () => void][]) {
   e.preventDefault();
-  document.getElementById('objectMenu')?.remove();
+  dismissContext?.();
   const m = document.createElement('div');
   m.id = 'objectMenu';
   m.setAttribute('role', 'menu');
@@ -81,24 +83,28 @@ export function menu(e: MouseEvent, actions: [string, () => void][]) {
     const b = document.createElement('button');
     b.textContent = name;
     b.onclick = () => {
-      m.remove();
+      dismiss();
       fn();
     };
     m.append(b);
   }
-  document.body.append(m);
-  m.style.left = Math.min(e.clientX, innerWidth - 142) + 'px';
-  m.style.top = Math.min(e.clientY, innerHeight - m.offsetHeight - 5) + 'px';
-  m.querySelector('button')?.focus();
+  const host=e.target instanceof Element?e.target.closest('dialog[open]'):null;
+  (host??document.body).append(m);
+  m.style.left = Math.max(0,Math.min(e.clientX, innerWidth - m.offsetWidth-3)) + 'px';
+  m.style.top = Math.max(0,Math.min(e.clientY, innerHeight - m.offsetHeight - 3)) + 'px';
+  m.querySelector('button')?.focus({preventScroll:true});
+  function dismiss(){m.remove();document.removeEventListener('pointerdown',close,true);dismissContext=undefined;}
   const close = (ev: Event) => {
-    if (!m.contains(ev.target as Node)) {
-      m.remove();
-      document.removeEventListener('pointerdown', close, true);
-    }
+    if (!m.contains(ev.target as Node)) dismiss();
   };
+  dismissContext=dismiss;
   document.addEventListener('pointerdown', close, true);
   m.onkeydown = (ev) => {
-    if (ev.key === 'Escape') m.remove();
+    if (ev.key === 'Escape') {ev.preventDefault();dismiss();}
+    if(ev.key==='ArrowDown'||ev.key==='ArrowUp'){
+      ev.preventDefault();const rows=[...m.querySelectorAll('button')],i=rows.indexOf(document.activeElement as HTMLButtonElement);
+      rows[(i+(ev.key==='ArrowDown'?1:-1)+rows.length)%rows.length]?.focus();
+    }
   };
 }
 export function askValues(title: string, fields: [string, string][], done: (values: string[]) => void) {
@@ -580,6 +586,7 @@ function draw() {
     slot('添加技能','skill','',skills,id=>{if(!o.abilities.includes(id))o.abilities.push(id);});
     for(const [key,id] of Object.entries(o.loadout??{}))slot(key,'skill',id,skills,id=>{Object.assign(o.loadout!,{[key]:id});if(!o.abilities.includes(id))o.abilities.push(id);});
     const motions:[string,string][]=importedModels.get(o.model)?.motions.map(m=>[m.id,m.name])??Object.keys(motionAssets).filter(id=>compatibleMotion(id,o.visual.archetype,enemyLooks.get(o.model))).map(id=>[id,id]);
+    for(const m of bakedMotions.values())if(m.target===o.model)motions.push([m.id,m.name]);
     for(const key of new Set(['idle','walk','run','attack','hit',...Object.keys(o.motions)]))slot(key,'motion',o.motions[key]??'',motions,id=>{o.motions[key]=id;});
   }
 }

@@ -8,7 +8,7 @@ import { checkCurve } from './curve';
 import {compileModule} from './particleGraph';
 import {emitterModules,evaluateStack} from './emitterStack';
 import {activeProject,type ImportedModel} from './project';
-export function checkObjects(rows: GameObject[], models:ImportedModel[]=activeProject.models??[]) {
+export function checkObjects(rows: GameObject[], models:ImportedModel[]=activeProject.models??[], motions=activeProject.motions??[]) {
   const map = new Map(authored),
     ids = new Set<string>();
   for (const o of rows) {
@@ -32,6 +32,7 @@ export function checkObjects(rows: GameObject[], models:ImportedModel[]=activePr
   function fx(o: FxObject, path: Set<string>) {
     if (path.has(o.id)) throw Error('特效引用成环 ' + [...path, o.id].join(' → '));
     const next = new Set(path).add(o.id);
+    for(const curve of Object.values(o.envelopes??{}))checkCurve(curve);
     const params=new Set<string>();
     for(const p of o.parameters??[]){
       if(!p.id||params.has(p.id)||!p.name.trim()||![p.value,p.min,p.max].every(Number.isFinite)||p.value<p.min||p.value>p.max)throw Error('暴露参数名称、范围或默认值无效');
@@ -108,12 +109,13 @@ export function checkObjects(rows: GameObject[], models:ImportedModel[]=activePr
         if (!hasAbility(id) && !map.has('skill/' + id)) throw Error('未知技能 ' + id);
       for (const [k, v] of Object.entries(o.stats)) num(v, k);
       num(o.radius, '半径', 0.01);
-      for (const id of Object.values(o.motions)) if (!(id in motionAssets)&&!imported?.motions.some(m=>m.id===id)) throw Error('未知动作 ' + id);
+      for (const id of Object.values(o.motions)) if (!(id in motionAssets)&&!imported?.motions.some(m=>m.id===id)&&!motions.some(m=>m.target===o.model&&m.id===id)) throw Error('未知或骨架不兼容的动作 '+id);
     }
     if (o.kind === 'skill') {
       if (!hasAbility(o.base) || o.axis.id !== o.id) throw Error('技能模板或轴 ID 无效');
       validateAxis(o.axis, {
         models,
+        motions,
         ids: new Set([...map.values()].filter(item=>item.kind==='skill').map(item=>item.id)),
         fx: new Set([...map.values()].filter((x) => x.kind === 'fx').map((x) => x.id)),
       });

@@ -6,6 +6,7 @@ import type { ProjectConfig } from './project';
 import { isAttribute } from '../data/gear/attributes';
 import { GRADE_ORDER,SLOT_WEIGHT } from '../data/gear/budget';
 import {SETS,SPECIALS} from '../data/gear/powers';
+import {motionSamples} from './motionData';
 
 export function validateProject(config: ProjectConfig) {
   if (!config || config.version !== 1 || !Array.isArray(config.axes) || !Array.isArray(config.objects))
@@ -26,7 +27,7 @@ export function validateProject(config: ProjectConfig) {
   for (const axis of config.axes) {
     if (!ids.delete(axis?.id)) throw Error('重复或未知的基础技能 ' + axis?.id);
     try {
-      validateAxis(axis, { ids: extraIds, fx,models:config.models });
+      validateAxis(axis, { ids: extraIds, fx,models:config.models,motions:config.motions??[] });
     } catch (e) {
       throw Error(axis.id + ' · ' + (e as Error).message);
     }
@@ -61,7 +62,12 @@ export function validateProject(config: ProjectConfig) {
       !Array.isArray(m.motions)||m.motions.some((v,i)=>v.id!==m.id+'/'+i||!Number.isFinite(v.duration)||v.duration<0))throw Error('模型资源信息无效');
     hashes.add(m.hash);
   }
-  checkObjects(objects,config.models);
+  const motionIds=new Set<string>();
+  for(const m of config.motions??[]){
+    if(!m.id.startsWith('rt.')||motionIds.has(m.id)||!m.name?.trim()||!m.target||!m.source)throw Error('重定向动作标识无效');
+    motionIds.add(m.id);motionSamples(m);
+  }
+  checkObjects(objects,config.models,config.motions??[]);
   for (const a of [...config.axes, ...objects.flatMap((o) => (o.kind === 'skill' ? [o.axis] : []))])
     references(a.events);
 }

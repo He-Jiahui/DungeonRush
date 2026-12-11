@@ -109,6 +109,7 @@ export function projectApi({
       ...(stored.equipment?.length ? {equipment:stored.equipment} : {}),
       ...(stored.models?.length ? {models:stored.models} : {}),
       ...(stored.gearPowers ? {gearPowers:stored.gearPowers} : {}),
+      ...(stored.motions?.length ? {motions:stored.motions} : {}),
     };
     const body = JSON.stringify(project);
     return { base, body, revision: tag(body) };
@@ -198,6 +199,7 @@ export function projectApi({
             ...(candidate.equipment?.length ? {equipment:candidate.equipment} : {}),
             ...(candidate.models?.length ? {models:candidate.models} : {}),
             ...(candidate.gearPowers ? {gearPowers:candidate.gearPowers} : {}),
+            ...(candidate.motions?.length ? {motions:candidate.motions} : {}),
           };
           const tmp = file + '.' + randomUUID() + '.tmp';
           try {
@@ -206,7 +208,7 @@ export function projectApi({
           } finally {
             await unlink(tmp).catch(() => {});
           }
-          send(200, { saved: true }, { ETag: tag(JSON.stringify({ version: 1, axes, objects,...(overlay.equipment ? {equipment:overlay.equipment} : {}),...(overlay.models?{models:overlay.models}:{}),...(overlay.gearPowers?{gearPowers:overlay.gearPowers}:{}) })) });
+          send(200, { saved: true }, { ETag: tag(JSON.stringify({ version: 1, axes, objects,...(overlay.equipment ? {equipment:overlay.equipment} : {}),...(overlay.models?{models:overlay.models}:{}),...(overlay.gearPowers?{gearPowers:overlay.gearPowers}:{}),...(overlay.motions?{motions:overlay.motions}:{}) })) });
         });
       } finally {
         writing = false;

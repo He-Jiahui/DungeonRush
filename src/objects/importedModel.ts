@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { GLTFLoader, type GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import { clone } from 'three/addons/utils/SkeletonUtils.js';
+import {storedModel} from './modelFiles';
 import { activeProject, type ImportedModel } from './project';
 export const importedModels = new Map((activeProject.models ?? []).map((m) => [m.id, m]));
 const cached = new Map<string, Promise<GLTF>>();
@@ -41,7 +42,9 @@ export async function importModel(file: File, store: (hash: string, data: ArrayB
 export async function instantiateModel(model: ImportedModel) {
   let load = cached.get(model.hash);
   if (!load) {
-    load = new GLTFLoader().loadAsync(sourceBase + modelPath(model.hash));
+    load = new GLTFLoader().loadAsync(sourceBase + modelPath(model.hash)).catch(async err=>{
+      const bytes=await storedModel(model.hash);if(!bytes)throw err;return new GLTFLoader().parseAsync(bytes,'');
+    });
     cached.set(model.hash, load);
     load.catch(() => cached.delete(model.hash));
   }

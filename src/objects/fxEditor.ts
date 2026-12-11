@@ -229,6 +229,12 @@ export function fxEditor(
   }
   selectLayer.onchange = draw;
   draw();
+  const envelopes=document.createElement('details'),heading=document.createElement('summary');heading.textContent='系统参数包络';envelopes.append(heading);root.append(envelopes);
+  for(const [key,label] of [['gain','整体强度'],['scale','整体缩放']] as const){
+    const end=fx.duration+fx.tail,curve=structuredClone(fx.envelopes?.[key]??[{x:0,y:1},{x:end,y:1}]);
+    curveEditor(envelopes,curve,label+' × 时间（秒）',{x:[0,Math.max(end,...curve.map(c=>c.x))],y:[0,Math.max(3,...curve.map(c=>c.y))]},
+      ()=>{(fx.envelopes??={})[key]=curve;refresh(false);});
+  }
   root.append(
     command('注册参数', () =>
       askValues(

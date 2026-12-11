@@ -34,7 +34,7 @@ function matches(id: number, v: unknown): boolean {
 }
 export function validateAxis(
   raw: unknown,
-  others?: { ids: Set<string>; fx: Set<string>; models?:ImportedModel[] },
+  others?: { ids: Set<string>; fx: Set<string>; models?:ImportedModel[]; motions?:import('../objects/motionData').BakedMotion[] },
 ): asserts raw is SkillAxis {
   const a = raw as SkillAxis;
   if (!a || (!axes.has(a.id) && !others?.ids.has(a.id)) || a.version !== 1)
@@ -186,7 +186,7 @@ export function validateAxis(
   for (const c of a.clips) {
     if (
       c.kind === 'motion'
-        ? !Object.hasOwn(motionAssets, c.asset) && !(others?.models??activeProject.models)?.some(m=>m.motions.some(v=>v.id===c.asset))
+        ? !Object.hasOwn(motionAssets, c.asset) && !(others?.models??activeProject.models)?.some(m=>m.motions.some(v=>v.id===c.asset))&&!(others?.motions??activeProject.motions)?.some(m=>m.id===c.asset)
         : !(
             Object.hasOwn(parts, c.asset) ||
             spells.has(c.asset) ||

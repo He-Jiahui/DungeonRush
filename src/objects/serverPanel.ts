@@ -9,6 +9,7 @@ import {
   serverOrigin,
 } from './connection';
 import type { ProjectConfig } from './project';
+import {saveLocalProject} from './localProject';
 export function serverPanel(
   snapshot: () => ProjectConfig,
   report: (s: string, error?: boolean) => void,
@@ -44,17 +45,16 @@ export function serverPanel(
             token.value !== currentTarget().token));
   }
   async function save() {
-    if (!remoteRevision) return false;
     if (pending) throw Error('正在处理服务器请求');
     pending = true;
     controls();
     try {
       const data = snapshot();
       show('正在保存整套配置…');
-      await putProject(data);
+      if(remoteRevision)await putProject(data);else await saveLocalProject(data);
       clean = JSON.stringify(data);
       committed(data);
-      show('整套配置已保存到 ' + currentTarget().origin);
+      show(remoteRevision?'整套配置已保存到 ' + currentTarget().origin:'整套配置与模型已保存到本地项目');
       return true;
     } catch (e) {
       show((e as Error).message, true);

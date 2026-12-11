@@ -38,6 +38,7 @@ export interface FxLayer {
   emitter?: Emitter;
 }
 export interface FxObject {
+  envelopes?:Partial<Record<'gain'|'scale',import('./curve').CurveKey[]>>;
   attributes?: {id:string;name:string;type:'vector'|'color'|'boolean';value:V3|string|boolean;description:string}[];
   modules?: import('./particleGraph').ParticleModule[];
   parameters?: {id:string;name:string;value:number;min:number;max:number;description:string}[];

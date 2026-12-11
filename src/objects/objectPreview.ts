@@ -3,6 +3,8 @@ import { EffectStage } from './fxStage';
 import { openRenderCanvas } from '../view/renderCanvas';
 import type { UnitObject, FxObject } from './catalog';
 import { motionAssets } from '../timeline/assets';
+import {bakedMotions} from './motionData';
+import {importedModels} from './importedModel';
 import { navigationHint } from '../timeline/viewportControls';
 
 export class ObjectPreview {
@@ -39,12 +41,24 @@ export class ObjectPreview {
         await this.model.show(o);
         if (revision !== this.revision) return;
         const idle = o.motions.idle ?? 'idle';
-        if (Object.hasOwn(motionAssets, idle)) this.model.pose(idle, .24);
+        if (Object.hasOwn(motionAssets, idle)||bakedMotions.has(idle)||importedModels.has(o.model)) this.model.pose(idle, .24);
         const label = document.createElement('span'), reset = document.createElement('button');
         label.textContent = navigationHint;
         reset.textContent = '重置视角';
         reset.onclick = () => this.model?.frame();
-        this.controls.replaceChildren(label, reset);
+        const clips=document.createElement('select'),play=document.createElement('button'),range=document.createElement('input');
+        clips.ariaLabel='试听单位动作';range.type='range';range.min='0';range.max='1';range.step='.001';range.value='.24';range.ariaLabel='单位动作进度';
+        const mappings={idle,...o.motions};
+        for(const [slot,id] of Object.entries(mappings))clips.add(new Option(`${slot} · ${bakedMotions.get(id)?.name??id}`,id));
+        play.textContent='播放动作';let running=false;
+        const pose=()=>this.model?.pose(clips.value,Number(range.value));
+        clips.onchange=()=>{range.value='0';pose();};range.oninput=pose;
+        play.onclick=()=>{running=!running;play.textContent=running?'暂停':'播放动作';let last=performance.now();
+          const step=(now:number)=>{if(!running||revision!==this.revision||!this.host.clientHeight)return;const id=clips.value;
+            const dur=bakedMotions.get(id)?.duration??importedModels.get(o.model)?.motions.find(m=>m.id===id)?.duration??motionAssets[id as keyof typeof motionAssets]?.duration??1;
+            range.value=String((Number(range.value)+(now-last)/1000/Math.max(.001,dur))%1);last=now;pose();this.frame=requestAnimationFrame(step);};
+          cancelAnimationFrame(this.frame);if(running)this.frame=requestAnimationFrame(step);};
+        this.controls.replaceChildren(clips,play,range,reset);reset.title=label.textContent;
       } else {
         this.opening ??= openRenderCanvas(document.createElement('canvas')).then(({canvas, native}) => new EffectStage(canvas, native, true));
         const stage = this.effect = await this.opening;
