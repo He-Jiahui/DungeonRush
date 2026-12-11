@@ -249,6 +249,7 @@ class View implements IView {
     const post=this.settings?.postEffects;
     const postEffects=post==='on'||(post!=='off'&&this.q.composer);
     const edgeAA=this.settings?.edgeAA??'auto';
+    this.standaloneScene?.setGraphics?.({quality:this.appliedQuality,shadows:enabled,postEffects,edgeAA});
     if(this.native) Object.assign(this.native.graphics,{shadows:enabled,postEffects,edgeAA});
     this.referenceScene?.gfx.setPostEffects(postEffects,edgeAA!=='off');
     this.referenceScene?.gfx.setShadows(enabled);
@@ -311,6 +312,7 @@ class View implements IView {
       }
     }
     if (this.renderer)this.standaloneScene=createStandaloneScene(L,this.scene,this.renderer);
+    if (this.standaloneScene) this.applyRenderOptions();
     this.key.visible = this.hemi.visible = false;
     if(!this.standaloneScene){
       const native=this.native;

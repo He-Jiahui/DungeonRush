@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import {ShaderChunk} from 'three';
-import type { StandaloneScene } from './standalone';
+import type { StandaloneGraphics, StandaloneScene } from './standalone';
 import navigation from '../../../assets/unsung-vale/navigation.json';
 import {hostTargetVersion} from '../vfx/hostRasterState';
 import type {NativeFrame} from '../webgpu/frame';
@@ -36,6 +36,7 @@ export function nativeUnsungVale(content:THREE.Scene,frame:NativeFrame,quality:S
 
 interface Valley {
   layer: THREE.Group;
+  setGraphics(options:StandaloneGraphics):void;
   stats():{calls:number;triangles:number};
   camera: THREE.PerspectiveCamera;
   resize(width:number,height:number):void;
@@ -49,13 +50,15 @@ export function createUnsungValeScene(content: THREE.Scene, renderer: THREE.WebG
   const gl=renderer.getContext() as WebGL2RenderingContext;
   let lastDraw:number|undefined;
   let valley: Valley | undefined, disposed=false, failure: unknown;
+  let graphics:StandaloneGraphics|undefined;
   const bufferSize=renderer.getDrawingBufferSize(new THREE.Vector2());
   const [ox,oz]=navigation.origin;
   const ready = import(new URL('scenes/unsung-vale.mjs',document.baseURI).href).then(async mod=>{
     if(disposed)return;
-    const v: Valley=await mod.createVale(canvas,ShaderChunk,abort.signal);
+    const v: Valley=await mod.createVale(canvas,ShaderChunk,abort.signal,graphics);
     if(disposed){v.dispose();return;}
     valley=v;
+    if(graphics)valley.setGraphics(graphics);
     valley.layer.position.set(ox,0,oz);
     valley.layer.add(content);
     valley.layer.updateMatrixWorld(true);
@@ -64,6 +67,7 @@ export function createUnsungValeScene(content: THREE.Scene, renderer: THREE.WebG
   return {
     ready,
     stats:()=>valley?.stats(),
+    setGraphics(options){graphics=options;valley?.setGraphics(options);},
     draw(camera,dt){
       if(failure)throw failure;
       if(!valley)return;

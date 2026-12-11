@@ -1,17 +1,25 @@
 import * as THREE from 'three';
 import { buildMonument } from '../../../assets/stonehenge/scene.js';
 import site from '../../../assets/stonehenge/navigation.json';
-import type { DungeonLayout } from '../../core/types';
+import type { DungeonLayout, Settings } from '../../core/types';
 import { createLanternTownScene } from './lantern-town';
 import { createUnsungValeScene } from './unsung-vale';
 import { combatStage } from './combat-stage';
 import { createGoldenLineScene } from './golden-line';
 import {loadSolsticeSurfaces} from './solstice-surfaces';
 
+export interface StandaloneGraphics {
+  quality: Settings['quality'];
+  shadows: boolean;
+  postEffects: boolean;
+  edgeAA: NonNullable<Settings['edgeAA']>;
+}
+
 export interface StandaloneScene {
   ready: Promise<unknown>;
   readonly entryTarget?:THREE.RenderTarget;
   stats?():{calls:number;triangles:number}|undefined;
+  setGraphics?(options: StandaloneGraphics):void;
   draw(camera: THREE.PerspectiveCamera, dt: number, worldTime?: number, player?: {x:number;y?:number;z:number}): void;
   resize(width: number, height: number): void;
   dispose(): void;
