@@ -182,6 +182,31 @@ const AMBIENT_TYPES: Record<string, { vel: [number, number, number]; sway: numbe
   petals: { vel: [0.35, -0.32, 0.12], sway: 1.1, size: 0.075, color: 0xf0dcef, intensity: 0.75, stretch: 0 },
 };
 
+// Solid, untextured trim can span adjoining wall cells. Input is in row-major order.
+function wallTrimRects(cells: readonly number[], cols: number) {
+  type Rect = { col: number; row: number; width: number; depth: number };
+  const rects: Rect[] = [];
+  const lastAtColumn = new Map<number, Rect>();
+  for (let i = 0; i < cells.length;) {
+    const start = cells[i++];
+    const col = start % cols, row = Math.floor(start / cols);
+    let width = 1;
+    while (col + width < cols && cells[i] === start + width) {
+      width++;
+      i++;
+    }
+    const previous = lastAtColumn.get(col);
+    if (previous && previous.row + previous.depth === row && previous.width === width) {
+      previous.depth++;
+    } else {
+      const rect = { col, row, width, depth: 1 };
+      lastAtColumn.set(col, rect);
+      rects.push(rect);
+    }
+  }
+  return rects;
+}
+
 /** everything static (or door-animated) about a dungeon layout, plus its light pool and ambience */
 export class DungeonView {
   private wardSky?:THREE.Mesh<THREE.BufferGeometry,THREE.ShaderMaterial>;
@@ -455,24 +480,29 @@ export class DungeonView {
     const tex = source ? null : this.d.add(canvasTexture(256, drawBricks, anisotropy));
     const mat = source ?? this.d.add(new THREE.MeshStandardMaterial({ map: tex, roughness: 0.92, metalness: 0.0 }));
     const walls = new THREE.InstancedMesh(geo, mat, list.length);
-    const capGeo = this.d.add(new THREE.BoxGeometry(cs * 1.08, 0.18, cs * 1.08).translate(0, H + 0.09, 0));
+    const rects = wallTrimRects(list, L.cols);
+    const capGeo = this.d.add(new THREE.BoxGeometry(1, 0.18, 1).translate(0, H + 0.09, 0));
     const capMat = this.d.add(new THREE.MeshStandardMaterial({ color: L.theme.trim, roughness: 0.7, metalness: 0.25 }));
-    const caps = new THREE.InstancedMesh(capGeo, capMat, list.length);
-    const baseGeo = this.d.add(new THREE.BoxGeometry(cs * 1.04, 0.32, cs * 1.04).translate(0, 0.16, 0));
+    const caps = new THREE.InstancedMesh(capGeo, capMat, rects.length);
+    const baseGeo = this.d.add(new THREE.BoxGeometry(1, 0.32, 1).translate(0, 0.16, 0));
     const baseMat = this.d.add(
       new THREE.MeshStandardMaterial({ color: scaleHex(L.theme.trim, 0.7), roughness: 0.8, metalness: 0.2 }),
     );
-    const bases = new THREE.InstancedMesh(baseGeo, baseMat, list.length);
+    const bases = new THREE.InstancedMesh(baseGeo, baseMat, rects.length);
     const wall = new THREE.Color(L.theme.wall);
     list.forEach((i, k) => {
       const c = i % L.cols;
       const r = Math.floor(i / L.cols);
       _m.makeTranslation(L.origin.x + (c + 0.5) * cs, 0, L.origin.z + (r + 0.5) * cs);
       walls.setMatrixAt(k, _m);
-      caps.setMatrixAt(k, _m);
-      bases.setMatrixAt(k, _m);
       const v = 0.78 + 0.3 * valueNoise(c * 0.21, r * 0.21) + 0.08 * hash2(c, r);
       walls.setColorAt(k, source ? _c.setScalar(v) : _c.copy(wall).multiplyScalar(v));
+    });
+    rects.forEach(({col, row, width, depth}, k) => {
+      const x = L.origin.x + (col + width / 2) * cs;
+      const z = L.origin.z + (row + depth / 2) * cs;
+      caps.setMatrixAt(k, _m.makeScale((width + .08) * cs, 1, (depth + .08) * cs).setPosition(x, 0, z));
+      bases.setMatrixAt(k, _m.makeScale((width + .04) * cs, 1, (depth + .04) * cs).setPosition(x, 0, z));
     });
     for (const m of [walls, caps, bases]) {
       m.castShadow = true;
