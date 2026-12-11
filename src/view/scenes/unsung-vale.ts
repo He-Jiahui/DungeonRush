@@ -49,7 +49,7 @@ export function createUnsungValeScene(content: THREE.Scene, renderer: THREE.WebG
   const gl=renderer.getContext() as WebGL2RenderingContext;
   let lastDraw:number|undefined;
   let valley: Valley | undefined, disposed=false, failure: unknown;
-  let width=canvas.clientWidth,height=canvas.clientHeight;
+  const bufferSize=renderer.getDrawingBufferSize(new THREE.Vector2());
   const [ox,oz]=navigation.origin;
   const ready = import(new URL('scenes/unsung-vale.mjs',document.baseURI).href).then(async mod=>{
     if(disposed)return;
@@ -59,7 +59,7 @@ export function createUnsungValeScene(content: THREE.Scene, renderer: THREE.WebG
     valley.layer.position.set(ox,0,oz);
     valley.layer.add(content);
     valley.layer.updateMatrixWorld(true);
-    valley.resize(width,height);
+    valley.resize(bufferSize.x,bufferSize.y);
   }).catch(e=>{if(!disposed)failure=e;});
   return {
     ready,
@@ -78,7 +78,12 @@ export function createUnsungValeScene(content: THREE.Scene, renderer: THREE.WebG
       valley.render(dt,lastDraw===undefined || lastDraw!==hostTargetVersion(gl));
       lastDraw=hostTargetVersion(gl);
     },
-    resize(w,h){width=w;height=h;valley?.resize(w,h);},
+    resize(){
+      const {x:previousWidth,y:previousHeight}=bufferSize;
+      renderer.getDrawingBufferSize(bufferSize);
+      if(bufferSize.x!==previousWidth || bufferSize.y!==previousHeight)
+        valley?.resize(bufferSize.x,bufferSize.y);
+    },
     dispose(){
       disposed=true;
       abort.abort();
