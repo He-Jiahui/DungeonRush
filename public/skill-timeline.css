@@ -285,6 +285,13 @@ h2 {
   border-left: 1px solid var(--accent);
   pointer-events: none;
 }
+.lane[data-kind] > span { border-left: 3px solid var(--lane-color); overflow-wrap: anywhere; cursor: context-menu; }
+.lane.active-lane > span { background: #333a34; color: var(--ink); }
+.lane.muted .track { opacity: .55; }
+.lane[data-kind] .track .block { background: color-mix(in srgb, var(--lane-color) 28%, #1c211f); border-color: var(--lane-color); }
+.track-dialog { width: min(360px, 94vw); padding: 20px; }
+.track-dialog label { display: grid; grid-template-columns: 80px 1fr; align-items: center; margin: 12px 0; }
+.track-dialog footer { display: flex; justify-content: flex-end; gap: 8px; }
 .block {
   position: absolute;
   padding: 2px 6px;

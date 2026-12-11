@@ -1,4 +1,6 @@
 import { installFlowPanel } from './flowPanel';
+import { trackDialog, laneColors } from './trackDialog';
+import { axisTracks, trackOf, itemKind, trackKindNames, type AxisTrack, type TrackKind } from './axis';
 import type { SkillFlow } from './flows';
 import { activate, currentTarget, remoteRevision } from '../objects/connection';
 import { validateProject } from '../objects/projectValidation';
@@ -96,6 +98,7 @@ function skillList() {
   );
 }
 function changeSkill(id: string) {
+  activeLane = '';
   if (preview) preview.unit = undefined;
   select('skills').value = id;
   axis = structuredClone(drafts.get(id) ?? baseline.get(id)!);
@@ -369,7 +372,10 @@ function assets() {
         }
       };
       b.ondblclick = () => add(k);
-      b.ondragstart = (e) => e.dataTransfer?.setData('text/plain', k);
+      b.ondragstart = (e) => {
+        e.dataTransfer?.setData('text/plain', k);
+        e.dataTransfer?.setData('application/x-dungeonrush-asset', kind);
+      };
       return b;
     }),
   );
@@ -395,13 +401,14 @@ function newEffect(k: string): EffectDef {
         amount: { power: 1 },
       };
 }
-function insert(a: SkillAxis, k: string, t: number) {
+let activeLane = '';
+function insert(a: SkillAxis, k: string, t: number, track?: string) {
   const key = unique();
   const kind = select('kind').value;
   if (kind === 'battle') {
     const phase = t + 1e-6 < a.windup ? 'windup' : 'release',
       at = snap(phase === 'windup' ? t : t - a.windup);
-    a.events.push({ key, phase, at, effect: newEffect(k) });
+    a.events.push({ key, phase, at, effect: newEffect(k), track });
     if (phase === 'release' && at > a.recovery + (a.channel?.duration ?? 0))
       a.recovery = snap(at - (a.channel?.duration ?? 0) + 0.1);
   } else {
@@ -411,6 +418,7 @@ function insert(a: SkillAxis, k: string, t: number) {
       : sourceDuration(k) + (fxObject(k)?.tail ?? 0);
     a.clips.push({
       key,
+      track,
       kind: motion ? 'motion' : 'fx',
       asset: k,
       trigger: 'start',
@@ -429,15 +437,23 @@ function insert(a: SkillAxis, k: string, t: number) {
   }
   return key;
 }
-function add(k: string, t = frame / 60) {
+function add(k: string, t = frame / 60, target?: AxisTrack) {
   if (!k) return;
+  const kind = select('kind').value as TrackKind;
+  const lanes = axisTracks(axis);
+  const lane = target ?? lanes.find((v) => v.id === activeLane && v.kind === kind) ?? lanes.find((v) => v.kind === kind);
+  if (lane && lane.kind !== kind) return status('请选择同类型素材', true);
   edit((a) => {
-    selected = insert(a, k, t);
+    const created = { id: unique(), name: trackKindNames[kind], kind };
+    if (!lane) (a.tracks ??= axisTracks(a)).push(created);
+    activeLane = (lane ?? created).id;
+    selected = insert(a, k, t, activeLane);
   });
 }
 function solo() {
   if (!asset) return;
   const draft = structuredClone(axis);
+  delete draft.tracks;
   draft.source = null;
   draft.clips = [];
   draft.events = [];
@@ -471,18 +487,65 @@ function lanes() {
     end = endTime();
   root.replaceChildren();
   input('scrub').max = String(Math.ceil(end * 60));
-  function row(id: string, name: string) {
+  const definitions = axisTracks(axis);
+  function trackActions(lane?: AxisTrack): [string, () => void][] {
+    const kind = lane?.kind ?? select('kind').value as TrackKind;
+    const create = () => trackDialog({ id: unique(), kind, name: trackKindNames[kind] }, true, (next) =>
+      edit((a) => {
+        (a.tracks ??= axisTracks(a)).push(next);
+        activeLane = next.id;
+      }));
+    const actions: [string, () => void][] = [['增加轨道…', create]];
+    if (!lane) return actions;
+    actions.push(['编辑轨道…', () => trackDialog(lane, false, (next) =>
+      edit((a) => { a.tracks = axisTracks(a).map((l) => l.id === lane.id ? next : l); }))]);
+    actions.push([lane.muted ? '启用轨道' : '静音轨道', () => edit((a) => {
+      a.tracks = axisTracks(a).map((l) => l.id === lane.id ? { ...l, muted: !l.muted } : l);
+    })]);
+    const members = [...axis.clips, ...axis.events].filter((i) => trackOf(axis, i)?.id === lane.id);
+    actions.push(['删除轨道', () => {
+      if (members.length && !confirm(`同时删除「${lane.name}」中的 ${members.length} 个片段？`)) return;
+      edit((a) => {
+        const removed = new Set(members.map((i) => i.key));
+        a.events = a.events.filter((i) => !removed.has(i.key));
+        a.clips = a.clips.filter((i) => !removed.has(i.key));
+        for (const c of a.clips) if (c.event && removed.has(c.event)) delete c.event;
+        a.tracks = axisTracks(a).filter((l) => l.id !== lane.id);
+        if (removed.has(selected)) selected = 'timing';
+        activeLane = '';
+      });
+    }]);
+    return actions;
+  }
+  el('addTrack').onclick = () => trackActions()[0][1]();
+  root.oncontextmenu = (ev) => menu(ev, trackActions());
+  function row(id: string, name: string, lane?: AxisTrack) {
     const wrap = document.createElement('div');
     wrap.className = 'lane';
     wrap.dataset.row = id;
+    if (lane) {
+      wrap.dataset.kind = lane.kind;
+      wrap.style.setProperty('--lane-color', lane.color ?? laneColors[lane.kind]);
+      wrap.classList.toggle('muted', !!lane.muted);
+      wrap.classList.toggle('active-lane', lane.id === activeLane);
+    }
     const label = document.createElement('span');
     label.textContent = name;
     const track = document.createElement('div');
     track.className = 'track';
     wrap.append(label, track);
     root.append(wrap);
+    wrap.oncontextmenu = (ev) => {
+      ev.stopPropagation();
+      menu(ev, trackActions(lane));
+    };
+    if (lane) wrap.addEventListener('pointerdown', () => {
+      activeLane = lane.id;
+      root.querySelector('.active-lane')?.classList.remove('active-lane');
+      wrap.classList.add('active-lane');
+    });
     track.onpointerdown = (e) => {
-      if (e.target === track) {
+      if (e.button === 0 && e.target === track) {
         stop();
         seek(((e.clientX - track.getBoundingClientRect().left) / track.clientWidth) * end * 60);
       }
@@ -491,7 +554,8 @@ function lanes() {
     track.ondrop = (e) => {
       e.preventDefault();
       const k = e.dataTransfer?.getData('text/plain');
-      if (k) add(k, ((e.clientX - track.getBoundingClientRect().left) / track.clientWidth) * end);
+      if (k && lane && e.dataTransfer?.getData('application/x-dungeonrush-asset') === select('kind').value)
+        add(k, ((e.clientX - track.getBoundingClientRect().left) / track.clientWidth) * end, lane);
     };
     return track;
   }
@@ -518,6 +582,7 @@ function lanes() {
     b.dataset.key = key;
     const authoredClip = axis.clips.find((c) => c.key === key);
     b.oncontextmenu = (ev) => {
+      ev.stopPropagation();
       selected = key;
       fields();
       const actions: [string, () => void][] = [
@@ -562,7 +627,7 @@ function lanes() {
           ],
         );
       }
-      menu(ev, actions);
+      menu(ev, [...actions, ...trackActions(definitions.find((l) => l.id === track.parentElement?.dataset.row))]);
     };
     if (axis.clips.some((c) => c.key === key)) b.classList.add('resizable');
     b.style.left = `${Math.min(97, (t / end) * 100)}%`;
@@ -581,7 +646,7 @@ function lanes() {
       b.classList.add('sel');
     };
     b.onpointerdown = (e) => {
-      if (!drag) return;
+      if (!drag || e.button !== 0) return;
       const start = e.clientX;
       const authored = axis.clips.find((c) => c.key === key);
       const rect = b.getBoundingClientRect();
@@ -619,15 +684,18 @@ function lanes() {
         0.08,
       );
   }
-  const m = row('motion', '角色动作'),
-    f = row('fx', '特效'),
-    g = row('battle', '战斗事件');
+  const m = row('presentation', '基础演出'), f = m;
   block(m, 'base', axis.motion?.clip ?? axis.visual.anim ?? '默认动作', 0, axis.windup + axis.recovery, false);
   if (axis.visual.cast) block(f, 'visual', axis.visual.cast, 0, axis.windup, false);
   if (axis.visual.release) block(f, 'visual', axis.visual.release, axis.windup, 0.12, false);
   if (axis.source) block(f, 'source', axis.source.family + '/' + axis.source.key, axis.windup, 0.32, false);
-  for (const c of axis.clips) block(c.kind === 'motion' ? m : f, c.key, c.asset, clipTime(axis, c), c.duration);
-  for (const k of axis.events) block(g, k.key, k.effect.type, eventTime(axis, k), 0.12);
+  for (const lane of definitions) {
+    const track = row(lane.id, lane.name + (lane.muted ? ' · 静音' : ''), lane);
+    for (const c of axis.clips) if (trackOf(axis, c)?.id === lane.id)
+      block(track, c.key, c.asset, clipTime(axis, c), c.duration);
+    for (const k of axis.events) if (trackOf(axis, k)?.id === lane.id)
+      block(track, k.key, k.effect.type, eventTime(axis, k), 0.12);
+  }
   clock();
 }
 function fields() {
@@ -665,6 +733,10 @@ function fields() {
     e = axis.events.find((v) => v.key === selected);
   const clip = (a: SkillAxis) => a.clips.find((v) => v.key === selected)!;
   const event = (a: SkillAxis) => a.events.find((v) => v.key === selected)!;
+  const item = c ?? e;
+  if (item) field('所属轨道', trackOf(axis, item)?.id ?? '',
+    axisTracks(axis).filter((t) => t.kind === itemKind(item)).map((t) => [t.id, t.name]),
+    (id) => edit((a) => { (c ? clip(a) : event(a)).track = id; activeLane = id; }));
   if (c) {
     title(c.asset);
     if (c.kind === 'motion')
@@ -1093,6 +1165,7 @@ input('file').onchange = async () => {
     edit((v) => {
       delete v.channel;
       delete v.motion;
+      delete v.tracks;
       Object.assign(v, a);
     });
     select('group').value = '';
