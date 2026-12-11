@@ -7,6 +7,10 @@ import { extname, resolve, sep } from 'node:path';
 import { createHash } from 'node:crypto';
 import { serveViewArt } from './view-art-files.mjs';
 
+const glDiagnostics=process.argv.includes('--profile') || process.argv.includes('--skip-programs');
+const requestedBackend=process.env.DR_BENCH_BACKEND ?? (glDiagnostics?'webgl2':'auto');
+if(!['auto','webgl2','webgpu'].includes(requestedBackend))throw Error('DR_BENCH_BACKEND must be auto, webgpu or webgl2');
+if(glDiagnostics && requestedBackend!=='webgl2')throw Error('--profile and --skip-programs require the webgl2 backend');
 const bundle = process.env.DR_BENCH_JS ? await readFile(process.env.DR_BENCH_JS) :
   (await build({entryPoints:['src/view/dev/harness.ts'],bundle:true,format:'esm',write:false,logLevel:'silent'})).outputFiles[0].contents;
 const bundleHash=createHash('sha256').update(bundle).digest('hex');
@@ -32,9 +36,15 @@ try {
   const errors=[];
   page.on('pageerror',e=>errors.push(e.message));
   page.on('response',r=>{if(r.status()>=400)errors.push(`${r.status()} ${r.url()}`);});
-  page.on('console',m=>{if(m.type()==='error') errors.push(m.text());});
-  await page.goto(`http://127.0.0.1:${server.address().port}/?backend=webgl2`,{waitUntil:'domcontentloaded',timeout:120000});
+  page.on('console',m=>{
+    const message=m.text();
+    if(m.type()==='error' || /pipeline creation failed|GPUValidationError/i.test(message))errors.push(message);
+  });
+  const query=requestedBackend==='auto'?'':`?backend=${requestedBackend}`;
+  await page.goto(`http://127.0.0.1:${server.address().port}/${query}`,{waitUntil:'domcontentloaded',timeout:120000});
   await page.waitForFunction(()=>!!window.__viewHarness,null,{timeout:90000});
+  const backend=await page.evaluate(()=>window.__viewHarness.view.native?'webgpu':'webgl2');
+  if(requestedBackend!=='auto' && backend!==requestedBackend)throw Error(`Requested ${requestedBackend}, initialized ${backend}`);
   const captureMs=Number(process.env.DR_BENCH_MS??60000);
   const fixedFrames=Number(process.env.DR_BENCH_FRAMES??0);
   if(!Number.isInteger(fixedFrames) || fixedFrames<0)throw Error('Invalid fixed frame count');
@@ -62,11 +72,26 @@ try {
     const waitForEntry=()=>Promise.all([h.sceneryReady(),h.view.entryReady?.()]);
     await waitForEntry();
     const preparationWaitMs=performance.now()-readyStart;
-    const preparedPrograms=h.view.fx.referenceCasts.programs?.keys.size??0;
-    const gl=document.querySelector('canvas').getContext('webgl2'), info=gl.getExtension('WEBGL_debug_renderer_info');
-    const adapter=info ? gl.getParameter(info.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER);
+    const native=h.view.native, casts=h.view.fx.referenceCasts;
+    const preparedPrograms=native?casts.nodePrograms.entries.size+casts.nativeGLSLPrograms.entries.size:casts.programs.keys.size;
+    const gl=native?null:h.view.renderer.getContext();
+    const info=gl?.getExtension('WEBGL_debug_renderer_info');
+    const gpuInfo=native?.device.adapterInfo;
+    const adapter=gl?(info?gl.getParameter(info.UNMASKED_RENDERER_WEBGL):gl.getParameter(gl.RENDERER)):
+      gpuInfo?.description || [gpuInfo?.vendor,gpuInfo?.architecture,gpuInfo?.device].filter(Boolean).join(' ') || 'WebGPU';
+    let sunShadow;
+    const sun=h.view.referenceScene?.gfx.scene.getObjectByName('sun');
+    if(native && sun?.castShadow && sun.shadow.map){
+      const {camera,matrix,intensity,radius}=sun.shadow;
+      const depth=z=>sun.position.clone().set(0,0,-z).applyMatrix4(camera.matrixWorld).applyMatrix4(matrix).z;
+      const near=depth(camera.near), far=depth(camera.far);
+      sunShadow={intensity,radius,near,far,reversed:camera.reversedDepth};
+      if(!(intensity>=0 && intensity<=1 && Math.abs(near-(camera.reversedDepth?1:0))<1e-4 &&
+          Math.abs(far-(camera.reversedDepth?0:1))<1e-4))
+        throw Error('Invalid native sunlight shadow: '+JSON.stringify(sunShadow));
+    }
     const deltas=[], cpu=[], gpu=[], queries=[], firstCast={}, phases=[];
-    const timer=gl.getExtension('EXT_disjoint_timer_query_webgl2');
+    const timer=gl?.getExtension('EXT_disjoint_timer_query_webgl2');
     const passMs={}, perFrame={},driverCalls={},instrumented=new WeakMap();
     let timingPass,drawMaterial,drawObject;
     const observePass=(object,method,name)=>{
@@ -85,7 +110,7 @@ try {
       };
     };
     const shaderNames=new WeakMap(),programNames=new WeakMap();
-    if(measurePasses){
+    if(measurePasses && gl){
       const source=gl.shaderSource,attach=gl.attachShader;
       gl.shaderSource=function(shader,code){
         const name=code.match(/^#define SHADER_NAME[ \t]+([^\s]+)/m)?.[1];
@@ -104,7 +129,7 @@ try {
         finally{drawMaterial=drawObject=undefined;}
       };
     }
-    if(measurePasses)for(const method of ['compileShader','linkProgram','getProgramInfoLog','getProgramParameter',
+    if(measurePasses && gl)for(const method of ['compileShader','linkProgram','getProgramInfoLog','getProgramParameter',
       'getActiveUniform','getUniformLocation','getActiveAttrib','getAttribLocation','bufferData','bufferSubData',
       'texImage2D','texSubImage2D','getParameter','drawElements','drawArrays','drawArraysInstanced','drawElementsInstanced']){
       const call=gl[method];
@@ -125,8 +150,10 @@ try {
       observePass(h.session,'step','simulation');
       observePass(h.view,'render','frameDraw');
       observePass(h.view.referenceScene,'draw','dungeonDraw');
-      observePass(h.view.renderer,'render',scene=>scene===h.view.referenceScene?.gfx.scene?'hostScene':'auxiliaryScene');
-      observePass(h.view.renderer.shadowMap,'render','shadowDraw');
+      const renderer=h.view.native?.renderer ?? h.view.renderer;
+      observePass(renderer,'render',scene=>scene===h.view.referenceScene?.gfx.scene?'hostScene':'auxiliaryScene');
+      observePass(renderer.shadowMap,'render','shadowDraw');
+      observePass(h.view.native,'drawSource','nativeSpellScene');
       observePass(fx?.referenceCasts,'update','sourceUpdate');
       observePass(fx?.referenceCasts?.nodes,'render','sourceNodeDraw');
       observePass(fx?.referenceCasts?.glsl,'render','sourceGLSLDraw');
@@ -169,7 +196,7 @@ try {
     queries.forEach(q=>gl.deleteQuery(q));
     deltas.sort((a,b)=>a-b);cpu.sort((a,b)=>a-b);gpu.sort((a,b)=>a-b);
     overlapFrames.sort((a,b)=>a-b);
-    return {adapter,dungeonId,room:room.id,party:h.session.world.party(true).length,frames:deltas.length,encounters,combatMs:elapsed,
+    return {adapter,sunShadow,dungeonId,room:room.id,party:h.session.world.party(true).length,frames:deltas.length,encounters,combatMs:elapsed,
       idleRaf,intervalsAboveBudget:deltas.filter(ms=>ms>1000/60).length,
       intervalsAboveOneAndAHalfRefreshes:deltas.filter(ms=>ms>1.5*idleRaf.p50).length,
       preparationWaitMs,preparedPrograms,fixedFrames,
@@ -297,7 +324,7 @@ try {
     },dungeonId);
     await writeFile(out+'/'+(dungeonId==='dg.moonwake'?'bellwarden':dungeonId)+'.webm',Buffer.from(encoded,'base64'));
   }
-  await writeFile(out+'/report.json',JSON.stringify({...report,bundleHash,desktopTargetMs:1000/60,errors},null,2));
-  console.log(JSON.stringify({adapter:report.adapter,p95:report.p95,frames:report.frames,errors:errors.length}));
+  await writeFile(out+'/report.json',JSON.stringify({...report,requestedBackend,backend,bundleHash,desktopTargetMs:1000/60,errors},null,2));
+  console.log(JSON.stringify({backend,adapter:report.adapter,p95:report.p95,frames:report.frames,errors:errors.length}));
   if(errors.length || report.p95>1000/60) process.exitCode=1;
 } finally {await browser?.close();server.close();}
