@@ -16,6 +16,7 @@ import {createWardBarrierMaterial} from './src/view/vfx/upstream/linear-extended
 import {BurstSystem} from './src/view/vfx/upstream/linear-extended/effects/BurstSphere.js';
 import {DecalSystem} from './src/view/vfx/upstream/linear-extended/effects/GroundDecals.js';
 import {ScreenOverlay} from './src/view/screen';
+import {emitterPoints} from './src/objects/render';
 import {arcPool,beamPool,shellPool,pillarPool,ringPool,boltPool} from './src/view/fxpools';
 import {chargePool,impactPool} from './src/view/vfx/vendor/combat';
 const parent=new Group(),time={value:0};
@@ -24,6 +25,7 @@ function representative(pool){
   try {return pool.group.children[0].material;} finally { release(); }
 }
 export const materials={
+  emitter:emitterPoints(1).material,
   decal:new DecalPool(parent,1,time).shaderSample.material,
   health:new HealthBars(1).mesh.material,overlay:new ScreenOverlay().mesh.material,
   glyph:new GlyphLayer(1,new CanvasTexture()).mesh.material,contact:new ContactLayer(parent).mesh.material,

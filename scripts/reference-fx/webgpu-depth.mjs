@@ -13,6 +13,7 @@ import * as T from 'three';
 import {installContent} from './src/content';
 import {ReferenceCasts} from './src/view/vfx/referenceCasts';
 import {axes} from './src/timeline/axis';
+import {emitterPoints} from './src/objects/render';
 import {loadSourceSpell} from './src/view/vfx/sourceSpellRuntime';
 import {ClarityGovernor} from './src/view/clarity';
 import {defaultSettings} from './src/meta/profile';
@@ -66,6 +67,28 @@ window.checkEyeDepth=async()=>{
   };
   try{return [await read(3),await read(17),await read(null)];}
   finally{quad.geometry.dispose();quad.material.dispose();}
+};
+window.checkEmitter=async()=>{
+  const probe=new T.Scene(),lens=new T.PerspectiveCamera(50,1.6,.1,100);
+  probe.background=new T.Color(0);
+  const sample=emitterPoints(1), live=emitterPoints(1);
+  try{
+    await frame.prepare(probe,lens,[sample]);
+    live.position.z=-4;
+    live.geometry.attributes.shade.setXYZW(0,1,1,1,1);
+    live.geometry.attributes.diameter.setX(0,.18);
+    probe.add(live);
+    const draw=async()=>{
+      frame.draw(probe,lens,()=>{});
+      const pixels=await frame.renderer.readRenderTargetPixelsAsync(frame.world,0,0,256,160);
+      let lit=0;
+      for(let i=0;i<pixels.length;i+=4)if(pixels[i]>0)lit++;
+      return lit;
+    };
+    const start=window.emitterPipelines;
+    const lit=await draw();
+    return {lit,newPipelines:window.emitterPipelines-start,missing:[...frame.pendingMaterials]};
+  } finally {for(const p of [sample,live]){p.geometry.dispose();p.material.dispose();}}
 };
 window.checkArenaFloor=async arenaId=>{
   const monument=arenaId==='stonehenge-solstice';
@@ -252,10 +275,12 @@ try {
   await page.addInitScript(()=>{
     window.graphics=[];
     window.newPipelines=0;
+    window.emitterPipelines=0;
     for(const name of ['createRenderPipeline','createRenderPipelineAsync']){
       const create=GPUDevice.prototype[name];
       GPUDevice.prototype[name]=function(descriptor){
         if(descriptor.label?.includes('Dungeon spell'))window.newPipelines++;
+        if(descriptor.label?.includes('Dungeon emitter'))window.emitterPipelines++;
         return create.call(this,descriptor);
       };
     }
@@ -268,6 +293,11 @@ try {
   await page.goto(`http://127.0.0.1:${server.address().port}`);
   await page.waitForFunction(()=>window.check);
   const distances=await page.evaluate(()=>window.checkEyeDepth());
+  const emitter=await page.evaluate(()=>window.checkEmitter());
+  console.log({emitter});
+  assert.ok(emitter.lit>30);
+  assert.deepEqual(emitter.missing,[]);
+  assert.equal(emitter.newPipelines,0);
   console.log({softParticleEyeDepth:distances});
   for(const [i,expected] of [3,17,1000].entries())assert.ok(Math.abs(distances[i]-expected)<.04);
   const vale=process.argv.includes('--vale-floor');

@@ -2073,7 +2073,7 @@ export interface LookStatus {
 }
 
 export interface IView {
-  prewarmLoadout?(abilityIds: readonly string[]): void;
+  prewarmLoadout?(abilityIds: readonly string[], dungeonId?: string): void;
   setGroundPreview?(shape: ResolvedShape | null): void;
   showLoot?(items:readonly Item[]):void;
   /** create renderer, scene, camera rig, post-processing */

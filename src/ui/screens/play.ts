@@ -136,7 +136,7 @@ export function buildPlay(ctx: UiCtx, state: HubState, refresh: () => void, goTa
       const spec = companionSpec(seat,key,profile.companionSpecs?.[seat]);
       ids.push(...Object.values(app.meta.buildMemberSpec(profile,key,{isPlayer:false,playerRole:cls.key,spec}).loadout));
     }
-    app.view.prewarmLoadout(ids);
+    app.view.prewarmLoadout(ids, dungeon?.id);
   }
   const picker = h('section', { class:'dr-roles', ...plate('plate.class') },h('h2',{class:'dr-h2'},tr('ui.class')),roleCards,
     nudges.length ? h('div',{class:'dr-nudges'},nudges) : null);

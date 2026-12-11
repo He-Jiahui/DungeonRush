@@ -37,6 +37,8 @@ import { finiteOr } from './util';
 const KEY_DIR = new THREE.Vector3(0.42, 1, 0.3).normalize();
 const _v = new THREE.Vector3();
 const _ghost = new THREE.Color();
+const spellSamplesFor = (dungeonId?: string) =>
+  dungeonId === 'scene.golden-line' || dungeonId === 'scene.ritual-circle' || dungeonId === 'scene.stonehenge-solstice' ? 4 : 0;
 
 class View implements IView {
   private lens=new SkillLens();
@@ -239,7 +241,7 @@ class View implements IView {
     this.rig.setLayout(L);
     if (this.actors) this.actors.ground = this.dungeon.ground;
     if (this.decals) this.decals.ground = this.dungeon.ground;
-    if(this.native)this.native.spellSamples=['scene.golden-line','scene.ritual-circle','scene.stonehenge-solstice'].includes(L.dungeonId)?4:0;
+    if(this.native)this.native.spellSamples=spellSamplesFor(L.dungeonId);
     this.loadoutReady = this.fx?.bind(session.world, session.playerId, this.dungeon, this.dungeon.ground);
     const p = session.player;
     this.rig.reset(p.yaw, p.pos);
@@ -300,14 +302,18 @@ class View implements IView {
     this.render(0, 0, 1);
   }
 
-  prewarmLoadout(ids: readonly string[]) {
-    const key = [...new Set(ids)].sort().join('|');
+  prewarmLoadout(ids: readonly string[], dungeonId?: string) {
+    const samples = this.native ? spellSamplesFor(dungeonId) : 0;
+    const key = [samples, ...new Set(ids.slice().sort())].join('|');
     if (this.session || key === this.hubLoadout || !(this.renderer || this.native)) return;
     this.hubLoadout = key;
     clearTimeout(this.hubWarmTimer);
     // Coalesce rapid class/spec changes and paint the hub before submitting GPU work.
     this.hubWarmTimer = setTimeout(() => {
-      if (!this.session && !this.lost) this.fx?.prewarmLoadout(ids);
+      if (!this.session && !this.lost) {
+        if (this.native) this.native.spellSamples = samples;
+        this.fx?.prewarmLoadout(ids);
+      }
     }, 200);
   }
 

@@ -1,4 +1,136 @@
-import{$a as X,Ab as Fe,Ib as Ue,L as he,La as Ce,N as xe,Q as be,Ya as ke,Z as ye,_ as we,_a as L,d as Z,ha as ze,ia as j,kb as Ve,q as ue,qa as Se,ra as Me,sa as De,sb as Re,w as pe,x as ge,xa as Te,xb as Pe,y as me,yb as E,zb as We}from"./shared-irzc5qoh.mjs";import{f as se}from"./shared-2h2acvzy.mjs";import{Pg as ce,ie as de}from"./shared-4hymw6e2.mjs";var Oe={"1ohzk0v.dn37q9":{name:"decal",vertex:{uniforms:[{name:"uMin",type:"vec2"},{name:"uMax",type:"vec2"},{name:"uConform",type:"float"},{name:"uCenter",type:"vec2"},{name:"uYaw",type:"float"},{name:"uLift",type:"float"},{name:"modelMatrix",type:"mat4"},{name:"viewMatrix",type:"mat4"},{name:"projectionMatrix",type:"mat4"}],textures:[],inputs:[{name:"position",type:"vec3"},{name:"uv",type:"vec2"}],outputs:[{name:"vLocal",type:"vec2",read:"dr_decal_vertResult.dr_decal_vert_vLocal"},{name:"vGroundXZ",type:"vec2",read:"dr_decal_vertResult.dr_decal_vert_vGroundXZ"}],wgsl:`fn dr_decal_vert(arg_uMin: vec2f, arg_uMax: vec2f, arg_uConform: f32, arg_uCenter: vec2f, arg_uYaw: f32, arg_uLift: f32, arg_modelMatrix: mat4x4f, arg_viewMatrix: mat4x4f, arg_projectionMatrix: mat4x4f, in_position: vec3f, in_uv: vec2f) -> vec4f {
+import{$a as X,Ab as Ue,Ib as Fe,L as he,La as Ce,N as xe,Q as be,Ya as ke,Z as ye,_ as we,_a as L,d as Z,ha as ze,ia as j,kb as Ve,q as pe,qa as Se,ra as Me,sa as De,sb as Pe,w as ue,x as ge,xa as Te,xb as Re,y as me,yb as E,zb as We}from"./shared-irzc5qoh.mjs";import{f as se}from"./shared-2h2acvzy.mjs";import{Pg as ce,ie as de}from"./shared-4hymw6e2.mjs";var Oe={"4i0sxa.77ufle":{name:"emitter",vertex:{uniforms:[{name:"modelMatrix",type:"mat4"},{name:"modelViewMatrix",type:"mat4"},{name:"projectionMatrix",type:"mat4"},{name:"drViewportSize",type:"vec2"}],textures:[],inputs:[{name:"drPointPosition",type:"vec3"},{name:"drPointCorner",type:"vec2"},{name:"shade",type:"vec4"},{name:"diameter",type:"float"}],outputs:[{name:"drSpriteUV",type:"vec2",read:"dr_emitter_vertResult.dr_emitter_vert_drSpriteUV"},{name:"v",type:"vec4",read:"dr_emitter_vertResult.dr_emitter_vert_v"}],wgsl:`fn dr_emitter_vert(arg_modelMatrix: mat4x4f, arg_modelViewMatrix: mat4x4f, arg_projectionMatrix: mat4x4f, arg_drViewportSize: vec2f, in_drPointPosition: vec3f, in_drPointCorner: vec2f, in_shade: vec4f, in_diameter: f32) -> vec4f {
+dr_emitter_vert_global = dr_emitter_vert_DrInputs(arg_modelMatrix, arg_modelViewMatrix, arg_projectionMatrix, arg_drViewportSize);
+dr_emitter_vertResult = dr_emitter_vert_main(in_drPointPosition, in_drPointCorner, in_shade, in_diameter);
+return dr_emitter_vertResult.dr_emitter_vert_gl_Position;
+}
+var<private> dr_emitter_vertResult: dr_emitter_vert_VertexOutput;
+struct dr_emitter_vert_DrInputs {
+    modelMatrix: mat4x4<f32>,
+    modelViewMatrix: mat4x4<f32>,
+    projectionMatrix: mat4x4<f32>,
+    drViewportSize: vec2<f32>,
+}
+
+struct dr_emitter_vert_VertexOutput {
+    dr_emitter_vert_drSpriteUV: vec2<f32>,
+    dr_emitter_vert_v: vec4<f32>,
+    dr_emitter_vert_gl_Position: vec4<f32>,
+}
+
+var<private> dr_emitter_vert_drPointPosition_1: vec3<f32>;
+var<private> dr_emitter_vert_drPointCorner_1: vec2<f32>;
+var<private> dr_emitter_vert_shade_1: vec4<f32>;
+var<private> dr_emitter_vert_diameter_1: f32;
+var<private> dr_emitter_vert_drSpriteUV: vec2<f32>;
+var<private> dr_emitter_vert_v: vec4<f32>;
+var<private> dr_emitter_vert_global: dr_emitter_vert_DrInputs;
+var<private> dr_emitter_vert_drDiameter: f32;
+var<private> dr_emitter_vert_gl_Position: vec4<f32>;
+
+fn dr_emitter_vert_drPointCenter() {
+    var p: vec4<f32>;
+
+    let _e15 = dr_emitter_vert_shade_1;
+    dr_emitter_vert_v = _e15;
+    let _e16 = dr_emitter_vert_global.modelViewMatrix;
+    let _e17 = dr_emitter_vert_drPointPosition_1;
+    p = (_e16 * vec4<f32>(_e17.x, _e17.y, _e17.z, 1f));
+    let _e26 = dr_emitter_vert_global.projectionMatrix;
+    let _e27 = p;
+    dr_emitter_vert_gl_Position = (_e26 * _e27);
+    let _e29 = dr_emitter_vert_diameter_1;
+    let _e32 = dr_emitter_vert_global.modelMatrix[0];
+    let _e39 = p;
+    dr_emitter_vert_drDiameter = clamp((((_e29 * length(_e32.xyz)) * 420f) / max(0.1f, -(_e39.z))), 1f, 160f);
+    return;
+}
+
+fn dr_emitter_vert_main_1() {
+    dr_emitter_vert_drPointCenter();
+    let _e17 = dr_emitter_vert_drPointCorner_1;
+    let _e21 = dr_emitter_vert_drPointCorner_1;
+    dr_emitter_vert_drSpriteUV = vec2<f32>((0.5f + _e17.x), (0.5f - _e21.y));
+    let _e25 = dr_emitter_vert_gl_Position;
+    let _e28 = dr_emitter_vert_gl_Position;
+    let _e31 = dr_emitter_vert_gl_Position;
+    let _e34 = dr_emitter_vert_gl_Position;
+    if ((abs(_e25.x) <= _e28.w) && (abs(_e31.y) <= _e34.w)) {
+        let _e38 = dr_emitter_vert_gl_Position;
+        let _e40 = dr_emitter_vert_gl_Position;
+        let _e43 = dr_emitter_vert_drPointCorner_1;
+        let _e46 = dr_emitter_vert_drDiameter;
+        let _e49 = dr_emitter_vert_global.drViewportSize;
+        let _e51 = dr_emitter_vert_gl_Position;
+        let _e54 = (_e40.xy + ((((2f * _e43) * max(1f, _e46)) / _e49) * _e51.w));
+        dr_emitter_vert_gl_Position.x = _e54.x;
+        dr_emitter_vert_gl_Position.y = _e54.y;
+        return;
+    } else {
+        dr_emitter_vert_gl_Position = vec4<f32>(2f, 2f, 2f, 1f);
+        return;
+    }
+}
+
+fn dr_emitter_vert_main(drPointPosition: vec3<f32>, drPointCorner: vec2<f32>, shade: vec4<f32>, diameter: f32) -> dr_emitter_vert_VertexOutput {
+    dr_emitter_vert_drPointPosition_1 = drPointPosition;
+    dr_emitter_vert_drPointCorner_1 = drPointCorner;
+    dr_emitter_vert_shade_1 = shade;
+    dr_emitter_vert_diameter_1 = diameter;
+    dr_emitter_vert_main_1();
+    let _e31 = dr_emitter_vert_drSpriteUV;
+    let _e33 = dr_emitter_vert_v;
+    let _e35 = dr_emitter_vert_gl_Position;
+    return dr_emitter_vert_VertexOutput(_e31, _e33, _e35);
+}
+`},fragment:{uniforms:[{name:"textured",type:"float"}],textures:[{name:"map",type:"sampler2D"}],inputs:[{name:"drSpriteUV",type:"vec2"},{name:"v",type:"vec4"}],outputs:[],wgsl:`fn dr_emitter_frag(arg_textured: f32, drTex0: texture_2d<f32>, drSampler0: sampler, in_drSpriteUV: vec2f, in_v: vec4f) -> vec4f {
+dr_emitter_frag_global = dr_emitter_frag_DrInputs(arg_textured);
+let drResult = dr_emitter_frag_main(drTex0, drSampler0, in_drSpriteUV, in_v);
+return drResult.dr_emitter_frag_drColor;
+}
+struct dr_emitter_frag_DrInputs {
+    textured: f32,
+}
+
+struct dr_emitter_frag_FragmentOutput {
+    dr_emitter_frag_drColor: vec4<f32>,
+}
+
+var<private> dr_emitter_frag_drSpriteUV_1: vec2<f32>;
+var<private> dr_emitter_frag_v_1: vec4<f32>;
+var<private> dr_emitter_frag_drColor: vec4<f32>;
+var<private> dr_emitter_frag_global: dr_emitter_frag_DrInputs;
+
+
+
+fn dr_emitter_frag_main_1(drTex0: texture_2d<f32>, drSampler0: sampler) {
+    var a: f32;
+    var local: vec4<f32>;
+
+    let _e10 = dr_emitter_frag_drSpriteUV_1;
+    a = (1f - smoothstep(0.1f, 0.5f, length((_e10 - vec2(0.5f)))));
+    let _e18 = dr_emitter_frag_v_1;
+    let _e19 = dr_emitter_frag_global.textured;
+    if (_e19 > 0.5f) {
+        let _e22 = dr_emitter_frag_drSpriteUV_1;
+        let _e23 = textureSample(drTex0, drSampler0, _e22);
+        local = _e23;
+    } else {
+        let _e27 = a;
+        local = vec4<f32>(1f, 1f, 1f, _e27);
+    }
+    let _e30 = local;
+    dr_emitter_frag_drColor = (_e18 * _e30);
+    return;
+}
+
+fn dr_emitter_frag_main(drTex0: texture_2d<f32>, drSampler0: sampler, drSpriteUV: vec2<f32>, v: vec4<f32>) -> dr_emitter_frag_FragmentOutput {
+    dr_emitter_frag_drSpriteUV_1 = drSpriteUV;
+    dr_emitter_frag_v_1 = v;
+    dr_emitter_frag_main_1(drTex0, drSampler0);
+    let _e17 = dr_emitter_frag_drColor;
+    return dr_emitter_frag_FragmentOutput(_e17);
+}
+`}},"1ohzk0v.dn37q9":{name:"decal",vertex:{uniforms:[{name:"uMin",type:"vec2"},{name:"uMax",type:"vec2"},{name:"uConform",type:"float"},{name:"uCenter",type:"vec2"},{name:"uYaw",type:"float"},{name:"uLift",type:"float"},{name:"modelMatrix",type:"mat4"},{name:"viewMatrix",type:"mat4"},{name:"projectionMatrix",type:"mat4"}],textures:[],inputs:[{name:"position",type:"vec3"},{name:"uv",type:"vec2"}],outputs:[{name:"vLocal",type:"vec2",read:"dr_decal_vertResult.dr_decal_vert_vLocal"},{name:"vGroundXZ",type:"vec2",read:"dr_decal_vertResult.dr_decal_vert_vGroundXZ"}],wgsl:`fn dr_decal_vert(arg_uMin: vec2f, arg_uMax: vec2f, arg_uConform: f32, arg_uCenter: vec2f, arg_uYaw: f32, arg_uLift: f32, arg_modelMatrix: mat4x4f, arg_viewMatrix: mat4x4f, arg_projectionMatrix: mat4x4f, in_position: vec3f, in_uv: vec2f) -> vec4f {
 dr_decal_vert_global = dr_decal_vert_DrInputs(arg_uMin, arg_uMax, arg_uConform, arg_uCenter, arg_uYaw, arg_uLift, arg_modelMatrix, arg_viewMatrix, arg_projectionMatrix);
 dr_decal_vertResult = dr_decal_vert_main(in_position, in_uv);
 return dr_decal_vertResult.dr_decal_vert_gl_Position;
@@ -10108,4 +10240,4 @@ fn dr_impact_frag_main(vShape: vec2<f32>) -> dr_impact_frag_FragmentOutput {
     let _e13 = dr_impact_frag_drColor;
     return dr_impact_frag_FragmentOutput(_e13);
 }
-`}}};var Ae=new Map;function Ie(e){let _=Ae.get(e);if(_!==void 0)return _;let n=2166136261;for(let r=0;r<e.length;r++)e.charCodeAt(r)!==13&&(n=Math.imul(n^e.charCodeAt(r),16777619));return _=(n>>>0).toString(36),Ae.set(e,_),_}function Be(e,_){return[Ie(e.vertexShader),Ie(e.fragmentShader),...Object.entries(e.defines??{}).sort(([n],[r])=>n.localeCompare(r)).flat(),..._?.isInstancedMesh&&e.vertexShader.includes("USE_INSTANCING")?["instanced"]:[]].join(".")}var u=Uint8Array,S=Uint16Array,a_=Int32Array,Ne=new u([0,0,0,0,0,0,0,0,1,1,1,1,2,2,2,2,3,3,3,3,4,4,4,4,5,5,5,5,0,0,0,0]),qe=new u([0,0,0,0,1,1,2,2,3,3,4,4,5,5,6,6,7,7,8,8,9,9,10,10,11,11,12,12,13,13,0,0]),l_=new u([16,17,18,0,8,7,9,6,10,5,11,4,12,3,13,2,14,1,15]),Ge=function(e,_){for(var n=new S(31),r=0;r<31;++r)n[r]=_+=1<<e[r-1];for(var t=new a_(n[30]),r=1;r<30;++r)for(var l=n[r];l<n[r+1];++l)t[l]=l-n[r]<<5|r;return{b:n,r:t}},Ze=Ge(Ne,2),je=Ze.b,f_=Ze.r;je[28]=258,f_[258]=28;var Le=Ge(qe,0),v_=Le.b,M_=Le.r,K=new S(32768);for(f=0;f<32768;++f)x=(f&43690)>>1|(f&21845)<<1,x=(x&52428)>>2|(x&13107)<<2,x=(x&61680)>>4|(x&3855)<<4,K[f]=((x&65280)>>8|(x&255)<<8)>>1;var x,f,k=(function(e,_,n){for(var r=e.length,t=0,l=new S(_);t<r;++t)e[t]&&++l[e[t]-1];var c=new S(_);for(t=1;t<_;++t)c[t]=c[t-1]+l[t-1]<<1;var d;if(n){d=new S(1<<_);var v=15-_;for(t=0;t<r;++t)if(e[t])for(var s=t<<4|e[t],i=_-e[t],a=c[e[t]-1]++<<i,o=a|(1<<i)-1;a<=o;++a)d[K[a]>>v]=s}else for(d=new S(r),t=0;t<r;++t)e[t]&&(d[t]=K[c[e[t]-1]++]>>15-e[t]);return d}),V=new u(288);for(f=0;f<144;++f)V[f]=8;var f;for(f=144;f<256;++f)V[f]=9;var f;for(f=256;f<280;++f)V[f]=7;var f;for(f=280;f<288;++f)V[f]=8;var f,Xe=new u(32);for(f=0;f<32;++f)Xe[f]=5;var f;var i_=k(V,9,1);var o_=k(Xe,5,1),H=function(e){for(var _=e[0],n=1;n<e.length;++n)e[n]>_&&(_=e[n]);return _},g=function(e,_,n){var r=_/8|0;return(e[r]|e[r+1]<<8)>>(_&7)&n},Y=function(e,_){var n=_/8|0;return(e[n]|e[n+1]<<8|e[n+2]<<16)>>(_&7)},d_=function(e){return(e+7)/8|0},c_=function(e,_,n){return(_==null||_<0)&&(_=0),(n==null||n>e.length)&&(n=e.length),new u(e.subarray(_,n))};var s_=["unexpected EOF","invalid block type","invalid length/literal","invalid distance","stream finished","no stream handler",,"no callback","invalid UTF-8 data","extra field too long","date not in range 1980-2099","filename too long","stream finishing","invalid zip data"],m=function(e,_,n){var r=new Error(_||s_[e]);if(r.code=e,Error.captureStackTrace&&Error.captureStackTrace(r,m),!n)throw r;return r},u_=function(e,_,n,r){var t=e.length,l=r?r.length:0;if(!t||_.f&&!_.l)return n||new u(0);var c=!n,d=c||_.i!=2,v=_.i;c&&(n=new u(t*3));var s=function(ve){var ie=n.length;if(ve>ie){var oe=new u(Math.max(ie*2,ve));oe.set(n),n=oe}},i=_.f||0,a=_.p||0,o=_.b||0,y=_.l,R=_.d,M=_.m,D=_.n,F=t*8;do{if(!y){i=g(e,a,1);var U=g(e,a+1,3);if(a+=3,U)if(U==1)y=i_,R=o_,M=9,D=5;else if(U==2){var I=g(e,a,31)+257,ee=g(e,a+10,15)+4,_e=I+g(e,a+5,31)+1;a+=14;for(var T=new u(_e),B=new u(19),p=0;p<ee;++p)B[l_[p]]=g(e,a+p*3,7);a+=ee*3;for(var ne=H(B),Qe=(1<<ne)-1,e_=k(B,ne,1),p=0;p<_e;){var re=e_[g(e,a,Qe)];a+=re&15;var h=re>>4;if(h<16)T[p++]=h;else{var w=0,P=0;for(h==16?(P=3+g(e,a,3),a+=2,w=T[p-1]):h==17?(P=3+g(e,a,7),a+=3):h==18&&(P=11+g(e,a,127),a+=7);P--;)T[p++]=w}}var te=T.subarray(0,I),b=T.subarray(I);M=H(te),D=H(b),y=k(te,M,1),R=k(b,D,1)}else m(1);else{var h=d_(a)+4,O=e[h-4]|e[h-3]<<8,A=h+O;if(A>t){v&&m(0);break}d&&s(o+O),n.set(e.subarray(h,A),o),_.b=o+=O,_.p=a=A*8,_.f=i;continue}if(a>F){v&&m(0);break}}d&&s(o+131072);for(var __=(1<<M)-1,n_=(1<<D)-1,N=a;;N=a){var w=y[Y(e,a)&__],z=w>>4;if(a+=w&15,a>F){v&&m(0);break}if(w||m(2),z<256)n[o++]=z;else if(z==256){N=a,y=null;break}else{var ae=z-254;if(z>264){var p=z-257,C=Ne[p];ae=g(e,a,(1<<C)-1)+je[p],a+=C}var q=R[Y(e,a)&n_],G=q>>4;q||m(3),a+=q&15;var b=v_[G];if(G>3){var C=qe[G];b+=Y(e,a)&(1<<C)-1,a+=C}if(a>F){v&&m(0);break}d&&s(o+131072);var le=o+ae;if(o<b){var fe=l-b,r_=Math.min(b,le);for(fe+o<0&&m(3);o<r_;++o)n[o]=r[fe+o]}for(;o<le;++o)n[o]=n[o-b]}}_.l=y,_.p=N,_.b=o,_.f=i,y&&(i=1,_.m=M,_.d=R,_.n=D)}while(!i);return o!=n.length&&c?c_(n,0,o):n.subarray(0,o)};var p_=new u(0);var g_=function(e){(e[0]!=31||e[1]!=139||e[2]!=8)&&m(6,"invalid gzip data");var _=e[3],n=10;_&4&&(n+=(e[10]|e[11]<<8)+2);for(var r=(_>>3&1)+(_>>4&1);r>0;r-=!e[n++]);return n+(_&2)},m_=function(e){var _=e.length;return(e[_-4]|e[_-3]<<8|e[_-2]<<16|e[_-1]<<24)>>>0};function Ee(e,_){var n=g_(e);return n+8>e.length&&m(6,"invalid gzip data"),u_(e.subarray(n,-8),{i:2},_&&_.out||new u(m_(e)),_&&_.dictionary)}var h_=typeof TextDecoder<"u"&&new TextDecoder,x_=0;try{h_.decode(p_,{stream:!0}),x_=1}catch{}var W=new Map,Je=new Map,b_=new Set(["linear","ext","avatar","extended","hand"]);function P_(e){if(!b_.has(e))return Promise.resolve(!1);if(!W.has(e)){let _=async()=>{let n=await fetch(new URL(`${e}-wgsl.json.gz`,import.meta.url));if(!n.ok)throw Error(`Native spell programs ${e}: HTTP ${n.status}`);let r=new Uint8Array(await n.arrayBuffer()),{programs:t,stages:l}=JSON.parse(new TextDecoder().decode(r[0]===31&&r[1]===139?Ee(r):r));for(let[c,[d,v]]of Object.entries(t))Je.set(c,{name:"spell",vertex:l[d],fragment:l[v]});return!0};W.set(e,_().catch(n=>{throw W.delete(e),n}))}return W.get(e)}var He=new WeakMap,y_=Z((e,_)=>{let n=_.object.instanceMatrix,r=He.get(n);r||(r=new ce(n.array,16),He.set(n,r));let t=[0,4,8,12].map(l=>ye(r,"vec4",16,l));return t[0].onObjectUpdate(()=>{r.version=n.version}),j(...t)}),Ye={modelMatrix:De,viewMatrix:me,modelViewMatrix:Me,normalMatrix:Se,projectionMatrix:ge,cameraPosition:pe,drViewportSize:X},$=new WeakMap,J=new de(new Uint8Array([0,0,0,0]),1,1);J.needsUpdate=!0;var Q=class extends se{setupPosition(_){this.useSourceSkin&&_.object.isSkinnedMesh&&super.setupPosition(_)}};function Ke(e){return $.has(e)||$.set(e,Ue(e.wgsl)),$.get(e)}function $e(e,_,n){let r={};for(let t of e.uniforms){let l="arg_"+t.name;if(n?.[t.name]){r[l]=n[t.name];continue}if(t.name==="instanceMatrix"){r[l]=y_();continue}if(Ye[t.name]){r[l]=Ye[t.name];continue}let c=_.uniforms[t.name];if(!c){let v={float:xe,int:we,vec2:E,vec3:We,vec4:Fe,mat3:ze,mat4:j}[t.type](0);if(!t.count)r[l]=v;else for(let s=0;s<t.count;s++)r[`${l}_${s}`]=v;continue}let d=v=>Re(v(),v()?.isColor?"color":t.type).onRenderUpdate(v);if(!t.count)r[l]=d(()=>c.value);else for(let v=0;v<t.count;v++)r[`${l}_${v}`]=d(()=>c.value[v])}for(let[t,l]of e.textures.entries()){let c=_.uniforms[l.name],d=Ve(c.value??J),v=l.type==="sampler2DShadow",s=(v?d.compare(0):l.loadOnly?d:d.gather(0)).onRenderUpdate(()=>c.value??J);r[`drTex${t}`]=s,l.loadOnly||(r[`drSampler${t}`]=v?ke(s):s)}return r}function W_(e,_){if(!e.isShaderMaterial)return;let n=Be(e,_),r=Oe[n]??Je.get(n);if(r)return w_(r,e)}function w_(e,_,n){let{vertex:r,fragment:t}=e,l=new Q;l.useSourceSkin=r.inputs.some(i=>i.name==="drSkinnedPosition"),l.name="Dungeon "+e.name;let c=$e(r,_,n),d=$e(t,_,n);for(let i of r.inputs){let a={drSkinnedPosition:Ce,drSkinnedNormal:Te}[i.name];c["in_"+i.name]=a??ue(i.name,i.type)}let v=new Map(r.outputs.map(i=>[i.name,Pe(i.type,"drV_"+i.name)])),s=new Map(v);s.set("drWindowXY",E(L.x,X.y.sub(L.y))),s.set("drFront",be.select(1,0));for(let i of t.inputs)d["in_"+i.name]=s.get(i.name);return l.vertexNode=Z(()=>{let i=Ke(r)(c).toVar("drClip");for(let a of r.outputs)v.get(a.name).assign(he(a.read,a.type));return i})(),l.fragmentNode=Ke(t)(d),l}function F_(e,_){for(let n of["transparent","depthTest","depthWrite","depthFunc","colorWrite","side","forceSinglePass","blending","blendSrc","blendDst","blendEquation","blendSrcAlpha","blendDstAlpha","blendEquationAlpha","polygonOffset","polygonOffsetFactor","polygonOffsetUnits","toneMapped","fog","visible"])e[n]=_[n]}export{Ee as a,P_ as b,$e as c,W_ as d,w_ as e,F_ as f};
+`}}};var Ae=new Map;function Ie(e){let _=Ae.get(e);if(_!==void 0)return _;let n=2166136261;for(let r=0;r<e.length;r++)e.charCodeAt(r)!==13&&(n=Math.imul(n^e.charCodeAt(r),16777619));return _=(n>>>0).toString(36),Ae.set(e,_),_}function Be(e,_){return[Ie(e.vertexShader),Ie(e.fragmentShader),...Object.entries(e.defines??{}).sort(([n],[r])=>n.localeCompare(r)).flat(),..._?.isInstancedMesh&&e.vertexShader.includes("USE_INSTANCING")?["instanced"]:[]].join(".")}var p=Uint8Array,S=Uint16Array,a_=Int32Array,Ne=new p([0,0,0,0,0,0,0,0,1,1,1,1,2,2,2,2,3,3,3,3,4,4,4,4,5,5,5,5,0,0,0,0]),qe=new p([0,0,0,0,1,1,2,2,3,3,4,4,5,5,6,6,7,7,8,8,9,9,10,10,11,11,12,12,13,13,0,0]),l_=new p([16,17,18,0,8,7,9,6,10,5,11,4,12,3,13,2,14,1,15]),Ge=function(e,_){for(var n=new S(31),r=0;r<31;++r)n[r]=_+=1<<e[r-1];for(var t=new a_(n[30]),r=1;r<30;++r)for(var l=n[r];l<n[r+1];++l)t[l]=l-n[r]<<5|r;return{b:n,r:t}},Ze=Ge(Ne,2),je=Ze.b,f_=Ze.r;je[28]=258,f_[258]=28;var Le=Ge(qe,0),v_=Le.b,M_=Le.r,K=new S(32768);for(f=0;f<32768;++f)x=(f&43690)>>1|(f&21845)<<1,x=(x&52428)>>2|(x&13107)<<2,x=(x&61680)>>4|(x&3855)<<4,K[f]=((x&65280)>>8|(x&255)<<8)>>1;var x,f,k=(function(e,_,n){for(var r=e.length,t=0,l=new S(_);t<r;++t)e[t]&&++l[e[t]-1];var c=new S(_);for(t=1;t<_;++t)c[t]=c[t-1]+l[t-1]<<1;var d;if(n){d=new S(1<<_);var v=15-_;for(t=0;t<r;++t)if(e[t])for(var s=t<<4|e[t],i=_-e[t],a=c[e[t]-1]++<<i,o=a|(1<<i)-1;a<=o;++a)d[K[a]>>v]=s}else for(d=new S(r),t=0;t<r;++t)e[t]&&(d[t]=K[c[e[t]-1]++]>>15-e[t]);return d}),V=new p(288);for(f=0;f<144;++f)V[f]=8;var f;for(f=144;f<256;++f)V[f]=9;var f;for(f=256;f<280;++f)V[f]=7;var f;for(f=280;f<288;++f)V[f]=8;var f,Xe=new p(32);for(f=0;f<32;++f)Xe[f]=5;var f;var i_=k(V,9,1);var o_=k(Xe,5,1),H=function(e){for(var _=e[0],n=1;n<e.length;++n)e[n]>_&&(_=e[n]);return _},g=function(e,_,n){var r=_/8|0;return(e[r]|e[r+1]<<8)>>(_&7)&n},Y=function(e,_){var n=_/8|0;return(e[n]|e[n+1]<<8|e[n+2]<<16)>>(_&7)},d_=function(e){return(e+7)/8|0},c_=function(e,_,n){return(_==null||_<0)&&(_=0),(n==null||n>e.length)&&(n=e.length),new p(e.subarray(_,n))};var s_=["unexpected EOF","invalid block type","invalid length/literal","invalid distance","stream finished","no stream handler",,"no callback","invalid UTF-8 data","extra field too long","date not in range 1980-2099","filename too long","stream finishing","invalid zip data"],m=function(e,_,n){var r=new Error(_||s_[e]);if(r.code=e,Error.captureStackTrace&&Error.captureStackTrace(r,m),!n)throw r;return r},p_=function(e,_,n,r){var t=e.length,l=r?r.length:0;if(!t||_.f&&!_.l)return n||new p(0);var c=!n,d=c||_.i!=2,v=_.i;c&&(n=new p(t*3));var s=function(ve){var ie=n.length;if(ve>ie){var oe=new p(Math.max(ie*2,ve));oe.set(n),n=oe}},i=_.f||0,a=_.p||0,o=_.b||0,y=_.l,P=_.d,M=_.m,D=_.n,U=t*8;do{if(!y){i=g(e,a,1);var F=g(e,a+1,3);if(a+=3,F)if(F==1)y=i_,P=o_,M=9,D=5;else if(F==2){var I=g(e,a,31)+257,ee=g(e,a+10,15)+4,_e=I+g(e,a+5,31)+1;a+=14;for(var T=new p(_e),B=new p(19),u=0;u<ee;++u)B[l_[u]]=g(e,a+u*3,7);a+=ee*3;for(var ne=H(B),Qe=(1<<ne)-1,e_=k(B,ne,1),u=0;u<_e;){var re=e_[g(e,a,Qe)];a+=re&15;var h=re>>4;if(h<16)T[u++]=h;else{var w=0,R=0;for(h==16?(R=3+g(e,a,3),a+=2,w=T[u-1]):h==17?(R=3+g(e,a,7),a+=3):h==18&&(R=11+g(e,a,127),a+=7);R--;)T[u++]=w}}var te=T.subarray(0,I),b=T.subarray(I);M=H(te),D=H(b),y=k(te,M,1),P=k(b,D,1)}else m(1);else{var h=d_(a)+4,O=e[h-4]|e[h-3]<<8,A=h+O;if(A>t){v&&m(0);break}d&&s(o+O),n.set(e.subarray(h,A),o),_.b=o+=O,_.p=a=A*8,_.f=i;continue}if(a>U){v&&m(0);break}}d&&s(o+131072);for(var __=(1<<M)-1,n_=(1<<D)-1,N=a;;N=a){var w=y[Y(e,a)&__],z=w>>4;if(a+=w&15,a>U){v&&m(0);break}if(w||m(2),z<256)n[o++]=z;else if(z==256){N=a,y=null;break}else{var ae=z-254;if(z>264){var u=z-257,C=Ne[u];ae=g(e,a,(1<<C)-1)+je[u],a+=C}var q=P[Y(e,a)&n_],G=q>>4;q||m(3),a+=q&15;var b=v_[G];if(G>3){var C=qe[G];b+=Y(e,a)&(1<<C)-1,a+=C}if(a>U){v&&m(0);break}d&&s(o+131072);var le=o+ae;if(o<b){var fe=l-b,r_=Math.min(b,le);for(fe+o<0&&m(3);o<r_;++o)n[o]=r[fe+o]}for(;o<le;++o)n[o]=n[o-b]}}_.l=y,_.p=N,_.b=o,_.f=i,y&&(i=1,_.m=M,_.d=P,_.n=D)}while(!i);return o!=n.length&&c?c_(n,0,o):n.subarray(0,o)};var u_=new p(0);var g_=function(e){(e[0]!=31||e[1]!=139||e[2]!=8)&&m(6,"invalid gzip data");var _=e[3],n=10;_&4&&(n+=(e[10]|e[11]<<8)+2);for(var r=(_>>3&1)+(_>>4&1);r>0;r-=!e[n++]);return n+(_&2)},m_=function(e){var _=e.length;return(e[_-4]|e[_-3]<<8|e[_-2]<<16|e[_-1]<<24)>>>0};function Ee(e,_){var n=g_(e);return n+8>e.length&&m(6,"invalid gzip data"),p_(e.subarray(n,-8),{i:2},_&&_.out||new p(m_(e)),_&&_.dictionary)}var h_=typeof TextDecoder<"u"&&new TextDecoder,x_=0;try{h_.decode(u_,{stream:!0}),x_=1}catch{}var W=new Map,Je=new Map,b_=new Set(["linear","ext","avatar","extended","hand"]);function R_(e){if(!b_.has(e))return Promise.resolve(!1);if(!W.has(e)){let _=async()=>{let n=await fetch(new URL(`${e}-wgsl.json.gz`,import.meta.url));if(!n.ok)throw Error(`Native spell programs ${e}: HTTP ${n.status}`);let r=new Uint8Array(await n.arrayBuffer()),{programs:t,stages:l}=JSON.parse(new TextDecoder().decode(r[0]===31&&r[1]===139?Ee(r):r));for(let[c,[d,v]]of Object.entries(t))Je.set(c,{name:"spell",vertex:l[d],fragment:l[v]});return!0};W.set(e,_().catch(n=>{throw W.delete(e),n}))}return W.get(e)}var He=new WeakMap,y_=Z((e,_)=>{let n=_.object.instanceMatrix,r=He.get(n);r||(r=new ce(n.array,16),He.set(n,r));let t=[0,4,8,12].map(l=>ye(r,"vec4",16,l));return t[0].onObjectUpdate(()=>{r.version=n.version}),j(...t)}),Ye={modelMatrix:De,viewMatrix:me,modelViewMatrix:Me,normalMatrix:Se,projectionMatrix:ge,cameraPosition:ue,drViewportSize:X},$=new WeakMap,J=new de(new Uint8Array([0,0,0,0]),1,1);J.needsUpdate=!0;var Q=class extends se{setupPosition(_){this.useSourceSkin&&_.object.isSkinnedMesh&&super.setupPosition(_)}};function Ke(e){return $.has(e)||$.set(e,Fe(e.wgsl)),$.get(e)}function $e(e,_,n){let r={};for(let t of e.uniforms){let l="arg_"+t.name;if(n?.[t.name]){r[l]=n[t.name];continue}if(t.name==="instanceMatrix"){r[l]=y_();continue}if(Ye[t.name]){r[l]=Ye[t.name];continue}let c=_.uniforms[t.name];if(!c){let v={float:xe,int:we,vec2:E,vec3:We,vec4:Ue,mat3:ze,mat4:j}[t.type](0);if(!t.count)r[l]=v;else for(let s=0;s<t.count;s++)r[`${l}_${s}`]=v;continue}let d=v=>Pe(v(),v()?.isColor?"color":t.type).onRenderUpdate(v);if(!t.count)r[l]=d(()=>c.value);else for(let v=0;v<t.count;v++)r[`${l}_${v}`]=d(()=>c.value[v])}for(let[t,l]of e.textures.entries()){let c=_.uniforms[l.name],d=Ve(c.value??J),v=l.type==="sampler2DShadow",s=(v?d.compare(0):l.loadOnly?d:d.gather(0)).onRenderUpdate(()=>c.value??J);r[`drTex${t}`]=s,l.loadOnly||(r[`drSampler${t}`]=v?ke(s):s)}return r}function W_(e,_){if(!e.isShaderMaterial)return;let n=Be(e,_),r=Oe[n]??Je.get(n);if(r)return w_(r,e)}function w_(e,_,n){let{vertex:r,fragment:t}=e,l=new Q;l.useSourceSkin=r.inputs.some(i=>i.name==="drSkinnedPosition"),l.name="Dungeon "+e.name;let c=$e(r,_,n),d=$e(t,_,n);for(let i of r.inputs){let a={drSkinnedPosition:Ce,drSkinnedNormal:Te}[i.name];c["in_"+i.name]=a??pe(i.name,i.type)}let v=new Map(r.outputs.map(i=>[i.name,Re(i.type,"drV_"+i.name)])),s=new Map(v);s.set("drWindowXY",E(L.x,X.y.sub(L.y))),s.set("drFront",be.select(1,0));for(let i of t.inputs)d["in_"+i.name]=s.get(i.name);return l.vertexNode=Z(()=>{let i=Ke(r)(c).toVar("drClip");for(let a of r.outputs)v.get(a.name).assign(he(a.read,a.type));return i})(),l.fragmentNode=Ke(t)(d),l}function U_(e,_){for(let n of["transparent","depthTest","depthWrite","depthFunc","colorWrite","side","forceSinglePass","blending","blendSrc","blendDst","blendEquation","blendSrcAlpha","blendDstAlpha","blendEquationAlpha","polygonOffset","polygonOffsetFactor","polygonOffsetUnits","toneMapped","fog","visible"])e[n]=_[n]}export{Ee as a,R_ as b,$e as c,W_ as d,w_ as e,U_ as f};

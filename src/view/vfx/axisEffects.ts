@@ -1,7 +1,7 @@
 import type {ClarityGovernor} from '../clarity';
 import {PropagationLayer} from './propagationLayer';
-import { AuthoredParticles, expandFx, placeLeaf, type Leaf } from '../../objects/render';
-import { fxObject, sourceDuration } from '../../objects/catalog';
+import { AuthoredParticles, authoredSourceClip, emitterPoints, expandFx, placeLeaf, type Leaf } from '../../objects/render';
+import { sourceDuration } from '../../objects/catalog';
 import * as THREE from 'three';
 import { axes, type AxisClip } from '../../timeline/axis';
 import { parts, spells } from '../../timeline/assets';
@@ -28,6 +28,7 @@ interface Cue {
   color: number;
 }
 export class AxisEffects {
+  readonly emitterSample=emitterPoints(1);
   private propagation:PropagationLayer;
   private cues: Cue[] = [];
   private pools?: Record<keyof typeof parts, MeshPool>;
@@ -95,28 +96,9 @@ export class AxisEffects {
     if (!id) return;
     const axis = axes.get(id);
     let clips = preview ?? axis?.clips;
-    if (!preview && axis?.source && axis.sourceGain!==0 && e.type === 'abilityRelease') {
-      const asset = axis.source.family + '/' + axis.source.key;
-      if (fxObject(asset))
-        clips = [
-          ...axis.clips,
-          {
-            key: 'native-source',
-            kind: 'fx',
-            asset,
-            trigger: 'release',
-            at: 0,
-            duration: sourceDuration(asset),
-            trim: 0,
-            speed: 1,
-            scale: 1,
-            yaw: 0,
-            offset: [0, 0, 0],
-            anchor:
-              axis.source.placement === 'ground' || axis.source.placement === 'target' ? 'ground' : 'caster',
-            blend: 0,
-          },
-        ];
+    if (!preview && axis && e.type === 'abilityRelease') {
+      const source = authoredSourceClip(axis);
+      if (source) clips = [...axis.clips, source];
     }
     if (!clips?.length) return;
     const trigger =
@@ -334,6 +316,8 @@ export class AxisEffects {
   }
   dispose() {
     this.reset();
+    this.emitterSample.geometry.dispose();
+    this.emitterSample.material.dispose();
     this.propagation.dispose();
     for (const pool of Object.values(this.pools ?? {})) pool.dispose();
   }

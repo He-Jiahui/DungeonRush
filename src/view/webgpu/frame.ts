@@ -206,10 +206,11 @@ export class NativeFrame {
     const warm=new Group();
     for(const root of samples)root.traverse(object=>{
       const mesh=object as Mesh;
-      if(!mesh.isMesh || !mesh.material || Array.isArray(mesh.material))return;
+      const points='isPoints' in object && (mesh.material as ShaderMaterial)?.vertexShader?.includes('gl_PointSize');
+      if((!mesh.isMesh && !points) || !mesh.material || Array.isArray(mesh.material))return;
       const material=this.material(mesh.material,mesh);
       if(material===this.hidden || material===mesh.material)return;
-      const proxy=mesh.clone(false);
+      const proxy=points ? pointSpriteMesh(object,material) : mesh.clone(false);
       proxy.material=material;
       proxy.visible=true;
       proxy.frustumCulled=false;

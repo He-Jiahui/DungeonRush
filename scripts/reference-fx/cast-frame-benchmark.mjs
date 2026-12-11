@@ -48,16 +48,16 @@ try {
     };
     proto.linkProgram=function(...args){if(stats.active)stats.links++;return link.apply(this,args);};
   });
-  await page.goto(`http://127.0.0.1:${server.address().port}/?backend=${backend}`);
+  await page.goto(`http://127.0.0.1:${server.address().port}/${backend==='auto'?'':'?backend='+backend}`);
   await page.waitForFunction(()=>!!window.__viewHarness);
-  const report = await page.evaluate(async ({id,dungeonId})=>{
+  const report = await page.evaluate(async ({id,dungeonId,hub})=>{
     const h = window.__viewHarness, view = h.view, layer = view.fx.referenceCasts;
     const prepare = layer.prepareLoadout.bind(layer);
-    let loadoutMs;
+    let loadoutMs, hubReady;
     layer.prepareLoadout = async (_ids,...renderer)=>{
       const start=performance.now();
       try{return await prepare([id],...renderer);}
-      finally{loadoutMs=performance.now()-start;}
+      finally{loadoutMs=performance.now()-start;hubReady?.();}
     };
     const options = {dungeonId,classKey:'tank',seed:241,depth:1,quality:'medium',autoplay:false};
     const enter = async () => {
@@ -68,7 +68,19 @@ try {
       return {ms:performance.now()-start,loadoutMs, materialFiles:performance.getEntriesByType('resource')
         .filter(x=>x.startTime>=start && x.name.includes('/greywolf-materials/')).length};
     };
+    let hubWarm;
+    const warmEntries=()=>[...layer.nodePrograms.entries.values(),...layer.nativeGLSLPrograms.entries.values()];
+    let hubEntries=[];
+    if (hub) {
+      const ready=new Promise(resolve=>{hubReady=resolve;});
+      view.prewarmLoadout([id],dungeonId);
+      await ready;
+      hubReady=undefined;
+      hubEntries=warmEntries();
+      hubWarm={ms:loadoutMs,samples:view.native?.spellSamples,variants:hubEntries.length};
+    }
     const coldEntry = await enter();
+    if(hubWarm)hubWarm.reused=warmEntries().filter(entry=>hubEntries.includes(entry)).length;
     const next = () => new Promise(done=>requestAnimationFrame(done));
     const draw = () => view.render(1/60,1/60,1);
     for(let i=0;i<30;i++){await next();draw();}
@@ -110,9 +122,13 @@ try {
       for(let i=0;i<480;i++)layer.update(1/60,session.world,view.settings,session.playerId);
     }
     const repeatEntry=await enter();
-    return {id,options,backend:view.native?'webgpu':'webgl',adapter:driver ? gl.getParameter(driver.UNMASKED_RENDERER_WEBGL) : view.native?.device.adapterInfo.description,coldEntry,repeatEntry,casts};
-  },{id,dungeonId});
-  assert.equal(report.backend,backend);
+    return {id,options,backend:view.native?'webgpu':'webgl',adapter:driver ? gl.getParameter(driver.UNMASKED_RENDERER_WEBGL) : view.native?.device.adapterInfo.description,hubWarm,coldEntry,repeatEntry,casts};
+  },{id,dungeonId,hub:process.argv.includes('--hub')});
+  assert.equal(report.backend,backend==='auto'?'webgpu':backend);
+  if(report.hubWarm && report.backend==='webgpu'){
+    assert.ok(report.hubWarm.variants>0);
+    assert.equal(report.hubWarm.reused,report.hubWarm.variants);
+  }
   assert.ok(report.casts.every(c=>c.marks.length>0 && c.marks.every(name=>name.startsWith(`${id}#${c.castId}/`))),JSON.stringify(report.casts));
   assert.deepEqual(errors,[]);
   await mkdir(dirname(output),{recursive:true});

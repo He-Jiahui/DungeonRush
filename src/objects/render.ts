@@ -1,11 +1,23 @@
 ﻿import * as THREE from 'three';
-import { fxObject, transformAt, type FxObject, type Emitter } from './catalog';
-import type { AxisClip } from '../timeline/axis';
+import { fxObject, sourceDuration, transformAt, type FxObject, type Emitter } from './catalog';
+import type { AxisClip, SkillAxis } from '../timeline/axis';
 export type Leaf = {
   clip: AxisClip;
   nodes: { fx: FxObject; origin: number; rate: number }[];
   emitter?: Emitter;
 };
+/** A replaced source spell plays the authored layers under its catalogue ID. */
+export function authoredSourceClip(axis: SkillAxis): AxisClip | undefined {
+  const source = axis.source;
+  if (!source || axis.sourceGain === 0) return;
+  const asset = source.family + '/' + source.key;
+  if (!fxObject(asset)) return;
+  return {
+    key:'native-source', kind:'fx', asset, trigger:'release', at:0, duration:sourceDuration(asset),
+    trim:0, speed:1, scale:1, yaw:0, offset:[0,0,0], blend:0,
+    anchor:source.placement === 'ground' || source.placement === 'target' ? 'ground' : 'caster',
+  };
+}
 /** Intersect child playback windows with the parent trim and convert back into cast seconds. */
 export function expandFx(clip: AxisClip): Leaf[] {
   const out: Leaf[] = [];
@@ -62,6 +74,23 @@ function noise(i: number) {
   return a - Math.floor(a);
 }
 const textures = new Map<string, THREE.Texture>();
+export function emitterPoints(count: number, texture: THREE.Texture | null = null) {
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(count * 3),3));
+  g.setAttribute('shade', new THREE.BufferAttribute(new Float32Array(count * 4),4));
+  g.setAttribute('diameter', new THREE.BufferAttribute(new Float32Array(count),1));
+  const m = new THREE.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+    uniforms: { map: { value: texture }, textured: { value: Number(!!texture) } },
+    vertexShader: `attribute vec4 shade;attribute float diameter;varying vec4 v;void main(){v=shade;vec4 p=modelViewMatrix*vec4(position,1.);gl_Position=projectionMatrix*p;gl_PointSize=clamp(diameter*length(modelMatrix[0].xyz)*420./max(.1,-p.z),1.,160.);}`,
+    fragmentShader: `varying vec4 v;uniform sampler2D map;uniform float textured;void main(){float a=1.-smoothstep(.1,.5,length(gl_PointCoord-.5));gl_FragColor=v*(textured>.5?texture2D(map,gl_PointCoord):vec4(1.,1.,1.,a));}`,
+  });
+  const points = new THREE.Points(g,m);
+  points.frustumCulled = false;
+  return points;
+}
 export class AuthoredParticles {
   readonly group = new THREE.Group();
   private mesh: THREE.Points;
@@ -76,25 +105,12 @@ export class AuthoredParticles {
     private seed: number,
   ) {
     this.count = Math.min(8192, Math.ceil(e.rate * e.life) + e.burst + 1);
-    const g = new THREE.BufferGeometry();
-    this.pos = new THREE.BufferAttribute(new Float32Array(this.count * 3), 3);
-    this.colors = new THREE.BufferAttribute(new Float32Array(this.count * 4), 4);
-    this.sizes = new THREE.BufferAttribute(new Float32Array(this.count), 1);
-    g.setAttribute('position', this.pos);
-    g.setAttribute('shade', this.colors);
-    g.setAttribute('diameter', this.sizes);
     if (e.texture && !textures.has(e.texture))
       textures.set(e.texture, new THREE.TextureLoader().load(e.texture));
-    const m = new THREE.ShaderMaterial({
-      transparent: true,
-      depthWrite: false,
-      blending: THREE.AdditiveBlending,
-      uniforms: { map: { value: textures.get(e.texture) ?? null }, textured: { value: !!e.texture } },
-      vertexShader: `attribute vec4 shade;attribute float diameter;varying vec4 v;void main(){v=shade;vec4 p=modelViewMatrix*vec4(position,1.);gl_Position=projectionMatrix*p;gl_PointSize=clamp(diameter*length(modelMatrix[0].xyz)*420./max(.1,-p.z),1.,160.);}`,
-      fragmentShader: `varying vec4 v;uniform sampler2D map;uniform bool textured;void main(){float a=1.-smoothstep(.1,.5,length(gl_PointCoord-.5));gl_FragColor=v*(textured?texture2D(map,gl_PointCoord):vec4(1.,1.,1.,a));}`,
-    });
-    this.mesh = new THREE.Points(g, m);
-    this.mesh.frustumCulled = false;
+    this.mesh = emitterPoints(this.count, textures.get(e.texture) ?? null);
+    this.pos = this.mesh.geometry.attributes.position as THREE.BufferAttribute;
+    this.colors = this.mesh.geometry.attributes.shade as THREE.BufferAttribute;
+    this.sizes = this.mesh.geometry.attributes.diameter as THREE.BufferAttribute;
     this.group.add(this.mesh);
   }
   draw(t: number, stop: number, tint: THREE.Color, gain: number) {
