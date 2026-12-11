@@ -1,0 +1,635 @@
+{
+  "advanceCombo": {
+    "type": "advanceCombo",
+    "links": 2,
+    "window": 3
+  },
+  "branch": {
+    "type": "branch",
+    "subject": "target",
+    "condition": {
+      "kind": "status",
+      "status": "st.heal.lens",
+      "byCaster": true
+    },
+    "then": [
+      {
+        "type": "damage",
+        "shape": {
+          "kind": "target"
+        },
+        "amount": {
+          "power": 0.16
+        }
+      }
+    ]
+  },
+  "callPack": {
+    "type": "callPack",
+    "range": 30,
+    "fallbackStatus": "st.e.rallied"
+  },
+  "camera": {
+    "type": "camera",
+    "shake": 0.1,
+    "zoom": -4,
+    "offset": [
+      0,
+      0.1,
+      0
+    ],
+    "focus": false,
+    "duration": 0.4
+  },
+  "chain": {
+    "type": "chain",
+    "anchor": "first",
+    "includeFirst": true,
+    "count": 4,
+    "range": 8,
+    "candidates": "hostiles",
+    "effects": [
+      {
+        "type": "damage",
+        "shape": {
+          "kind": "target"
+        },
+        "amount": {
+          "power": 0.6
+        }
+      }
+    ]
+  },
+  "cleanse": {
+    "type": "cleanse",
+    "count": 2,
+    "shape": {
+      "kind": "target"
+    }
+  },
+  "consecutiveHits": {
+    "type": "consecutiveHits",
+    "status": "st.mage.frozen",
+    "count": 3,
+    "maxGap": 0.8
+  },
+  "consumeCaster": {
+    "type": "consumeCaster"
+  },
+  "countEnemies": {
+    "type": "countEnemies",
+    "shape": {
+      "kind": "line",
+      "length": 10,
+      "width": 2
+    },
+    "status": "st.dps.momentum",
+    "cap": 2
+  },
+  "custom": {
+    "type": "custom",
+    "id": "hawk.call"
+  },
+  "damage": {
+    "type": "damage",
+    "shape": {
+      "kind": "target"
+    },
+    "amount": {
+      "power": 1
+    }
+  },
+  "damageResponse": {
+    "type": "damageResponse",
+    "effects": [
+      {
+        "type": "damage",
+        "shape": {
+          "kind": "target"
+        },
+        "amount": {
+          "power": 0.7
+        }
+      },
+      {
+        "type": "status",
+        "status": "st.marked",
+        "shape": {
+          "kind": "target"
+        }
+      }
+    ],
+    "response": {
+      "kind": "resourceOnCrit",
+      "amount": 15
+    }
+  },
+  "dash": {
+    "type": "dash",
+    "distance": 6,
+    "duration": 0.22,
+    "iframes": true
+  },
+  "detonate": {
+    "type": "detonate",
+    "shape": {
+      "kind": "target"
+    },
+    "refund": 0,
+    "bonus": [
+      {
+        "type": "damage",
+        "shape": {
+          "kind": "target"
+        },
+        "amount": {
+          "power": 1
+        }
+      }
+    ]
+  },
+  "detonateZone": {
+    "type": "detonateZone",
+    "abilities": [
+      "gale.post",
+      "gale.ult",
+      "gale.rp.ult",
+      "gale.rp.post",
+      "gale.rp.spring",
+      "gale.gw.warpost"
+    ],
+    "burst": {
+      "type": "damage",
+      "amount": {
+        "power": 1.5
+      },
+      "shape": {
+        "kind": "circle",
+        "at": "aim",
+        "radius": 6
+      },
+      "onHit": [
+        {
+          "type": "detonate",
+          "shape": {
+            "kind": "target"
+          },
+          "primers": [
+            "shock"
+          ],
+          "refund": 0,
+          "bonus": [
+            {
+              "type": "damage",
+              "shape": {
+                "kind": "target"
+              },
+              "amount": {
+                "power": 0.8
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "fallback": {
+      "type": "damage",
+      "amount": {
+        "power": 0.9
+      },
+      "shape": {
+        "kind": "circle",
+        "at": "aim",
+        "radius": 3
+      }
+    }
+  },
+  "displace": {
+    "type": "displace",
+    "shape": {
+      "kind": "target"
+    },
+    "mode": "pull",
+    "distance": 3
+  },
+  "distract": {
+    "type": "distract",
+    "radius": 6,
+    "status": "st.rog.coin",
+    "keepThreat": 0.7,
+    "exemptRole": "tank"
+  },
+  "extendStatus": {
+    "type": "extendStatus",
+    "statuses": [
+      "st.priest.tended"
+    ],
+    "seconds": 1
+  },
+  "fixate": {
+    "type": "fixate",
+    "duration": 8,
+    "excludeRole": "tank"
+  },
+  "followers": {
+    "type": "followers",
+    "order": "attack",
+    "ifEmpty": {
+      "type": "zone",
+      "at": "self",
+      "shape": {
+        "kind": "circle",
+        "radius": 2
+      },
+      "duration": 8,
+      "interval": 1,
+      "followSpeed": 14,
+      "visual": "fiend_emberling",
+      "bound": {
+        "fiend": "emberling",
+        "hold": "heel",
+        "cap": 1
+      },
+      "onTick": [
+        {
+          "type": "damage",
+          "shape": {
+            "kind": "target"
+          },
+          "amount": {
+            "power": 0.07
+          }
+        }
+      ]
+    }
+  },
+  "gauge": {
+    "type": "gauge",
+    "spec": "hawkreeve.talonstep",
+    "status": "st.hawk.open"
+  },
+  "grantCover": {
+    "type": "grantCover",
+    "status": "st.boss.bellwarden.sheltered"
+  },
+  "groupCheck": {
+    "type": "groupCheck",
+    "radius": 3,
+    "seats": 3,
+    "failurePower": 3
+  },
+  "hazardPattern": {
+    "type": "hazardPattern",
+    "pattern": {
+      "kind": "oppositeHalves",
+      "hazard": "boss.eclipsed.wax.half"
+    }
+  },
+  "heal": {
+    "type": "heal",
+    "shape": {
+      "kind": "target"
+    },
+    "amount": {
+      "power": 1
+    }
+  },
+  "hitVolume": {
+    "type": "hitVolume",
+    "duration": 0,
+    "anchor": "caster",
+    "follow": true,
+    "splitDamage": false,
+    "affects": "enemies",
+    "layers": [
+      {
+        "kind": "cylinder",
+        "operation": "add",
+        "x": 0,
+        "y": 0,
+        "z": 0,
+        "yaw": 0,
+        "radius": 3,
+        "height": 3,
+        "width": 3,
+        "length": 4,
+        "arc": 90
+      }
+    ],
+    "onHit": [
+      {
+        "type": "damage",
+        "shape": {
+          "kind": "target"
+        },
+        "amount": {
+          "power": 1
+        }
+      }
+    ]
+  },
+  "interrupt": {
+    "type": "interrupt",
+    "shape": {
+      "kind": "target"
+    },
+    "lockout": 4
+  },
+  "notchFinisher": {
+    "type": "notchFinisher",
+    "unit": 20,
+    "limit": 5,
+    "reach": 3.2,
+    "arcDeg": 100,
+    "stackBonus": {
+      "status": "st.rog.venom",
+      "perStack": 0.05
+    },
+    "opening": {
+      "veil": "st.rog.veil",
+      "rearDot": -0.3,
+      "bonus": 0.25,
+      "doubleBonusTag": "rog.ambush"
+    },
+    "fullRefund": {
+      "tag": "rog.payout",
+      "units": 2
+    },
+    "record": "rogLastNotches"
+  },
+  "partyZones": {
+    "type": "partyZones",
+    "scatter": 0,
+    "zone": {
+      "type": "zone",
+      "at": "aim",
+      "shape": {
+        "kind": "circle",
+        "radius": 2.5
+      },
+      "delay": 1.5,
+      "duration": 3,
+      "interval": 1,
+      "visual": "quake",
+      "onTick": [
+        {
+          "type": "damage",
+          "shape": {
+            "kind": "target"
+          },
+          "amount": {
+            "power": 0.72
+          },
+          "school": "nature",
+          "canCrit": false
+        }
+      ]
+    }
+  },
+  "payHealth": {
+    "type": "payHealth",
+    "fraction": 0.1,
+    "floor": 1
+  },
+  "periodic": {
+    "type": "periodic",
+    "count": 4,
+    "interval": 1,
+    "tick": {
+      "type": "selfHot",
+      "maxHpPct": 0,
+      "perStack": {
+        "status": "st.mask.rind",
+        "maxHpPct": 0.01,
+        "minimum": 1
+      }
+    }
+  },
+  "poiseStrike": {
+    "type": "poiseStrike",
+    "damage": 1,
+    "stagger": 60
+  },
+  "prime": {
+    "type": "prime",
+    "status": "st.marked"
+  },
+  "projectile": {
+    "type": "projectile",
+    "speed": 10,
+    "range": 12,
+    "radius": 0.22,
+    "visual": "bolt",
+    "onHit": [
+      {
+        "type": "damage",
+        "shape": {
+          "kind": "target"
+        },
+        "amount": {
+          "power": 1
+        }
+      }
+    ]
+  },
+  "pulseWave": {
+    "type": "pulseWave",
+    "at": "self",
+    "radius": 8,
+    "speed": 12,
+    "affects": "allies",
+    "style": "mend",
+    "effects": [
+      {
+        "type": "heal",
+        "shape": {
+          "kind": "target"
+        },
+        "amount": {
+          "power": 0.7
+        }
+      }
+    ]
+  },
+  "raiseThreat": {
+    "type": "raiseThreat",
+    "shape": {
+      "kind": "circle",
+      "radius": 7
+    },
+    "amount": 10
+  },
+  "rearmTraps": {
+    "type": "rearmTraps",
+    "window": 30,
+    "fallbackStatus": "st.snare.snareshot"
+  },
+  "reinforcements": {
+    "type": "reinforcements",
+    "delay": 1,
+    "radius": 2,
+    "markerRadius": 0.8,
+    "defaultCount": 2
+  },
+  "reposition": {
+    "type": "reposition",
+    "placement": "behindTarget",
+    "gap": 0.35
+  },
+  "resource": {
+    "type": "resource",
+    "amount": 60
+  },
+  "restoreCharges": {
+    "type": "restoreCharges",
+    "ability": "dps.kc.backflip",
+    "charges": 1
+  },
+  "returnStrike": {
+    "type": "returnStrike",
+    "delay": 0.2,
+    "width": 1.2,
+    "amount": {
+      "power": 0.4
+    }
+  },
+  "revive": {
+    "type": "revive",
+    "shape": {
+      "kind": "circle",
+      "radius": 20
+    },
+    "hpPct": 0.5
+  },
+  "scaleThreat": {
+    "type": "scaleThreat",
+    "keep": 0
+  },
+  "scatter": {
+    "type": "scatter",
+    "selectAt": {
+      "mode": "mouse",
+      "range": 15,
+      "sample": "start",
+      "center": "point"
+    },
+    "radius": 4,
+    "count": 5,
+    "perWave": 1,
+    "interval": 0.2,
+    "spacing": 1,
+    "afterCast": true,
+    "followWarning": false,
+    "lockBefore": 0.25,
+    "impactFx": "burst",
+    "delay": 0.15,
+    "shape": {
+      "kind": "circle",
+      "radius": 1.2
+    },
+    "visual": "fire_pool",
+    "onHit": [
+      {
+        "type": "damage",
+        "shape": {
+          "kind": "target"
+        },
+        "amount": {
+          "power": 1
+        },
+        "school": "fire"
+      }
+    ]
+  },
+  "selectEnemies": {
+    "type": "selectEnemies",
+    "select": {
+      "kind": "preferredTarget",
+      "range": 10
+    },
+    "effects": [
+      {
+        "type": "prime",
+        "status": "st.marked"
+      }
+    ]
+  },
+  "selectParty": {
+    "type": "selectParty",
+    "select": {
+      "kind": "behindCaster",
+      "range": 4
+    },
+    "effects": [
+      {
+        "type": "status",
+        "status": "st.pal.cover",
+        "baseSnapshot": true
+      }
+    ]
+  },
+  "shield": {
+    "type": "shield",
+    "shape": {
+      "kind": "target"
+    },
+    "duration": 8,
+    "amount": {
+      "power": 1.5
+    }
+  },
+  "spreadStatus": {
+    "type": "spreadStatus",
+    "status": "st.ash.smoulder",
+    "range": 5,
+    "stacks": 2
+  },
+  "status": {
+    "type": "status",
+    "status": "st.marked"
+  },
+  "summon": {
+    "type": "summon",
+    "enemyId": "mob.ember.crusher",
+    "count": 1,
+    "at": "aim",
+    "radius": 1,
+    "team": "caster",
+    "lifetime": 8
+  },
+  "taunt": {
+    "type": "taunt",
+    "shape": {
+      "kind": "target"
+    },
+    "duration": 5
+  },
+  "withStacks": {
+    "type": "withStacks",
+    "subject": "caster",
+    "status": "st.mage.heat",
+    "minimum": 5,
+    "consume": "before",
+    "effects": []
+  },
+  "zone": {
+    "type": "zone",
+    "at": "aim",
+    "shape": {
+      "kind": "circle",
+      "radius": 3,
+      "at": "self"
+    },
+    "duration": 5,
+    "interval": 1,
+    "onTick": [
+      {
+        "type": "status",
+        "shape": {
+          "kind": "target"
+        },
+        "status": "st.mech.web"
+      }
+    ]
+  }
+}

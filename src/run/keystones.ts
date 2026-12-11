@@ -1,3 +1,4 @@
+import {bindTable} from '../objects/gameplayData';
 /** Each route teaches an action during trash and asks the party to answer a related boss cast. */
 type Task = 'defend' | 'sequence' | 'breach' | 'priority';
 type Move = 'ring' | 'charge' | 'shot' | 'mark' | 'pool' | 'drain' | 'hook' | 'sweep';
@@ -86,7 +87,7 @@ const routes = {
     [['candleapostle','mob.tide.chanter'],['ashbearer','mob.crag.bloodless.cupbearer'],['taperacolyte','mob.moon.censer'],['flagellant','mob.crag.interred.penitent']],
     'boss.abbot',['The Last Candler','末烛主祭'],['Last Light','最后一烛']),
 } satisfies Record<string,Keystone>;
-export const keystones:Readonly<Record<string,Keystone>> = routes;
+export const keystones:Readonly<Record<string,Keystone>> = bindTable('keystone',routes);
 type JobKey = `keystone.job.${keyof typeof routes}`;
 export const trialMarkId = (boss:string) => boss + '.warrant';
 export const isTrialMark = (id?:string) => !!id && id.startsWith('boss.keystone.') && id.endsWith('.warrant');

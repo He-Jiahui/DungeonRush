@@ -1,3 +1,4 @@
+import {growth} from '../data/progressionRules';
 import {effectKeys} from '../timeline/axis';
 import {unitObject} from '../objects/catalog';
 import {applyGrowth,sampleCurve} from '../objects/curve';
@@ -38,12 +39,12 @@ import { COMPANION_TALENT_ORDER, RARITY, STARTER_BASES, STARTER_ILVL, getItemBas
 import { gearForRole, growClassSets, standardMain } from './gear';
 
 export const LEVEL_CAP = MAX_HERO_LEVEL;
-const TALENT_POINT_CAP = 20;
+const TALENT_POINT_CAP = growth.talentPointCap;
 /** per-level growth of the class base (not of gear) */
-export const HP_PER_LEVEL = 0.04;
-export const POWER_PER_LEVEL = 0.03;
+export const HP_PER_LEVEL = growth.healthPerLevel;
+export const POWER_PER_LEVEL = growth.powerPerLevel;
 /** companions get gear worth this fraction of the player's gear score */
-export const COMPANION_GEAR_FRACTION = 0.9;
+export const COMPANION_GEAR_FRACTION = growth.companionGearFraction;
 
 /** the registered class for a key (a Role names the founding class of that seat); throws for an unregistered class */
 export function classFor(cls: ClassKey): ClassDef {
@@ -54,7 +55,7 @@ export function classFor(cls: ClassKey): ClassDef {
 /** XP needed to go from level to level + 1: 150 + 60·L^1.4 (210 at level 1, ≈1.7k at 10, ≈3.9k at 19) */
 export function xpToNext(level: number): number {
   const l = Math.min(LEVEL_CAP, Math.max(1, Math.floor(Number.isFinite(level) ? level : 1)));
-  return Math.round(150 + 60 * Math.pow(l, 1.4));
+  return Math.round(growth.xpBase + growth.xpFactor * Math.pow(l, growth.xpExponent));
 }
 
 /** add XP to a class; returns levels gained. At the cap XP stays 0. */

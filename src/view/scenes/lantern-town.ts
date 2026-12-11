@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
-import site from '../../../assets/lanterntown/navigation.json';
+import {assets_lanterntown_navigation as site} from '../../objects/gameplayResources';
 import type { StandaloneGraphics, StandaloneScene } from './standalone';
 import type { NativeFrame } from '../webgpu/frame';
 import type { Settings } from '../../core/types';

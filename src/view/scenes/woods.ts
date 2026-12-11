@@ -3,7 +3,7 @@ import { withAtmosphere } from '../atmosphere';
 import * as T from 'three';
 import { picture } from './assets';
 import type { Disposer } from '../util';
-import frames from './woods-frames.json';
+import {src_view_scenes_woods_frames as frames} from '../../objects/gameplayResources';
 export function treeCard(type: number, d: Disposer) {
   const { halfW, halfH, centreY } = frames[type];
   const g = d.add(new T.PlaneGeometry(halfW * 2, halfH * 2));

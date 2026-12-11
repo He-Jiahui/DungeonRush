@@ -12,8 +12,8 @@ import { addTerrainTiles } from './terrain-tiles';
 import { generateTree, buildWood, buildLeaves } from './vale-trees.js';
 import { picture, batch, pose, prewarmOnEntry } from './assets';
 import { groundOf } from '../ground';
-import heights from './vale-heights.json';
-import region from './vale-region.json';
+import {src_view_scenes_vale_heights as heights} from '../../objects/gameplayResources';
+import {src_view_scenes_vale_region as region} from '../../objects/gameplayResources';
 import { M, MeshBuilder } from './vale-builder.js';
 import { citadel, tuningSpire, pavilion, arcade, viaduct, tower, cliffTiers } from './vale-kit.js';
 

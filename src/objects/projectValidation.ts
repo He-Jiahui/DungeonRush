@@ -1,3 +1,5 @@
+import {checkGameplayLinks} from './gameplayLinks';
+import {checkGameplay} from './gameplayData';
 import {validateWorldContent} from './worldContent';
 import nativeRows from '../data/skill-axes';
 import { hasEnemy,hasClass,hasAbility,hasStatusDef } from '../core/registry';
@@ -22,6 +24,8 @@ import {checkEquipmentReplacements} from '../data/gear/replacements';
 export function validateProject(config: ProjectConfig) {
   if (!config || config.version !== 1 || !Array.isArray(config.axes) || !Array.isArray(config.objects))
     throw Error('项目格式无效');
+  checkGameplay(config.gameplay);
+  checkGameplayLinks(config);
   const ids = new Set(nativeRows.map((a) => a.id));
   const gearIds=new Set<string>();
   for(const s of config.gearPowers?.sets??[])if(!SETS.some(b=>b.id===s.id)||!isAttribute(s.bonus2.attune.extra.attr)||![s.bonus2.attune.extra.value,s.bonus2.attune.attunement,s.bonus6.crown.icd??0].every(Number.isFinite))throw Error('套装奖励无效');

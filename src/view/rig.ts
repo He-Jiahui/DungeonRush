@@ -3,7 +3,7 @@ import {sourceModel} from '../objects/modelCatalog';
 import { routeEnemy } from '../run/keystones';
 import { actorMesh, classOutfits, dungeonAnchors, enemyLooks, hasDungeonBody, outfitParts, type ActorLook } from '../art/actorModels';
 import { addReferenceBody, referenceAnchors, referenceForm, referenceHeight } from '../art/referenceBodies';
-import valeCreatures from '../art/vale-creatures.json';
+import {src_art_vale_creatures as valeCreatures} from '../objects/gameplayResources';
 import type { ClassKey } from '../core/types';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';

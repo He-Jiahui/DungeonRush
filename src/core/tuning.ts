@@ -3,7 +3,8 @@
  * and window.__omGame.tuning.set(path, value) changes them at runtime (no reload).
  * Modules read TUNING.<section>.<knob> every time they need a value (do not cache at module load).
  */
-export const TUNING = {
+import {bindGameplay} from '../objects/gameplayData';
+export const TUNING = bindGameplay('rules','tuning',{
   seal: { defaultDepth: 6 },
   feel: {
     /** hit-stop seconds per tier (game time is scaled to hitStopScale while it runs) */
@@ -61,7 +62,7 @@ export const TUNING = {
     /** adaptive difficulty range (±) applied to spawn budgets and enemy aggression */
     adaptiveRange: 0.2,
   },
-};
+});
 export type Tuning = typeof TUNING;
 
 /** set a leaf by dotted path, e.g. setTuning('feel.hitStop.large', 0.14). Returns false for unknown paths. */

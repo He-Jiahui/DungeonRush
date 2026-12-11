@@ -14,6 +14,7 @@ import { basename, dirname, relative, resolve, sep } from 'node:path';
 // be dist itself or a directory under .cache/ — never the project, its sources or public/. Links are resolved first, so
 // a link inside .cache/ cannot point the delete somewhere else.
 const pages = process.argv.includes('--pages');
+const portable=process.argv.includes('--portable');
 const out = process.env.DR_DIST || 'dist';
 const abs = resolve(out);
 let existing = abs;
@@ -34,7 +35,16 @@ await writeHdIndex(out);
 await mkdir(out + '/assets/icons', { recursive: true });
 await Promise.all(iconFiles.map(file => cp(file, out + '/' + file)));
 const result = await build({
-  entryPoints: pages ? { main: 'src/main.ts' } : { main: 'src/main.ts', 'skill-timeline': 'src/timeline/entry.ts' },
+  plugins:portable?[{name:'portable-project',setup(b){
+    b.onResolve({filter:/^portable:(main|editor)$/},args=>({path:args.path,namespace:'snapshot'}));
+    b.onLoad({filter:/.*/,namespace:'snapshot'},args=>({resolveDir:process.cwd(),contents:`
+      import {selectPortableProject} from './src/objects/project';
+      const response=await fetch('./project.json',{cache:'no-store'});
+      if(!response.ok)throw Error('读取 project.json 失败 '+response.status);
+      selectPortableProject(await response.json());
+      await import('${args.path==='portable:main'?'./src/main':'./src/timeline/entry'}');` }));
+  }}]:[],
+  entryPoints: portable?{main:'portable:main','skill-timeline':'portable:editor'}:pages ? { main: 'src/main.ts' } : { main: 'src/main.ts', 'skill-timeline': 'src/timeline/entry.ts' },
   bundle: true,
   format: 'esm',
   target: 'es2022',

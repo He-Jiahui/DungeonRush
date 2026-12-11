@@ -1,4 +1,4 @@
-export type AssetKind = 'skill' | 'unit' | 'fx' | 'model' | 'motion' | 'flow' | 'battle' | 'gear' | 'status' | 'scene' | 'dungeon';
+export type AssetKind = 'skill' | 'unit' | 'fx' | 'model' | 'motion' | 'flow' | 'battle' | 'gear' | 'status' | 'scene' | 'dungeon' | 'gameplay';
 export interface AssetRef {
   kind: AssetKind;
   id: string;
@@ -17,7 +17,7 @@ export const kindLabels: Record<AssetKind, string> = {
   flow: '连招',
   battle: '战斗事件',
   gear: '装备',
-  status:'状态效果',scene:'场景',dungeon:'地下城',
+  status:'状态效果',scene:'场景',dungeon:'地下城',gameplay:'玩法数据',
 };
 export const refKey = (ref: AssetRef) => ref.kind + '/' + ref.id;
 const mime = 'application/x-dungeonrush-asset';

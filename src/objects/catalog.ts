@@ -1,7 +1,8 @@
+import {bindTable} from '../objects/gameplayData';
 import schoolAccents from './accents.json';
 import {activeProject,currentAsset} from './project';
 import records from './library';
-import captures from './captures.json';
+import {src_objects_captures as captures} from './gameplayResources';
 import type { ClassDef, EnemyDef } from '../core/types';
 import type { SkillAxis } from '../timeline/axis';
 export type V3 = [number, number, number];
@@ -100,7 +101,7 @@ export const partTimes: Record<string, number> = {
   pillar: 0.42,
 };
 export const frame = (): Frame => ({ t: 0, position: [0, 0, 0], rotation: [0, 0, 0], scale: 1 });
-export const accents=schoolAccents as unknown as Record<string,FxObject>;
+export const accents=bindTable('accent',schoolAccents as unknown as Record<string,FxObject>);
 export function fxObject(id: string): FxObject | undefined {
   const target=currentAsset('fx',id);
   return (authored.get('fx/' + target) as FxObject | undefined)??(Object.hasOwn(accents,target)?accents[target]:undefined)

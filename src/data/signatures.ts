@@ -1,6 +1,6 @@
 import type { AbilityDef, ClassDef, EffectDef, SpecDef } from '../core/types';
 import { effectPayloads } from '../core/effectPayloads';
-import index from './signatureIndex.json';
+import {src_data_signatureIndex as index} from '../objects/gameplayResources';
 import type { SigForm, SigTint, VfxSignature } from './sigForms';
 
 const variants: Readonly<Record<string, number>> = index.variants;

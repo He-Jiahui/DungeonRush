@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import {ShaderChunk} from 'three';
 import type { StandaloneGraphics, StandaloneScene } from './standalone';
-import navigation from '../../../assets/unsung-vale/navigation.json';
+import {assets_unsung_vale_navigation as navigation} from '../../objects/gameplayResources';
 import {hostTargetVersion} from '../vfx/hostRasterState';
 import type {NativeFrame} from '../webgpu/frame';
 import type {Settings} from '../../core/types';

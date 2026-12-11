@@ -1,3 +1,4 @@
+import {bindGameplay} from '../objects/gameplayData';
 import {suggestedSteps} from '../timeline/flows';
 import type { Band } from '../mechanics/library';
 import { WEAK_LINK, markedMember } from '../mechanics/pressure';
@@ -574,6 +575,8 @@ function isTankbuster(self: Entity, abilityId: string): boolean {
 
 export const bossThresholds=new Map<string,number[]>();
 export function registerBossBrain(script: BossScript): void {
+  const authored=bindGameplay('boss',script.id,script);
+  if(authored!==script){for(const k of Object.keys(script))Reflect.deleteProperty(script,k);Object.assign(script,authored);}
   const cards = getEnemy(script.id).abilities;
   const mark = script.mark ?? WEAK_LINK;
   markAbilities.add(mark);

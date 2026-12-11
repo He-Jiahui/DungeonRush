@@ -13,6 +13,8 @@
     "verify:pages": "node scripts/verify-pages.mjs",
     "smoke:pages": "node scripts/pages-smoke.mjs",
     "serve": "node scripts/serve.mjs",
+    "gameplay:pack": "node --import tsx scripts/gameplay-backup.mjs --runtime",
+    "gameplay:export": "node --import tsx scripts/gameplay-backup.mjs",
     "typecheck": "tsc --noEmit",
     "test": "node --import tsx --test \"tests/**/*.test.ts\"",
     "playtest": "node scripts/playtest.mjs",

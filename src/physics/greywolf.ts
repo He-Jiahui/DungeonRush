@@ -1,6 +1,6 @@
 import {Vector3} from 'three/src/math/Vector3.js';
 import {unzlibSync} from 'fflate';
-import data from '../../assets/greywolf/collision.json';
+import {assets_greywolf_collision as data} from '../objects/gameplayResources';
 import type {SourceNav,SourcePhysics} from '../../assets/greywolf/library';
 import * as source from '../../assets/greywolf/physics';
 import type {DungeonLayout,Vec2} from '../core/types';

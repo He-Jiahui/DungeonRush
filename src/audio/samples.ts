@@ -1,4 +1,4 @@
-import cues from './sample-cues.json';
+import {src_audio_sample_cues as cues} from '../objects/gameplayResources';
 import type { VoiceHandle } from './synth';
 
 const byPreset = new Map(Object.entries(cues).flatMap(([file, keys]) => keys.map(key => [key, file] as const)));

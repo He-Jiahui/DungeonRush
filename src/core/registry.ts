@@ -4,11 +4,20 @@
  * Lookups throw on unknown ids so typos fail loudly in tests.
  */
 import type { AbilityDef, AffixDef, BrainFactory, ClassDef, ClassKey, CustomEffectFn, EnemyDef, StatusDef } from './types';
+import {bindGameplay,type DataGroup} from '../objects/gameplayData';
 import {applyAxis} from '../timeline/axis';
 import {currentAsset} from '../objects/project';
 import { validateDamageCopy } from './damageContent';
 import { CLASS_KEYS } from './types';
 
+let collecting=false;
+export function registeringNative(value:boolean){collecting=value;}
+function nativeDef<T extends object>(kind:DataGroup,id:string,value:T):T{
+  if(!collecting)return value;
+  const loaded=bindGameplay(kind,id,value);
+  if(loaded!==value){for(const field of Object.keys(value))Reflect.deleteProperty(value,field);Object.assign(value,loaded);}
+  return value;
+}
 const abilities = new Map<string, AbilityDef>();
 const statuses = new Map<string, StatusDef>();
 const enemies = new Map<string, EnemyDef>();
@@ -28,13 +37,18 @@ function get<K, V>(map: Map<K, V>, kind: string, key: K): V {
   return v;
 }
 
-export const registerAbilities = (defs: AbilityDef[]): void => defs.forEach((d) => put(abilities, 'ability', d.id, applyAxis(d)));
-export const registerStatuses = (defs: StatusDef[]): void => defs.forEach((d) => { validateDamageCopy(d); put(statuses, 'status', d.id, d); });
-export const registerEnemies = (defs: EnemyDef[]): void => defs.forEach((d) => put(enemies, 'enemy', d.id, d));
-export const registerBrain = (id: string, factory: BrainFactory): void => put(brains, 'brain', id, factory);
-export const registerCustomEffect = (id: string, fn: CustomEffectFn): void => put(customEffects, 'custom effect', id, fn);
-export const registerClasses = (defs: ClassDef[]): void => defs.forEach((d) => { d.talents.forEach(t => validateDamageCopy(t, false, id => statuses.get(id))); put(classes, 'class', d.key, d); });
-export const registerAffixes = (defs: AffixDef[]): void => defs.forEach((d) => { validateDamageCopy(d); put(affixes, 'affix', d.id, d); });
+export const registerAbilities = (defs: AbilityDef[]): void => defs.forEach((d) => put(abilities, 'ability', d.id, applyAxis(nativeDef('ability',d.id,d))));
+export const registerStatuses = (defs: StatusDef[]): void => defs.forEach((d) => { validateDamageCopy(d); put(statuses, 'status', d.id, nativeDef('status',d.id,d)); });
+export const registerEnemies = (defs: EnemyDef[]): void => defs.forEach((d) => put(enemies, 'enemy', d.id, nativeDef('enemy',d.id,d)));
+export const registerBrain = (id: string, factory: BrainFactory): void => put(brains, 'brain', id, nativeDef('brain',id,{implementation:factory}).implementation);
+export function registerCustomEffect(id:string,fn:CustomEffectFn){
+  const config=nativeDef('handler',id,{implementation:fn,mode:'native' as 'native'|'effects',effects:[] as import('./types').EffectDef[]});
+  const effect:CustomEffectFn=config.mode==='native'?config.implementation:Object.assign(
+    (world:Parameters<CustomEffectFn>[0],ctx:Parameters<CustomEffectFn>[1])=>world.applyEffects(ctx.caster,config.effects,ctx),{delivery:{effects:config.effects}});
+  put(customEffects,'custom effect',id,effect);
+}
+export const registerClasses = (defs: ClassDef[]): void => defs.forEach((d) => { d.talents.forEach(t => validateDamageCopy(t, false, id => statuses.get(id))); put(classes, 'class', d.key, nativeDef('hero',d.key,d)); });
+export const registerAffixes = (defs: AffixDef[]): void => defs.forEach((d) => { validateDamageCopy(d); put(affixes, 'affix', d.id, nativeDef('affix',d.id,d)); });
 
 export const abilityTemplate = (id: string): AbilityDef => get(abilities, 'ability', id);
 export const getAbility = (id: string): AbilityDef => abilityTemplate(currentAsset('skill',id));

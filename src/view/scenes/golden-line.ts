@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import site from '../../../assets/golden-line/navigation.json';
+import {assets_golden_line_navigation as site} from '../../objects/gameplayResources';
 import type { NativeFrame } from '../webgpu/frame';
 import type { DungeonLayout } from '../../core/types';
 import type { StandaloneScene } from './standalone';

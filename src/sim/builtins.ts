@@ -1,6 +1,6 @@
 import { MATERIAL_STATUSES } from './materialStatuses';
 import { QUINTAIN_GUARD } from '../core/damage';
-import { hasStatusDef, registerEnemies, registerStatuses } from '../core/registry';
+import { hasStatusDef, registerBrain, registerEnemies, registerStatuses } from '../core/registry';
 import type { StatusDef } from '../core/types';
 
 /** stun applied when accumulated stagger reaches poise */
@@ -53,6 +53,7 @@ const SIM_STATUSES: StatusDef[] = [
 /** registers the statuses the simulation itself relies on; repeated calls are no-ops */
 export function registerSimContent(): void {
   if (hasStatusDef(ST_STAGGERED)) return;
+  registerBrain('brain.none',()=>({update(){}}));
   registerStatuses([...SIM_STATUSES,...MATERIAL_STATUSES]);
   registerEnemies([{id: QUINTAIN_ID, name: 'Practice Quintain', tier: 'normal',
     stats: {maxHp: 1e9, power: 0, crit: 0, armor: QUINTAIN_GUARD, poise: 200},

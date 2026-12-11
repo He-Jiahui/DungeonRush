@@ -1,7 +1,8 @@
-﻿import combat from '../art/combat-motion.json';
+import {bindTable} from '../objects/gameplayData';
+import combat from '../art/combat-motion.json';
 import study from '../art/study-motion.json';
 import beasts from '../art/beast-motion.json';
-import sources from '../view/vfx/sourceBindings.json';
+import {src_view_vfx_sourceBindings as sources} from '../objects/gameplayResources';
 import {activeProject} from '../objects/project';
 
 export interface NativeMotionRecord {
@@ -10,7 +11,7 @@ export interface NativeMotionRecord {
   source: {kind:'motion';id:string};
   removed?: boolean;
 }
-export const shippedMotions = { ...combat, ...study, ...beasts };
+export const shippedMotions = bindTable('motion',{ ...combat, ...study, ...beasts });
 type Sample = (typeof shippedMotions)[keyof typeof shippedMotions];
 export const motionAssets:typeof shippedMotions & Record<string,Sample> = { ...shippedMotions };
 export const nativeMotionRecords = new Map<string,NativeMotionRecord>();

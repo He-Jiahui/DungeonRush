@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { unzlibSync, strFromU8 } from 'three/addons/libs/fflate.module.js';
-import catalogue from './actor-meshes.json';
-import dungeonHumanoids from './dungeon-humanoids.json';
+import {src_art_actor_meshes as catalogue} from '../objects/gameplayResources';
+import {src_art_dungeon_humanoids as dungeonHumanoids} from '../objects/gameplayResources';
 import type { ClassKey } from '../core/types';
 
 // Each outfit lists the source file and five interchangeable, anatomically complete pieces.

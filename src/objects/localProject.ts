@@ -1,12 +1,12 @@
 import embedded from './server-project.json';
 import nativeAxes from '../data/skill-axes';
 import { validateProject } from './projectValidation';
-import type { ProjectConfig } from './project';
+import {portableBaseline,type ProjectConfig} from './project';
 import { modelBytes } from './modelFiles';
 import { modelPath } from './importedModel';
 import { currentTarget } from './connection';
 let root: FileSystemDirectoryHandle | undefined;
-let expected = JSON.stringify(embedded);
+let expected = portableBaseline??JSON.stringify(embedded);
 async function write(file: FileSystemFileHandle, data: string | ArrayBuffer) {
   const writer = await file.createWritable();
   try {
@@ -25,26 +25,25 @@ export async function saveLocalProject(snapshot: ProjectConfig) {
     throw Error('本地目录保存需要 localhost 或 HTTPS 的 Chrome / Edge。可在项目服务器面板导出整套草稿。');
   root ??= await pick.call(window, { id: 'dungeonrush-project', mode: 'readwrite' });
   const dir = root;
-  const file = await dir
+  const file = await (portableBaseline?dir.getFileHandle('project.json'):dir
     .getDirectoryHandle('src')
     .then((d) => d.getDirectoryHandle('objects'))
-    .then((d) => d.getFileHandle('server-project.json'))
+    .then((d) => d.getFileHandle('server-project.json')))
     .catch(() => {
       root = undefined;
-      throw Error('请选择包含 src 和 public 的 DungeonRush 项目目录');
+      throw Error(portableBaseline?'请选择包含 project.json 的还原包目录':'请选择包含 src 和 public 的 DungeonRush 项目目录');
     });
   validateProject(snapshot);
   const byId = new Map(nativeAxes.map((a) => [a.id, JSON.stringify(a)]));
   const overlay = { ...snapshot, axes: snapshot.axes.filter((a) => JSON.stringify(a) !== byId.get(a.id)) };
-  const next = JSON.stringify(overlay),
+  const next = JSON.stringify(portableBaseline?snapshot:overlay),
     read = async () =>
       JSON.stringify(JSON.parse((await (await file.getFile()).text()).replace(/^\uFEFF/, '')));
   await navigator.locks.request('dungeonrush-editor-project', async () => {
     const current = await read();
     if (current !== expected && current !== next) throw Error('磁盘项目已更新，请先导出当前草稿并重新加载。');
     if (snapshot.models?.length) {
-      const models = await dir
-        .getDirectoryHandle('public')
+      const models = await (portableBaseline?Promise.resolve(dir):dir.getDirectoryHandle('public'))
         .then((d) => d.getDirectoryHandle('assets', { create: true }))
         .then((d) => d.getDirectoryHandle('models', { create: true }));
       for (const m of snapshot.models) {

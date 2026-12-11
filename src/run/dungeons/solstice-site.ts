@@ -1,5 +1,5 @@
 import type { LayoutCanvas } from '../canvas';
-import survey from './solstice-survey.json';
+import {src_run_dungeons_solstice_survey as survey} from '../../objects/gameplayResources';
 
 // The Avenue points back into the arena. The town and monument share metre units with the simulation.
 export const solsticeSite = { x: 128, z: 31, scale: 0.68, yaw: (49.9 - 180) * Math.PI / 180 };

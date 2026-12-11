@@ -1,9 +1,10 @@
-﻿import embedded from './server-project.json';
+import embedded from './server-project.json';
 import type { SkillAxis } from '../timeline/axis';
 import type { GameObject } from './catalog';
 
 /** Only native axes live here. A custom skill owns its axis in its object definition. */
 export interface ProjectConfig {
+  gameplay?:import('./gameplayData').GameplayData;
   worldContent?:import('./worldContent').WorldContent;
   statuses?:import('./statusAsset').StatusAsset[];
   replacements?: AssetReplacement[];
@@ -41,6 +42,8 @@ function indexReplacements(rows: AssetReplacement[] = []) {
 export function currentAsset(kind:ReplaceableKind,id:string) {
   return replacements.size ? replacements.get(kind+'/'+id) ?? id : id;
 }
+export let portableBaseline:string|undefined;
+export function selectPortableProject(project:ProjectConfig){portableBaseline=JSON.stringify(project);selectProject(project);}
 export function selectProject(project: ProjectOverlay) {
   activeProject = project;
   replacements = indexReplacements(project.replacements);

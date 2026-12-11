@@ -1,3 +1,5 @@
+import examples from './effect-examples.json';
+import {bindGameplay} from '../objects/gameplayData';
 import type { EffectDef } from '../core/types';
 import { activeProject } from './project';
 import { effectNames, recipe } from './recipes';
@@ -35,8 +37,12 @@ for (const [id, name] of Object.entries(effectNames)) {
       };
     else throw Error('战斗事件缺少定义 ' + id);
   }
-  builtins.set(id, { id, name, effect });
+  builtins.set(id,bindGameplay('battle',id,{id,name,effect}));
 }
+for(const [type,effect] of Object.entries(examples))if(!builtins.has(type)){
+  const asset:BattleAsset={id:type,name:type,effect:effect as unknown as EffectDef};builtins.set(type,bindGameplay('battle',type,asset));
+}
+for(const type of ['soundCue','hitPause'] as const){const asset:BattleAsset={id:type,name:type==='soundCue'?'播放空间音效':'打击停顿',effect:{type,sound:'hit.crit',gain:1,duration:.06}};builtins.set(type,bindGameplay('battle',type,asset));}
 export const intrinsicBattle = (id: string) => builtins.has(id);
 export function battleCatalog(library = activeProject.battleAssets) {
   const entries = new Map(builtins);

@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import locomotion from '../art/locomotion.json';
+import {src_art_locomotion as locomotion} from '../objects/gameplayResources';
 import { BB, FB, HB, SB, SWARM_MEMBERS, type RigTemplate } from './rig';
 
 /** action pose channels (radians unless noted) */

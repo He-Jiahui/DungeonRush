@@ -1,3 +1,6 @@
+import {dataGroups,gameplayEntries,gameplayValue,overrideGameplay,fullGameplay,type DataValue} from '../objects/gameplayData';
+import {dataRoots} from '../objects/dataSchema';
+import {inspectData} from '../objects/dataInspector';
 import {worldContent,sceneAsset,saveWorldAsset,nativeSceneId} from '../objects/worldContent';
 import {scenePage} from '../objects/scenePage';
 import {dungeonPage} from '../objects/dungeonPage';
@@ -1503,6 +1506,7 @@ function suite(): ProjectConfig {
     axes: nativeAxes.map((row) => drafts.get(row.id) ?? bySkill.get(row.id) ?? baseline.get(row.id)!),
     ...(activeProject.replacements?.length?{replacements:structuredClone(activeProject.replacements)}:{}),
     objects,
+    ...(activeProject.gameplay?{gameplay:activeProject.gameplay}:{}),
     ...(activeProject.worldContent&&(activeProject.worldContent.scenes.length||activeProject.worldContent.dungeons.length)?{worldContent:structuredClone(activeProject.worldContent)}:{}),
     ...(statusAssets.size?{statuses:structuredClone([...statusAssets.values()])}:{}),
     ...(equipmentTemplates.size?{equipment:[...equipmentTemplates.values()].map(v=>structuredClone(v))}:{}),
@@ -1578,6 +1582,7 @@ function assetEntries(): AssetEntry[] {
     list.push({kind:'status',id:d.id,name:statusAssets.get(d.id)?.name??statusName(d.id),folder:categories[0],categories});
   }
   for(const it of ITEM_BASES)list.push({kind:'gear',id:it.id,name:it.name,folder:it.slot});
+  for(const data of gameplayEntries()){const val=gameplayValue(data.key);const name=val&&typeof val==='object'&&!Array.isArray(val)&&typeof val.name==='string'?val.name:data.id;list.push({kind:'gameplay',id:data.key,name,folder:dataGroups[data.group]});}
   return list;
 }
 function markTab(r:AssetEntry) {
@@ -1612,6 +1617,10 @@ function openAsset(r:AssetRef, key?:string) {
   }
   const entry = 'name' in r ? r as AssetEntry : assetEntries().find(v=>refKey(v)===refKey(r));
   if(!entry)return report('找不到资产 '+r.id);
+  if(r.kind==='gameplay'){
+    if(r.id.startsWith('ability/')){const skill=assetEntries().find(v=>v.kind==='skill'&&v.id===r.id.slice(8));if(skill){inspectAxis(skill);return;}}
+    inspectGameplay(entry);return;
+  }
   stop(); leaveModelPage();markTab(entry); assetPageHost.replaceChildren();
   if (r.kind==='skill') {
     showWorkspace('skill'); if(axis.id!==r.id)changeSkill(r.id); else {load();render();}
@@ -1648,6 +1657,20 @@ function openAsset(r:AssetRef, key?:string) {
     document.body.dataset.page='gear'; const item=ITEM_BASES.find(x=>x.id===r.id)!;
     gearPage(assetPageHost,item,()=>{document.dispatchEvent(new CustomEvent('dr-document-dirty',{detail:{kind:'gear',id:r.id,name:equipmentTemplates.get(r.id)?.name??item.name}}));status('装备草稿已修改');drawer.refresh();},id=>openAsset({kind:'gear',id}));
   }
+}
+function inspectAxis(r:AssetEntry){
+  const value=drafts.get(r.id)??baseline.get(r.id)!;
+  inspectData({title:r.name+' · 完整技能轴',key:'axis/'+r.id,value:structuredClone(value) as unknown as DataValue,schema:dataRoots.axis,commit:next=>{
+    validateAxis(next);if(next.id!==r.id)throw Error('轴标识不匹配');openAsset(r);
+    edit(a=>{for(const k of Object.keys(a))Reflect.deleteProperty(a,k);Object.assign(a,structuredClone(next));});
+  }});
+}
+function inspectGameplay(r:AssetEntry){
+  const group=r.id.split('/')[0],d=inspectData({title:r.name+' · '+dataGroups[group as keyof typeof dataGroups],key:r.id,schema:dataRoots[group],value:gameplayValue(r.id),commit:async value=>{
+    const p=suite();p.gameplay=overrideGameplay(p.gameplay,r.id,value);validateProject(p);
+    await activate(currentTarget(),{project:p,etag:remoteRevision,draft:true});
+  }});
+  if(group==='ability'){const id=r.id.slice(8),a=assetEntries().find(v=>v.kind==='skill'&&v.id===id);if(a)d.querySelector('footer')!.prepend(command('编辑生效的技能轴',()=>{d.close();inspectAxis(a);}));}
 }
 function showLinks(r:AssetEntry) {
   const snapshot=suite();
@@ -1769,6 +1792,9 @@ const drawer=contentBrowser({entries:assetEntries,open:openAsset,starred:r=>star
       for(const [label,value] of [['名称',r.name],['资产 ID',r.id],['目录',r.folder??'内容']]){const row=document.createElement('p');row.textContent=`${label}　${value}`;d.append(row);}
       d.append(command('编辑属性',()=>{d.close();openAsset(r);}),command('查看引用',()=>{d.close();showLinks(r);}));
     }],['查看引用',()=>showLinks(r)]];
+    if(r.kind==='gameplay'&&r.id.startsWith('ability/'))actions.push(['编辑继承模板',()=>inspectGameplay(r)]);
+    if(r.kind==='skill')actions.push(['编辑完整技能轴',()=>inspectAxis(r)]);
+    if(r.kind==='battle')actions.push(['编辑完整效果字段',()=>{const value=battles.get(r.id)!;inspectData({title:r.name,key:'battle/'+r.id,schema:dataRoots.effect,value:structuredClone(value.effect) as unknown as DataValue,commit:next=>{const effect=next as unknown as EffectDef;const sample={...structuredClone(axis),events:[{key:'inspect',phase:'release',at:0,effect}],tracks:undefined};validateAxis(sample);storeBattle({...value,effect});refresh();openAsset(r);}}); }]);
     if(r.kind==='scene'||r.kind==='dungeon')actions.push(['克隆',()=>{const source=r.kind==='scene'?sceneAsset(r.id):worldContent().dungeons.find(d=>d.id===r.id)!;const copy={...structuredClone(source),id:r.kind+'.'+unique(),name:source.name+' 副本'};saveWorldAsset(copy);refresh();openAsset({kind:r.kind,id:copy.id});dirtyTabs.add(r.kind+'/'+copy.id);paintTabs();}]);
     if(r.kind==='status')actions.push(['克隆',()=>{const original=readStatusAsset(r.id);const copy={...original,id:'st.custom.'+unique(),name:original.name+' 副本'};storeStatusAsset(copy);refresh();openAsset({kind:'status',id:copy.id});dirtyTabs.add('status/'+copy.id);paintTabs();}]);
     if(r.kind==='battle'){
@@ -1848,7 +1874,7 @@ async function loadModel(file:File){
 }
 modelServer(currentTarget().origin);
 glb.onchange=()=>{if(glb.files?.[0])void loadModel(glb.files[0]);glb.value='';};
-contentDock.querySelector('.drawer-commands')!.append(command('导入 GLB',()=>glb.click()),glb);
+contentDock.querySelector('.drawer-commands')!.append(command('完整项目字段',()=>{inspectData({title:'项目草稿 · 完整字段',key:'project',value:structuredClone(suite()) as unknown as DataValue,commit:async next=>{const p=next as unknown as ProjectConfig;validateProject(p);await activate(currentTarget(),{project:p,etag:remoteRevision,draft:true});}});}),command('导入 GLB',()=>glb.click()),glb);
 contentDock.querySelector('.drawer-commands')!.append(command('＋ 添加',()=>{
   const d=dialogPage('新建资产');
   d.append(command('技能',()=>{d.close();createSkill(axis,id=>openAsset({kind:'skill',id}));}),
@@ -1912,7 +1938,7 @@ status(`${axes.size} 个技能`);
 const saveSuite = serverPanel(
   suite,
   status,
-  (data) => fileDownload('DungeonRush-project.json', data),
+  (data) => fileDownload('DungeonRush-project.json',{...data,gameplay:fullGameplay()}),
   (data) => {
     acceptSavedObjects(data.objects);
     for (const saved of [...data.axes, ...data.objects.flatMap((o) => (o.kind === 'skill' ? [o.axis] : []))]) {

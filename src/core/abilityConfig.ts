@@ -1,5 +1,5 @@
-import timing from '../data/ability-timing.json';
-import visuals from '../data/ability-visuals.json';
+import {src_data_ability_timing as timing} from '../objects/gameplayResources';
+import {src_data_ability_visuals as visuals} from '../objects/gameplayResources';
 import type { VfxSpec } from './types';
 
 /** Preserve the specific fields of each ability when spreading its rule data. */

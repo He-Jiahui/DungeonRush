@@ -1,3 +1,4 @@
+import {bindRows} from '../../objects/gameplayData';
 import { CRAGS } from './crags';
 import { TALLOWGATE } from './tallowgate';
 import type { Blueprint } from '../blueprint';
@@ -22,7 +23,7 @@ function keystoneRoute(base:Blueprint):Blueprint {
   return {...base,packs};
 }
 export const ROADS: readonly Blueprint[] = [STEPPE, TALLOWGATE, CRAGS].map(keystoneRoute);
-export const BLUEPRINTS: readonly Blueprint[] = [...[EMBERFALL, RELIQUARY, MOONWAKE].map(keystoneRoute), ...ROADS, ...greyWolfDungeons];
+export const BLUEPRINTS: readonly Blueprint[] = bindRows('blueprint',[...[EMBERFALL, RELIQUARY, MOONWAKE].map(keystoneRoute), ...ROADS, ...greyWolfDungeons],b=>b.info.id);
 
 export function getBlueprint(dungeonId: string): Blueprint {
   const bp = BLUEPRINTS.find((b) => b.info.id === dungeonId);

@@ -1,4 +1,4 @@
-import atlasMap from '../../assets/icons/manifest.json';
+import {assets_icons_manifest as atlasMap} from '../objects/gameplayResources';
 import { loadHdPack } from '../view/hdPacks';
 import { h } from './dom';
 import { roleLabel } from './format';

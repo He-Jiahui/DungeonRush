@@ -56,15 +56,22 @@ export async function packModels(value: Pack) {
 export async function readPackage(file: File) {
   if (!file.name.toLowerCase().endsWith('.zip'))
     return JSON.parse((await file.text()).replace(/^\uFEFF/, ''));
-  const files = unzipSync(new Uint8Array(await file.arrayBuffer()));
+  const packed=unzipSync(new Uint8Array(await file.arrayBuffer()),{filter:entry=>/^(?:\.\/)?(?:project\.json|(?:assets\/models\/)?[a-f0-9]{64}\.glb)$/.test(entry.name)});
+  const files=Object.fromEntries(Object.entries(packed).map(([path,bytes])=>[path.split('/').at(-1)!,bytes]));
   if (!files['project.json']) throw Error('缺少 project.json');
   const data = JSON.parse(strFromU8(files['project.json'])) as Pack;
   for(const m of data.motions??[])motionSamples(m);
   for (const m of data.models ?? []) {
     if (!/^[a-f0-9]{64}$/.test(m.hash) || m.id !== 'glb.' + m.hash || !files[m.hash + '.glb'])
       throw Error('缺少模型或标识不匹配');
-    await uploadModel(m.hash, new Uint8Array(files[m.hash + '.glb']).buffer);
+    const digest=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new Uint8Array(files[m.hash+'.glb']).buffer)),b=>b.toString(16).padStart(2,'0')).join('');
+    if(digest!==m.hash)throw Error('模型内容哈希不匹配 '+m.id);
   }
+  for(const m of data.models??[]){
+    await uploadModel(m.hash,new Uint8Array(files[m.hash+'.glb']).buffer);
+  }
+  // Whole projects initialize all registries after the import is accepted.
+  if('axes' in data)return data;
   for (const m of data.models ?? []) importedModels.set(m.id, m);
   activeProject.models = [...importedModels.values()];
   for(const m of data.modelAssets??[])putModel(m);

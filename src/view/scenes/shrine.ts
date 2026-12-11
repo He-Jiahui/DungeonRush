@@ -1,7 +1,7 @@
 import * as T from 'three';
 import { unzlibSync, strFromU8 } from 'three/addons/libs/fflate.module.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import models from '../../art/shrine-props.json';
+import {src_art_shrine_props as models} from '../../objects/gameplayResources';
 import type { DungeonLayout } from '../../core/types';
 import type { GroundFn } from '../ground';
 import type { Disposer } from '../util';

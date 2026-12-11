@@ -1,3 +1,4 @@
+import {bindRows} from '../../objects/gameplayData';
 import setRows from './sets.json';
 import specialRows from './specials.json';
 import type { AttrKey } from './attributes';
@@ -48,8 +49,8 @@ export interface SpecialDef extends Power {
   tags: string[];
   text: string;
 }
-export const SETS: readonly SetDef[] = setRows as SetDef[];
-export const SPECIALS: readonly SpecialDef[] = specialRows as SpecialDef[];
+export const SETS: readonly SetDef[] = bindRows('set',setRows as SetDef[],v=>v.id);
+export const SPECIALS: readonly SpecialDef[] = bindRows('special',specialRows as SpecialDef[],v=>v.id);
 export interface PowerOverrides {sets:SetDef[];specials:SpecialDef[]}
 export const gearPowers:PowerOverrides={sets:[],specials:[]};
 export function editSet(value:SetDef){

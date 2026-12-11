@@ -1,5 +1,6 @@
+import {bindGameplay} from '../../objects/gameplayData';
 /** MB-246 §5. Values are fractions for advanced lines and rating points for secondaries. */
-export const PRIMARY = {
+export const PRIMARY = bindGameplay('rules','primaryAttributes',{
   maxHp: 10,
   maxResource: 0.6,
   physAtk: 1,
@@ -7,8 +8,8 @@ export const PRIMARY = {
   physDef: 4,
   magDef: 4,
   healAtk: 1,
-} as const;
-export const SECONDARY = {
+} as const);
+export const SECONDARY = bindGameplay('rules','secondaryAttributes',{
   brawn: { softCap: 600, slots: 'grips, charm, signet' },
   acuity: { softCap: 600, slots: 'grips, charm, signet' },
   deftness: { softCap: 600, slots: 'grips, boots, charm' },
@@ -21,8 +22,8 @@ export const SECONDARY = {
   bearing: { softCap: 1200, slots: 'helm, boots' },
   rally: { softCap: 750, slots: 'armor, helm' },
   opportune: { softCap: 750, slots: 'grips, charm, signet' },
-} as const;
-export const ADVANCED = {
+} as const);
+export const ADVANCED = bindGameplay('rules','advancedAttributes',{
   brisk: { base: 0.02, cap: 0.4, tank: 1, healer: 1, dps: 1 },
   cadence: { base: 0.02, cap: 0.3, tank: 1, healer: 1, dps: 1 },
   crescendo: { base: 0.025, cap: 0.25, tank: 1, healer: 1, dps: 1 },
@@ -49,7 +50,7 @@ export const ADVANCED = {
   linger: { base: 0.02, cap: 0.25, tank: 1, healer: 1, dps: 1 },
   reach: { base: 0.015, cap: 0.2, tank: 1, healer: 1, dps: 1 },
   menace: { base: 0.06, cap: 0.6, tank: 1.5, healer: 0.8, dps: 0.8 },
-} as const;
+} as const);
 export type AttrKey = keyof typeof PRIMARY | keyof typeof SECONDARY | keyof typeof ADVANCED;
 export const MAX_REFINEMENT = 3;
 export const REFINEMENT_PER_RANK = .08;

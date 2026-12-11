@@ -3,7 +3,8 @@ import { registerCustomEffect } from '../core/registry';
 import { arenaOf, livingParty } from './arena';
 import { alternatingRings,parallelLanes,oppositeHalves,marchingBands,lanes, lanesFan, markPlayers, rainOnParty, ripple, rotatingSweep, ST_SPREAD, ST_STACK, tideSweep } from './mechanics';
 
-const patterns = {
+import {bindGameplay} from '../objects/gameplayData';
+const patterns = bindGameplay('rules','bossHazardPatterns',{
   'boss.bellwarden.toll':{kind:'alternatingRings',hazard:'boss.bellwarden.toll.ring',bands:6,counter:'tolls',repeatFromPhase:2},
   'boss.bellwarden.ropes':{kind:'parallelLanes',hazard:'boss.bellwarden.ropes.lane',anchorProp:'bell',gap:4,repeatFromPhase:2},
   'boss.eclipsed.wax':{kind:'oppositeHalves',hazard:'boss.eclipsed.wax.half'},
@@ -22,7 +23,7 @@ const patterns = {
   'boss.abbot.bell': {kind:'mark',hazard:'boss.abbot.bell.burst',count:2,status:ST_SPREAD},
   'boss.eclipsed.vigil': {kind:'mark',hazard:'boss.eclipsed.vigil.share',count:1,status:ST_STACK},
   'boss.eclipsed.brand': {kind:'mark',hazard:'boss.eclipsed.brand.burst',count:2,status:ST_SPREAD},
-} satisfies Record<string,HazardPattern>;
+} satisfies Record<string,HazardPattern>);
 
 export function hazardPattern(id:keyof typeof patterns):HazardPatternEffect {
   return {type:'hazardPattern',pattern:patterns[id]};

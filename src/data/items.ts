@@ -1,3 +1,4 @@
+import {bindGameplay,bindRows} from '../objects/gameplayData';
 import {gearStatBonus,LEGACY_GRADE,type Grade} from './gear/budget';
 import {shownLevel,valueLines} from './gear/lines';
 import type {ItemLine} from './gear/attributes';
@@ -35,19 +36,19 @@ export interface RarityInfo {
 }
 
 export const RARITY_ORDER: readonly Rarity[] = ['common', 'rare', 'epic', 'mythic'];
-export const RARITY: Record<Rarity, RarityInfo> = {
+export const RARITY: Record<Rarity, RarityInfo> = bindGameplay('rules','rarities',{
   common: { rarity: 'common', label: 'Common', lines: 1, quality: 1, perkChance: 0, ilvlBonus: 0, upgradeCap: 3, costMult: 1, salvageBase: 4, prefix: '', color: 0xc8c8c8 },
   rare: { rarity: 'rare', label: 'Rare', lines: 2, quality: 1.12, perkChance: 0, ilvlBonus: 2, upgradeCap: 5, costMult: 1.3, salvageBase: 12, prefix: 'Honed', color: 0x4f9dff },
   epic: { rarity: 'epic', label: 'Epic', lines: 3, quality: 1.25, perkChance: 0.4, ilvlBonus: 4, upgradeCap: 7, costMult: 1.7, salvageBase: 35, prefix: 'Etched', color: 0xb35cff },
   mythic: { rarity: 'mythic', label: 'Mythic', lines: 4, quality: 1.4, perkChance: 1, ilvlBonus: 6, upgradeCap: 10, costMult: 2.2, salvageBase: 90, prefix: 'Starwrought', color: 0xff9b2f },
-};
+});
 
 /** item levels added per upgrade step */
 export const UPGRADE_ILVL = 2;
 export const STARTER_ILVL = 10;
 
 /** per-item-level value of one full-weight line */
-export const PER_ILVL: Partial<Record<StatKey, number>> = {
+export const PER_ILVL: Partial<Record<StatKey, number>> = bindGameplay('rules','itemLevelStats',{
   power: 1,
   maxHp: 10,
   armor: 0.0015,
@@ -58,7 +59,7 @@ export const PER_ILVL: Partial<Record<StatKey, number>> = {
   resourceRegen: 0.05,
   maxResource: 0.6,
   moveSpeed: 0.006,
-};
+});
 /** stats that are whole numbers on the character sheet */
 const INTEGER_STATS: ReadonlySet<StatKey> = new Set<StatKey>(['power', 'maxHp', 'maxResource']);
 
@@ -121,6 +122,7 @@ for(const slot of ['helm','grips','boots','signet'] as const) {
   const roles = slot==='signet' ? [undefined] : ['tank','dps','healer'] as const;
   for(const role of roles)ITEM_BASES.push({slot,role,id:slot+'.'+(role??'shared'),name:slot[0].toUpperCase()+slot.slice(1),icon:'',main:slot==='helm'?'maxHp':slot==='boots'?'physDef':slot==='grips'?'brawn':'resolve',secondaries:[]});
 }
+ITEM_BASES.splice(0,ITEM_BASES.length,...bindRows('gear',ITEM_BASES,b=>b.id));
 for (const b of ITEM_BASES) for (const stat of [b.main, ...b.secondaries]) validateStatMod({stat, add: 1}, true);
 const BASES_BY_ID = new Map(ITEM_BASES.map((b) => [b.id, b] as const));
 const nativeBases=new Map(BASES_BY_ID);
@@ -161,11 +163,11 @@ export function gearIconId(id:string) {
 }
 
 /** starter base per role (party seat) and slot (common, ilvl 10, equipped on new profiles; every class of the seat starts with these) */
-export const STARTER_BASES: Record<Role, Record<GearSlot, string>> = {
+export const STARTER_BASES: Record<Role, Record<GearSlot, string>> = bindGameplay('rules','starterGear',{
   tank: { helm:'helm.tank', grips:'grips.tank', boots:'boots.tank', signet:'signet.shared', weapon: 'wpn.wardmaul', armor: 'arm.bulwarkplate', charm: 'chm.warding', relic: 'rlc.resolve' },
   dps: { helm:'helm.dps', grips:'grips.dps', boots:'boots.dps', signet:'signet.shared', weapon: 'wpn.gloamfangs', armor: 'arm.gloamleathers', charm: 'chm.keen', relic: 'rlc.duelist' },
   healer: { helm:'helm.healer', grips:'grips.healer', boots:'boots.healer', signet:'signet.shared', weapon: 'wpn.lumenrod', armor: 'arm.sunwovenrobe', charm: 'chm.quickening', relic: 'rlc.chalice' },
-};
+});
 
 export interface PerkDef {
   id: string;
@@ -202,6 +204,7 @@ export const PERKS: PerkDef[] = [
   { id: 'perk.heal.lance', name: 'Refracting Lance', cls: 'healer', description: 'Prism Lance detonations hit 20% harder [×].', mods: [{ kind: 'ability', abilityId: 'heal.lance', field: 'damage', mul: 1.2 }] },
 ];
 
+PERKS.splice(0,PERKS.length,...bindRows('perk',PERKS,p=>p.id));
 for (const p of PERKS) validateDamageCopy(p, true);
 const PERKS_BY_ID = new Map(PERKS.map((p) => [p.id, p] as const));
 export function getPerk(id: string): PerkDef | undefined {
@@ -223,8 +226,8 @@ export function addClassPerks(cls: ClassKey, perks: readonly ClassPerk[]): void 
     validateDamageCopy(p, true);
     if (PERKS_BY_ID.has(p.id)) continue;
     const def: PerkDef = { id: p.id, name: p.name, description: p.description, cls, mods: p.mods };
-    PERKS.push(def);
-    PERKS_BY_ID.set(def.id, def);
+    const record=bindGameplay('perk',def.id,def);PERKS.push(record);
+    PERKS_BY_ID.set(def.id,record);
   }
 }
 

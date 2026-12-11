@@ -1,4 +1,4 @@
-import windows from './study-windows.json';
+import {src_core_study_windows as windows} from '../objects/gameplayResources';
 import type { AbilityDef } from './types';
 
 type SourceStrike = keyof typeof windows;

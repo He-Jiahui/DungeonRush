@@ -3,6 +3,7 @@
  * school × feel tier from a school timbre (transient + body + tail) plus tier scaling (more body, longer decay, a
  * sub layer at the large tier). Stingers are short original note figures.
  */
+import {bindGameplay} from '../objects/gameplayData';
 import type { School } from '../core/types';
 import { env, noise, PRI, tone, type Layer, type Preset, type Priority, type Recipe, type SoundKind } from './recipe';
 
@@ -167,7 +168,7 @@ function hurtRecipe(heavy: boolean): Recipe {
 
 function build(): Map<string, Preset> {
   const m = new Map<string, Preset>();
-  const add = (p: Preset): void => void m.set(p.key, p);
+  const add = (p: Preset): void => void m.set(p.key,bindGameplay('audio',p.key,p));
   const { LOW, NORMAL, HIGH, CRITICAL } = PRI;
 
   for (const s of SCHOOLS) {

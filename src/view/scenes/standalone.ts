@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { buildMonument } from '../../../assets/stonehenge/scene.js';
-import site from '../../../assets/stonehenge/navigation.json';
+import {assets_stonehenge_navigation as site} from '../../objects/gameplayResources';
 import type { DungeonLayout, Settings } from '../../core/types';
 import { createLanternTownScene } from './lantern-town';
 import { createUnsungValeScene } from './unsung-vale';

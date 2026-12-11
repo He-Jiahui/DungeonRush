@@ -1,7 +1,7 @@
 import { Color, BufferGeometry, Float32BufferAttribute } from 'three';
 import { unzlibSync, strFromU8 } from 'three/addons/libs/fflate.module.js';
-import youming from './youming-bodies.json';
-import adventurers from './adventurer-bodies.json';
+import {src_art_youming_bodies as youming} from '../objects/gameplayResources';
+import {src_art_adventurer_bodies as adventurers} from '../objects/gameplayResources';
 import type { ClassKey, VisualDef } from '../core/types';
 
 const catalogue = /* @__PURE__ */ Object.assign({}, youming, adventurers);

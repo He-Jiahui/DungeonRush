@@ -1,3 +1,4 @@
+import {bindRows} from '../../objects/gameplayData';
 import { getBlueprint } from '../dungeons';
 import { greyWolfScripts } from '../dungeons/greywolf';
 import type { DungeonBeatScript, SlotType, BeatBlueprint } from './types';
@@ -34,7 +35,7 @@ function scene(dungeonId: string, key: string, spendAtBoss: string, rows: Row[])
     }),
   };
 }
-export const scripts: DungeonBeatScript[] = [
+const sourceScripts: DungeonBeatScript[] = [
   ...greyWolfScripts,
   scene('dg.emberfall', 'ember', 'Dark forge-mouths', [
     [
@@ -423,6 +424,7 @@ export const scripts: DungeonBeatScript[] = [
     ['scalegate', 'boss', [[100.0, 200.0]], []],
   ]),
 ];
+export const scripts=bindRows('route',sourceScripts,s=>s.dungeonId);
 export function scriptFor(id: string) {
   const s = scripts.find((s) => s.dungeonId === id);
   if (!s) throw Error(`Missing dungeon script: ${id}`);

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { BillboardLayer } from '../billboards';
-import sources from './contactSources.json';
+import {src_view_vfx_contactSources as sources} from '../../objects/gameplayResources';
 
 export type ContactCue=keyof typeof sources;
 export function contactCue(key:string):ContactCue|undefined {

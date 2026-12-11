@@ -1,6 +1,6 @@
 import * as THREE from 'three';
-import navigation from '../../../assets/combat-stages/navigation.json';
-import solstice from '../../../assets/stonehenge/navigation.json';
+import {assets_combat_stages_navigation as navigation} from '../../objects/gameplayResources';
+import {assets_stonehenge_navigation as solstice} from '../../objects/gameplayResources';
 import type {NativeFrame} from '../webgpu/frame';
 import type {StandaloneScene} from './standalone';
 

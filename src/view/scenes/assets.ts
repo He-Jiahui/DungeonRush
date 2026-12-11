@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { Disposer } from '../util';
-import routeTextures from '../../../assets/route-textures.json';
+import {assets_route_textures as routeTextures} from '../../objects/gameplayResources';
 import {textureUrl} from '../hdPacks';
 const texturePacks=new Map(Object.entries(routeTextures).flatMap(([id,names])=>names.map(n=>[n,id] as const)));
 

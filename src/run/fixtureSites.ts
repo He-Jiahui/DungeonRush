@@ -10,7 +10,8 @@ export interface FixtureSite {
 const site=(kind:FixtureKind,x:number,z:number,yaw=0):FixtureSite=>({kind,pos:{x,z},yaw});
 
 /** World coordinates shared by the encounter director, UI, and scene. Array order is operation order. */
-export const fixtureSites: Readonly<Record<string,readonly FixtureSite[]>> = {
+import {bindTable} from '../objects/gameplayData';
+const defaultSites: Readonly<Record<string,readonly FixtureSite[]>> = {
   'dg.emberfall':[site('slagValve',28,58.5,Math.PI)],
   'dg.reliquary':[site('choirBell',28,13,0),site('choirBell',46,13,0)],
   'dg.moonwake':[],
@@ -35,3 +36,5 @@ export const fixtureSites: Readonly<Record<string,readonly FixtureSite[]>> = {
   'scene.bending-yard':[site('earthSeal',37,38,0),site('windSeal',46,33,Math.PI)],
   'scene.ritual-circle':[site('ritualCandle',35.9,33.2,0)],
 };
+
+export const fixtureSites=bindTable('fixture',defaultSites);

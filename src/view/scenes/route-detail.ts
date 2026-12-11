@@ -4,7 +4,7 @@ import type { Disposer } from '../util';
 import { loadHdPack } from '../hdPacks';
 import { track } from './assets';
 import { solsticeSite } from '../../run/dungeons/solstice-site';
-import survey from '../../run/dungeons/solstice-survey.json';
+import {src_run_dungeons_solstice_survey as survey} from '../../objects/gameplayResources';
 
 export function routeDetail(id: string, d: Disposer, enabled: boolean, apply: (files: ReadonlyMap<string, Uint8Array>, active: () => boolean) => void | Promise<void>) {
   if (!enabled || typeof window === 'undefined') return;

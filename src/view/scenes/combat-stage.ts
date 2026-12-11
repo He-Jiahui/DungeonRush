@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { StandaloneGraphics, StandaloneScene } from './standalone';
-import stages from '../../../assets/combat-stages/navigation.json';
+import {assets_combat_stages_navigation as stages} from '../../objects/gameplayResources';
 
 interface SourceApp {
   camera: THREE.PerspectiveCamera;

@@ -1,11 +1,11 @@
 import {sourceMusters} from './sourceMusters';
 import { unzlibSync } from 'fflate';
-import navigation from '../../../assets/greywolf/navigation.json';
-import solstice from '../../../assets/stonehenge/navigation.json';
-import lanternTown from '../../../assets/lanterntown/navigation.json';
-import goldenLine from '../../../assets/golden-line/navigation.json';
-import unsungVale from '../../../assets/unsung-vale/navigation.json';
-import combatStages from '../../../assets/combat-stages/navigation.json';
+import {assets_greywolf_navigation as navigation} from '../../objects/gameplayResources';
+import {assets_stonehenge_navigation as solstice} from '../../objects/gameplayResources';
+import {assets_lanterntown_navigation as lanternTown} from '../../objects/gameplayResources';
+import {assets_golden_line_navigation as goldenLine} from '../../objects/gameplayResources';
+import {assets_unsung_vale_navigation as unsungVale} from '../../objects/gameplayResources';
+import {assets_combat_stages_navigation as combatStages} from '../../objects/gameplayResources';
 import { maps } from '../../../assets/greywolf/maps.js';
 import type { Vec2 } from '../../core/types';
 import type { LabelKey } from '../../i18n/types';

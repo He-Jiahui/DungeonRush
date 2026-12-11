@@ -1,5 +1,5 @@
 import {gunzipSync} from 'fflate';
-import manifest from '../../../assets/stonehenge/surfaces.json';
+import {assets_stonehenge_surfaces as manifest} from '../../objects/gameplayResources';
 
 export async function loadSolsticeSurfaces(signal:AbortSignal){
   const url=new URL(`scenes/${manifest.file}`,document.baseURI);
