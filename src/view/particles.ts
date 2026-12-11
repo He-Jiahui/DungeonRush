@@ -116,7 +116,9 @@ export class ParticleSystem {
     geo.setAttribute('position', quad.getAttribute('position'));
     const mk = (size: number): THREE.InstancedBufferAttribute => {
       const attr = new THREE.InstancedBufferAttribute(new Float32Array(capacity * size), size);
-      attr.setUsage(THREE.DynamicDrawUsage);
+      // flush() and limitCoverage() mark the changed attributes. r185 uploads
+      // DynamicDrawUsage buffers again even when their version has not changed.
+      attr.setUsage(THREE.StreamDrawUsage);
       return attr;
     };
     this.visible = mk(1);
@@ -301,8 +303,12 @@ export class ParticleSystem {
       [this.e, 2],
     ];
     for (const [attr, size] of attrs) {
+      // A skipped draw leaves the previous flush queued on the attribute.
+      const pendingUpload = attr.updateRanges.length > 0;
       attr.clearUpdateRanges();
-      if (start + count <= this.cap) {
+      if (pendingUpload) {
+        attr.addUpdateRange(0, attr.array.length);
+      } else if (start + count <= this.cap) {
         attr.addUpdateRange(start * size, count * size);
       } else {
         attr.addUpdateRange(start * size, (this.cap - start) * size);
@@ -319,6 +325,7 @@ export class ParticleSystem {
     this.mesh.geometry.instanceCount = 0;
     (this.b.array as Float32Array).fill(0);
     this.b.clearUpdateRanges();
+    this.b.addUpdateRange(0, this.b.array.length);
     this.b.needsUpdate = true;
     this.alive.clear();
     this.head = 0;

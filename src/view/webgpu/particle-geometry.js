@@ -1,4 +1,4 @@
-import { DynamicDrawUsage, InstancedBufferGeometry, InstancedInterleavedBuffer, InterleavedBufferAttribute } from 'three/webgpu';
+import { StreamDrawUsage, InstancedBufferGeometry, InstancedInterleavedBuffer, InterleavedBufferAttribute } from 'three/webgpu';
 
 // The source particle engines keep a typed array per spawn parameter. Bind the parameters as
 // one instanced vertex buffer on WebGPU, including devices with the standard eight-buffer limit.
@@ -32,7 +32,8 @@ export function particleGeometry(source) {
     }
     const stride=lanes.reduce((sum,[,a])=>sum+a.itemSize,0);
     const buffer=new InstancedInterleavedBuffer(new Float32Array(lanes[0][1].count*stride),stride);
-    buffer.setUsage(DynamicDrawUsage);
+    // Only the merged dirty ranges below need uploading when a donor lane changes.
+    buffer.setUsage(StreamDrawUsage);
     const geometry=new InstancedBufferGeometry();
     geometry.index=source.index;
     geometry.attributes={...source.attributes};
