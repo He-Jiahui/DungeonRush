@@ -3,6 +3,23 @@ import { DynamicDrawUsage, InstancedBufferGeometry, InstancedInterleavedBuffer, 
 // The source particle engines keep a typed array per spawn parameter. Bind the parameters as
 // one instanced vertex buffer on WebGPU, including devices with the standard eight-buffer limit.
 const entries=new WeakMap();
+// WebGPU issues one queue write per range. Each changed lane touches whole
+// interleaved rows, so combine overlapping and adjacent spans before upload.
+function mergeUploadRanges(ranges) {
+  if(ranges.length<2)return;
+  ranges.sort((a,b)=>a.start-b.start);
+  let used=1;
+  for(let i=1;i<ranges.length;i++){
+    const previous=ranges[used-1], next=ranges[i];
+    if(next.start<=previous.start+previous.count){
+      previous.count=Math.max(previous.count,next.start+next.count-previous.start);
+    }else{
+      ranges[used++]=next;
+    }
+  }
+  ranges.length=used;
+}
+
 export function particleGeometry(source) {
   if(!source.isInstancedBufferGeometry)return source;
   let entry=entries.get(source);
@@ -44,15 +61,22 @@ export function particleGeometry(source) {
   for(const field of fields){
     const a=field.attribute;
     if(field.version===a.version)continue;
-    const ranges=field.version<0 || !a.updateRanges.length ? [{start:0,count:a.array.length}] : a.updateRanges;
+    // Donor flushes replace their dirty ranges. A hidden stage may have
+    // advanced several versions since we last copied this lane.
+    const full=field.version<0 || a.version!==field.version+1 || !a.updateRanges.length;
+    const ranges=full ? [{start:0,count:a.array.length}] : a.updateRanges;
     for(const range of ranges){
       const first=Math.floor(range.start/a.itemSize),end=Math.ceil((range.start+range.count)/a.itemSize);
       for(let i=first;i<end;i++)for(let c=0;c<a.itemSize;c++)buffer.array[i*buffer.stride+field.offset+c]=a.array[i*a.itemSize+c];
       buffer.addUpdateRange(first*buffer.stride,(end-first)*buffer.stride);
     }
+    a.clearUpdateRanges();
     field.version=a.version;dirty=true;
   }
-  if(dirty)buffer.needsUpdate=true;
+  if(dirty){
+    mergeUploadRanges(buffer.updateRanges);
+    buffer.needsUpdate=true;
+  }
   geometry.instanceCount=source.instanceCount;
   geometry.boundingSphere=source.boundingSphere;
   geometry.boundingBox=source.boundingBox;
