@@ -98,6 +98,50 @@ try {
   const timing = p.locator('.lane[data-kind=timing]').last();
   await timing.locator('span button').click();
   await p.locator('.studio-choices button').filter({ hasText: '连段取消窗口' }).click();
+  const windowKey = await p.locator('.block.sel').getAttribute('data-key');
+  const windowBlock = p.locator(`.block[data-key="${windowKey}"]`);
+  const fieldValue = async (name) =>
+    Number(await p.locator('#fields').getByLabel(name, { exact: true }).inputValue());
+  async function dragBlock(block, edge, frames, destination) {
+    await block.scrollIntoViewIfNeeded();
+    const bounds = await block.boundingBox();
+    assert.ok(bounds);
+    const x =
+      edge === 'right'
+        ? bounds.x + bounds.width - 2
+        : edge === 'left'
+          ? bounds.x + 2
+          : bounds.x + bounds.width / 2;
+    const y = bounds.y + bounds.height / 2;
+    const pixelsPerFrame = await block.evaluate(
+      (b) => b.parentElement.clientWidth / Number(document.querySelector('#scrub').max),
+    );
+    const target = destination && (await destination.boundingBox());
+    await p.mouse.move(x, y);
+    await p.mouse.down();
+    await p.mouse.move(x + frames * pixelsPerFrame, target ? target.y + target.height / 2 : y, { steps: 6 });
+    await p.mouse.up();
+  }
+  const originalStart = await fieldValue('开始帧'),
+    originalLength = await fieldValue('持续帧');
+  await dragBlock(windowBlock, 'right', 4);
+  assert.equal(await fieldValue('持续帧'), originalLength + 4);
+  await dragBlock(windowBlock, 'left', 2);
+  assert.equal(await fieldValue('开始帧'), originalStart + 2);
+  assert.equal(await fieldValue('持续帧'), originalLength + 2);
+  await p.locator('#undo').click();
+  assert.equal(await fieldValue('开始帧'), originalStart);
+  await p.locator('#redo').click();
+  assert.equal(await fieldValue('开始帧'), originalStart + 2);
+  await p.locator('#addTrack').click();
+  await p.getByLabel('轨道类型').selectOption('timing');
+  await p.getByLabel('轨道名称').fill('远端取消窗口');
+  await p.locator('.track-dialog .primary').click();
+  const destination = p.locator('.lane[data-kind=timing]').last();
+  const destinationId = await destination.getAttribute('data-row');
+  await destination.scrollIntoViewIfNeeded();
+  await dragBlock(windowBlock, 'body', 0, destination);
+  assert.equal(await windowBlock.evaluate((b) => b.closest('.lane').dataset.row), destinationId);
   await p.locator('#save').click();
   await p.waitForFunction(() => document.querySelector('#status').textContent.includes('已保存'));
   const data = JSON.parse(await readFile(file));
@@ -105,6 +149,13 @@ try {
   assert.ok(a.clips.find((c) => c.key === mkey));
   assert.ok(a.clips.find((c) => c.key === k && c.asset === 'ring'));
   assert.ok(a.windows.length);
+  const savedWindow = a.windows.find((w) => w.key === windowKey);
+  assert.equal(savedWindow.track, destinationId);
+  assert.equal(Math.round(savedWindow.at * 60), originalStart + 2);
+  assert.equal(Math.round(savedWindow.duration * 60), originalLength + 2);
+  console.log(
+    'Native pointer gestures trimmed both ends of a timing window and moved it across tracks with undo/redo',
+  );
   assert.ok(
     data.objects.find((o) => o.id === 'ring').layers.some((l) => l.emitter?.envelopes?.alpha?.length >= 3),
   );

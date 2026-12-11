@@ -1,4 +1,5 @@
 import { installFlowPanel } from './flowPanel';
+import { editPhase, moveAxisItems, trimAxisItem, type Edge } from './timingEdits';
 import { detailsFilter, installEditorMenus, installOutline } from './editorChrome';
 import {skillProperties} from './skillProperties';
 import {installContextMenus} from './contextMenus';
@@ -217,6 +218,8 @@ function endTime() {
   return Math.max(
     1.2,
     current.windup + current.recovery + (current.channel?.duration ?? 0) + 0.5,
+    current.windup + (current.channel?.interval ?? 0) + .2,
+    (current.motion?.buffer ?? 0) / 60 + .2,
     ...current.clips.map((c) => clipTime(current, c) + c.duration + 0.2),
   );
 }
@@ -532,22 +535,6 @@ function solo() {
   stop();
   play();
 }
-function moveKey(a: SkillAxis, key: string, time: number) {
-  const window=a.windows?.find(w=>w.key===key);
-  if(window){window.at=snap(time);a.recovery=Math.max(a.recovery,window.at+window.duration-a.windup-(a.channel?.duration??0));return;}
-  const c = a.clips.find((v) => v.key === key),
-    e = a.events.find((v) => v.key === key);
-  if (c) c.at = snap(time - clipTime(a, c) + c.at);
-  else if (e) {
-    if (e.phase === 'pulse') return;
-    const rel = snap(time);
-    e.phase = rel < a.windup ? 'windup' : 'release';
-    e.at = e.phase === 'windup' ? rel : snap(rel - a.windup);
-  } else if (key === 'timing') a.windup = snap(time);
-  else if (key === 'end') a.recovery = snap(time - a.windup - (a.channel?.duration ?? 0));
-  else if (a.motion && (key === 'link' || key === 'dodge'))
-    a.motion[key] = Math.round(Math.min(a.recovery, snap(time - a.windup - (a.channel?.duration ?? 0))) * 60);
-}
 function lanes() {
   const root = el('lanes'),
     end = endTime();
@@ -680,7 +667,9 @@ function lanes() {
     b.title = label + ` · ${t.toFixed(3)} s`;
     b.dataset.key = key;
     const authoredClip = axis.clips.find((c) => c.key === key);
-    if(axis.events.some(event=>event.key===key))b.dataset.point='';
+    const battleEvent=axis.events.find(event=>event.key===key);
+    if(battleEvent)b.dataset.point='';
+    if(battleEvent?.phase==='pulse')b.title+=' · 水平拖动调整引导脉冲间隔';
     b.oncontextmenu = (ev) => {
       ev.stopPropagation();
       selected = key;
@@ -733,16 +722,23 @@ function lanes() {
       }
       menu(ev, [...actions, ...trackActions(definitions.find((l) => l.id === track.parentElement?.dataset.row),at)]);
     };
-    if (axis.clips.some((c) => c.key === key)) b.classList.add('resizable');
-    b.style.left = `${Math.min(97, (t / end) * 100)}%`;
-    b.style.width = `clamp(36px,${Math.max(3, (d / end) * 100)}%,100%)`;
+    const authoredItem = authoredClip ?? battleEvent ?? axis.windows?.find(w=>w.key===key);
+    const phaseBar = !authoredItem && key.endsWith('-span');
+    const resizable = !!authoredClip || authoredItem && 'kind' in authoredItem && authoredItem.kind==='timing' || phaseBar;
+    if (resizable) b.classList.add('resizable');
+    if(phaseBar)b.classList.add('phase-span');
+    b.style.left = `${(t / end) * 100}%`;
+    b.style.width = `${(d / end) * 100}%`;
     b.style.top = `${index * 24 + 3}px`;
     track.style.height = `${ends.length * 24 + 6}px`;
     track.append(b);
     if(authoredClip)b.ondblclick=()=>openAsset({kind:authoredClip.kind,id:authoredClip.asset});
     b.onclick = (ev) => {
-      if(ev.ctrlKey||ev.shiftKey){if(!multi.size)multi.add(selected);if(multi.has(key))multi.delete(key);else multi.add(key);}else multi.clear();
-      selected = key;
+      if(ev.ctrlKey||ev.shiftKey){
+        if(!multi.size&&selected!==key)multi.add(selected);
+        if(multi.has(key)){multi.delete(key);selected=[...multi].at(-1)??key;}
+        else{multi.add(key);selected=key;}
+      }else {multi.clear();selected=key;}
       fields();
       if (preview) {
         preview.selectedEvent = selected;
@@ -752,50 +748,46 @@ function lanes() {
     };
     b.onpointerdown = (e) => {
       if (!drag || e.button !== 0) return;
-      const start = e.clientX;
-      const authored = axis.clips.find((c) => c.key === key);
-      const rect = b.getBoundingClientRect();
-      const resize = !!authored && e.clientX >= rect.right - 7;
-      const trimLeft = !!authored && e.clientX <= rect.left + 7;
+      const start = e.clientX, rect=b.getBoundingClientRect(), pointerY=e.clientY;
+      const grip=Math.min(7,rect.width/3);
+      const edge:Edge=resizable&&start>=rect.right-grip?'right':resizable&&start<=rect.left+grip?'left':'body';
+      const width=b.style.width, left=b.style.left;
+      const reset=()=>{b.onpointermove=null;b.style.width=width;b.style.left=left;};
       b.setPointerCapture(e.pointerId);
       b.onpointermove = (v) => {
-        if (resize) b.style.width = `${Math.max(10, rect.width + v.clientX - start)}px`;
-        else b.style.transform = `translateX(${v.clientX - start}px)`;
+        const dx = v.clientX-start;
+        const fixedStart=key==='windup-span'||key==='buffer-span';
+        if(edge!=='right'&&!fixedStart)b.style.left=`calc(${left} + ${dx}px)`;
+        if(edge!=='body'||fixedStart)b.style.width=`${Math.max(2,rect.width+(edge==='left'&&!fixedStart?-dx:dx))}px`;
       };
+      b.onpointercancel=reset;
       b.onpointerup = (v) => {
-        b.onpointermove = null;
-        b.style.transform = '';
-        if (Math.abs(v.clientX - start) > 3 || Math.abs(v.clientY-e.clientY)>4) {
-          selected = key;
-          const delta = ((v.clientX - start) / track.clientWidth) * end;
-          if (resize)
-            edit((a) => {
-              a.clips.find((c) => c.key === key)!.duration = Math.max(1 / 60, snap(authored.duration + delta));
-            });
-          else if (trimLeft && authored) edit(a => {
-            const c = a.clips.find(v=>v.key===key)!;
-            const shift = Math.round(Math.max(-c.at,-c.trim/c.speed,Math.min(c.duration-1/60,delta))*60)/60;
-            c.trim = Math.max(0,c.trim+shift*c.speed); c.at = snap(c.at+shift); c.duration = Math.max(1/60,c.duration-shift);
+        reset();
+        if(Math.abs(v.clientX-start)<=3 && Math.abs(v.clientY-pointerY)<=4)return;
+        const delta=(v.clientX-start)*end/track.clientWidth;
+        const dest=document.elementFromPoint(v.clientX,v.clientY)?.closest<HTMLElement>('.lane')?.dataset.row;
+        try{
+          edit(a=>{
+            if(!authoredItem)editPhase(a,key,edge,delta);
+            else if(edge!=='body')trimAxisItem(a,key,edge,delta);
+            else moveAxisItems(a,key,multi.has(key)?multi:new Set(),delta,dest);
+            selected=key;
           });
-          else edit((a) => {
-            moveKey(a, key, t + delta);
-            if(multi.has(key))for(const other of multi){
-              if(other===key)continue;
-              const c=a.clips.find(i=>i.key===other),ev=a.events.find(i=>i.key===other),win=a.windows?.find(i=>i.key===other);
-              if(c||ev||win)moveKey(a,other,(c?clipTime(a,c):ev?eventTime(a,ev):win!.at)+delta);
-            }
-            const dst = document.elementFromPoint(v.clientX,v.clientY)?.closest<HTMLElement>('.lane')?.dataset.row;
-            const item = a.clips.find(i=>i.key===key) ?? a.events.find(i=>i.key===key);
-            if (item && dst && axisTracks(a).some(l=>l.id===dst && l.kind===itemKind(item))) item.track=dst;
-          });
-        }
+        }catch(error){report(error);}
       };
     };
   }
   const timing = row('timing', '战斗时序');
+  if(axis.windup>0)block(timing,'windup-span','前摇',0,axis.windup);
   block(timing, 'timing', '释放', axis.windup, 0.09);
+  if(axis.channel){
+    block(timing,'channel-span','引导',axis.windup,axis.channel.duration);
+    block(timing,'pulse-step','脉冲间隔',axis.windup+axis.channel.interval,0.09);
+  }
+  if(axis.recovery>0)block(timing,'recovery-span','后摇',axis.windup+(axis.channel?.duration??0),axis.recovery);
   block(timing, 'end', '后摇结束', axis.windup + (axis.channel?.duration ?? 0) + axis.recovery, 0.1);
   if (axis.motion) {
+    block(timing,'buffer-span','输入缓存时长',0,axis.motion.buffer/60);
     for (const k of ['link', 'dodge'] as const)
       block(
         timing,
@@ -884,6 +876,9 @@ function fields() {
   if(window) {
     el<HTMLButtonElement>('copy').disabled=el<HTMLButtonElement>('del').disabled=false;
     title(windowLabels[window.action]);
+    field('所属轨道',trackOf(axis,window)?.id??'',axisTracks(axis).filter(t=>t.kind==='timing').map(t=>[t.id,t.name]),id=>edit(a=>{
+      a.windows!.find(w=>w.key===selected)!.track=id;activeLane=id;
+    }));
     for(const [k,label] of [['at','开始帧'],['duration','持续帧']] as const)
       num(label,Math.round(window[k]*60),(a,v)=>{
         const w=a.windows!.find(w=>w.key===selected)!;w[k]=Math.max(k==='duration'?1:0,Math.round(v))/60;
