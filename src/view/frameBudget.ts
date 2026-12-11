@@ -2,14 +2,37 @@ import type { Settings } from '../core/types';
 
 export type GraphicsRecommendation = { quality: Settings['quality']; fps: 30 | 60 | 90; device: string };
 
-export function recommendGraphics(gpu: string, userAgent: string, cores: number, memory?: number): GraphicsRecommendation {
-  const model = /Android[^;)]*;\s*(?:[a-z]{2}[-_][A-Z]{2};\s*)?([^;)]+?)(?:\s+Build\/[^;)]+)?[;)]/.exec(userAgent)?.[1];
-  const mobile = /Android|iPad|iPhone|Mobile/.test(userAgent);
-  const device = [model && model !== 'K' ? model : '', gpu].filter(Boolean).join(' · ');
+type DeviceNavigator = {userAgentData?: {
+  platform: string;
+  getHighEntropyValues?(keys: string[]): Promise<{model?:string}>;
+}};
+
+/** Chromium can redact Android models in the UA. Consult its local model hint while the renderer opens. */
+export async function readAndroidModel(nav: Navigator & DeviceNavigator):Promise<string> {
+  const hints=nav.userAgentData;
+  if(hints?.platform!=='Android' || !hints.getHighEntropyValues)return '';
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    return await Promise.race([
+      hints.getHighEntropyValues(['model']).then(data=>typeof data.model==='string'?data.model:''),
+      new Promise<string>(done=>{timer=setTimeout(()=>done(''),150);}),
+    ]);
+  } catch { return ''; }
+  finally { clearTimeout(timer); }
+}
+
+export function recommendGraphics(gpu: string, userAgent: string, cores: number, memory?: number, reportedModel='', touchPoints=0): GraphicsRecommendation {
+  const androidModel = /Android[^;)]*;\s*(?:[a-z]{2}[-_][A-Z]{2};\s*)?([^;)]+?)(?:\s+Build\/[^;)]+)?[;)]/.exec(userAgent)?.[1];
+  const appleTablet = /iPad/.test(userAgent) || (/Macintosh/.test(userAgent) && touchPoints>1);
+  const mobile = appleTablet || /Android|iPhone|Mobile/.test(userAgent);
+  const model = reportedModel.trim() || (androidModel==='K'?'':androidModel) ||
+    (appleTablet?'iPad':/iPhone/.test(userAgent)?'iPhone':'');
+  const device = [model, gpu].filter(Boolean).join(' · ');
   const low = /swiftshader|llvmpipe|software|Adreno.*\b[345]\d\d\b|Mali-[TG](?:5[12]|[47]\d\d)\b/i.test(gpu)
     || (memory !== undefined && memory <= 3) || (cores > 0 && cores <= 2);
-  if (low) return { device, quality:'low', fps:30 };
-  const fast = /GeForce RTX|Radeon RX (?:[67][78]\d\d|9\d{3})|Apple M[1-9]|Adreno.*\b[78][345]\d\b/i.test(gpu);
+  if (low || /^(?:Pixel(?: XL| 2(?: XL)?| 3a(?: XL)?)?|SM-A0[1-5]\w*)$/i.test(model)) return { device, quality:'low', fps:30 };
+  const fast = /GeForce RTX|Radeon RX (?:[67][78]\d\d|9\d{3})|Apple M[1-9]|Adreno.*\b(?:7[345]\d|8[34]\d)\b|Immortalis-G(?:715|720|925)/i.test(gpu)
+    || /^SM-S(?:91[168]|92[168]|93[168])\w*$/i.test(model);
   if (fast) return { device, quality:'high', fps:mobile ? 60 : 90 };
   return { device, quality:mobile && cores <= 4 ? 'low' : 'medium', fps:mobile && cores <= 4 ? 30 : 60 };
 }
@@ -24,6 +47,19 @@ export class FrameBudget {
   private callbacks = 0;
   private headroom = 0;
   private minimumInterval = Infinity;
+  private readonly idleIntervals: number[] = [];
+  private displayCap?: number;
+
+  private observeDisplay(dt: number) {
+    if(dt<=0 || dt>50)return;
+    this.idleIntervals.push(dt);
+    if(this.idleIntervals.length<40)return;
+    // A lower quartile tolerates a few missed callbacks during hub asset loading.
+    this.idleIntervals.sort((a,b)=>a-b);
+    const hz=1000/this.idleIntervals[10];
+    this.displayCap=hz>=85?90:hz>=54?60:30;
+    this.idleIntervals.length=0;
+  }
 
   reset(fps: number) {
     this.fps = fps;
@@ -32,9 +68,14 @@ export class FrameBudget {
     this.minimumInterval = Infinity;
   }
 
-  due(now: number, ceiling: number, adaptive: boolean) {
+  due(now: number, ceiling: number, adaptive: boolean, idle=false) {
     const dt = this.last ? now - this.last : 0;
     this.last = now;
+    if(idle)this.observeDisplay(dt);
+    if(adaptive && this.displayCap) {
+      ceiling=Math.min(ceiling,this.displayCap);
+      this.fps=Math.min(this.fps,ceiling);
+    }
     if (dt > 250 || dt < 0) {
       this.deadline = this.elapsed = this.callbacks = this.headroom = 0;
       this.minimumInterval = Infinity;

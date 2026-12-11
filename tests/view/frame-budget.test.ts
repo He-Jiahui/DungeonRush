@@ -23,6 +23,30 @@ test('presentation targets keep fractional display refresh intervals without acc
   }
 });
 
+test('redacted Android and desktop-UA iPads use the available model and input hints',()=>{
+  const ua='Mozilla/5.0 (Linux; Android 10; K) Mobile';
+  assert.deepEqual(recommendGraphics('',ua,8,8,'SM-S918B'),{device:'SM-S918B',quality:'high',fps:60});
+  assert.equal(recommendGraphics('',ua,8,8,'SM-A035F').fps,30);
+  assert.equal(recommendGraphics('SwiftShader',ua,8,8,'SM-S918B').quality,'low');
+  assert.deepEqual(recommendGraphics('Apple M2','Macintosh',8,undefined,'',5),{device:'iPad · Apple M2',quality:'high',fps:60});
+});
+
+test('idle refresh limits adaptive FPS without shrinking resolution on a 60 Hz display',()=>{
+  for(const [hz,expected] of [[60,60],[120,90]]){
+    const budget=new FrameBudget();
+    budget.reset(90);
+    let now=1;
+    for(let i=0;i<90;i++)budget.due(now+=1000/hz,90,false,true);
+    budget.reset(90);
+    for(let i=0;i<hz*10;i++)budget.due(now+=1000/hz,90,true);
+    assert.equal(budget.fps,expected);
+    assert.equal(budget.scale,1);
+    budget.reset(90);
+    budget.due(now+16,90,false);
+    assert.equal(budget.fps,90);
+  }
+});
+
 test('adaptive rendering reduces resolution under sustained load, recovers with headroom and ignores a suspended tab', () => {
   const budget=new FrameBudget();
   budget.reset(60);

@@ -32,7 +32,7 @@ import { ScreenOverlay } from './screen';
 import { PostShaderCache } from './shaderWarmup';
 import type { NativeFrame } from './webgpu/frame';
 import { openRenderCanvas } from './renderCanvas';
-import { recommendGraphics } from './frameBudget';
+import { readAndroidModel, recommendGraphics } from './frameBudget';
 import { finiteOr } from './util';
 
 const KEY_DIR = new THREE.Vector3(0.42, 1, 0.3).normalize();
@@ -97,6 +97,7 @@ class View implements IView {
   private fps = 60;
   private resolutionScale = 1;
   private hardware?: ReturnType<typeof recommendGraphics>;
+  deviceModel = '';
   graphicsRecommendation() {
     if (!this.hardware) {
       const gpu = (this.native?.renderer.backend as {device?: GPUDevice} | undefined)?.device?.adapterInfo;
@@ -106,7 +107,7 @@ class View implements IView {
         name = ext ? String(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL)) : '';
       }
       this.hardware = recommendGraphics(name,navigator.userAgent,navigator.hardwareConcurrency,
-        (navigator as Navigator & {deviceMemory?: number}).deviceMemory);
+        (navigator as Navigator & {deviceMemory?: number}).deviceMemory,this.deviceModel,navigator.maxTouchPoints);
     }
     return this.hardware;
   }
@@ -772,8 +773,10 @@ class View implements IView {
 }
 
 export async function createCanvasView(input: HTMLCanvasElement): Promise<{ canvas: HTMLCanvasElement; view: IView }> {
-  const {canvas, native} = await openRenderCanvas(input);
-  return {canvas, view: new View(native)};
+  const [surface, model] = await Promise.all([openRenderCanvas(input),readAndroidModel(navigator)]);
+  const view=new View(surface.native);
+  view.deviceModel=model;
+  return {canvas:surface.canvas, view};
 }
 
 const _upAxis=new THREE.Vector3(0,1,0),_monumentSun=new THREE.Vector3(),_wardSunColor=new THREE.Color(1,.83,.64),_wardFill=new THREE.Color(.46,.55,.82);

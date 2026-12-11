@@ -309,7 +309,7 @@ class App implements IApp {
     }
     this.renderReal+=real;
     this.renderSim+=sim;
-    if (!this.frameBudget.due(performance.now(),this.frameCeiling,!!session && !this._paused && settings.frameRate==='adaptive')) return;
+    if (!this.frameBudget.due(performance.now(),this.frameCeiling,!!session && !this._paused && settings.frameRate==='adaptive',!session)) return;
     this.view.setResolutionScale?.((settings.resolutionScale??1)*this.frameBudget.scale);
     this.view.render(this.renderReal,this.renderSim,alpha);
     this.renderReal=this.renderSim=0;
