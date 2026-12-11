@@ -260,7 +260,7 @@ export class DungeonView {
       this.trackCard(lanternTown(layout,this.root,this.d,time));
     } else if (t.sky && t.style && t.style !== 'dungeon') {
       roadTerrain(layout,this.root,this.d,q);
-      const road=dressRoad(layout,this.root,this.d,time,keyDir ?? new THREE.Vector3(.6,.11,.79),q);
+      const road=dressRoad(layout,this.root,this.d,time,keyDir ?? new THREE.Vector3(.6,.11,.79),q,nativeLighting);
       this.trackCard(road.halos);
       this.updatePiers=road.piers;this.animateRoad=road.animate;
       this.wardSky=this.root.getObjectByName("Solstice sky") as typeof this.wardSky;

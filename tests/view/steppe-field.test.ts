@@ -7,8 +7,46 @@ import { groundY } from '../../src/view/ground';
 import { isDroveWagon } from '../../src/view/scenes/drove-camp';
 import { campEdge, cropCover, droveTrack, steppeHeight } from '../../src/view/scenes/steppe-land';
 import { grassMid } from '../../src/view/scenes/wheat.js';
+import { crops } from '../../src/view/scenes/crops';
+import { Disposer } from '../../src/view/util';
 
 const layout = buildLayout('dg.steppe', 7);
+
+test('batched crop rings retain the visible tile transforms and soil colors as the camera moves', () => {
+  const tiles = new T.Group(), batches = new T.Group(), owner = new Disposer();
+  const options = [owner, { value: 0 }, new T.Vector3(1, 1, 0), false, false] as const;
+  const updateTiles = crops(layout, tiles, ...options, false);
+  const updateBatches = crops(layout, batches, ...options, true);
+  const camera = new T.PerspectiveCamera(60, 1.5, .1, 120);
+  const frustum = new T.Frustum();
+  assert.equal(batches.children.length, 5);
+  for (const [x, z, yaw] of [[38, 30, 0], [38, 30, 1.5], [105, 70, 2.8], [38, 30, 0]]) {
+    camera.position.set(x, 4, z);
+    camera.lookAt(x + Math.sin(yaw), 3.8, z + Math.cos(yaw));
+    camera.updateMatrixWorld();
+    updateTiles(camera.position);
+    updateBatches(camera.position);
+    frustum.setFromProjectionMatrix(new T.Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+    let total = 0;
+    for (const batch of batches.children as T.InstancedMesh<T.BufferGeometry, T.Material>[]) {
+      batch.onBeforeRender({} as T.WebGLRenderer, new T.Scene(), camera, batch.geometry, batch.material, batches);
+      const key = batch.material.customProgramCacheKey();
+      let count = 0;
+      for (const tile of tiles.children as T.InstancedMesh<T.BufferGeometry, T.Material>[]) {
+        if (!tile.visible || tile.material.customProgramCacheKey() !== key || !frustum.intersectsObject(tile)) continue;
+        for (const [src, dst] of [[tile.instanceMatrix, batch.instanceMatrix], [tile.instanceColor!, batch.instanceColor!]]) {
+          const size = src.itemSize;
+          assert.deepEqual(dst.array.subarray(count * size, (count + tile.count) * size), src.array.subarray(0, tile.count * size));
+        }
+        count += tile.count;
+      }
+      assert.equal(batch.count, count);
+      total += count;
+    }
+    assert.ok(total > 0);
+  }
+  owner.dispose();
+});
 
 test('middle-ring turf keeps the authored roots, tips and seeds with fewer triangles', () => {
   const near = grassMid();

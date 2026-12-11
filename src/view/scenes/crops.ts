@@ -13,6 +13,52 @@ import { wardWeight } from './solstice';
 import { grassMid, wheatMid, wheatNear } from './wheat.js';
 
 type Ring = { tile: number; divisions: number; inner: number; outer: number; overlap: number };
+/** Share one draw object per ring and species. WebGPU builds instancing
+ * bindings per object, so drawing recycled tiles separately stalls on first sight. */
+function cropBatch(root: T.Group, d: Disposer, geometry: T.BufferGeometry, material: T.Material,
+  name: string, capacity: number) {
+  const mesh = d.add(new T.InstancedMesh(geometry, material, capacity));
+  mesh.name = name;
+  mesh.receiveShadow = true;
+  mesh.frustumCulled = false;
+  mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
+  mesh.instanceColor = new T.InstancedBufferAttribute(new Float32Array(capacity * 3), 3).setUsage(T.DynamicDrawUsage);
+  const matrix = new T.Matrix4(), frustum = new T.Frustum();
+  const tiles: T.InstancedMesh[] = [], visible: T.InstancedMesh[] = [], previous: T.InstancedMesh[] = [];
+  let dirty = true;
+  mesh.count = 0;
+  mesh.onBeforeRender = (_renderer, _scene, camera) => {
+    matrix.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse).multiply(mesh.matrixWorld);
+    frustum.setFromProjectionMatrix(matrix, camera.coordinateSystem, camera.reversedDepth);
+    visible.length = 0;
+    for (const tile of tiles) if (tile.visible && frustum.intersectsSphere(tile.boundingSphere!)) visible.push(tile);
+    if (!dirty && visible.length === previous.length && visible.every((tile, i) => tile === previous[i])) return;
+    dirty = false;
+    previous.length = 0;
+    let count = 0;
+    for (const tile of visible) {
+      mesh.instanceMatrix.array.set(tile.instanceMatrix.array.subarray(0, tile.count * 16), count * 16);
+      mesh.instanceColor!.array.set(tile.instanceColor!.array.subarray(0, tile.count * 3), count * 3);
+      count += tile.count;
+      previous.push(tile);
+    }
+    mesh.count = count;
+    if (count > 0) {
+      mesh.instanceMatrix.clearUpdateRanges();
+      mesh.instanceColor!.clearUpdateRanges();
+      mesh.instanceMatrix.addUpdateRange(0, count * 16);
+      mesh.instanceColor!.addUpdateRange(0, count * 3);
+      mesh.instanceMatrix.needsUpdate = true;
+      mesh.instanceColor!.needsUpdate = true;
+    }
+  };
+  root.add(mesh);
+  return {
+    tiles,
+    invalidate() { dirty = true; },
+  };
+}
+
 function cropMaterial(
   d: Disposer,
   atlas: T.Texture,
@@ -109,6 +155,7 @@ export function crops(
   sun: T.Vector3,
   low: boolean,
   high: boolean,
+  native = false,
 ) {
   const height = steppeHeight(l),
     atlas = picture(d, 'wheat', true);
@@ -146,6 +193,8 @@ export function crops(
       g,
       m: cropMaterial(d, atlas, time, sun, ring, kind === 0),
     }));
+    const batches = native ? types.map(({g, m}, k) => cropBatch(root, d, g, m, k ? 'Drove turf' : 'Golden clumps',
+      dim * dim * divisions * divisions)) : undefined;
     const slots = new Map<number, { x: number; z: number; meshes: T.InstancedMesh[] }>();
     let lastX = Infinity,
       lastZ = Infinity,
@@ -174,6 +223,7 @@ export function crops(
         viewZ = vz;
         return;
       }
+      for (const batch of batches ?? []) batch.invalidate();
       lastX = centerX;
       lastZ = centerZ;
       viewX = vx;
@@ -191,7 +241,8 @@ export function crops(
               mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
               mesh.setColorAt(0, color);
               mesh.instanceColor!.setUsage(T.DynamicDrawUsage);
-              root.add(mesh);
+              if (batches) batches[k].tiles.push(mesh);
+              else root.add(d.add(mesh));
               return mesh;
             });
             slot = { x: ix, z: iz, meshes };

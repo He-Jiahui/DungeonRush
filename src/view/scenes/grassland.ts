@@ -24,10 +24,11 @@ export function grassland(
   time: T.IUniform,
   sun: T.Vector3,
   quality: QualityProfile,
+  native = false,
 ) {
   const floor = groundOf(l),
     height = steppeHeight(l);
-  const updateCrops = crops(l, root, d, time, sun, !quality.composer, quality.pixelRatioCap > 1.5);
+  const updateCrops = crops(l, root, d, time, sun, !quality.composer, quality.pixelRatioCap > 1.5, native);
   droveCamp(l, root, d, time);
   const { p, ix } = bladeGeo(true);
   const blades = d.add(new T.BufferGeometry());
