@@ -15,6 +15,10 @@ export class ObjectPreview {
   private frame = 0;
   private fxTimes=new Map<string,number>();
   private solo=new Map<string,number>();
+  private cameras=new Map<string,ReturnType<ModelStage['cameraPose']>>();
+  private unitPoses=new Map<string,{clip:string;phase:number}>();
+  private showing?:{key:string;kind:'unit'|'fx'};
+  private initialFxCamera?:ReturnType<EffectStage['cameraPose']>;
   soloLayer(fx:FxObject,i:number){
     if(this.solo.get(fx.id)===i)this.solo.delete(fx.id);else this.solo.set(fx.id,i);
     void this.show(fx);
@@ -30,6 +34,11 @@ export class ObjectPreview {
   }
   async show(o: UnitObject | FxObject) {
     const revision = ++this.revision;
+    if(this.showing){
+      const last=this.showing.kind==='unit'?this.model:this.effect;
+      if(last)this.cameras.set(this.showing.key,last.cameraPose());
+    }
+    const key=o.kind+'/'+o.id;this.showing=undefined;
     cancelAnimationFrame(this.frame);
     this.controls.replaceChildren();
     this.host.removeAttribute('data-preview-id');
@@ -40,6 +49,7 @@ export class ObjectPreview {
         this.resize();
         await this.model.show(o);
         if (revision !== this.revision) return;
+        const camera=this.cameras.get(key);if(camera)this.model.restoreCamera(camera);
         const idle = o.motions.idle ?? 'idle';
         if (Object.hasOwn(motionAssets, idle)||bakedMotions.has(idle)||importedModels.has(o.model)) this.model.pose(idle, .24);
         const label = document.createElement('span'), reset = document.createElement('button');
@@ -51,7 +61,10 @@ export class ObjectPreview {
         const mappings={idle,...o.motions};
         for(const [slot,id] of Object.entries(mappings))clips.add(new Option(`${slot} · ${bakedMotions.get(id)?.name??id}`,id));
         play.textContent='播放动作';let running=false;
-        const pose=()=>this.model?.pose(clips.value,Number(range.value));
+        const remembered=this.unitPoses.get(key);
+        if(remembered&&[...clips.options].some(option=>option.value===remembered.clip)){clips.value=remembered.clip;range.value=String(remembered.phase);}
+        const pose=()=>{this.model?.pose(clips.value,Number(range.value));this.unitPoses.set(key,{clip:clips.value,phase:Number(range.value)});};
+        pose();
         clips.onchange=()=>{range.value='0';pose();};range.oninput=pose;
         play.onclick=()=>{running=!running;play.textContent=running?'暂停':'播放动作';let last=performance.now();
           const step=(now:number)=>{if(!running||revision!==this.revision||!this.host.clientHeight)return;const id=clips.value;
@@ -63,6 +76,7 @@ export class ObjectPreview {
         this.opening ??= openRenderCanvas(document.createElement('canvas')).then(({canvas, native}) => new EffectStage(canvas, native, true));
         const stage = this.effect = await this.opening;
         if (revision !== this.revision) return;
+        this.initialFxCamera??=stage.cameraPose();stage.restoreCamera(this.cameras.get(key)??this.initialFxCamera);
         this.host.replaceChildren(stage.canvas);
         this.resize();
         const draft=structuredClone(o),solo=this.solo.get(o.id);
@@ -104,6 +118,7 @@ export class ObjectPreview {
         seek(Math.min(duration,this.fxTimes.get(o.id)??Math.min(duration*.35,.36)));
       }
       this.host.dataset.previewId = o.id;
+      this.showing={key,kind:o.kind};
     } catch (err) {
       if (!this.effect) this.opening = undefined;
       if (revision === this.revision) this.error(String(err));

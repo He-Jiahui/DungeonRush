@@ -16,6 +16,7 @@ import { makeRng } from '../core/math';
 import { slotLabel, statLabel } from '../ui/format';
 import { iconArt } from '../ui/iconArt';
 import { askValues } from './workbench';
+const sessions=new Map<string,{snapshot:EquipmentTemplate;undo:EquipmentTemplate[];redo:EquipmentTemplate[];level:number;upgrade:number;depth:number}>();
 export function gearPage(host: HTMLElement, base: ItemBase, changed: () => void, open: (id: string) => void) {
   const t: EquipmentTemplate = structuredClone(
     equipmentTemplates.get(base.id) ?? {
@@ -27,7 +28,16 @@ export function gearPage(host: HTMLElement, base: ItemBase, changed: () => void,
     '<aside><h2>装备模板</h2></aside><section><h2>属性与掉落</h2></section><aside><h2>试算</h2></aside>';
   const [meta, form, sim] = host.children as unknown as [HTMLElement, HTMLElement, HTMLElement];
   meta.append(iconArt('item.' + t.id, t.icon));
+  const state=sessions.get(t.id)??{snapshot:structuredClone(t),undo:[],redo:[],level:20,upgrade:0,depth:6};sessions.set(t.id,state);
+  const restore=(back:boolean)=>{
+    const from=back?state.undo:state.redo,to=back?state.redo:state.undo,next=from.pop();if(!next)return;
+    to.push(state.snapshot);state.snapshot=structuredClone(next);installEquipment(structuredClone(next));changed();gearPage(host,next,changed,open);
+  };
+  const undo=command('撤销',()=>restore(true)),redo=command('重做',()=>restore(false));undo.id='gearUndo';redo.id='gearRedo';
+  undo.disabled=!state.undo.length;redo.disabled=!state.redo.length;meta.append(undo,redo);
   const commit = () => {
+    if(JSON.stringify(t)!==JSON.stringify(state.snapshot)){state.undo.push(state.snapshot);if(state.undo.length>60)state.undo.shift();state.redo=[];state.snapshot=structuredClone(t);}
+    undo.disabled=!state.undo.length;redo.disabled=!state.redo.length;
     installEquipment(structuredClone(t));
     changed();
     preview();
@@ -66,7 +76,7 @@ export function gearPage(host: HTMLElement, base: ItemBase, changed: () => void,
     n.onchange = () => {
       if (n.checkValidity() && Number.isFinite(n.valueAsNumber)) {
         set(n.valueAsNumber);
-        commit();
+        if(root===sim)preview();else commit();
       }
     };
     field(root, label, n);
@@ -159,9 +169,7 @@ export function gearPage(host: HTMLElement, base: ItemBase, changed: () => void,
     t.specialId ?? '',
     (v) => (t.specialId = v || undefined),
   );
-  let level = 20,
-    upgrade = 0,
-    depth = 6;
+  let level = state.level,upgrade = state.upgrade,depth = state.depth;
   form.append(command('编辑套装奖励',()=>{
     const def=SETS.find(s=>s.id===t.setId);
     if(!def){const d=dialogPage('套装奖励');d.append('请先在绿色套装字段选择一套装备。');return;}
@@ -184,6 +192,7 @@ export function gearPage(host: HTMLElement, base: ItemBase, changed: () => void,
   const output = document.createElement('output'),
     drops = document.createElement('p');
   const preview = () => {
+    Object.assign(state,{level,upgrade,depth});
     const item = gradedItem(
       'preview',
       t,

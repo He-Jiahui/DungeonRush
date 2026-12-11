@@ -7,7 +7,7 @@ import { contentBrowser, chooseAsset, dialogPage, command, dropRef, refKey, type
 import { assetLinks } from './assetLinks';
 import { units } from '../objects/install';
 import { iconArt } from '../ui/iconArt';
-import { modelPage } from './modelPage';
+import { modelPage,leaveModelPage } from './modelPage';
 import { ITEM_BASES,equipmentTemplates } from '../data/items';
 import { gearPage } from '../objects/gearPage';
 import {gearPowers} from '../data/gear/powers';
@@ -173,6 +173,7 @@ function edit(fn: (a: SkillAxis) => void) {
   redo = [];
   axis = next;
   drafts.set(axis.id, axis);
+  document.dispatchEvent(new CustomEvent('dr-document-dirty',{detail:{kind:'skill',id:axis.id,name:axis.display?.name??abilityName(definition(axis.id))}}));
   load();
   render();
   status('草稿已修改');
@@ -183,6 +184,7 @@ function history(from: SkillAxis[], to: SkillAxis[]) {
     to.push(axis);
     axis = a;
     drafts.set(a.id, a);
+    document.dispatchEvent(new CustomEvent('dr-document-dirty',{detail:{kind:'skill',id:a.id,name:a.display?.name??abilityName(definition(a.id))}}));
     load();
     render();
     status('草稿已修改');
@@ -1512,6 +1514,7 @@ setupObjects({
 const assetPageHost = document.createElement('section');
 assetPageHost.id = 'assetPageHost'; document.body.append(assetPageHost);
 const opened = new Map<string,AssetEntry>();
+const dirtyTabs=new Set<string>();
 let tabKey='';
 const unitCatalog = () => {
   const all = units();
@@ -1544,18 +1547,35 @@ function assetEntries(): AssetEntry[] {
 function markTab(r:AssetEntry) {
   tabKey=refKey(r);
   opened.set(refKey(r),r);
+  paintTabs();
+}
+function paintTabs(){
   el('assetTabs').replaceChildren(...[...opened.values()].map(v=>{
+    const container=document.createElement('span');container.className='document-tab';
     const b=command(v.name,()=>openAsset(v));b.title=v.id;b.ariaCurrent=String(refKey(v)===tabKey);b.dataset.tab=refKey(v);b.dataset.kind=v.kind;
-    if(drafts.has(v.id))b.textContent+='  •';return b;
+    if(dirtyTabs.has(refKey(v))||v.kind==='skill'&&drafts.has(v.id)){b.textContent+='  •';b.title+='（有未保存的修改）';}
+    const close=command('×',()=>{
+      if(opened.size===1)return;
+      const current=refKey(v)===tabKey;opened.delete(refKey(v));
+      if(current)openAsset([...opened.values()].at(-1)!);else paintTabs();
+    });close.className='tab-close';close.ariaLabel='关闭标签 '+v.name;close.disabled=opened.size===1;
+    container.append(b,close);return container;
   }));
 }
+document.addEventListener('dr-document-dirty',e=>{
+  const item=(e as CustomEvent<AssetEntry>).detail;
+  dirtyTabs.add(refKey(item));
+  if(opened.has(refKey(item)))opened.set(refKey(item),item);
+  else if(item.kind==='unit'||item.kind==='fx'){opened.set(refKey(item),item);tabKey=refKey(item);}
+  paintTabs();
+});
 function openAsset(r:AssetRef, key?:string) {
   if(['fx','unit','stats'].includes(document.body.dataset.page!)){
     try{previewObjectDrafts();}catch(e){report(e);return;}
   }
   const entry = 'name' in r ? r as AssetEntry : assetEntries().find(v=>refKey(v)===refKey(r));
   if(!entry)return report('找不到资产 '+r.id);
-  stop(); markTab(entry); assetPageHost.replaceChildren();
+  stop(); leaveModelPage();markTab(entry); assetPageHost.replaceChildren();
   if (r.kind==='skill') {
     showWorkspace('skill'); if(axis.id!==r.id)changeSkill(r.id); else {load();render();}
     if(key){selected=key;fields();lanes();} seek(frame);
@@ -1576,7 +1596,7 @@ function openAsset(r:AssetRef, key?:string) {
     if(m)void modelPage(assetPageHost,m,r.kind==='motion'?r.id:undefined).catch(report);
   } else {
     document.body.dataset.page='gear'; const item=ITEM_BASES.find(x=>x.id===r.id)!;
-    gearPage(assetPageHost,item,()=>{status('装备草稿已修改');drawer.refresh();},id=>openAsset({kind:'gear',id}));
+    gearPage(assetPageHost,item,()=>{document.dispatchEvent(new CustomEvent('dr-document-dirty',{detail:{kind:'gear',id:r.id,name:equipmentTemplates.get(r.id)?.name??item.name}}));status('装备草稿已修改');drawer.refresh();},id=>openAsset({kind:'gear',id}));
   }
 }
 function showLinks(r:AssetEntry) {
@@ -1638,7 +1658,10 @@ const drawer=contentBrowser({entries:assetEntries,open:openAsset,starred:r=>star
     }],['查看引用',()=>showLinks(r)]];
     if(r.kind==='motion'&&bakedMotions.has(r.id)){
       actions.push(['克隆',()=>{const m=structuredClone(bakedMotions.get(r.id)!);m.id='rt.'+unique();m.name+=' 副本';bakedMotions.set(m.id,m);document.dispatchEvent(new Event('dr-asset-created'));openAsset({kind:'motion',id:m.id});}]);
-      actions.push(['重命名',()=>askValues('动作名称',[['名称',r.name]],([name])=>{bakedMotions.get(r.id)!.name=name;document.dispatchEvent(new Event('dr-asset-created'));})) );
+      actions.push(['重命名',()=>askValues('动作名称',[['名称',r.name]],([name])=>{
+        bakedMotions.get(r.id)!.name=name;
+        document.dispatchEvent(new Event('dr-asset-created'));
+      })]);
     }
     if(r.kind==='flow'){
       const source=[...baseline].map(([id,a])=>drafts.get(id)??a).find(a=>a.flows?.some((f,i)=>flowAssetId(a.id,f,i)===r.id))!;
@@ -1669,7 +1692,7 @@ const drawer=contentBrowser({entries:assetEntries,open:openAsset,starred:r=>star
   }});
 configureReferences({open:openAsset,locate:drawer.locate,icon:studioIcon});
 installContextMenus(drawer.locate,openAsset);
-document.addEventListener('dr-asset-created',()=>{activeProject.motions=[...bakedMotions.values()];drawer.refresh();status('已生成重定向动作，保存到项目后生效');});
+document.addEventListener('dr-asset-created',e=>{activeProject.motions=[...bakedMotions.values()];const r=(e as CustomEvent<AssetRef>).detail;if(r)dirtyTabs.add(refKey(r));drawer.refresh();paintTabs();status('重定向动作草稿已更新');});
 el('drawerToggle').onclick=()=>drawer.show(!document.body.classList.contains('drawer-open'));
 el('formation').onclick=()=>formationEditor(formations.get(axis.id),preview.distance,assetEntries().filter(r=>r.kind==='unit'),f=>{
   if(f)formations.set(axis.id,f);else formations.delete(axis.id);
@@ -1714,6 +1737,9 @@ document.addEventListener('keydown',e=>{
   else if(['fx','unit'].includes(document.body.dataset.page!)&&e.ctrlKey&&['z','y','s'].includes(e.key.toLowerCase())){
     e.preventDefault();el(e.key.toLowerCase()==='s'?'objSave':e.key.toLowerCase()==='y'||e.shiftKey?'objRedo':'objUndo').click();
   }
+  else if(document.body.dataset.page==='gear'&&e.ctrlKey&&['z','y','s'].includes(e.key.toLowerCase())){
+    e.preventDefault();el(e.key.toLowerCase()==='s'?'save':e.key.toLowerCase()==='y'||e.shiftKey?'gearRedo':'gearUndo').click();
+  }
   else if(document.body.dataset.page==='skill'&&e.ctrlKey&&['s','z','y','d'].includes(e.key.toLowerCase())){
     e.preventDefault();el(({s:'save',z:e.shiftKey?'redo':'undo',y:'redo',d:'copy'} as Record<string,string>)[e.key.toLowerCase()]).click();
   }
@@ -1748,6 +1774,16 @@ const saveSuite = serverPanel(
       baseline.set(saved.id, saved);
       if (JSON.stringify(drafts.get(saved.id)) === JSON.stringify(saved)) drafts.delete(saved.id);
     }
+    for(const r of [...opened.values()]){
+      if(r.kind==='skill' && drafts.has(r.id))continue;
+      if(r.kind==='fx'||r.kind==='unit'){
+        const current=projectObjects().find(o=>o.kind===r.kind&&o.id===r.id),saved=data.objects.find(o=>o.kind===r.kind&&o.id===r.id);
+        if(JSON.stringify(current)!==JSON.stringify(saved))continue;
+      }
+      if(r.kind==='gear'&&JSON.stringify(equipmentTemplates.get(r.id))!==JSON.stringify(data.equipment?.find(t=>t.id===r.id)))continue;
+      dirtyTabs.delete(refKey(r));
+    }
+    paintTabs();
   },
 );
 requestAnimationFrame(() => {

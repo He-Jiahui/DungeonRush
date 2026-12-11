@@ -8,7 +8,12 @@ import {bakedMotions} from '../objects/motionData';
 import { importedModels } from '../objects/importedModel';
 let stage: ModelStage | undefined,
   generation = 0;
+const views=new Map<string,{clip:string;frame:number;camera:ReturnType<ModelStage['cameraPose']>;bone:number;skeleton:boolean;rootMotion:boolean;search:string}>();
+let capture:(()=>void)|undefined;
+export function leaveModelPage(){capture?.();capture=undefined;generation++;}
 export async function modelPage(host: HTMLElement, model: UnitObject, initial?: string) {
+  leaveModelPage();
+  const key=initial?'motion/'+initial:'model/'+model.model,view=views.get(key);
   const rev = ++generation;
   stage ??= new ModelStage();
   host.innerHTML = `<aside><h2>骨骼树</h2><label><input type="checkbox"> 显示骨架</label><div class="bone-tree"></div></aside>
@@ -26,7 +31,10 @@ export async function modelPage(host: HTMLElement, model: UnitObject, initial?: 
     else resize();
   });
   observer.observe(canvasHost);
-  host.querySelector<HTMLInputElement>('[type=checkbox]')!.onchange = (e) =>
+  const skeleton=host.querySelector<HTMLInputElement>('[type=checkbox]')!;
+  skeleton.checked=!!view?.skeleton;stage.showSkeleton(skeleton.checked);stage.rootMotion=view?.rootMotion??true;
+  if(view)stage.restoreCamera(view.camera);
+  skeleton.onchange = (e) =>
     stage!.showSkeleton((e.target as HTMLInputElement).checked);
   const bones = stage.bones();
   const mats = document.createElement('details'),
@@ -39,10 +47,12 @@ export async function modelPage(host: HTMLElement, model: UnitObject, initial?: 
     mats.append(line);
   }
   host.querySelector('aside')!.append(mats);
+  let selectedBone=view?.bone??-1;if(selectedBone>=0)stage.highlight(selectedBone);
   for (const [i, b] of bones.entries()) {
     let depth = 0;
     for (let j = b.parent; j >= 0; j = bones[j].parent) depth++;
-    const btn = command(b.name, () => stage!.highlight(i));
+    const btn = command(b.name, () => {selectedBone=i;stage!.highlight(i);host.querySelector('.bone-tree [aria-pressed=true]')?.setAttribute('aria-pressed','false');btn.ariaPressed='true';});
+    btn.ariaPressed=String(selectedBone===i);
     btn.style.paddingLeft = `${8 + depth * 9}px`;
     host.querySelector('.bone-tree')!.append(btn);
   }
@@ -59,7 +69,7 @@ export async function modelPage(host: HTMLElement, model: UnitObject, initial?: 
   const range = host.querySelector<HTMLInputElement>('[type=range]')!,
     play = host.querySelector<HTMLButtonElement>('footer button')!;
   let playing = false,
-    clip = clips.find(([id]) => id === initial) ?? clips[0];
+    clip = clips.find(([id]) => id === (view?.clip??initial)) ?? clips[0];
   if (importedModels.has(model.model)) {
     const label = document.createElement('label'),
       toggle = document.createElement('input');
@@ -93,8 +103,10 @@ export async function modelPage(host: HTMLElement, model: UnitObject, initial?: 
     );
   }
   search.oninput = list;
+  search.value=view?.search??'';
   list();
-  pose(0);
+  pose(view?.frame??0);
+  capture=()=>{playing=false;observer.disconnect();views.set(key,{clip:clip?.[0]??'',frame:Number(range.value),camera:stage!.cameraPose(),bone:selectedBone,skeleton:skeleton.checked,rootMotion:stage!.rootMotion,search:search.value});};
   range.oninput = () => pose(Number(range.value));
   play.onclick = () => {
     playing = !playing;

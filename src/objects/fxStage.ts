@@ -17,6 +17,9 @@ import { viewportControls } from '../timeline/viewportControls';
 
 /** A single reusable capture context, with the same authored layers and shaders as combat. */
 export class EffectStage {
+  private orbit?:ReturnType<typeof viewportControls>;
+  cameraPose(){return {position:this.camera.position.clone(),target:this.orbit?.target.clone()??new THREE.Vector3(0,.45,0)};}
+  restoreCamera(pose:ReturnType<EffectStage['cameraPose']>){this.camera.position.copy(pose.position);if(this.orbit){this.orbit.target.copy(pose.target);this.orbit.update();}else this.camera.lookAt(pose.target);}
   private scene = new THREE.Scene();
   private camera = new THREE.PerspectiveCamera(42, 1.5, 0.05, 200);
   private renderer: THREE.WebGLRenderer | NativeFrame['renderer'];
@@ -38,6 +41,7 @@ export class EffectStage {
     this.camera.lookAt(0, 0.45, 0);
     if (interactive) {
       const controls = viewportControls(this.camera, canvas, () => this.draw());
+      this.orbit=controls;
       controls.target.set(0, .45, 0);
       // The effects renderer is initialized below. Defer its first interactive redraw.
       queueMicrotask(() => controls.update());

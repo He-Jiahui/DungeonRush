@@ -407,6 +407,7 @@ function changed() {
     if(state){state.undo.push(state.current);if(state.undo.length>60)state.undo.shift();state.redo=[];state.current=structuredClone(draft);}
     else objectHistory.set(key,{current:structuredClone(draft),undo:[],redo:[]});
     drafts.set(key,draft);
+    document.dispatchEvent(new CustomEvent('dr-document-dirty',{detail:{kind:draft.kind,id:draft.id,name:draft.name}}));
   }
   message('草稿已修改');
 }

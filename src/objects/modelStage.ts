@@ -36,6 +36,8 @@ export class ModelStage {
   private imported?: Awaited<ReturnType<typeof instantiateModel>>;
   private generation=0;
   rootMotion=true;
+  cameraPose(){return {position:this.camera.position.clone(),target:this.controls.target.clone()};}
+  restoreCamera(pose:ReturnType<ModelStage['cameraPose']>){this.camera.position.copy(pose.position);this.controls.target.copy(pose.target);this.controls.update();this.render();}
   materials(){
     const values=new Set<string>();
     this.actor.traverse(o=>{if(o instanceof THREE.Mesh)for(const m of Array.isArray(o.material)?o.material:[o.material])values.add(m.name||m.type);});
