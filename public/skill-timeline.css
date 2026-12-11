@@ -1420,3 +1420,14 @@ dialog footer {
     display: none;
   }
 }
+.asset-reference[data-drag-state=compatible], .track[data-drag-state=compatible]{outline:2px solid #72b785;outline-offset:-2px;background-color:#203326}
+.asset-reference[data-drag-state=unavailable] {border-color:#424242}
+.ref-error{display:block;color:#ff9b88;font-size:11px;padding-top:3px}.ref-error:empty{display:none}
+.asset-reference.compact{display:grid;grid-template-columns:minmax(55px,31%) minmax(0,1fr);column-gap:4px;align-items:center;margin:2px 0;padding:4px;background:#242424;border:none;border-bottom:1px solid #181818;border-radius:0}
+.asset-reference.compact>h3{background:transparent;margin:0;padding:0;font-size:11px;font-weight:400;color:#c4c4c4;overflow-wrap:anywhere}
+.asset-reference.compact .reference-summary{min-width:0;background:#151515;border:1px solid #3e3e3e;border-radius:3px;padding:2px 4px;cursor:pointer}.asset-reference.compact .reference-summary strong{font-size:11px;font-weight:500}.asset-reference.compact .reference-summary code,.asset-reference.compact .reference-summary small{display:none}
+.asset-reference.compact .reference-summary img,.asset-reference.compact .reference-summary .dr-art {flex:none;display:block;width:24px;height:24px;background-repeat:no-repeat;object-fit:contain;border:0}
+.asset-reference.compact .reference-actions{grid-column:2;display:flex;gap:2px}.asset-reference.compact .reference-actions button{min-height:17px;font-size:10px;padding:0 3px;border:0;background:transparent;color:#a8b9cc}.asset-reference.compact .reference-actions button:hover{color:white;background:#404040}.asset-reference.compact .ref-error{grid-column:1/-1}
+.fitting-slots{display:grid;gap:2px 9px;grid-template-columns:repeat(auto-fit,minmax(230px,1fr))}.stat-workspace>details>summary{cursor:pointer;background:#303030;padding:5px 7px}
+@media(min-width:681px) and (min-height:741px){body.drawer-open{--sequence-height:clamp(156px,23vh,212px)}}
+.track-error{position:absolute;inset:0 auto auto 20%;z-index:3;background:#442c29;color:#ffbab0;padding:2px 8px;pointer-events:none}

@@ -1,5 +1,6 @@
 import { curveEditor } from '../timeline/curveEditor';
-import { command, chooseAsset, dropRef } from '../timeline/contentBrowser';
+import { command } from '../timeline/contentBrowser';
+import { assetReference } from '../timeline/assetReference';
 import { emitter, type FxObject } from './catalog';
 import { askValues } from './workbench';
 import { moduleEditor } from './moduleEditor';
@@ -39,22 +40,17 @@ export function fxEditor(
         l.asset = id;
         refresh(true);
       };
-      const btn = command('引用 · ' + l.asset, () =>
-        chooseAsset(
-          '选择引用特效',
-          assets()
-            .filter((id) => id !== fx.id)
-            .map((id) => ({ id, name: id, kind: 'fx' })),
-          (r) => assign(r.id),
-        ),
-      );
-      btn.ondragover = (e) => e.preventDefault();
-      btn.ondrop = (e) => {
-        e.preventDefault();
-        const r = dropRef(e);
-        if (r?.kind === 'fx' && r.id !== fx.id) assign(r.id);
-      };
-      panel.append(btn);
+      assetReference(panel, {
+        kind: 'fx',
+        id: l.asset.replace(/^native:/, ''),
+        label: '特效层引用',
+        choices: assets()
+          .filter((id) => id !== fx.id)
+          .map((id) => [id, id]),
+        replace: assign,
+        compact: true,
+        incompatible: '特效不能引用自身',
+      });
       return;
     }
     const em = l.emitter;

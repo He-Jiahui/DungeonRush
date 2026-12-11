@@ -17,7 +17,7 @@ import {installEquipment} from '../data/items';
 import {RigLibrary} from '../view/rig';
 import {PRESETS} from '../audio/presets';
 import {readPackage,uploadModel} from '../objects/modelPackage';
-import { assetReference } from './assetReference';
+import { assetReference,configureReferences } from './assetReference';
 import { showWorkspace } from './workspace';
 import { motionThumb } from '../objects/modelStage';
 import { trackDialog, laneColors } from './trackDialog';
@@ -616,6 +616,11 @@ function lanes() {
     };
     track.ondragover = (e) => e.preventDefault();
     if (lane) {
+      track.dataset.dropKind=lane.kind;
+      track.addEventListener('dr-drag-probe',e=>{
+        const ref=(e as CustomEvent<AssetRef>).detail;
+        if((ref.kind===lane.kind||ref.kind==='fx'&&lane.kind==='presentation')&&choicesFor(lane.kind).some(([id])=>id===ref.id))e.preventDefault();
+      });
       const plus = command('＋', () => pickClip(lane,frame/60));
       plus.title = `插入${lane.name}片段`; label.append(plus);
       track.ondblclick = ev => { if (ev.target === track) pickClip(lane,(ev.clientX-track.getBoundingClientRect().left)/track.clientWidth*end); };
@@ -624,7 +629,12 @@ function lanes() {
       e.preventDefault();
       const ref = dropRef(e);
       if (!ref || !lane) return;
-      if ((ref.kind !== lane.kind && !(ref.kind==='fx' && lane.kind==='presentation')) || !choicesFor(lane.kind).some(([id]) => id === ref.id)) return report(`此轨道需要兼容的${trackKindNames[lane.kind]}`);
+      if ((ref.kind !== lane.kind && !(ref.kind==='fx' && lane.kind==='presentation')) || !choicesFor(lane.kind).some(([id]) => id === ref.id)){
+        track.querySelector('.track-error')?.remove();
+        const feedback=document.createElement('output');feedback.className='track-error';feedback.setAttribute('role','alert');
+        feedback.textContent=ref.kind==='motion'&&lane.kind==='motion'?'动作骨架与当前施放单位不兼容':`此轨道需要${trackKindNames[lane.kind]}片段`;
+        track.append(feedback);window.setTimeout(()=>feedback.remove(),4000);return;
+      }
       add(ref.id, ((e.clientX - track.getBoundingClientRect().left) / track.clientWidth) * end, lane);
     };
     return track;
@@ -827,15 +837,8 @@ function fields() {
       thumbnail: (key, force) => thumbnail(kind, key, force),
       selected: () => drawer?.selected()?.kind === kind ? drawer.selected()?.id : undefined,
       open: key => openAsset({kind,id:key}),
-      locate: (key) => {
-        drawer.locate({kind,id:key});
-        select('kind').value = kind;
-        input('favorites').checked = false;
-        input('searchAsset').value = key;
-        asset = key;
-        const index = choicesFor(kind).filter(([k,v]) => (k+v).toLowerCase().includes(key.toLowerCase())).findIndex(([k]) => k === key);
-        showAssetPage(Math.max(0, Math.floor(index / assetsPerPage)));
-      },
+      locate: (key) => drawer.locate({kind,id:key}),
+      incompatible:kind==='motion'?'此动作的骨架与技能施放单位不兼容':'此字段需要兼容的特效资产',
     });
   }
   const item = c ?? e;
@@ -1555,8 +1558,7 @@ function removeAsset(r:AssetEntry) {
     if(!uses.length)void commit();else chooseAsset('选择替换资产',assetEntries().filter(a=>a.kind===r.kind&&a.id!==r.id),a=>void commit(a.id));
   }));
 }
-const drawer=contentBrowser({entries:assetEntries,open:openAsset,starred:r=>starred(refKey(r)),
-  icon:r=>{
+function studioIcon(r:AssetRef){
     if(r.kind==='skill')return iconArt('skill.'+r.id,definition(r.id).icon??'◇');
     if(r.kind==='gear')return iconArt('item.'+r.id,ITEM_BASES.find(v=>v.id===r.id)?.icon??'◇');
     if(['fx','motion','unit','model'].includes(r.kind)){
@@ -1567,7 +1569,9 @@ const drawer=contentBrowser({entries:assetEntries,open:openAsset,starred:r=>star
       void job.then(url=>{img.src=url;}).catch(()=>{});return img;
     }
     return undefined;
-  },
+}
+const drawer=contentBrowser({entries:assetEntries,open:openAsset,starred:r=>starred(refKey(r)),
+  icon:studioIcon,
   context:(ev,r,refresh)=>{
     const actions:[string,()=>void][]=[['打开编辑',()=>openAsset(r)],['查看引用',()=>showLinks(r)]];
     if(r.kind==='skill') actions.push(['克隆',()=>createSkill(drafts.get(r.id)??baseline.get(r.id)!,id=>openAsset({kind:'skill',id}))]);
@@ -1587,6 +1591,7 @@ const drawer=contentBrowser({entries:assetEntries,open:openAsset,starred:r=>star
        projectObjects().some(o=>o.id===r.id&&o.kind===r.kind&&(o.kind==='fx'||o.base!==o.id)))actions.push(['删除',()=>removeAsset(r)]);
     actions.push([starred(refKey(r))?'取消收藏':'收藏',()=>{favorite(refKey(r));refresh();}]);menu(ev,actions);
   }});
+configureReferences({open:openAsset,locate:drawer.locate,icon:studioIcon});
 el('drawerToggle').onclick=()=>drawer.show(!document.body.classList.contains('drawer-open'));
 el('browseCurrent').onclick=()=>{const current=opened.get(tabKey);if(current)drawer.locate(current);};
 const contentDock=el('contentDrawer'),glb=document.createElement('input');glb.type='file';glb.accept='.glb';glb.hidden=true;

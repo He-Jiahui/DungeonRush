@@ -19,6 +19,18 @@ export const kindLabels: Record<AssetKind, string> = {
 };
 export const refKey = (ref: AssetRef) => ref.kind + '/' + ref.id;
 const mime = 'application/x-dungeonrush-asset';
+let picked: AssetRef | undefined;
+export const pickedAsset = () => picked;
+export function highlightTargets(ref?: AssetRef) {
+  for (const node of document.querySelectorAll<HTMLElement>('[data-drop-kind]')) {
+    if (!ref) {
+      delete node.dataset.dragState;
+      continue;
+    }
+    const event = new CustomEvent<AssetRef>('dr-drag-probe', { detail: ref, cancelable: true });
+    node.dataset.dragState = node.dispatchEvent(event) ? 'unavailable' : 'compatible';
+  }
+}
 export function dropRef(ev: DragEvent): AssetRef | undefined {
   const kind = ev.dataTransfer?.getData(mime),
     id = ev.dataTransfer?.getData('text/plain');
@@ -157,6 +169,7 @@ export function contentBrowser(hooks: BrowserHooks) {
         b.append(name, type);
         b.onclick = () => {
           selected = r;
+          picked = r;
           grid.querySelector('[aria-pressed=true]')?.setAttribute('aria-pressed', 'false');
           b.ariaPressed = 'true';
         };
@@ -169,9 +182,12 @@ export function contentBrowser(hooks: BrowserHooks) {
         };
         b.ondragstart = (e) => {
           selected = r;
+          picked = r;
+          highlightTargets(r);
           e.dataTransfer?.setData(mime, r.kind);
           e.dataTransfer?.setData('text/plain', r.id);
         };
+        b.ondragend = () => highlightTargets();
         b.oncontextmenu = (e) => hooks.context(e, r, refresh);
         return b;
       }),

@@ -27,7 +27,7 @@ import { fxEditor } from './fxEditor';
 import { unitStatsPage } from './unitStatsPage';
 import {importedModels} from './importedModel';
 import {packModels,readPackage} from './modelPackage';
-import { command,dropRef,chooseAsset } from '../timeline/contentBrowser';
+import {assetReference} from '../timeline/assetReference';
 import { compatibleMotion } from '../timeline/assets';
 import { enemyLooks } from '../art/actorModels';
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -270,9 +270,7 @@ export function objectFields(
       const kind=key==='enemyId'?'unit':'fx';
       const ids=kind==='unit'?[...units().values()].filter(u=>!u.player).map(u=>({id:u.id,name:u.name,kind} as const)):fxIds().map(id=>({id,name:fxObject(id)?.name??id,kind} as const));
       const set=(id:string)=>{owner[key]=id;changed();};
-      const b=command(`${kind==='unit'?'召唤单位':'命中特效'} · ${ids.find(r=>r.id===v)?.name??v}`,()=>chooseAsset(title,ids,r=>set(r.id)));
-      b.ondragover=e=>e.preventDefault();b.ondrop=e=>{e.preventDefault();const r=dropRef(e);if(r?.kind===kind&&ids.some(x=>x.id===r.id))set(r.id);};
-      host.append(b);return;
+      assetReference(host,{kind,id:v,choices:ids.map(r=>[r.id,r.name]),label:kind==='unit'?'召唤单位':'命中特效',replace:set,compact:true});return;
     }
     if (v !== null && typeof v === 'object') {
       const details = document.createElement('details');
@@ -546,8 +544,7 @@ function draw() {
     button(pane,'属性与成长曲线',()=>unitStatsPage(o,changed));
     const slot=(label:string,kind:'skill'|'model'|'motion',id:string,choices:[string,string][],assign:(id:string)=>void)=>{
       const set=(value:string)=>{assign(value);changed();draw();};
-      const b=command(`${label} · ${choices.find(([key])=>key===id)?.[1]??(id||'选择资产')}`,()=>chooseAsset(label,choices.map(([key,name])=>({kind,id:key,name})),r=>set(r.id)));
-      b.ondragover=e=>e.preventDefault();b.ondrop=e=>{e.preventDefault();const r=dropRef(e);if(r?.kind===kind&&choices.some(([k])=>k===r.id))set(r.id);else message(`需要兼容的${label}资产`);};pane.append(b);
+      assetReference(pane,{label,kind,id,choices,replace:set,compact:true,incompatible:kind==='motion'?'动作骨架与当前单位模型不兼容':`当前单位不能引用该${label}`});
     };
     const models=[...units().values()].filter(u=>u.player===o.player&&u.model===u.id);
     slot('模型','model',o.model,[...models.map(u=>[u.id,u.name] as [string,string]),...[...importedModels.values()].map(m=>[m.id,m.name] as [string,string])],id=>{

@@ -64,6 +64,17 @@ try {
   await page.locator('#unitHome').click();
   await search.fill('mage'); await cards.locator('xpath=self::*[@data-asset="unit/mage"]').dblclick();
   await page.waitForSelector('#objPreview[data-preview-id=mage] canvas');
+  const modelRef=page.locator('#objectProperties .asset-reference[data-drop-kind=model]');
+  await type.selectOption('fx');await search.fill('ring');
+  await page.locator('.drawer-grid [data-asset="fx/ring"]').dragTo(modelRef);
+  assert.match(await modelRef.locator('.ref-error').textContent(),/需要模型/);
+  assert.equal(await modelRef.locator('code').textContent(),'mage');
+  await page.getByRole('button',{name:'属性与成长曲线'}).click();
+  await page.locator('.stat-workspace > details > summary').click();
+  const armor=page.locator('.fitting-slots .asset-reference').nth(2);
+  await type.selectOption('gear');await search.fill('wpn.');
+  await cards.first().dragTo(armor);
+  assert.match(await armor.locator('.ref-error').textContent(),/装备/);
   await page.locator('#fxHome').click();
   await search.fill('charge'); await page.locator('[data-asset="fx/charge"]').dblclick();
   await page.waitForSelector('#objPreview[data-preview-id=charge] canvas');
