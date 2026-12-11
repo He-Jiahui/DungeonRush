@@ -1,7 +1,7 @@
 import { validateAxis } from '../../src/timeline/validate';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { axes, applyAxis, type SkillAxis } from '../../src/timeline/axis';
+import { axes, applyAxis, liveClips, type SkillAxis } from '../../src/timeline/axis';
 import { arena, member, dummy, run, resetContent, ability, ofType } from '../sim/helpers';
 
 test('all registered and room skills load round-trippable editable axes', async () => {
@@ -22,6 +22,34 @@ test('all registered and room skills load round-trippable editable axes', async 
       a.events.filter((k) => k.phase === 'release' && !k.at).map((k) => k.effect),
     );
   }
+});
+
+test('muted lanes drop their combat keys and clips; lane references are validated', async () => {
+  const { installContent } = await import('../../src/content');
+  installContent();
+  const { getAbility } = await import('../../src/core/registry');
+  const axis = structuredClone(axes.get('tank.slam')!);
+  axis.tracks = [
+    { id: 'motion', name: '角色动作', kind: 'motion' },
+    { id: 'fx', name: '特效', kind: 'fx' },
+    { id: 'extra-fx', name: '附加特效', kind: 'fx', muted: true },
+    { id: 'battle', name: '战斗事件', kind: 'battle' },
+    { id: 'extra-hit', name: '附加判定', kind: 'battle', muted: true },
+  ];
+  const hit = { type: 'damage', amount: { base: 3 }, shape: { kind: 'target' } } as const;
+  axis.events.push({ key: 'muted-hit', phase: 'release', at: 0, effect: hit, track: 'extra-hit' });
+  axis.clips.push({ ...structuredClone(axis.clips.find((c) => c.kind === 'fx')!), key: 'muted-fx', track: 'extra-fx' });
+  validateAxis(axis);
+  const def = getAbility('tank.slam');
+  assert.ok(!applyAxis(def, axis).effects.includes(axis.events.at(-1)!.effect));
+  assert.ok(!liveClips(axis).some((c) => c.key === 'muted-fx'));
+  axis.tracks[4].muted = axis.tracks[2].muted = false;
+  assert.ok(applyAxis(def, axis).effects.includes(axis.events.at(-1)!.effect));
+  assert.ok(liveClips(axis).some((c) => c.key === 'muted-fx'));
+  axis.events.at(-1)!.track = 'extra-fx';
+  assert.throws(() => validateAxis(axis), /所在轨道不存在或类型不符/);
+  axis.events.at(-1)!.track = 'missing';
+  assert.throws(() => validateAxis(axis), /所在轨道不存在或类型不符/);
 });
 
 test('a second strike only lands once and cancels with its cast', () => {

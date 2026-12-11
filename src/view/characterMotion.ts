@@ -1,5 +1,5 @@
 import {unitObject} from '../objects/catalog';
-import {axes,phaseTime,clipTime} from '../timeline/axis';
+import {axes,phaseTime,clipTime,liveClips} from '../timeline/axis';
 import {compatibleMotion} from '../timeline/assets';
 import { Quaternion, type Bone } from 'three';
 import { unzlibSync } from 'three/addons/libs/fflate.module.js';
@@ -221,9 +221,10 @@ export function axisPose(bones:Bone[],rig:RigTemplate,e:ReplicatedEntity){
   const action=e.action;
   if(!action || !e.alive)return;
   const axis=axes.get(action.abilityId);
-  if(!axis?.clips.length)return;
+  const clips=axis?liveClips(axis):[];
+  if(!axis||!clips.length)return;
   const time=phaseTime(action,axis);
-  for(const clip of axis.clips){
+  for(const clip of clips){
     if(clip.kind!=='motion'||!compatibleMotion(clip.asset,rig.archetype,rig.look))continue;
     const t=time-clipTime(axis,clip);
     if(t<0||t>=clip.duration)continue;
@@ -233,7 +234,7 @@ export function axisPose(bones:Bone[],rig:RigTemplate,e:ReplicatedEntity){
     const target=bones.slice(offset+1,offset+1+count).map(b=>b.quaternion);
     if(target.length!==count)continue;
     let w=clip.blend>0?clamp(Math.min(t,clip.duration-t)/clip.blend):1;
-    const previous=axis.clips.filter(other=>other!==clip&&other.kind==='motion'&&clipTime(axis,other)<clipTime(axis,clip)&&compatibleMotion(other.asset,rig.archetype,rig.look));
+    const previous=clips.filter(other=>other!==clip&&other.kind==='motion'&&clipTime(axis,other)<clipTime(axis,clip)&&compatibleMotion(other.asset,rig.archetype,rig.look));
     const overlap=Math.max(0,...previous.map(other=>clipTime(axis,other)+other.duration-clipTime(axis,clip)));
     if(overlap>0&&t<overlap)w=Math.min(w,t/overlap);if(clip.transition==='smooth')w=w*w*(3-2*w);
     blend(target,key,(clip.trim+t*clip.speed)/library[key].duration,w,false);

@@ -4,11 +4,22 @@ import type { AbilityDef, ActionState, EffectDef, VfxSpec } from '../core/types'
 import type { WeaponAction } from '../core/weaponAction';
 
 export type Phase = 'windup' | 'release' | 'channel' | 'recovery' | 'pulse';
+export type TrackKind = 'motion' | 'fx' | 'battle';
+/** An authored timeline lane. Muted lanes are skipped by combat, presentation and replay alike. */
+export interface AxisTrack {
+  id: string;
+  name: string;
+  kind: TrackKind;
+  color?: string;
+  muted?: boolean;
+  locked?: boolean;
+}
 export interface BattleKey {
   key: string;
   phase: Phase;
   at: number;
   effect: EffectDef;
+  track?: string;
 }
 export const anchors = ['caster', 'weapon', 'handR', 'handL', 'target', 'ground', 'projectile'] as const;
 export interface AxisClip {
@@ -27,6 +38,7 @@ export interface AxisClip {
   trim: number;
   blend: number;
   transition?: 'linear' | 'smooth';
+  track?: string;
 }
 export type SkillRules = Pick<AbilityDef, 'name' | 'description' | 'cooldown'> &
   Partial<
@@ -70,6 +82,29 @@ export interface SkillAxis {
   source: { family: string; key: string; placement: string } | null;
   events: BattleKey[];
   clips: AxisClip[];
+  tracks?: AxisTrack[];
+}
+export const trackKindNames: Record<TrackKind, string> = { motion: '角色动作', fx: '特效', battle: '战斗事件' };
+/** Axes authored before lanes existed read as one default lane per kind. */
+export function axisTracks(axis: SkillAxis): AxisTrack[] {
+  return (
+    axis.tracks ??
+    (['motion', 'fx', 'battle'] as const).map((kind) => ({ id: kind, name: trackKindNames[kind], kind }))
+  );
+}
+export const itemKind = (item: AxisClip | BattleKey): TrackKind => ('asset' in item ? item.kind : 'battle');
+/** An item without a lane belongs to the first lane of its kind. */
+export function trackOf(axis: SkillAxis, item: AxisClip | BattleKey): AxisTrack | undefined {
+  const kind = itemKind(item);
+  return axisTracks(axis).find((t) => t.kind === kind && (item.track === undefined || t.id === item.track));
+}
+export function liveClips(axis: SkillAxis): AxisClip[] {
+  if (!axis.tracks?.some((t) => t.muted)) return axis.clips;
+  return axis.clips.filter((c) => !trackOf(axis, c)?.muted);
+}
+export function liveEvents(axis: SkillAxis): BattleKey[] {
+  if (!axis.tracks?.some((t) => t.muted)) return axis.events;
+  return axis.events.filter((k) => !trackOf(axis, k)?.muted);
 }
 export const axes = new Map(rows.map((axis) => [axis.id, axis]));
 for (const axis of activeProject.axes) {
@@ -82,7 +117,7 @@ export function applyAxis(def: AbilityDef, axis = axes.get(def.id)): AbilityDef 
   const release: EffectDef[] = [],
     pulses: EffectDef[] = [],
     timed: BattleKey[] = [];
-  for (const key of axis.events) {
+  for (const key of liveEvents(axis)) {
     effectKeys.set(key.effect, key.key);
     if (key.phase === 'release' && key.at === 0) release.push(key.effect);
     else if (key.phase === 'pulse') pulses.push(key.effect);

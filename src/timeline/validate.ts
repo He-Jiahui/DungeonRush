@@ -1,6 +1,6 @@
 import { fxObject } from '../objects/catalog';
 import schema from './axis-schema.json';
-import { axes, type SkillAxis } from './axis';
+import { axes, trackOf, type SkillAxis } from './axis';
 import { motionAssets, parts, spells } from './assets';
 type Node =
   | string
@@ -83,8 +83,21 @@ export function validateAxis(
   )
     throw Error('连击、闪避或动作接触点超出有效区间');
   const keys = new Set<string>();
+  const lanes = new Set<string>();
+  for (const t of a.tracks ?? []) {
+    if (
+      !t.id ||
+      lanes.has(t.id) ||
+      !t.name.trim() ||
+      !['motion', 'fx', 'battle'].includes(t.kind) ||
+      (t.color !== undefined && !/^#[0-9a-f]{6}$/i.test(t.color))
+    )
+      throw Error(`轨道 ${t.name || t.id} 的标识、名称、类型或颜色无效`);
+    lanes.add(t.id);
+  }
   for (const v of [...a.events, ...a.clips]) {
     if (!v.key || keys.has(v.key) || v.at < 0) throw Error(`片段 ${v.key} 的标识或时间无效`);
+    if (!trackOf(a, v)) throw Error(`片段 ${v.key} 所在轨道不存在或类型不符`);
     keys.add(v.key);
   }
   function effectRules(e: import('../core/types').EffectDef, key: string) {

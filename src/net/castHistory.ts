@@ -1,4 +1,4 @@
-import { axes } from '../timeline/axis';
+import { axes, liveClips } from '../timeline/axis';
 import type { IWorld, RestoredCast, SimEvent } from '../core/types';
 import { castDuration, contactTail } from '../core/castDuration';
 
@@ -70,7 +70,8 @@ class CastHistory {
             : event.type === 'projectileSpawn'
               ? 'projectile'
               : 'hit';
-    for (const clip of axes.get(id)?.clips ?? []) {
+    const axis = axes.get(id);
+    for (const clip of axis ? liveClips(axis) : []) {
       if (clip.kind !== 'fx' || clip.trigger !== trigger || (clip.event && clip.event !== event.timelineKey))
         continue;
       this.layers.push({

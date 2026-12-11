@@ -1,4 +1,4 @@
-import {axes} from '../../timeline/axis';
+import {axes,liveClips} from '../../timeline/axis';
 import {fxObject} from '../../objects/catalog';
 import {authoredSourceClip, expandFx} from '../../objects/render';
 import {spells} from '../../timeline/assets';
@@ -52,7 +52,7 @@ function sourcesForLoadout(id:string):Source[] {
   const axis=axes.get(id), base=sourceForAbility(id);
   const replacement=axis && authoredSourceClip(axis);
   const sources=base && !replacement && axis?.sourceGain!==0 ? [base] : [];
-  const clips=axis?.clips??[];
+  const clips=axis?liveClips(axis):[];
   for(const clip of replacement ? [...clips,replacement] : clips){
     if(clip.kind!=='fx')continue;
     for(const leaf of expandFx(clip)){

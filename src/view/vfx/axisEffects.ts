@@ -3,7 +3,7 @@ import {PropagationLayer} from './propagationLayer';
 import { AuthoredParticles, authoredSourceClip, emitterPoints, expandFx, placeLeaf, type Leaf } from '../../objects/render';
 import { sourceDuration } from '../../objects/catalog';
 import * as THREE from 'three';
-import { axes, type AxisClip } from '../../timeline/axis';
+import { axes, liveClips, type AxisClip } from '../../timeline/axis';
 import { parts, spells } from '../../timeline/assets';
 import { arcPool, beamPool, pillarPool, ringPool, shellPool, type MeshPool } from '../fxpools';
 import type { FxDeps } from '../fx';
@@ -95,10 +95,10 @@ export class AxisEffects {
     const id = 'abilityId' in e ? e.abilityId : shot?.abilityId;
     if (!id) return;
     const axis = axes.get(id);
-    let clips = preview ?? axis?.clips;
+    let clips = preview ?? (axis && liveClips(axis));
     if (!preview && axis && e.type === 'abilityRelease') {
       const source = authoredSourceClip(axis);
-      if (source) clips = [...axis.clips, source];
+      if (source) clips = [...liveClips(axis), source];
     }
     if (!clips?.length) return;
     const trigger =
