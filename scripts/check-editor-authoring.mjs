@@ -118,6 +118,52 @@ try {
     'round trip preserved graph, curves, references, frame and damage',
     await p.locator('#log').textContent(),
   );
+  // Deleting a project effect must rewrite its sole reference and be recoverable after a reload.
+  await open('fx', 'ring');
+  await p.locator('.drawer-grid [data-asset="fx/ring"]').click({ button: 'right' });
+  await p.locator('#objectMenu').getByRole('button', { name: '克隆', exact: true }).click();
+  await p.locator('.objPrompt form button').click();
+  const fxId = await p.locator('#objId').textContent();
+  assert.ok(fxId.startsWith('custom.fx.'));
+  await open('skill', id);
+  await p.locator(`.block[data-key="${k}"]`).click();
+  await filter.selectOption('fx');
+  await search.fill(fxId);
+  const createdFx = p.locator(`.drawer-grid [data-asset="fx/${fxId}"]`);
+  await createdFx.dragTo(p.locator('.asset-reference[data-field="片段资产"]'));
+  assert.equal(await p.locator('.asset-reference[data-field="片段资产"] code').textContent(), fxId);
+  await createdFx.click({ button: 'right' });
+  await p.locator('#objectMenu').getByRole('button', { name: '删除', exact: true }).click();
+  const deletion = p.locator('dialog[open]').last();
+  assert.ok((await deletion.textContent()).includes(id));
+  await deletion.getByRole('button', { name: '替换全部引用并删除…' }).click();
+  await p.locator('dialog[open]').last().getByRole('searchbox').fill('ring');
+  await p
+    .locator('dialog[open]')
+    .last()
+    .locator('.studio-choices button')
+    .filter({ hasText: /ring$/ })
+    .first()
+    .click();
+  await p.waitForFunction(
+    () =>
+      !!document.querySelector('#contentDrawer footer button:last-child')?.textContent.includes('撤销删除'),
+  );
+  await p.locator('#drawerToggle').click();
+  await open('skill', id);
+  await p.locator(`.block[data-key="${k}"]`).click();
+  assert.equal(await p.locator('.asset-reference[data-field="片段资产"] code').textContent(), 'ring');
+  await p.getByRole('button', { name: '撤销删除', exact: true }).click();
+  await p.waitForFunction(
+    () =>
+      document.querySelector('#outlineRows summary') &&
+      !document.querySelector('#contentDrawer footer')?.textContent.includes('撤销删除'),
+  );
+  await p.locator('#drawerToggle').click();
+  await open('skill', id);
+  await p.locator(`.block[data-key="${k}"]`).click();
+  assert.equal(await p.locator('.asset-reference[data-field="片段资产"] code').textContent(), fxId);
+  console.log('Replacing references, deletion and undo restored the exact clip and its asset');
   assert.deepEqual(errors, []);
 } finally {
   await browser.close();

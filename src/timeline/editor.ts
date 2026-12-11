@@ -1568,6 +1568,7 @@ document.addEventListener('dr-document-dirty',e=>{
   if(opened.has(refKey(item)))opened.set(refKey(item),item);
   else if(item.kind==='unit'||item.kind==='fx'){opened.set(refKey(item),item);tabKey=refKey(item);}
   paintTabs();
+  if(document.body.classList.contains('drawer-open'))drawer.refresh();
 });
 function openAsset(r:AssetRef, key?:string) {
   if(['fx','unit','stats'].includes(document.body.dataset.page!)){
