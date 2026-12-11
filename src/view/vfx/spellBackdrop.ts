@@ -1,17 +1,39 @@
 import * as THREE from 'three';
 import { hostRasterSnapshot } from './hostRasterState';
 
+export function spellTargetState(renderer: THREE.WebGLRenderer) {
+  return {
+    ...hostRasterSnapshot(renderer.getContext() as WebGL2RenderingContext),
+    target: renderer.getRenderTarget(),
+    face: renderer.getActiveCubeFace(),
+    level: renderer.getActiveMipmapLevel(),
+  };
+}
+
 /** Preserve scene colour across the donor renderers, including opaque models and custom node shaders. */
 export class SpellBackdrop {
   private readonly saved = new THREE.WebGLRenderTarget(1, 1, { depthBuffer: false, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter });
   private readonly material = new THREE.RawShaderMaterial({
-    uniforms: { backdrop: { value: this.saved.texture }, keep: { value: .8 },after:{value:this.saved.texture},tint:{value:new THREE.Color(0xffffff)},gain:{value:1},graded:{value:false} },
-    vertexShader: `attribute vec3 position; varying vec2 vUv;
-      void main(){vUv=position.xy*.5+.5;gl_Position=vec4(position.xy,0.,1.);}`,
-    fragmentShader: `precision highp float; uniform sampler2D backdrop; uniform float keep; uniform sampler2D after;uniform vec3 tint;uniform float gain;uniform bool graded; varying vec2 vUv;
-      void main(){vec3 base=texture2D(backdrop,vUv).rgb;vec3 delta=texture2D(after,vUv).rgb-base;gl_FragColor=graded?vec4(base+delta*tint*gain,1.):vec4(base,keep);}`,
+    name: 'Source spell colour grade',
+    glslVersion: THREE.GLSL3,
+    uniforms: {
+      backdrop: { value: this.saved.texture }, after: { value: this.saved.texture },
+      tint: { value: new THREE.Color(0xffffff) }, gain: { value: 1 }, graded: { value: false },
+    },
+    // renderBufferDirect can run before a detached mesh has uploaded any attributes.
+    vertexShader: `out vec2 vUv;
+      void main(){
+        vUv=vec2(float((gl_VertexID << 1) & 2),float(gl_VertexID & 2));
+        gl_Position=vec4(vUv*2.-1.,0.,1.);
+      }`,
+    fragmentShader: `precision highp float; uniform sampler2D backdrop; uniform sampler2D after;uniform vec3 tint;uniform float gain;uniform bool graded; in vec2 vUv; out vec4 fragColor;
+      void main(){
+        vec3 base=texture(backdrop,vUv).rgb;
+        if(graded)fragColor=vec4(base+(texture(after,vUv).rgb-base)*tint*gain,1.);
+        else fragColor=vec4(base,1.);
+      }`,
     transparent: true, depthTest: false, depthWrite: false, toneMapped: false,
-    blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
+    blending: THREE.CustomBlending, blendSrc: THREE.OneMinusConstantColorFactor, blendDst: THREE.ConstantColorFactor,
     blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor,
   });
   private readonly geometry = new THREE.BufferGeometry().setAttribute('position',
@@ -22,8 +44,8 @@ export class SpellBackdrop {
 
   capture(renderer: THREE.WebGLRenderer) {
     const gl = renderer.getContext() as WebGL2RenderingContext;
-    const target = renderer.getRenderTarget(), face = renderer.getActiveCubeFace(), level = renderer.getActiveMipmapLevel();
-    const {bounds,source,previousRead,scissorBox,clear,scissor} = hostRasterSnapshot(gl);
+    const state = spellTargetState(renderer);
+    const {bounds,source,previousRead,scissor,target,face,level} = state;
     const [x,y,width,height] = bounds;
     // Read the host state together, before the copy submits more GPU work.
     // Both donor renderers restore this same state between their passes.
@@ -50,16 +72,32 @@ export class SpellBackdrop {
       gl.viewport(x,y,width,height);
       if (scissor) gl.enable(gl.SCISSOR_TEST); else gl.disable(gl.SCISSOR_TEST);
     }
-    return {source,previousRead,bounds,scissorBox,scissor,clear,target,face,level};
+    return state;
   }
-
-  blend(renderer: THREE.WebGLRenderer, camera: THREE.Camera, keep: number) {
-    this.material.uniforms.keep.value = keep;
-    renderer.renderBufferDirect(camera,this.scene,this.geometry,this.material,this.quad,null);
-  }
-  grade(renderer:THREE.WebGLRenderer,camera:THREE.Camera,after:SpellBackdrop,tint:THREE.Color,gain:number){
-    const u=this.material.uniforms;u.after.value=after.saved.texture;u.tint.value.copy(tint);u.gain.value=gain;u.graded.value=true;
-    try{renderer.renderBufferDirect(camera,this.scene,this.geometry,this.material,this.quad,null);}finally{u.graded.value=false;}
+  grade(renderer: THREE.WebGLRenderer, camera: THREE.Camera, after: SpellBackdrop, tint: THREE.Color, gain: number) {
+    const target = renderer.getRenderTarget();
+    const material = this.material;
+    const weight = material.blendColor.copy(tint).multiplyScalar(gain);
+    // The current colour attachment still contains the spell. Fixed-function blending
+    // computes base * (1 - weight) + destination * weight, independently for each channel.
+    const linear = target && THREE.ColorManagement.getTransfer(target.texture.colorSpace) === THREE.LinearTransfer
+      && target.texture.internalFormat !== 'SRGB8_ALPHA8';
+    if (linear && !target.samples && Math.min(weight.r, weight.g, weight.b) >= 0 && Math.max(weight.r, weight.g, weight.b) <= 1) {
+      renderer.renderBufferDirect(camera, this.scene, this.geometry, material, this.quad, null);
+      return;
+    }
+    after.capture(renderer);
+    material.blendColor.setRGB(0, 0, 0);
+    const u = material.uniforms;
+    u.after.value = after.saved.texture;
+    u.tint.value.copy(tint);
+    u.gain.value = gain;
+    u.graded.value = true;
+    try {
+      renderer.renderBufferDirect(camera, this.scene, this.geometry, material, this.quad, null);
+    } finally {
+      u.graded.value = false;
+    }
   }
   dispose() {this.saved.dispose();this.material.dispose();this.geometry.dispose();}
 }

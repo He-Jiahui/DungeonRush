@@ -43,6 +43,30 @@ const code = (await build({stdin:{contents:`
     }
     saved.dispose();release();return errors;
   };
+  window.checkFirstGrade = gain => {
+    const base = new SpellBackdrop(), result = new SpellBackdrop();
+    const surface = new THREE.WebGLRenderTarget(4,4);
+    const sample = new THREE.Scene(), ctx = gl.getContext();
+    const pixels = new Uint8Array(4);
+    // Call from a live render as the spell layer does, without rendering its detached quad beforehand.
+    sample.onAfterRender = () => {
+      ctx.clearColor(.8,.2,.4,1);
+      ctx.clear(ctx.COLOR_BUFFER_BIT);
+      base.capture(gl);
+      ctx.clearColor(.2,1,.8,.6);
+      ctx.clear(ctx.COLOR_BUFFER_BIT);
+      base.grade(gl,cam,result,new THREE.Color(.5,1,.25),gain);
+    };
+    try {
+      gl.setRenderTarget(surface);
+      gl.render(sample,cam);
+      gl.readRenderTargetPixels(surface,2,2,1,1,pixels);
+      return Array.from(pixels);
+    } finally {
+      gl.setRenderTarget(null);
+      base.dispose();result.dispose();surface.dispose();
+    }
+  };
   window.trackRaster = () => {trackHostRaster(gl.getContext(),gl.domElement);};
   async function frame(obstacle=false) {
     const wall = new THREE.Mesh(new THREE.BoxGeometry(40,35,.4),new THREE.MeshBasicMaterial({color:0}));
@@ -137,6 +161,11 @@ try {
   assert.deepEqual(await page.evaluate(()=>window.checkBackdrop(false)),[0,0,0,0]);
   assert.deepEqual(await page.evaluate(()=>window.checkBackdrop(true)),[0,0,0,0]);
   await page.evaluate(()=>window.trackRaster());
+  // base + (spell - base) * tint * gain, preserving the destination alpha.
+  for(const [gain,expected] of [[.5,[.65,.60,.45,.60]],[2,[.20,1,.60,.60]]]){
+    const graded=await page.evaluate(g=>window.checkFirstGrade(g),gain);
+    expected.forEach((v,i)=>assert.ok(Math.abs(graded[i]-255*v)<=1,'First spell grade: '+graded));
+  }
   const only=process.argv.slice(2);
   const report=only.length?`check-${only.join('-')}.json`:'check.json';
   const results=[], failures=[];

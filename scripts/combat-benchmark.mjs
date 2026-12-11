@@ -131,7 +131,7 @@ try {
       observePass(fx?.referenceCasts?.nodes,'render','sourceNodeDraw');
       observePass(fx?.referenceCasts?.glsl,'render','sourceGLSLDraw');
       observePass(fx?.referenceCasts?.backdrop,'capture','backdropCapture');
-      observePass(fx?.referenceCasts?.backdrop,'blend','backdropBlend');
+      observePass(fx?.referenceCasts?.backdrop,'grade','backdropGrade');
       observePass(fx?.nativeTimeline,'update','settlementUpdate');
     }
     attachPassTimers();
