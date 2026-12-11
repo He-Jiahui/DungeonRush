@@ -1,6 +1,5 @@
 import {axes} from '../../timeline/axis';
 import {fxObject} from '../../objects/catalog';
-import {authoredSourceClip, expandFx} from '../../objects/render';
 import {spells} from '../../timeline/assets';
 import {roomCastById} from '../../run/beats/casts';
 import * as THREE from 'three';
@@ -49,26 +48,12 @@ export function sourceForAbility(id:string):Source|undefined {
 }
 
 function sourcesForLoadout(id:string):Source[] {
-  const axis=axes.get(id), base=sourceForAbility(id);
-  const replacement=axis && authoredSourceClip(axis);
-  const sources=base && !replacement && axis?.sourceGain!==0 ? [base] : [];
-  const clips=axis?.clips??[];
-  for(const clip of replacement ? [...clips,replacement] : clips){
-    if(clip.kind!=='fx')continue;
-    for(const leaf of expandFx(clip)){
-      const source=!leaf.emitter && spells.get(leaf.clip.asset);
-      if(source)sources.push(source);
-    }
+  const base=sourceForAbility(id), sources=base&&axes.get(id)?.sourceGain!==0?[base]:[];
+  for(const clip of axes.get(id)?.clips??[]){
+    const source=clip.kind==='fx'?spells.get(clip.asset):undefined;
+    if(source)sources.push(source);
   }
   return sources;
-}
-function loadoutSources(ids:readonly string[]) {
-  const variants=new Map<string,{id:string;source:Source}>();
-  for(const id of new Set(ids))for(const source of sourcesForLoadout(id)){
-    const key=sourceWarmupKey(source,source.placement==='line'?1:0);
-    if(!variants.has(key))variants.set(key,{id,source});
-  }
-  return variants;
 }
 export function referenceLifetime(id:string) {
   return castDuration(hasAbility(id)?getAbility(id):roomCastById.get(id)!);
@@ -200,12 +185,10 @@ export class ReferenceCasts {
 
   preload(_name:string, ids:readonly string[] = [], host?:THREE.WebGLRenderer,native?:NativeFrame) {
     if (typeof document === 'undefined') return;
-    return this.prepareSources(loadoutSources(ids),host,native);
-  }
-  private prepareSources(variants:ReturnType<typeof loadoutSources>,host?:THREE.WebGLRenderer,native?:NativeFrame) {
     const generation=this.programs.generation;
     const jobs: Promise<unknown>[] = [];
-    for(const {id,source} of variants.values()){
+    for (const id of ids) {
+      for(const source of sourcesForLoadout(id)){
         const loaded=loadSourceSpell(source.family,source.key);
         const job=host || native ? track(loaded.then(lib=>{
           if(generation!==this.programs.generation)return;
@@ -214,22 +197,23 @@ export class ReferenceCasts {
           return (lib.nodeRenderer ? this.nodePrograms : this.programs).request(host,lib,distance);
         })) : loaded;
         jobs.push(job.catch(error=>console.error(`Prepare spell ${id}`,error)));
+      }
     }
     return Promise.all(jobs);
   }
   prepareLoadout(ids:readonly string[],host?:THREE.WebGLRenderer,native?:NativeFrame) {
     this.host = host;
     this.native = native;
-    const variants=loadoutSources(ids);
-    const sources=new Set(variants.keys());
-    const key=[...sources].sort().join('|');
+    const equipped=[...new Set(ids)];
+    const sources=equipped.flatMap(id=>sourcesForLoadout(id).map(source=>sourceWarmupKey(source,source.placement==='line'?1:0)));
+    const key=sources.slice().sort().join('|');
     if(this.loadoutKey!==key){
-      this.programs.retain(sources);
-      this.nodePrograms.retain(sources);
-      this.nativeGLSLPrograms.retain(sources);
+      this.programs.retain(new Set(sources));
+      this.nodePrograms.retain(new Set(sources));
+      this.nativeGLSLPrograms.retain(new Set(sources));
       this.loadoutKey=key;
     }
-    if(typeof document!=='undefined')return this.prepareSources(variants,host,native);
+    return this.preload('',equipped,host,native);
   }
   private async warmNative(frame:NativeFrame,lib:Awaited<ReturnType<typeof loadSourceSpell>>,distance:number) {
     if(lib.nodeRenderer)return this.nodePrograms.request(frame.renderer,lib,distance,frame);
