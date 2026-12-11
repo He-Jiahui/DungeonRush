@@ -48,6 +48,29 @@ if(target){
   frame.spellSamples=target.samples;
   await frame.prepareSpellPasses(target);
 }
+window.checkSpellGrade = async (gain) => {
+  const renderer=frame.renderer, oldColor=renderer.getClearColor(new T.Color()), oldAlpha=renderer.getClearAlpha();
+  const originalCopy=renderer.copyTextureToTexture;
+  let copies=0, reads=[];
+  renderer.copyTextureToTexture=function(...args){copies++;return originalCopy.apply(this,args);};
+  const sample=()=>renderer.readRenderTargetPixelsAsync(frame.world,3,4,1,1);
+  const fill=(color,alpha)=>{renderer.setClearColor(new T.Color(...color),alpha);renderer.clear(true,false,false);};
+  const draw=()=>{
+    fill([.22,1.8,.65],.62);
+    reads.push(sample());
+    frame.spell(()=>{
+      fill([5.1,.15,1.9],.23);
+      reads.push(sample());
+    },new T.Color(.8,.5,.2),gain);
+    reads.push(sample());
+  };
+  try{
+    if(target)frame.drawOverlay(target,null,scene,camera,draw);
+    else frame.draw(scene,camera,draw);
+    const values=await Promise.all(reads);
+    return {copies,values:values.map(p=>Array.from(p.slice(0,4),v=>T.DataUtils.fromHalfFloat(v)))};
+  }finally{renderer.copyTextureToTexture=originalCopy;renderer.setClearColor(oldColor,oldAlpha);}
+};
 window.checkEyeDepth=async()=>{
   const probeScene=new T.Scene(),lens=new T.PerspectiveCamera(50,1,.3,400);
   const quad=new T.Mesh(new T.PlaneGeometry(100,100),new T.MeshBasicMaterial());
@@ -292,6 +315,17 @@ try {
   });
   await page.goto(`http://127.0.0.1:${server.address().port}`);
   await page.waitForFunction(()=>window.check);
+  for(const gain of [2,7]){
+    const {copies,values:[base,spell,graded]}=await page.evaluate(g=>window.checkSpellGrade(g),gain);
+    console.log({gain,copies,base,spell,graded});
+    const weights=[.8,.5,.2,0].map(c=>c*.2*gain);
+    assert.equal(copies,multisampled || Math.max(...weights)>1 ? 2 : 1);
+    assert.ok(base[1]>1 && spell[0]>1 && base[3]!==spell[3]);
+    for(let i=0;i<4;i++){
+      const expected=base[i]+(spell[i]-base[i])*weights[i];
+      assert.ok(Math.abs(graded[i]-expected)<.004,'HDR spell grade '+i+': '+graded[i]+' vs '+expected);
+    }
+  }
   const distances=await page.evaluate(()=>window.checkEyeDepth());
   const emitter=await page.evaluate(()=>window.checkEmitter());
   console.log({emitter});

@@ -1,5 +1,6 @@
 import { ACESFilmicToneMapping, AlwaysDepth, Camera, Color, DepthTexture, Group, HalfFloatType, LinearFilter, Material, Mesh, NearestFilter, Object3D, PerspectiveCamera, RedFormat, RenderTarget, Scene, ShaderMaterial, Vector2 } from 'three';
 import { type PostProcessing, WebGPURenderer, NodeMaterial, PMREMGenerator, QuadMesh } from 'three/webgpu';
+import type { Texture } from 'three';
 import { ivec2, outputStruct, screenCoordinate, screenSize, texture, textureLoad, uniform, vec4, wgslFn } from 'three/tsl';
 import { bloom } from 'three/addons/tsl/display/BloomNode.js';
 import { particleMaterial } from './particles';
@@ -8,6 +9,7 @@ import { greywolfMaterial } from './greywolf-materials';
 import { combatMaterial, loadSourcePrograms, syncPipelineState } from './combat-materials';
 import { particleGeometry } from './particle-geometry';
 import { pointSpriteMesh } from './point-sprites';
+import { SpellGrade } from './spell-grade';
 
 function depthPacker(depthTexture:DepthTexture){
   const packMaterial=new NodeMaterial();
@@ -46,6 +48,7 @@ export class NativeFrame {
   private readonly after = this.before.clone();
   private readonly tint = uniform(new Color());
   private readonly composite = new QuadMesh(new NodeMaterial());
+  private grade?:SpellGrade;
   private readonly packedDepth = new RenderTarget(1,1,{count:2,depthTexture:new DepthTexture(1,1),magFilter:NearestFilter,minFilter:NearestFilter});
   softDepthTexture(family:string){return family==='shots2'?this.packedDepth.textures[1]:this.packedDepth.depthTexture!;}
   private readonly pack = depthPacker(this.worldTarget.depthTexture!);
@@ -98,6 +101,7 @@ export class NativeFrame {
   async prepareSpellPasses(target:RenderTarget=this.worldTarget) {
     const r=this.renderer,previous=r.getRenderTarget();
     try {
+      this.grade??=await SpellGrade.prepare(this.device);
       this.initTarget(this.before);
       this.initTarget(this.after);
       r.setRenderTarget(target);
@@ -270,18 +274,30 @@ export class NativeFrame {
   spell(draw:()=>void,tint?:Color,gain=1) {
     const r=this.renderer;
     this.resizeTarget(this.before,this.world);
-    this.resizeTarget(this.after,this.world);
     r.copyTextureToTexture(this.world.texture,this.before.texture);
     const clear=r.autoClear;
     try {
       r.autoClear=false;
       draw();
       r.setRenderTarget(this.world);
-      r.copyTextureToTexture(this.world.texture,this.after.texture);
       this.tint.value.setRGB(1,1,1);
       if(tint)this.tint.value.copy(tint);
       this.tint.value.multiplyScalar(.2*gain);
-      this.composite.render(r);
+      const color=this.tint.value;
+      const backend=r.backend as typeof r.backend & {get(texture:Texture):{texture:GPUTexture}};
+      const target=backend.get(this.world.texture).texture;
+      const viewport=this.world.viewport;
+      const fullFrame=viewport.x===0 && viewport.y===0 && viewport.z===target.width && viewport.w===target.height;
+      if(this.grade && !this.world.samples && target.format==='rgba16float' && target.depthOrArrayLayers===1 &&
+          target.mipLevelCount===1 && fullFrame && !this.world.scissorTest && !r.getScissorTest() &&
+          Math.min(color.r,color.g,color.b)>=0 && Math.max(color.r,color.g,color.b)<=1){
+        this.grade.draw(backend.get(this.before.texture).texture,target,color);
+        r.info.update(this.composite,3,1);
+      }else{
+        this.resizeTarget(this.after,this.world);
+        r.copyTextureToTexture(this.world.texture,this.after.texture);
+        this.composite.render(r);
+      }
     } finally {r.autoClear=clear;r.setRenderTarget(this.world);}
   }
   draw(scene: Scene,camera:PerspectiveCamera,effects:()=>void) {
