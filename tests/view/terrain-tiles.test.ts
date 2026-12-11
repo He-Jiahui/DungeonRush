@@ -5,6 +5,7 @@ import {Disposer} from '../../src/view/util';
 import {addTerrainTiles} from '../../src/view/scenes/terrain-tiles';
 import {valeMeadow} from '../../src/view/scenes/vale-meadow';
 import {valeSurface} from '../../src/view/scenes/vale';
+import {MeshStandardNodeMaterial} from 'three/webgpu';
 import {sealedSurface} from '../../src/view/scenes/sealed';
 import {combatMaterial} from '../../src/view/webgpu/combat-materials.js';
 import {buildLayout} from '../../src/run';
@@ -25,7 +26,8 @@ test('Reliquary walls, paving and fittings bind their authored material layers o
     assert.equal(paint.wet, true);
     assert.equal(!!paint.axisAligned, mat !== fittings);
     const native = combatMaterial(mat, new Mesh());
-    assert.ok(native?.colorNode && native.normalNode && native.roughnessNode);
+    assert.ok(native instanceof MeshStandardNodeMaterial);
+    assert.ok(native.colorNode && native.normalNode && native.roughnessNode);
     assert.equal(!!native.emissiveNode, mat === fittings);
     native.dispose();
   }
