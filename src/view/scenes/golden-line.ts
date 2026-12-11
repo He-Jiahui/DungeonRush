@@ -3,6 +3,7 @@ import site from '../../../assets/golden-line/navigation.json';
 import type { NativeFrame } from '../webgpu/frame';
 import type { DungeonLayout } from '../../core/types';
 import type { StandaloneScene } from './standalone';
+import { CanvasFxaa } from './canvas-fxaa';
 
 interface NativeRide {
   renderer: { domElement: HTMLCanvasElement };
@@ -130,6 +131,7 @@ export function createGoldenLineScene(layout:DungeonLayout, content:THREE.Scene,
   canvas.before(frame);
   const abort=new AbortController();
   let native: NativeRide | undefined, drawRide:ReturnType<typeof driveRide>|undefined;
+  let fxaa:CanvasFxaa|undefined;
   const positions:number[]=[];
   const indices:number[]=[];
   for(let z=0;z<layout.rows;z++) for(let x=0;x<layout.cols;x++) {
@@ -186,6 +188,10 @@ export function createGoldenLineScene(layout:DungeonLayout, content:THREE.Scene,
   const previousColor=new THREE.Color();
   return {
     ready,
+    setGraphics({edgeAA}) {
+      if (edgeAA==='fxaa') fxaa??=new CanvasFxaa();
+      else { fxaa?.dispose();fxaa=undefined; }
+    },
     draw(next:THREE.PerspectiveCamera,dt:number,worldTime?:number) {
       if(native) {
         try {
@@ -196,12 +202,13 @@ export function createGoldenLineScene(layout:DungeonLayout, content:THREE.Scene,
       renderer.getClearColor(previousColor);
       content.background=null;
       renderer.setClearColor(native?0:0x9bb2c7,native?0:1);
-      try {renderer.render(content,next);} finally {content.background=bg;renderer.setClearColor(previousColor,alpha);}
+      try {renderer.render(content,next);fxaa?.draw(renderer);} finally {content.background=bg;renderer.setClearColor(previousColor,alpha);}
     },
     resize(width,height) {frame.style.width=width+'px';frame.style.height=height+'px';},
     dispose() {
       abort.abort();
       frame.remove();
+      fxaa?.dispose();
       native=undefined;
       content.remove(ground,key,sky,key.target);
       mat.dispose();geometry.dispose();key.dispose();sky.dispose();

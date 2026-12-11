@@ -7,6 +7,7 @@ import { createUnsungValeScene } from './unsung-vale';
 import { combatStage } from './combat-stage';
 import { createGoldenLineScene } from './golden-line';
 import {loadSolsticeSurfaces} from './solstice-surfaces';
+import { CanvasFxaa } from './canvas-fxaa';
 
 export interface StandaloneGraphics {
   quality: Settings['quality'];
@@ -38,6 +39,7 @@ export function createStandaloneScene(layout: DungeonLayout, content: THREE.Scen
   const offset = new THREE.Vector3(site.origin[0], 0, site.origin[1]);
   const originalProjection = new THREE.Matrix4();
   const abort=new AbortController();
+  let fxaa:CanvasFxaa|undefined;
 
   const url = new URL('scenes/solstice-r160.mjs', document.baseURI);
   const ready = Promise.all([import(url.href),loadSolsticeSurfaces(abort.signal).catch(error=>{
@@ -58,6 +60,10 @@ export function createStandaloneScene(layout: DungeonLayout, content: THREE.Scen
 
   return {
     ready,
+    setGraphics({edgeAA}) {
+      if (edgeAA==='fxaa') fxaa??=new CanvasFxaa();
+      else { fxaa?.dispose(); fxaa=undefined; }
+    },
     draw(camera, dt) {
       if (error) throw error;
       if (!scene || !nativeRenderer) return;
@@ -81,7 +87,7 @@ export function createStandaloneScene(layout: DungeonLayout, content: THREE.Scen
       originalProjection.copy(camera.projectionMatrix);
       camera.projectionMatrix.copy(lens.projectionMatrix);
       camera.projectionMatrixInverse.copy(lens.projectionMatrixInverse);
-      try { renderer.render(content, camera); }
+      try { renderer.render(content, camera); fxaa?.draw(renderer); }
       finally {
         renderer.autoClear = clear;
         content.background = background;
@@ -93,6 +99,7 @@ export function createStandaloneScene(layout: DungeonLayout, content: THREE.Scen
     dispose() {
       disposed = true;
       abort.abort();
+      fxaa?.dispose();
       content.remove(skyLight, sunlight, sunlight.target);
       scene?.dispose();
       nativeRenderer?.dispose();
