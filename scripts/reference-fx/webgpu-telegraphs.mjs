@@ -38,7 +38,7 @@ const shapes={
 const wall=new T.Mesh(new T.BoxGeometry(20,.35,20),new T.MeshBasicMaterial({color:0}));
 wall.position.y=.55;scene.add(wall);
 pool.setMasks([{shape:shapes.circle,priority:0}]);
-await frame?.prepare(scene,camera,[pool.shaderSample]);
+await frame?.prepare(scene,camera,pool.shaderSamples());
 window.warmPipelines=window.decalPipelines;
 const extra=new T.Group(),glyph=new GlyphLayer(1),contact=new ContactLayer(extra);
 installContent();
@@ -72,11 +72,12 @@ window.accent=async kind=>{
   glyph.end();
   return read();
 };
-window.capture=async({kind,progress,blocked,style})=>{
+window.capture=async({kind,progress,blocked,style,masked=true,additive=false})=>{
   extra.visible=false;
   wall.visible=blocked;pool.begin();
+  pool.setMasks(masked?[{shape:shapes.circle,priority:0}]:[]);
   pool.next().look(DS[style],new T.Color(.61,.13,.04),new T.Color(1.,.85,.47),progress,.95,
-    {verb:'avoid',urgent:true,fill:1}).resolved(shapes[kind]);
+    {verb:'avoid',urgent:true,fill:1,additive}).resolved(shapes[kind]);
   pool.end();
   return read();
 };
@@ -171,9 +172,13 @@ try {
     }
   }
   assert.deepEqual(await pages[1].evaluate(()=>window.contexts),['webgpu']);
+  for (const masked of [false,true]) for (const additive of [false,true]) {
+    await pages[1].evaluate(args=>window.capture(args),
+      {kind:'circle',progress:.8,blocked:false,style:'placement',masked,additive});
+  }
   const pipelines=await pages[1].evaluate(()=>({warm:window.warmPipelines,final:window.decalPipelines}));
   console.log({pipelines});
-  assert.ok(pipelines.warm>0 && pipelines.warm===pipelines.final);
+  assert.ok(pipelines.warm>=4 && pipelines.warm===pipelines.final);
   for(const kind of ['glyph','contact','burst','residue','station','signature']){
     const [a,b]=await Promise.all(pages.map(async page=>Buffer.from(await page.evaluate(k=>window.accent(k),kind),'base64')));
     let energy=0,delta=0;

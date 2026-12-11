@@ -1104,6 +1104,7 @@ export class DecalPool {
   private attached = 0;
   private readonly geo = new THREE.PlaneGeometry(1, 1);
   private readonly base: THREE.ShaderMaterial;
+  private warmMeshes?: THREE.Mesh<THREE.PlaneGeometry, THREE.ShaderMaterial>[];
   /** floor height lookup of the bound layout (decals are placed on it) */
   ground: GroundFn = () => 0;
   /** the bound layout: with elevation, decals over uneven floor are drawn on conformed patches */
@@ -1230,8 +1231,24 @@ export class DecalPool {
   }
   get shaderSample() { return this.slots[0].mesh; }
   shaderSamples() {
-    const slot = this.slots[0];
-    return [slot.masked, slot.unmasked].map(material => new THREE.Mesh(this.geo, material));
+    if (!this.warmMeshes) {
+      this.warmMeshes = [];
+      // Blending is part of the WebGPU pipeline. Prepare both modes for the
+      // moment a new hazard switches all visible ground effects to masked draws.
+      const slot = this.slots[0];
+      for (const blending of [THREE.NormalBlending, THREE.AdditiveBlending]) {
+        for (const source of [slot.masked, slot.unmasked]) {
+          const material = this.base.clone();
+          material.fragmentShader = source.fragmentShader;
+          // The native translator emits constants for missing uniforms. Use the
+          // live mask bindings so the warmed shaders match the combat shaders.
+          material.uniforms = source.uniforms;
+          material.blending = blending;
+          this.warmMeshes.push(new THREE.Mesh(this.geo, material));
+        }
+      }
+    }
+    return this.warmMeshes;
   }
   /** show every look once so all program variants compile before play */
   warm(): void {
@@ -1240,6 +1257,7 @@ export class DecalPool {
     for (let s = 0; s <= DS.mark; s++) this.next()?.look(s, c, c, 0.5, 1).shape(DK.circle, 0, 0, 0, 1, 0.2);
   }
   dispose(): void {
+    for (const mesh of this.warmMeshes ?? []) mesh.material.dispose();
     this.geo.dispose();
     this.base.dispose();
     for (const e of this.entries) e.dispose();

@@ -12,6 +12,25 @@ import { installTestContent } from '../run/helpers';
 
 installTestContent();
 
+test('entry samples cover both blend modes before a hazard changes the decal mask', () => {
+  const pool = new DecalPool(new THREE.Group(), 1, {value:0});
+  const samples = pool.shaderSamples();
+  const active = pool.next()!;
+  for (const fragment of [active.masked.fragmentShader, active.unmasked.fragmentShader]) {
+    const variants = samples.filter(mesh => mesh.material.fragmentShader === fragment);
+    assert.deepEqual(variants.map(mesh => mesh.material.blending), [THREE.NormalBlending, THREE.AdditiveBlending]);
+    for (const {material} of variants) {
+      assert.equal(material.uniforms.uMasks, pool.maskUniforms.uMasks);
+      assert.equal(material.uniforms.uSizes, pool.maskUniforms.uSizes);
+      assert.equal(material.uniforms.uMaskCount, pool.maskUniforms.uMaskCount);
+    }
+  }
+  active.mesh.material.blending = THREE.AdditiveBlending;
+  assert.equal(samples[1].material.blending, THREE.NormalBlending);
+  assert.equal(pool.shaderSamples(), samples);
+  pool.dispose();
+});
+
 test('pooled decals share live settings across empty, active and overflowing hazard masks', () => {
   const pool = new DecalPool(new THREE.Group(), 2, { value: 0 });
   const hazard = { shape: { kind: 'circle' as const, pos: { x: 3, z: 4 }, yaw: 0, radius: 2 }, priority: 0 };
