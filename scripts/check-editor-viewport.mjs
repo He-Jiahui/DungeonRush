@@ -32,7 +32,8 @@ try {
 
   const type = page.getByLabel('资产类型', {exact:true});
   const search = page.getByLabel('搜索项目资产');
-  await type.selectOption('fx');
+  await page.locator('.sources-tree').getByRole('button',{name:'特效',exact:true}).click();
+  assert.equal(await type.inputValue(),'fx');
   const cards = page.locator('.drawer-grid button');
   await cards.first().waitFor();
   const first = await cards.first().getAttribute('data-asset');

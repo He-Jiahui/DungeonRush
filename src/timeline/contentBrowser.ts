@@ -196,7 +196,7 @@ export function contentBrowser(hooks: BrowserHooks) {
   }
   function folders() {
     const old = folder.value;
-    const folders = [
+    const names = [
       ...new Set(
         entries
           .filter((r) => !kind.value || r.kind === kind.value)
@@ -204,8 +204,8 @@ export function contentBrowser(hooks: BrowserHooks) {
           .filter(Boolean),
       ),
     ].sort();
-    folder.replaceChildren(new Option('全部目录', ''), ...folders.map((s) => new Option(s, s)));
-    if (folders.includes(old)) folder.value = old;
+    folder.replaceChildren(new Option('全部目录', ''), ...names.map((s) => new Option(s, s)));
+    if (names.includes(old)) folder.value = old;
     const tree = drawer.querySelector('.sources-tree')!;
     tree.replaceChildren(
       ...[...kind.options].map((option) => {
@@ -216,6 +216,7 @@ export function contentBrowser(hooks: BrowserHooks) {
           scroll.scrollTop = 0;
           draw();
         });
+        b.ariaLabel = option.value ? option.text : '项目内容';
         b.ariaPressed = String(kind.value === option.value);
         return b;
       }),
