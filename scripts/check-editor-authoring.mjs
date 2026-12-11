@@ -1,0 +1,126 @@
+// Exercise authoring against an isolated project snapshot. Start the development server first.
+import { chromium } from 'playwright-core';
+import { createServer, request } from 'node:http';
+import { mkdtemp, readFile, writeFile } from 'node:fs/promises';
+import { join } from 'node:path';
+import { tmpdir } from 'node:os';
+import { projectApi, apiPath } from '../scripts/editor-project-api.mjs';
+import assert from 'node:assert/strict';
+const dir = await mkdtemp(join(tmpdir(), 'dr-studio-')),
+  file = join(dir, 'project.json');
+await writeFile(file, JSON.stringify({ version: 1, objects: null, axes: [] }));
+const api = projectApi({ file, modelRoot: dir, token: '' });
+const server = createServer((req, res) => {
+  const path = req.url.split('?')[0];
+  if (path === apiPath) return void api(req, res);
+  if (/^\/assets\/models\/[a-f0-9]{64}\.glb$/.test(path))
+    return void readFile(join(dir, path.split('/').pop())).then((bytes) => res.end(bytes));
+  const upstream = request(
+    new URL(req.url, process.env.DR_EDITOR_URL ?? 'http://127.0.0.1:5173').href,
+    (r) => {
+      res.writeHead(r.statusCode, r.headers);
+      r.pipe(res);
+    },
+  );
+  upstream.on('error', () => res.end());
+  req.pipe(upstream);
+});
+await new Promise((ok) => server.listen(0, '127.0.0.1', ok));
+const browser = await chromium.launch({
+  channel: 'msedge',
+  args: ['--enable-unsafe-webgpu', '--enable-unsafe-swiftshader'],
+});
+try {
+  const p = await browser.newPage({ viewport: { width: 1366, height: 768 } });
+  p.setDefaultTimeout(30000);
+  const errors = [];
+  p.on('pageerror', (e) => errors.push(String(e)));
+  const url = `http://127.0.0.1:${server.address().port}/skill-timeline.html?backend=webgl`;
+  await p.goto(url, { waitUntil: 'domcontentloaded' });
+  await p.locator('#outlineRows summary').first().waitFor();
+  await p.locator('#drawerToggle').click();
+  await p.waitForSelector('#contentDrawer .drawer-grid button');
+  console.log('boot');
+  const filter = p.getByLabel('资产类型', { exact: true }),
+    search = p.getByLabel('搜索项目资产');
+  const open = async (k, id) => {
+    await filter.selectOption(k);
+    await search.fill(id);
+    await p.locator(`.drawer-grid [data-asset="${k}/${id}"]`).dblclick();
+  };
+  const hit = p.locator('.drawer-grid [data-asset="skill/tank.slam"]');
+  await filter.selectOption('skill');
+  await search.fill('tank.slam');
+  await hit.click({ button: 'right' });
+  await p.locator('#objectMenu').getByRole('button', { name: '克隆', exact: true }).click();
+  assert.equal(await p.locator('.objPrompt input').count(), 1);
+  await p.locator('.objPrompt').getByLabel('名称', { exact: true }).fill('试放·二段盾击');
+  await p.locator('.objPrompt form button').click();
+  const id = await p.locator('#skillId').textContent();
+  assert.ok(id.startsWith('custom.skill.'));
+  console.log('cloned', id);
+  await filter.selectOption('motion');
+  await search.fill('idle');
+  const motion = p.locator('.drawer-grid [data-asset="motion/idle"]');
+  const motionLane = p.locator('.lane[data-kind=motion] .track').first();
+  await motion.dragTo(motionLane, { targetPosition: { x: 18, y: 8 } });
+  const mkey = await p.locator('.block.sel').getAttribute('data-key');
+  assert.ok(mkey);
+  await filter.selectOption('fx');
+  await search.fill('ring');
+  const fxLane = p.locator('.lane[data-kind=fx] .track').first();
+  await p
+    .locator('.drawer-grid [data-asset="fx/ring"]')
+    .dragTo(fxLane, { targetPosition: { x: 110, y: 12 } });
+  const k = await p.locator('.block.sel').getAttribute('data-key');
+  await p.locator('#scrub').fill('12');
+  await p.locator('.asset-reference .reference-actions button').last().click();
+  await p.getByRole('button', { name: '＋ 发射器', exact: true }).click();
+  await p.locator('[data-stage=render] summary').click();
+  await p
+    .locator('[data-stage=render] canvas')
+    .first()
+    .dblclick({ position: { x: 55, y: 45 } });
+  await p.locator('#assetTabs button').filter({ hasText: '试放·二段盾击' }).click();
+  assert.equal(await p.locator('.block.sel').getAttribute('data-key'), k);
+  assert.equal(await p.locator('#scrub').inputValue(), '12');
+  const lane = p.locator('.lane[data-kind=battle] .track').first();
+  await lane.click({ button: 'right', position: { x: 35, y: 10 } });
+  await p.locator('#objectMenu').getByRole('button', { name: '在此帧添加战斗事件…' }).click();
+  await p
+    .locator('.studio-choices button')
+    .filter({ hasText: /伤害 · damage/ })
+    .first()
+    .click();
+  await p.locator('#addTrack').click();
+  await p.getByLabel('轨道类型').selectOption('timing');
+  await p.locator('.track-dialog .primary').click();
+  const timing = p.locator('.lane[data-kind=timing]').last();
+  await timing.locator('span button').click();
+  await p.locator('.studio-choices button').filter({ hasText: '连段取消窗口' }).click();
+  await p.locator('#save').click();
+  await p.waitForFunction(() => document.querySelector('#status').textContent.includes('已保存'));
+  const data = JSON.parse(await readFile(file));
+  const a = data.objects.find((o) => o.id === id).axis;
+  assert.ok(a.clips.find((c) => c.key === mkey));
+  assert.ok(a.clips.find((c) => c.key === k && c.asset === 'ring'));
+  assert.ok(a.windows.length);
+  assert.ok(
+    data.objects.find((o) => o.id === 'ring').layers.some((l) => l.emitter?.envelopes?.alpha?.length >= 3),
+  );
+  await p.reload({ waitUntil: 'domcontentloaded' });
+  await p.locator('#outlineRows summary').first().waitFor();
+  await p.locator('#drawerToggle').click();
+  await open('skill', id);
+  await p.locator('#scrub').fill('48');
+  await p.waitForFunction(() => document.querySelector('#log').textContent.includes('damage'));
+  console.log(
+    'round trip preserved graph, curves, references, frame and damage',
+    await p.locator('#log').textContent(),
+  );
+  assert.deepEqual(errors, []);
+} finally {
+  await browser.close();
+  server.closeAllConnections();
+  await new Promise((ok) => server.close(ok));
+}

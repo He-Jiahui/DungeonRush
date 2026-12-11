@@ -647,10 +647,10 @@ export function setupObjects(h: Hooks) {
     askValues(
       blank ? '新建对象' : '复制对象',
       [
-        ['对象 ID', `custom.${kind}.${Date.now().toString(36)}`],
         ['名称', blank ? '新对象' : draft.name + ' 副本'],
       ],
-      ([id, name]) => {
+      ([name]) => {
+        const id=`custom.${kind}.${globalThis.crypto?.randomUUID?.()??Date.now().toString(36)}`;
         if (
           authored.has(kind + '/' + id) ||
           units().has(id) ||
@@ -716,10 +716,10 @@ export function createSkill(axis: SkillAxis, open: (id: string) => void) {
   askValues(
     '复制技能',
     [
-      ['新技能 ID', 'custom.skill.' + Date.now().toString(36)],
-      ['名称', '新技能'],
+      ['名称', (axis.display?.name??axis.rules?.name??axis.id)+' 副本'],
     ],
-    ([id, name]) => {
+    ([name]) => {
+      const id='custom.skill.'+(globalThis.crypto?.randomUUID?.()??Date.now().toString(36));
       if (hasAbility(id) || axes.has(id)) throw Error('技能 ID 已存在');
       const o: GameObject = {
         version: 1,
@@ -727,7 +727,7 @@ export function createSkill(axis: SkillAxis, open: (id: string) => void) {
         id,
         name,
         base: (authored.get('skill/' + axis.id) as any)?.base ?? axis.id,
-        axis: { ...structuredClone(axis), id, flows:[],rules:axis.rules?{...axis.rules,name}:undefined },
+        axis: { ...structuredClone(axis), id, display:{...axis.display,name},flows:(axis.flows??[]).map(f=>({...structuredClone(f),steps:f.steps.map(s=>s===axis.id?id:s),...(f.edges?{edges:f.edges.map(e=>({...e,from:e.from===axis.id?id:e.from,to:e.to===axis.id?id:e.to}))}:{})})),rules:axis.rules?{...axis.rules,name}:undefined },
       };
       checkObjects([o]);
       authored.set(objectKey(o), o);

@@ -572,7 +572,12 @@ function lanes() {
     });
     const actions: [string, () => void][] = [['增加轨道…', create]];
     actions.push(['在此帧添加战斗事件…',()=>pickClip(lane?.kind==='battle'?lane:axisTracks(axis).find(l=>l.kind==='battle')??{id:unique(),kind:'battle',name:trackKindNames.battle},time)]);
-    if (!lane) return actions;
+    if (!lane) {
+      actions.push(['插入片段…',()=>chooseAsset('选择片段类型',Object.entries(trackKindNames).map(([id,name])=>({kind:'battle',id,name})),r=>{
+        const kind=r.id as TrackKind;pickClip(axisTracks(axis).find(l=>l.kind===kind)??{id:unique(),kind,name:trackKindNames[kind]},time);
+      })]);
+      return actions;
+    }
     actions.unshift(['插入片段…', () => pickClip(lane,time)]);
     actions.push(['编辑轨道…', () => trackDialog(lane, false, (next) =>
       edit((a) => { a.tracks = axisTracks(a).map((l) => l.id === lane.id ? next : l); }))]);
@@ -616,7 +621,7 @@ function lanes() {
     root.append(wrap);
     wrap.oncontextmenu = (ev) => {
       ev.stopPropagation();
-      const time = ev.target === track ? Math.max(0,(ev.clientX-track.getBoundingClientRect().left)/track.clientWidth*end) : frame/60;
+      const time = track.contains(ev.target as Node) ? Math.max(0,(ev.clientX-track.getBoundingClientRect().left)/track.clientWidth*end) : frame/60;
       menu(ev, trackActions(lane,time));
     };
     if (lane) wrap.addEventListener('pointerdown', () => {
@@ -725,7 +730,11 @@ function lanes() {
           ],
         );
       }
-      menu(ev, [...actions, ...trackActions(definitions.find((l) => l.id === track.parentElement?.dataset.row))]);
+      const at=Math.max(0,(ev.clientX-track.getBoundingClientRect().left)/track.clientWidth*end);
+      if(authoredClip||axis.events.some(k=>k.key===key)||axis.windows?.some(w=>w.key===key)){
+        actions.push(['复制所选片段',()=>el('copy').click()],['删除所选片段',()=>el('del').click()]);
+      }
+      menu(ev, [...actions, ...trackActions(definitions.find((l) => l.id === track.parentElement?.dataset.row),at)]);
     };
     if (axis.clips.some((c) => c.key === key)) b.classList.add('resizable');
     b.style.left = `${Math.min(97, (t / end) * 100)}%`;
@@ -733,6 +742,7 @@ function lanes() {
     b.style.top = `${index * 24 + 3}px`;
     track.style.height = `${ends.length * 24 + 6}px`;
     track.append(b);
+    if(authoredClip)b.ondblclick=()=>openAsset({kind:authoredClip.kind,id:authoredClip.asset});
     b.onclick = (ev) => {
       if(ev.ctrlKey||ev.shiftKey){if(!multi.size)multi.add(selected);if(multi.has(key))multi.delete(key);else multi.add(key);}else multi.clear();
       selected = key;
