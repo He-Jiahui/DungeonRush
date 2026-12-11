@@ -1993,6 +1993,7 @@ export interface WorldView
   renderPosition?(id: number): (Vec2 & { yaw: number }) | undefined;
   readonly restoredCasts?: readonly RestoredCast[];
   readonly entities: ReplicatedEntity[];
+  renderAction?(id:number, now?:number):ActionState|undefined;
   getEntity(id: number): ReplicatedEntity | undefined;
   party(includeDowned?: boolean): ReplicatedEntity[];
   hostiles(): ReplicatedEntity[];

@@ -1,3 +1,6 @@
+import {delayedLanLink} from './lan-delay-link.mjs';
+import {tsImport} from 'tsx/esm/api';
+const {decodeControl}=await tsImport('../src/net/wireMessages.ts',import.meta.url);
 // Two independent browser profiles on loopback. This is automation, not real LAN acceptance.
 import { chromium } from 'playwright-core';
 import assert from 'node:assert/strict';
@@ -9,7 +12,7 @@ const server = spawn(
   { stdio: ['ignore', 'pipe', 'inherit'] },
 );
 server.on('exit',(code,signal)=>console.log('LAN host exit',code,signal));
-let browser;
+let browser, link;
 const twoClients = process.argv.includes('--two-clients');
 try {
   const port = await new Promise((resolve, reject) => {
@@ -21,7 +24,8 @@ try {
     });
     server.once('exit', (c) => reject(Error('Server exited: ' + c)));
   });
-  const url = `http://127.0.0.1:${port}/#join=K7QP2M`;
+  if(process.argv.includes('--weak-network'))link=await delayedLanLink(port);
+  const url = `http://127.0.0.1:${link?.port??port}/#join=K7QP2M`;
   browser = await chromium.launch({
     ...(process.env.DR_BROWSER ? {executablePath:process.env.DR_BROWSER} : {channel:'chrome'}),
     args: [
@@ -41,7 +45,7 @@ try {
     sent.set(name, frames);
     page.on('websocket', socket => {
       socket.on('framesent', ({payload}) => {
-        const message = JSON.parse(payload);
+        const message=typeof payload==='string'?JSON.parse(payload):decodeControl(payload);
         if (['sit','swap','answer'].includes(message.type)) frames.push(message);
       });
       socket.on('framereceived', ({payload}) => {
@@ -53,36 +57,18 @@ try {
     });
     page.on('pageerror', (e) => { errors.push(String(e)); console.error(name, e.message); });
     page.on('console', (m) => {
-      if (m.text().startsWith('LAN transport:')) console.log(name,m.text());
+      if (m.text().startsWith('LAN transport:')||m.text().startsWith('LAN stream decode:')) console.log(name,m.text());
       if (m.type() === 'error') errors.push(m.text());
     });
     await page.addInitScript(saved => {
       localStorage.setItem('dungeonrush.profile.v1', JSON.stringify(saved));
       const NativeWorker=window.Worker;
       window.Worker=class extends NativeWorker {
-        constructor(url,options){super(url,options);if(new URL(url,document.baseURI).pathname.endsWith('/lan-socket.js'))this.addEventListener('message',({data})=>{if(data.snapshot?.type==='snap')window.__compactSnapshotTick=data.snapshot.snap.tick;});}
-      };
-      const NativeSocket = window.WebSocket;
-      let generation = 0;
-      window.WebSocket = class extends NativeSocket {
-        constructor(...args) {
-          super(...args);
-          if (new URL(this.url).pathname !== '/ws') return;
-          const connection = {generation:++generation, run:null, fullTick:null};
-          window.__lanProof = connection;
-          this.addEventListener('close',e=>console.info('LAN transport: closed',connection.generation,e.code,e.reason));
-          window.__dropLanTransport = () => this.close(4000, 'playtest reconnect');
-          this.addEventListener('message', ({data}) => {
-            if (typeof data !== 'string') return;
-            if (data.startsWith('{"type":"runStart"')) {
-              const {runId,seat,playerId,seats} = JSON.parse(data);
-              connection.run = {runId,seat,playerId,seats};
-              console.info('LAN transport: seated',connection.generation,seat,playerId);
-            } else if (connection.run && connection.fullTick===null && data.startsWith('{"type":"snap"')) {
-              const {snap} = JSON.parse(data);
-              if (snap.full && Object.values(connection.run.seats).every(id=>snap.entities.set.some(e=>e.id===id)))
-                connection.fullTick=snap.tick;
-            }
+        constructor(url,options){super(url,options);if(!new URL(url,document.baseURI).pathname.endsWith('/lan-socket.js'))return;
+          this.addEventListener('message',({data})=>{
+            if(data.message?.type==='runStart'){const {runId,seat,playerId,seats}=data.message;window.__lanProof={generation:(window.__lanProof?.generation??0)+1,run:{runId,seat,playerId,seats},fullTick:null};}
+            const connection=window.__lanProof;
+            for(const m of data.snapshots??(data.snapshot?[data.snapshot]:[])){window.__compactSnapshotTick=m.snap.tick;if(connection&&m.snap.full&&Object.values(connection.run.seats).every(id=>m.snap.entities.set.some(e=>e.id===id)))connection.fullTick=m.snap.tick;}
           });
         }
       };
@@ -201,10 +187,21 @@ try {
   const loadout = await loaded.jsonValue();
   assert.deepEqual([loadout.a1,loadout.a2,loadout.a3,loadout.a4],skills);
   console.log('PASS: swapped Paladin Sanctum spawned with the saved borrowed fourth skill.');
+  if(link){
+    const generation=await b.evaluate(()=>window.__lanProof.generation), connections=link.sockets, tick=await b.evaluate(()=>window.__compactSnapshotTick);
+    link.stall(900);await new Promise(r=>setTimeout(r,1250));
+    await b.waitForFunction(t=>window.__compactSnapshotTick>t+30,tick,{timeout:12000});
+    assert.equal(await b.evaluate(()=>window.__lanProof.generation),generation);assert.equal(link.sockets,connections);
+    console.log('PASS: 300 ms RTT plus jitter and 900 ms freeze recovered on both original connections');
+  }
   if (process.argv.includes('--reconnect')) {
     await b.waitForFunction(()=>window.__lanProof?.fullTick!=null,null,{timeout:90000,polling:150});
     const before=await b.evaluate(()=>window.__lanProof);
-    await b.evaluate(()=>window.__dropLanTransport());
+    if(link){link.stall(2800);}else{
+      await b.context().setOffline(true);
+      await new Promise(r=>setTimeout(r,2400));
+      await b.context().setOffline(false);
+    }
     await b.waitForFunction(old=>{
       const current=window.__lanProof, app=window.__omGame.getState();
       return current.generation>old.generation && current.fullTick>=old.fullTick && current.fullTick!==null &&
@@ -302,6 +299,7 @@ try {
   }
 } finally {
   await browser?.close();
+  await link?.close();
   if (server.exitCode === null) {
     const end = once(server, 'exit');
     server.kill('SIGINT');

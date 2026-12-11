@@ -876,7 +876,8 @@ export class ActorManager {
       const pose = world.renderPosition?.(e.id);
       if (pose) { v.prevX = v.currX = pose.x; v.prevZ = v.currZ = pose.z; v.prevYaw = v.currYaw = pose.yaw; }
       v.gy = e.pos.y ?? this.ground(v.prevX + (v.currX - v.prevX) * a, v.prevZ + (v.currZ - v.prevZ) * a);
-      v.update(e, this.looks, a, simDt, realDt, bossish,this.low,world.layout.dungeonId,reduceFlash);
+      const predicted=world.renderAction?.(e.id);
+      v.update(predicted?{...e,action:predicted}:e, this.looks, a, simDt, realDt, bossish,this.low,world.layout.dungeonId,reduceFlash);
 
       if (e.dashing || v.uniforms.uSurface.value.y===OVERLAY.phased) {
         v.ghostT += simDt;

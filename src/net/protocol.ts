@@ -35,7 +35,7 @@ export type ClientMessage =
       name: string;
       token?: string;
       snapshotReceipts?: true;
-      compactSnapshots?: 1;
+      compactSnapshots?: 1 | 2;
     }
   | ({ type: 'sit' | 'swap'; seat: PartySeat } & SeatBuild)
   | ({ type: 'answer'; accept: true } & SeatBuild)
@@ -49,6 +49,7 @@ export type ClientMessage =
   | { type: 'settings'; depth: number; dungeonId: string }
   | { type: 'start' | 'leave' | 'abandon' | 'ack' | 'assist' | 'autoplay' | 'bots' }
   | { type: 'idle'; seq: number }
+  | { type: 'syncProbe' }
   | { type: 'seenSnapshot'; tick: number }
   | { type: 'receivedResult'; runId: string }
   | { type: 'input'; seq: number; intent: Intent };
@@ -121,4 +122,5 @@ export type ServerMessage =
     }
   | { type: 'status'; phase: string; elapsed: number; deaths: number; deathLimit: number; bossName?: string }
   | { type: 'seatChanged'; seat: PartySeat; entityId: number; human: boolean; name: string }
+  | { type: 'syncPong';tick:number }
   | { type: 'left' | 'serverClosing' };

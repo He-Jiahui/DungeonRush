@@ -88,7 +88,7 @@ export function readMessage(v: unknown, swapSeat?: PartySeat): ClientMessage | n
     case 'hello':
       if (
         only(v, 'protocol', 'contentHash', 'catalogHash', 'code', 'name', 'token', 'snapshotReceipts','compactSnapshots') &&
-        (v.compactSnapshots === undefined || v.compactSnapshots===1) &&
+        (v.compactSnapshots === undefined || v.compactSnapshots===1 || v.compactSnapshots===2) &&
         (v.snapshotReceipts === undefined || v.snapshotReceipts === true) &&
         integer(v.protocol, 0, 65535) &&
         text(v.contentHash, 128) &&
@@ -107,7 +107,7 @@ export function readMessage(v: unknown, swapSeat?: PartySeat): ClientMessage | n
           code: v.code,
           name: v.name.trim(),
           token: v.token,
-          ...(v.compactSnapshots===1?{compactSnapshots:1 as const}:{}),
+          ...(v.compactSnapshots===1||v.compactSnapshots===2?{compactSnapshots:v.compactSnapshots}:{}),
           ...(v.snapshotReceipts === true ? {snapshotReceipts:true} : {}),
         };
       break;
@@ -133,6 +133,7 @@ export function readMessage(v: unknown, swapSeat?: PartySeat): ClientMessage | n
     case 'idle':
       if (only(v, 'seq') && integer(v.seq, 0, Number.MAX_SAFE_INTEGER)) return { type: t, seq: v.seq };
       break;
+    case 'syncProbe':if(only(v))return {type:'syncProbe'};break;
     case 'seenSnapshot':
       if (only(v, 'tick') && integer(v.tick, 0, Number.MAX_SAFE_INTEGER)) return {type:t, tick:v.tick};
       break;

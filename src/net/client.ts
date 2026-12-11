@@ -1,7 +1,7 @@
 import {itemRecord} from '../data/gear/record';
 import { catalogHash, contentHash } from './contentHash';
 import { PROTOCOL, type ClientMessage, type ServerMessage } from './protocol';
-import { parse } from './replicate';
+import {encodeControl} from './wireMessages';
 const PREFIX = 'dungeonrush.lan.',
   LOCK = PREFIX + 'profileLease';
 export class LanClient {
@@ -13,7 +13,7 @@ export class LanClient {
   private pulse = 0;
   private tag = Array.from(crypto.getRandomValues(new Uint32Array(4))).join('-');
   constructor(
-    private receive: (m: ServerMessage) => void,
+    private receive: (m: ServerMessage, at?:number) => void,
     private status: (code: string, terminal: boolean) => void,
   ) {
     window.addEventListener('storage', (e) => {
@@ -73,7 +73,7 @@ export class LanClient {
         code: this.code,
         token: sessionStorage.getItem(PREFIX + 'token') ?? undefined,
         snapshotReceipts: true,
-        compactSnapshots: 1,
+        compactSnapshots: 2,
       },
     });
     worker.onerror = () => {
@@ -89,7 +89,8 @@ export class LanClient {
         this.status(data.status,data.terminal);
         return;
       }
-      const m = (data.snapshot ?? parse(data.packet)) as ServerMessage;
+      if(data.snapshots){const now=performance.now(),last=data.snapshots.at(-1).snap.tick;for(const m of data.snapshots)this.receive(m,now-(last-m.snap.tick)*1000/60);return;}
+      const m = (data.snapshot ?? data.message) as ServerMessage;
       if (m.type === 'welcome') {
         this.connected = true;
         sessionStorage.setItem(PREFIX + 'token', m.token);
@@ -105,12 +106,13 @@ export class LanClient {
         return;
       }
       this.receive(m);
-      if (m.type === 'snap') this.send({type:'seenSnapshot', tick:m.snap.tick});
+
     };
   }
   send(m: ClientMessage) {
     if (this.worker && this.connected) {
-      this.worker.postMessage({packet:JSON.stringify(m,itemRecord)});
+      const packet=encodeControl(m,itemRecord);
+      this.worker.postMessage({packet},[packet.buffer]);
       return true;
     }
     return false;

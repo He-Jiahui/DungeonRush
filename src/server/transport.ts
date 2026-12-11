@@ -1,3 +1,5 @@
+import {encodeControl,decodeControl,CONTROL} from '../net/wireMessages';
+import {SnapshotWindow} from '../net/snapshotWindow';
 import {PeerSnapshotEncoder} from '../net/compactSnapshot';
 import {sendLanMessage,snapshotDeflate} from './sendLanMessage';
 import { createServer, type Server } from 'node:http';
@@ -53,6 +55,7 @@ export async function startHost(
   });
   const tcp = new Set<import('node:net').Socket>();
   const sockets = new Set<WebSocket>();
+  const binaryPeers = new WeakSet<WebSocket>();
   const beat = new Map<WebSocket, PeerHeartbeat>();
   const failures = new Map<string, { count: number; until: number }>();
   let allowed = new Set<string>();
@@ -130,9 +133,16 @@ export async function startHost(
           last = performance.now();
         const heartbeatState = new PeerHeartbeat(performance.now());
         let compact:PeerSnapshotEncoder|undefined;
+        let binarySession=false;
+        const window=new SnapshotWindow(bytes=>s.send(bytes,{binary:true,compress:true}),()=>s.bufferedAmount>65536,()=>s.close(4002,'snapshot window expired'));
         const send = (m: ServerMessage) => {
           if(m.type==='runStart') heartbeatState.sceneStarted(performance.now());
-          if (s.readyState === WebSocket.OPEN) sendLanMessage(s,m,compact);
+          if(s.readyState!==WebSocket.OPEN)return;
+          if(!binarySession){sendLanMessage(s,m,compact);return;}
+          if(m.type==='snap'){window.push(m.snap.tick,compact!.encode(m),m.snap.full,m.snap.time*1000);return;}
+          if(m.type==='complete')window.flush((room.run?.session.world.time??0)*1000,true);
+          if(m.type==='runStart')window.reset();
+          s.send(encodeControl(m),{binary:true,compress:m.type==='runStart'});
         };
         const reject = (code: string) => {
           send({ type: 'error', code, fatal: true });
@@ -147,13 +157,14 @@ export async function startHost(
           const now = performance.now();
           tokens = Math.min(240, tokens + (now - last) * 0.12);
           last = now;
-          if (--tokens < 0 || binary) {
+          if (--tokens < 0) {
             reject('limit');
             return;
           }
           let raw: unknown;
           try {
-            raw = JSON.parse(data.toString());
+            if(binary){if((id!==null&&!binarySession)||!(data instanceof Buffer)||data[0]!==CONTROL)throw Error();raw=decodeControl(data);}
+            else{if(binarySession)throw Error();raw=JSON.parse(data.toString());}
           } catch {
             reject('invalid');
             return;
@@ -166,7 +177,7 @@ export async function startHost(
               return;
             }
             const head = raw as Partial<typeof compatible & { type: string; code: string }> | null;
-            if(m?.type==='hello' && m.compactSnapshots===1)compact=new PeerSnapshotEncoder();
+            if(m?.type==='hello' && m.compactSnapshots){if((m.compactSnapshots===2)!==binary){reject('invalid');return;}binarySession=m.compactSnapshots===2;compact=new PeerSnapshotEncoder(m.compactSnapshots);}else if(binary){reject('invalid');return;}
             const result =
               head?.type === 'hello' &&
               (head.protocol !== PROTOCOL ||
@@ -187,6 +198,7 @@ export async function startHost(
               return;
             }
             id = result;
+            if(binarySession)binaryPeers.add(s);
             clearTimeout(timeout);
             testing.onPeerConnected?.(id,s);
           } else if (!m || m.type === 'hello') {
@@ -194,6 +206,8 @@ export async function startHost(
             else reject('invalid');
           } else {
             if(m.type==='input' || m.type==='seenSnapshot') heartbeatState.receivedInput(now);
+            if(binarySession&&m.type==='syncProbe'){send({type:'syncPong',tick:room.run?.session.world.tick??0});return;}
+            if(binarySession&&m.type==='seenSnapshot')window.receipt(m.tick,(room.run?.session.world.time??0)*1000);
             room.act(id,m);
           }
         });
@@ -283,7 +297,8 @@ export async function startHost(
     if (clock) clearInterval(clock);
     for (const s of sockets) {
       if (s.readyState === WebSocket.OPEN) {
-        s.send(JSON.stringify({ type: 'serverClosing' }));
+        if(binaryPeers.has(s))s.send(encodeControl({type:'serverClosing'}),{binary:true,compress:false});
+        else s.send(JSON.stringify({ type: 'serverClosing' }));
         s.close(1001, 'serverClosing');
       }
     }

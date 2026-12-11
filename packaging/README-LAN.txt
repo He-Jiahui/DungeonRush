@@ -70,3 +70,6 @@ neither is needed for ordinary private hosting. Do not use on public networks.
 
 Tier A contains JavaScript and requires Node. The release smoke was run on
 macOS arm64. Other platforms, including Windows and Linux, remain untested.
+
+Weak connections
+The host streams 30 authoritative snapshots per second. Current clients send binary tagged controls, movements and skill requests; acknowledgements are cumulative. Under latency the host batches consecutive snapshots, retaining up to two seconds of unsent simulation history. The browser plays buffered frames in order and reconnects with the seat token and a fresh full snapshot after the window expires. Local movement and attack wind-up are predicted visually and reconciled with acknowledged inputs. Damage, costs, cooldowns and rewards settle on the host.

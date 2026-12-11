@@ -3,67 +3,7 @@ import type { Snapshot } from './replicate';
 import type { ServerMessage } from './protocol';
 type Packet = Extract<ServerMessage, { type: 'snap' }>;
 type Value = null | boolean | number | string | Value[] | { [key: string]: Value };
-const utf8 = new TextEncoder(),
-  text = new TextDecoder();
-// Unsigned LEB128 for sizes/IDs; signed differences use zigzag. Doubles are little endian.
-class Output {
-  bytes: number[] = [];
-  u(n: number) {
-    if (!Number.isSafeInteger(n) || n < 0) throw Error('Invalid snapshot integer');
-    while (n >= 128) {
-      this.bytes.push((n % 128) + 128);
-      n = Math.floor(n / 128);
-    }
-    this.bytes.push(n);
-  }
-  signed(n: number) {
-    this.u(n >= 0 ? n * 2 : -n * 2 - 1);
-  }
-  str(s: string) {
-    const b = utf8.encode(s);
-    this.u(b.length);
-    for (const v of b) this.bytes.push(v);
-  }
-  double(n: number) {
-    const d = new DataView(new ArrayBuffer(8));
-    d.setFloat64(0, n, true);
-    for (let i = 0; i < 8; i++) this.bytes.push(d.getUint8(i));
-  }
-}
-class Input {
-  pos = 0;
-  view: DataView;
-  constructor(readonly bytes: Uint8Array) {
-    this.view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
-  }
-  u() {
-    let n = 0,
-      m = 1;
-    for (let i = 0; i < 8; i++) {
-      const b = this.view.getUint8(this.pos++);
-      n += (b % 128) * m;
-      if (b < 128 && Number.isSafeInteger(n)) return n;
-      m *= 128;
-    }
-    throw Error('Invalid snapshot integer');
-  }
-  signed() {
-    const n = this.u();
-    return n % 2 ? -(n + 1) / 2 : n / 2;
-  }
-  str() {
-    const size = this.u();
-    if (size > this.bytes.length - this.pos) throw Error('Truncated snapshot');
-    const start = this.pos;
-    this.pos += size;
-    return text.decode(this.bytes.subarray(start, this.pos));
-  }
-  double() {
-    const n = this.view.getFloat64(this.pos, true);
-    this.pos += 8;
-    return n;
-  }
-}
+import { Input, Output } from './wireBytes';
 // Lossless special values and dictionary references. A shape is an ordered list of key names.
 const enum Op {
   Same,
@@ -113,6 +53,49 @@ function precision(key: string) {
       : 0;
 }
 class State {
+  constructor(readonly version: 1 | 2 = 1) {}
+  private shapes: string[] = [];
+  private shapeIds = new Map<string, number>();
+  resetNames() {
+    this.ids.clear();
+    this.strings = [];
+    this.shapes = [];
+    this.shapeIds.clear();
+  }
+  writeShape(out: Output, shape: string, keys: string[]) {
+    if (this.version === 1) {
+      this.writeName(out, shape);
+      return;
+    }
+    const id = this.shapeIds.get(shape);
+    if (id !== undefined) {
+      out.u(id + 1);
+      return;
+    }
+    this.shapeIds.set(shape, this.shapes.length);
+    this.shapes.push(shape);
+    out.u(0);
+    out.u(keys.length);
+    for (const k of keys) this.writeName(out, k);
+  }
+  readShape(input: Input) {
+    if (this.version === 1) return this.readName(input);
+    const id = input.u();
+    if (id) {
+      if (id > this.shapes.length) throw Error('Unknown field layout');
+      return this.shapes[id - 1];
+    }
+    const n = input.u();
+    if (n > input.bytes.length - input.pos) throw Error('Invalid field layout');
+    const keys = Array.from({ length: n }, () => this.readName(input));
+    const shape = JSON.stringify(keys);
+    this.shapes.push(shape);
+    return shape;
+  }
+  get nameCount() {
+    return this.strings.length + this.shapes.length;
+  }
+
   rows = new Map<string, Map<string, Cell>>();
   row(group: string, id: number) {
     const key = group + id;
@@ -222,7 +205,7 @@ class State {
     else if (isArray) out.u(n + 1);
     else {
       out.u(1);
-      this.writeName(out, shape);
+      this.writeShape(out, shape, keys);
     }
     const children = this.children(c, shape, n);
     for (let i = 0; i < n; i++) {
@@ -264,7 +247,7 @@ class State {
       case Op.Object: {
         const a = op === Op.Array,
           marker = input.u();
-        const shape = marker ? (a ? '#' + (marker - 1) : this.readName(input)) : c.shape;
+        const shape = marker ? (a ? '#' + (marker - 1) : this.readShape(input)) : c.shape;
         if (shape === undefined) throw Error('Missing snapshot shape');
         const keys: string[] = a ? [] : marker || !c.keys ? (c.keys = JSON.parse(shape)) : c.keys;
         const n = a ? Number(shape.slice(1)) : keys.length;
@@ -289,17 +272,19 @@ class State {
 // Array cells are tracked by index, object cells by ordered shape, rows by entity ID.
 const groups = ['entities', 'projectiles', 'zones'] as const;
 export class SnapshotEncoder {
-  private state = new State();
+  private state: State;
+  constructor(private version: 1 | 2 = 1) {
+    this.state = new State(version);
+  }
   encode(m: Packet): Uint8Array<ArrayBufferLike> {
     const s = m.snap;
-    if (s.full) this.state = new State();
+    if (s.full) this.state = new State(this.version);
     const st = this.state,
       out = new Output();
-    const renew = st.strings.length > 8192;
+    const renew = st.nameCount > 8192;
     out.u((s.full ? 1 : 0) | (renew ? 2 : 0));
     if (renew) {
-      st.strings = [];
-      st.ids.clear();
+      st.resetNames();
     }
     out.signed(m.ack);
     out.u(s.tick);
@@ -322,7 +307,7 @@ export class SnapshotEncoder {
         const keys = Object.keys(row).filter(
           (k) => k !== 'id' && (!s.full || Reflect.get(row, k) !== undefined),
         );
-        st.writeName(out, JSON.stringify(keys));
+        st.writeShape(out, JSON.stringify(keys), keys);
         const cells = st.row(group, row.id);
         for (const k of keys) {
           let c = cells.get(k);
@@ -373,7 +358,10 @@ export class SnapshotEncoder {
   }
 }
 export class SnapshotDecoder {
-  private state = new State();
+  private state: State;
+  constructor(private version: 1 | 2 = 1) {
+    this.state = new State(version);
+  }
   decode(bytes: Uint8Array): Packet {
     const input = new Input(bytes),
       flags = input.u(),
@@ -381,10 +369,10 @@ export class SnapshotDecoder {
       ack = input.signed(),
       tick = input.u(),
       base = input.u();
-    if (full) this.state = new State();
+    if (full) this.state = new State(this.version);
     const st = this.state,
       ticks = full ? 0 : tick - st.last;
-    if (flags & 2) st.strings = [];
+    if (flags & 2) st.resetNames();
     if (!full && base !== st.last) throw Error('Snapshot baseline mismatch');
     if (!full && (st.last < 0 || ticks <= 0 || ticks > 120)) throw Error('Missing snapshot baseline');
     const lastTime = Number(st.cell('time').value ?? 0),
@@ -398,7 +386,7 @@ export class SnapshotDecoder {
       let id = 0;
       for (let n = input.u(); n > 0; n--) {
         id += input.signed();
-        const keys: string[] = JSON.parse(st.readName(input));
+        const keys: string[] = JSON.parse(st.readShape(input));
         const row = Object.create(null);
         row.id = id;
         const cells = st.row(group, id);
@@ -456,16 +444,17 @@ interface Cohort {
   last?: Snapshot;
   packet?: Uint8Array<ArrayBufferLike>;
 }
-const fullFrames = new WeakMap<Snapshot, Cohort>();
+const fullFrames = [new WeakMap<Snapshot, Cohort>(), new WeakMap<Snapshot, Cohort>()];
 export class PeerSnapshotEncoder {
   private cohort?: Cohort;
+  constructor(private version: 1 | 2 = 1) {}
   encode(message: Packet) {
     const { snap, ack } = message;
     if (snap.full) {
-      this.cohort = fullFrames.get(snap);
+      this.cohort = fullFrames[this.version - 1].get(snap);
       if (!this.cohort) {
-        this.cohort = { writer: new SnapshotEncoder() };
-        fullFrames.set(snap, this.cohort);
+        this.cohort = { writer: new SnapshotEncoder(this.version) };
+        fullFrames[this.version - 1].set(snap, this.cohort);
       }
     }
     const group = this.cohort;

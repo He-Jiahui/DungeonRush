@@ -44,6 +44,7 @@ interface Peer {
   pendingSnapshots?: number[];
   draining?: boolean;
   receiptWindow?: number;
+  bufferedDelivery?: boolean;
   assist: boolean;
   important: SimEvent[];
 }
@@ -226,6 +227,7 @@ export class Room {
     p.slow = slow;
     p.pendingSnapshots = h.snapshotReceipts ? [] : undefined;
     p.receiptWindow = 4;
+    p.bufferedDelivery=h.compactSnapshots===2;
     p.cover = false;
     p.seq = -1;
     p.applied = -1;
@@ -600,7 +602,7 @@ export class Room {
       assisted: this.bots || !!this.config.tuning || p.assist,
     });
     p.send?.({ type: 'snap', snap: initial ?? new Writer(false).snap(s, [], true), ack: p.applied });
-    p.pendingSnapshots?.push(s.world.tick);
+    if(!p.bufferedDelivery)p.pendingSnapshots?.push(s.world.tick);
   }
   tick() {
     if (this.phase !== 'running' || !this.run) return;
@@ -637,7 +639,7 @@ export class Room {
         // A browser may accept socket bytes while its renderer is still constructing the world.
         // Keep a short ordered pipeline, then deliver a full current frame when the client catches up.
         const outstanding = p.pendingSnapshots?.length ?? 0;
-        if (!s.run.result && (p.slow() || outstanding >= (p.receiptWindow ?? 4) || (p.draining && outstanding > 0))) {
+        if (!p.bufferedDelivery && !s.run.result && (p.slow() || outstanding >= (p.receiptWindow ?? 4) || (p.draining && outstanding > 0))) {
           p.resync = true;
           p.draining = true;
           p.important.push(
@@ -656,7 +658,7 @@ export class Room {
         p.draining = false;
         p.important = [];
         p.resync = false;
-        p.pendingSnapshots?.push(s.world.tick);
+        if(!p.bufferedDelivery)p.pendingSnapshots?.push(s.world.tick);
       }
       this.events = [];
     }

@@ -47,8 +47,8 @@ try {
     const [sender] = await connection;
     await once(client, 'open');
     const replica = new NetSession(s.options, m.id, wireLayout(s.world.layout));
-    const encoder = new PeerSnapshotEncoder(),
-      decoder = new SnapshotDecoder();
+    const encoder = new PeerSnapshotEncoder(2),
+      decoder = new SnapshotDecoder(2);
     peers.push({ client, sender: sender as WebSocket, replica, encoder });
     client.on('message', (bytes, binary) => {
       const t = performance.now();
@@ -98,7 +98,7 @@ try {
   }
   console.log(
     JSON.stringify({
-      format: legacy ? 'legacy-json' : 'compact-v1',
+      format: legacy ? 'legacy-json' : 'compact-v2',
       peers: peers.length,
       frames,
       events,

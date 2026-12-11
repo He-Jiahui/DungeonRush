@@ -49,7 +49,7 @@ export class LanMode {
     private shell: Shell,
   ) {
     this.client = new LanClient(
-      (m) => this.receive(m),
+      (m,at) => this.receive(m,at),
       (code, end) => {
         if (!end) {
           this.recovering ||= !!(this.session || this.staged) && !this.displayingResult;
@@ -144,7 +144,7 @@ export class LanMode {
     this.clear();
     this.panel.hide();
   }
-  private receive(m: ServerMessage) {
+  private receive(m: ServerMessage, at?:number) {
     switch (m.type) {
       case 'status':
         this.panel.status(m);
@@ -223,7 +223,7 @@ export class LanMode {
       case 'snap': {
         const s = this.staged ?? this.session;
         if (!s) return;
-        s.apply(m.snap);
+        s.apply(m.snap,at,m.ack);
         if (this.staged) {
           this.session = s;
           this.staged = null;
@@ -317,10 +317,15 @@ export class LanMode {
   }
   input(intent: Intent, now = performance.now(), idle = false) {
     const actual = this.practice && !idle && !document.hidden && !this.app.paused ? this.practice.read(now) : intent;
-    if(this.updates.shouldSend(actual,now) && !this.client.send({ type: 'input', seq: this.seq++, intent: actual })) this.updates.reset();
+    if(this.updates.shouldSend(actual,now)){
+      const seq=this.seq++;
+      if(!this.client.send({type:'input',seq,intent:actual}))this.updates.reset();
+      else if(this.session&&!this.practice)this.session.world.prediction.input(seq,actual,this.session.player,now);
+    }
     this.lastSend = now;
   }
   idle() {
+    this.session?.world.prediction.reset();
     this.updates.reset();
     if (this.session && !this.ended) this.client.send({ type: 'idle', seq: this.seq++ });
   }
