@@ -19,7 +19,7 @@ server.listen(0,'127.0.0.1');await once(server,'listening');
 const browser=await chromium.launch({channel:process.env.DR_BROWSER||'msedge',args:['--enable-unsafe-swiftshader']});
 try {
   const page=await browser.newPage({viewport:{width:800,height:450}});
-  await page.goto(`http://127.0.0.1:${server.address().port}/`);
+  await page.goto(`http://127.0.0.1:${server.address().port}/?backend=webgl2`);
   await page.waitForFunction(()=>window.__viewHarness);
   const result=await page.evaluate(async source=>{
     const h=window.__viewHarness;

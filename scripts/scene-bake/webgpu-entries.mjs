@@ -6,6 +6,7 @@ import { mkdir, stat, writeFile } from 'node:fs/promises';
 import { extname, resolve, sep } from 'node:path';
 import { chromium } from 'playwright-core';
 import { maps } from '../../assets/greywolf/maps.js';
+import { checkFallback } from './backend-fallback.mjs';
 
 const root = resolve(process.env.DR_DIST || 'dist');
 await stat(resolve(root,'build/main.js'));
@@ -28,7 +29,8 @@ let browser;
 try {
   browser=await chromium.launch({channel:'msedge',args:['--ignore-gpu-blocklist']});
   const ids=process.argv.slice(2);
-  const cases=ids.length?ids:maps.map(map=>'gw.'+map.id);
+  if (ids.includes('--fallback')) await checkFallback(browser, `http://127.0.0.1:${server.address().port}`);
+  const cases=ids.length?ids.filter(id=>id!=='--fallback'):maps.map(map=>'gw.'+map.id);
   for(const id of cases) {
     assert.match(id,/^[\w.-]+$/);
     const page=await browser.newPage({viewport:{width:768,height:480}});
@@ -61,7 +63,7 @@ try {
         return shader;
       };
     },process.env.DR_QUALITY || 'low');
-    const query=new URLSearchParams({backend:'webgpu',autostart:'mage',mode:'solo',dungeon:id,seed:'241'});
+    const query=new URLSearchParams({autostart:'mage',mode:'solo',dungeon:id,seed:'241'});
     await page.goto(`http://127.0.0.1:${server.address().port}/?${query}`,{waitUntil:'domcontentloaded'});
     await page.locator('.dr-enter').first().click({timeout:180000});
     await page.waitForFunction(()=>window.__omGame.getStats().tick>5 && window.__omGame.getStats().drawCalls>0);

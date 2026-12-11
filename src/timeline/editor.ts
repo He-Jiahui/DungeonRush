@@ -30,6 +30,7 @@ import { anchors, axes, clipTime, eventTime, type SkillAxis, type AxisClip, type
 import { motionAssets, parts, spells, compatibleMotion } from './assets';
 import { validateAxis } from './validate';
 import { category, definition, modelFor, Preview, type Scenario } from './preview';
+import { createCanvasView } from '../view';
 import { abilityName } from '../ui/content';
 import { CLIPS } from '../view/anim';
 import { CORE_CASTS, CLASS_CASTS, CORE_RELEASES, CLASS_RELEASES } from '../view/presets';
@@ -64,8 +65,10 @@ let axis = structuredClone(axes.get('tank.slam')!),
   last = 0;
 let undo: SkillAxis[] = [],
   redo: SkillAxis[] = [],
-  preview: Preview | undefined,
   previewAxis = axis;
+const surface = await createCanvasView(document.querySelector('canvas')!);
+const preview = new Preview(surface.canvas, surface.view);
+preview.load(previewAxis);
 function status(s: string, error = false) {
   const o = el('status');
   o.textContent = s;
@@ -170,10 +173,6 @@ function stop() {
   el('play').textContent = '播放';
 }
 function currentPreview() {
-  if (!preview) {
-    preview = new Preview(document.querySelector('canvas')!);
-    preview.load(previewAxis);
-  }
   preview.scenario = select('scenario').value as Scenario;
   preview.distance = Number(input('distance').value);
   preview.quality = select('quality').value as Settings['quality'];

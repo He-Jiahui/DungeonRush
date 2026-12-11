@@ -55,7 +55,7 @@ try {
     let seed = 263;
     Math.random = () => (seed = (Math.imul(1664525, seed) + 1013904223) >>> 0) / 4294967296;
   });
-  await page.goto(`http://127.0.0.1:${server.address().port}`);
+  await page.goto(`http://127.0.0.1:${server.address().port}/?backend=webgl2`);
   await page.waitForFunction(() => !!window.__viewHarness);
   const stage = async (essential) => {
     const h = window.__viewHarness;

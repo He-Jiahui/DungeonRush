@@ -41,7 +41,7 @@ try {
     if (m.type() === 'error') errors.push(m.text());
   });
   page.on('pageerror', (e) => errors.push(e.message));
-  await page.goto('http://127.0.0.1:' + server.address().port);
+  await page.goto('http://127.0.0.1:' + server.address().port + '/?backend=webgl2');
   await page.waitForFunction(() => !!window.__viewHarness, null, { timeout: 60000 });
   const lampProbe = await page.evaluate(() => window.__viewHarness.coverageProbe());
   await writeFile(join(out, 'near-camera-lamps.json'), JSON.stringify(lampProbe, null, 2));

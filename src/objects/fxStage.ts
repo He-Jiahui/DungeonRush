@@ -11,17 +11,14 @@ import type { AxisClip } from '../timeline/axis';
 import type { FxDeps } from '../view/fx';
 import type { WorldView } from '../core/types';
 import { encodeWebP } from './webp';
+import { openRenderCanvas } from '../view/renderCanvas';
+import type { NativeFrame } from '../view/webgpu/frame';
 
 /** A single reusable capture context, with the same authored layers and shaders as combat. */
 export class EffectStage {
-  readonly canvas = document.createElement('canvas');
   private scene = new THREE.Scene();
   private camera = new THREE.PerspectiveCamera(42, 1.5, 0.05, 200);
-  private renderer = new THREE.WebGLRenderer({
-    canvas: this.canvas,
-    antialias: true,
-    preserveDrawingBuffer: true,
-  });
+  private renderer: THREE.WebGLRenderer | NativeFrame['renderer'];
   private time = { value: 0 };
   private settings = defaultSettings();
   private source: ReferenceCasts;
@@ -31,8 +28,10 @@ export class EffectStage {
     projectiles: [],
     tick: 0,
   } as unknown as WorldView;
-  constructor() {
+  constructor(readonly canvas: HTMLCanvasElement, private native?: NativeFrame) {
+    this.renderer = native?.renderer ?? new THREE.WebGLRenderer({canvas, antialias: true, preserveDrawingBuffer: true});
     this.renderer.setSize(240, 160, false);
+    native?.bind(0);
     this.scene.background = new THREE.Color(0x141c20);
     this.camera.position.set(4, 3, 5);
     this.camera.lookAt(0, 0.45, 0);
@@ -40,6 +39,7 @@ export class EffectStage {
     grid.position.y = -0.02;
     this.scene.add(grid);
     this.source = new ReferenceCasts(this.scene, () => 0, new ClarityGovernor(), this.camera);
+    if (native) this.source.prepareLoadout([], undefined, native);
     this.layers = new AxisEffects(
       {
         parent: this.scene,
@@ -71,9 +71,11 @@ export class EffectStage {
       trigger: 'release',
     };
     await Promise.all(
-      expandFx(clip).map((l) => {
+      expandFx(clip).map(async (l) => {
         const s = spells.get(l.clip.asset);
-        return s ? loadSourceSpell(s.family, s.key) : null;
+        if (!s) return;
+        const lib = await loadSourceSpell(s.family, s.key);
+        if (this.native && !lib.nodeRenderer) await this.native.loadSourcePrograms(s.family);
       }),
     );
     this.layers.reset();
@@ -108,7 +110,9 @@ export class EffectStage {
         left -= dt;
         if (i === 0) await Promise.resolve();
       }
-      this.renderer.render(this.scene, this.camera);
+      const native = this.native;
+      if (native) native.draw(this.scene, this.camera, () => this.source.drawNative(native, this.camera));
+      else this.renderer.render(this.scene, this.camera);
       const blob = await new Promise<Blob>((ok, fail) =>
         this.canvas.toBlob((b) => (b ? ok(b) : fail(Error('缩略图编码失败'))), 'image/webp', 0.7),
       );
@@ -120,8 +124,11 @@ export class EffectStage {
 let stage: EffectStage | undefined;
 let queue = Promise.resolve();
 export function animatedThumb(id: string) {
-  const next = queue.then(() => {
-    stage ??= new EffectStage();
+  const next = queue.then(async () => {
+    if (!stage) {
+      const {canvas, native} = await openRenderCanvas(document.createElement('canvas'));
+      stage = new EffectStage(canvas, native);
+    }
     return stage.capture(id);
   });
   queue = next.then(

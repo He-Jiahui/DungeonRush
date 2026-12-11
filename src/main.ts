@@ -586,7 +586,8 @@ async function start(): Promise<void> {
   const canvas = document.getElementById('game') as HTMLCanvasElement | null;
   const uiRoot = document.getElementById('ui');
   if (!canvas || !uiRoot) throw new Error('missing #game canvas or #ui root');
-  const app = new App(canvas, uiRoot, await createCanvasView(canvas));
+  const surface = await createCanvasView(canvas);
+  const app = new App(surface.canvas, uiRoot, surface.view);
   app.boot();
   document.getElementById('boot')?.remove();
 }

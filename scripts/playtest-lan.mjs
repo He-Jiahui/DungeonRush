@@ -37,13 +37,6 @@ try {
   const sent = new Map();
   const client = async (name, profile = {}) => {
     const page = await browser.newPage({ viewport: { width: 800, height: 520 }, locale: 'en-US' });
-    if (sent.size === 0) console.log('WebGL renderer', await page.evaluate(() => {
-      const gl = document.createElement('canvas').getContext('webgl2');
-      const ext = gl?.getExtension('WEBGL_debug_renderer_info');
-      const device = ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : 'unavailable';
-      gl?.getExtension('WEBGL_lose_context')?.loseContext();
-      return device;
-    }));
     const frames = [];
     sent.set(name, frames);
     page.on('websocket', socket => {
@@ -92,6 +85,7 @@ try {
     }, { ...profile, settings: { ...profile.settings, quality: 'low', locale: 'en' } });
     await page.goto(url);
     await page.getByLabel('Player name').fill(name);
+    console.log(name, 'renderer', await page.locator('#game').getAttribute('data-renderer'));
     await page.getByRole('button', { name: 'Join lobby', exact: true }).click();
     return page;
   };

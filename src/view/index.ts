@@ -31,6 +31,7 @@ import { RigLibrary } from './rig';
 import { ScreenOverlay } from './screen';
 import { PostShaderCache } from './shaderWarmup';
 import type { NativeFrame } from './webgpu/frame';
+import { openRenderCanvas } from './renderCanvas';
 import { finiteOr } from './util';
 
 const KEY_DIR = new THREE.Vector3(0.42, 1, 0.3).normalize();
@@ -120,6 +121,7 @@ class View implements IView {
     installAtmosphere();
     const r = this.native?.renderer ?? new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance', stencil: false });
     if (r instanceof THREE.WebGLRenderer) {
+      canvas.dataset.renderer = 'webgl2';
       this.renderer = r;
       this.releaseRaster=trackHostRaster(r.getContext() as WebGL2RenderingContext,canvas);
       canvas.addEventListener('webglcontextlost', this.onLost);
@@ -674,18 +676,9 @@ class View implements IView {
   }
 }
 
-export function createView(): IView {
-  return new View();
-}
-
-export async function createCanvasView(canvas: HTMLCanvasElement): Promise<IView> {
-  if (new URLSearchParams(location.search).get('backend') === 'webgpu') {
-    // The native host and the authored TSL spells must share a node library and device.
-    const {openNativeFrame}:typeof import('./webgpu/frame') =
-      await import(new URL('hd/fx-native/frame.mjs',document.baseURI).href);
-    return new View(await openNativeFrame(canvas));
-  }
-  return createView();
+export async function createCanvasView(input: HTMLCanvasElement): Promise<{ canvas: HTMLCanvasElement; view: IView }> {
+  const {canvas, native} = await openRenderCanvas(input);
+  return {canvas, view: new View(native)};
 }
 
 const _upAxis=new THREE.Vector3(0,1,0),_monumentSun=new THREE.Vector3(),_wardSunColor=new THREE.Color(1,.83,.64),_wardFill=new THREE.Color(.46,.55,.82);

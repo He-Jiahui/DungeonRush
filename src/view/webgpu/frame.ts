@@ -369,23 +369,30 @@ export class NativeFrame {
   }
 }
 
-export async function openNativeFrame(canvas: HTMLCanvasElement) {
+export async function openNativeFrame(canvas: HTMLCanvasElement, onClaim?: () => void) {
   const adapter = await navigator.gpu?.requestAdapter({powerPreference:'high-performance'});
   if (!adapter) throw new Error('No WebGPU adapter available');
-  const context = canvas.getContext('webgpu');
-  if (!context) throw new Error('WebGPU canvas unavailable');
   const device = await adapter.requestDevice({requiredFeatures:[...adapter.features] as GPUFeatureName[]});
-  const renderer = new WebGPURenderer({canvas,context,device,antialias:false,alpha:true});
+  let initialized: WebGPURenderer | undefined;
+  let frame: NativeFrame | undefined;
   try {
+    const context = canvas.getContext('webgpu');
+    if (!context) throw new Error('WebGPU canvas unavailable');
+    onClaim?.();
+    const renderer = new WebGPURenderer({canvas,context,device,antialias:false,alpha:true});
     await renderer.init();
+    initialized = renderer;
     if (!('isWebGPUBackend' in renderer.backend)) throw new Error('Native WebGPU backend unavailable');
     renderer.setClearColor(new Color(0x050507),1);
-    canvas.dataset.renderer = 'webgpu';
-    const frame=new NativeFrame(renderer,device);
+    frame=new NativeFrame(renderer,device);
     await frame.prepareSpellPasses();
+    canvas.dataset.renderer = 'webgpu';
     return frame;
   } catch(error) {
-    device.destroy();
+    if (frame) frame.dispose();
+    else {
+      try { initialized?.dispose(); } finally { device.destroy(); }
+    }
     throw error;
   }
 }

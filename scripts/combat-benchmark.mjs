@@ -33,7 +33,7 @@ try {
   page.on('pageerror',e=>errors.push(e.message));
   page.on('response',r=>{if(r.status()>=400)errors.push(`${r.status()} ${r.url()}`);});
   page.on('console',m=>{if(m.type()==='error') errors.push(m.text());});
-  await page.goto(`http://127.0.0.1:${server.address().port}/`,{waitUntil:'domcontentloaded',timeout:120000});
+  await page.goto(`http://127.0.0.1:${server.address().port}/?backend=webgl2`,{waitUntil:'domcontentloaded',timeout:120000});
   await page.waitForFunction(()=>!!window.__viewHarness,null,{timeout:90000});
   const captureMs=Number(process.env.DR_BENCH_MS??60000);
   const fixedFrames=Number(process.env.DR_BENCH_FRAMES??0);

@@ -9,13 +9,12 @@ import {
   SIM_DT,
   type ClassKey,
   type Entity,
-  type IGameSession,
+  type IGameSession, type IView,
   type Settings,
   type SimEvent,
 } from '../core/types';
 import { createSession } from '../game/session';
 import { defaultSettings, newProfile } from '../meta/profile';
-import { createView } from '../view';
 import { roomCastById } from '../run/beats/casts';
 import { applyAxis, axes, type SkillAxis } from './axis';
 import { resolveShape } from '../sim/shapes';
@@ -42,7 +41,6 @@ export class Preview {
   private deadline = 0;
   private waitingRelease = false;
   private hostile!: Entity;
-  private view = createView();
   private session!: IGameSession;
   private actor!: Entity;
   private target!: Entity;
@@ -58,7 +56,7 @@ export class Preview {
   selectedEvent?: string;
   quality: Settings['quality'] = 'low';
   readonly events: { frame: number; type: string; key?: string }[] = [];
-  constructor(private canvas: HTMLCanvasElement) {
+  constructor(private canvas: HTMLCanvasElement, private view: IView) {
     this.settings = { ...this.settings, quality: this.quality };
     this.view.init(canvas, this.settings);
     new ResizeObserver(([entry]) => {
@@ -173,7 +171,7 @@ export class Preview {
       ?.then(() => {
         if (this.session === s) this.paint();
       })
-      .catch(console.error);
+      .catch(error => { if (this.session === s) console.error(error); });
     this.frame = 0;
     this.events.length = 0;
     w.onEvent((e) => this.record(e));
