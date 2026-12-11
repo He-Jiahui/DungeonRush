@@ -105,7 +105,12 @@ export class SourceSpell {
         this.effect.plates.userData.spellInstanceDraw = 'EarthPlates';
         this.effect.rocks.userData.spellInstanceDraw = 'EarthBoulders';
       }
-    } else this.effect = this.manager.cast(this.origin,this.forward,distance,this.key);
+    } else {
+      this.effect = this.manager.cast(this.origin,this.forward,distance,this.key);
+      if (this.family === 'linear' && this.key === 'meteor' && this.effect?.rock?.isInstancedMesh) {
+        this.effect.rock.userData.spellInstanceDraw = 'MeteorDebris';
+      }
+    }
     this.elapsed = 0;
   }
   dismiss() {

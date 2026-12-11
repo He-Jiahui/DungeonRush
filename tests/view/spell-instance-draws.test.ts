@@ -79,3 +79,24 @@ test('recasting a crystal keeps the native pipeline resources and reads the new 
   next.material.dispose();
   next.geometry.dispose();
 });
+
+test('portal blocks and meteor debris reuse separate source variants', () => {
+  const draws = new SpellInstanceDraws();
+  const sources = [crystal(1), crystal(2), crystal(3)];
+  sources[0].name = 'PortalStones:0';
+  sources[1].name = 'PortalStones:1';
+  sources[2].name = '';
+  sources[2].userData.spellInstanceDraw = 'MeteorDebris';
+  const variants = sources.map(source => draws.acquire(source));
+  assert.ok(variants.every(Boolean));
+  assert.equal(new Set(variants).size, 3);
+  sources.forEach((source, i) => assert.equal(draws.acquire(source), variants[i]));
+  sources[0].name = 'PortalStones:2';
+  assert.equal(draws.acquire(sources[0]), undefined);
+  draws.dispose();
+  for (const mesh of sources) {
+    mesh.dispose();
+    mesh.geometry.dispose();
+    mesh.material.dispose();
+  }
+});

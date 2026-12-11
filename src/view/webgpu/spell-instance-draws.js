@@ -23,7 +23,7 @@ export class SpellInstanceDraws {
     if (!source.isInstancedMesh || source.instanceColor || source.morphTexture ||
         source.material.type !== 'MeshStandardMaterial' || !source.material.visible) return;
     const variant = source.userData.spellInstanceDraw ?? source.name;
-    if (!/^(?:ShardCrystals[012]|RendShards[01]|EarthPlates|EarthBoulders)$/.test(variant)) return;
+    if (!/^(?:ShardCrystals[012]|RendShards[01]|EarthPlates|EarthBoulders|PortalStones:[01]|MeteorDebris)$/.test(variant)) return;
     let slot = this.slots.get(variant);
     if (!slot) {
       const mesh = new InstancedMesh(source.geometry.clone(), new MeshStandardMaterial(), source.instanceMatrix.count);
