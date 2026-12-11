@@ -62,6 +62,7 @@ export function createStandaloneScene(layout: DungeonLayout, content: THREE.Scen
       renderer.getDrawingBufferSize(viewport);
       nativeRenderer.setViewport(0, 0, viewport.x, viewport.y);
       nativeRenderer.resetState();
+      nativeRenderer.shadowMap.enabled=renderer.shadowMap.enabled;
       scene.draw(dt);
 
       // Both renderers share the default framebuffer. Keep the original stone and terrain depth.

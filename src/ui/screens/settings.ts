@@ -170,6 +170,11 @@ export function buildSettings(ctx: UiCtx, opts: { allowReset: boolean; openFolio
         options:(['auto','compact','full'] as const).map(value=>({value,label:value==='auto'?tr('settings.graphicsAuto'):tr(`settings.texture.${value}`)})),
         onPick:textureDetail=>app.updateSettings({textureDetail}),
       }).el,
+      choiceStrip(ctx,{
+        key:'set-dynamic-shadows',label:tr('settings.dynamicShadows'),value:s().dynamicShadows??'auto',
+        options:(['auto','on','off'] as const).map(value=>({value,label:value==='auto'?tr('settings.graphicsAuto'):tr(`settings.graphics.${value}`)})),
+        onPick:dynamicShadows=>app.updateSettings({dynamicShadows}),
+      }).el,
       choiceStrip(ctx, {
         key: 'set-number-mode',
         label: tr('settings.damageNumbers'),

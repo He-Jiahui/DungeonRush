@@ -20,7 +20,7 @@ export async function loadValeWorldInputs(renderer,signal){
   return {baked:materials.value,...heights.value};
 }
 
-export async function createValeWorld(renderer,facade,sky,signal,sceneUniforms,quality,inputs){
+export async function createValeWorld(renderer,facade,sky,signal,sceneUniforms,quality,inputs,graphics={}){
   const {baked,core,region,meta}=inputs;
   const scene=new T.Scene(),surfaces=new T.Scene();
   const globals={...sky.uniforms,uSunDir:{value:sky.sunDir},uSunColor:{value:sky.sunColor},uSH:{value:sky.sh},
@@ -37,7 +37,7 @@ export async function createValeWorld(renderer,facade,sky,signal,sceneUniforms,q
       return material;
     },
   };
-  pipe.shadows=createValeShadows(pipe,quality);
+  pipe.shadows=createValeShadows(pipe,quality,graphics.shadows);
   let terrain,water;
   function dispose(){
     const resources=new Set();
@@ -138,6 +138,7 @@ export async function createValeWorld(renderer,facade,sky,signal,sceneUniforms,q
       pipe._updateLamps(camera);pipe.cloudShadow.x=sky.cloudTime*14;pipe.cloudShadow.y=sky.cloudTime*5;
       pipe.camUniforms.uCamPos.value.copy(camera.position);
       terrain.select(camera);lattice.update(dt);forest.update(camera);cover.update(camera);rocks.update(camera);dressing.update(camera);
+      pipe.shadows.setEnabled(graphics.shadows??quality!=='low');
       pipe.shadows.update(camera);
     }};
   }catch(error){dispose();throw error;}

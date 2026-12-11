@@ -90,7 +90,7 @@ export function nativeGoldenLine(content:THREE.Scene,frame:NativeFrame,effects:(
   const ready=import(new URL('hd/fx-native/goldenline.mjs',document.baseURI).href)
     .then(mod=>frame.enqueueWarm(async()=>{
       if(abort.signal.aborted)return;
-      const result=await mod.openGoldenLine(frame.renderer,abort.signal,overlay);
+      const result=await mod.openGoldenLine(frame.renderer,abort.signal,overlay,frame.graphics);
       if(abort.signal.aborted){result.dispose();return;}
       close=result.dispose;
       await frame.prepareSpellPasses(result.target);

@@ -374,8 +374,9 @@ try {
   if(shadows){
     const result=await page.evaluate(()=>window.valeShadows());
     console.log(result);
-    assert.deepEqual(result.staticDraws,[1,0]);
-    assert.deepEqual(result.cascadeDraws,[2,2]);
+    assert.ok(result.disabled);
+    assert.deepEqual(result.staticDraws,[1,0,0,1]);
+    assert.deepEqual(result.cascadeDraws,[2,2,0,2]);
     assert.ok(result.coverage.every(n=>n>0) && result.shadowed>0 && result.penumbra>0);
   }
   for(const arena of [...(ritual?['ritual-circle']:[]),...(courts?['bending-yard','rune-court','night-watch']:[]),...(monument?['stonehenge-solstice']:[])]){

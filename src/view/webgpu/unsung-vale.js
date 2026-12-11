@@ -7,7 +7,7 @@ import {FullscreenPass,ValePassRenderer,valeFragment} from './vale-pass.js';
 import {createValeWorld,loadValeWorldInputs} from './vale-world.js';
 import {ValePost} from './vale-post.js';
 
-export async function openNativeVale(renderer,quality,signal,overlay,enqueue=work=>work()){
+export async function openNativeVale(renderer,quality,signal,overlay,enqueue=work=>work(),graphics={}){
   signal.throwIfAborted();
   const facade=new ValePassRenderer(renderer),sky=new Sky(facade,WORLD.sun);
   const camera=new PerspectiveCamera(62,1,.3,120000);
@@ -64,7 +64,7 @@ export async function openNativeVale(renderer,quality,signal,overlay,enqueue=wor
     baked=assets.value.baked;
     if(lighting.status==='rejected')throw lighting.reason;
     signal.throwIfAborted();
-    world=await createValeWorld(renderer,facade,sky,signal,sceneUniforms,quality,assets.value);
+    world=await createValeWorld(renderer,facade,sky,signal,sceneUniforms,quality,assets.value,graphics);
     post=new ValePost(world.pipe,camera,quality);
     resize();
     await enqueue(()=>{signal.throwIfAborted();return world.prepare(target);});

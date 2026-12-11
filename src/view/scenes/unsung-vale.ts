@@ -18,7 +18,7 @@ export function nativeUnsungVale(content:THREE.Scene,frame:NativeFrame,quality:S
   }
   const ready=import(new URL('hd/fx-native/unsungvale.mjs',document.baseURI).href).then(async mod=>{
     if(abort.signal.aborted)return;
-    const next=await mod.openNativeVale(frame.renderer,quality,abort.signal,overlay,(work:()=>Promise<unknown>)=>frame.enqueueWarm(work));
+    const next=await mod.openNativeVale(frame.renderer,quality,abort.signal,overlay,(work:()=>Promise<unknown>)=>frame.enqueueWarm(work),frame.graphics);
     if(abort.signal.aborted)next.dispose();else valley=next;
   }).catch(error=>{if(!abort.signal.aborted)throw error;});
   void ready.catch(()=>{});

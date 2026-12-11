@@ -12,7 +12,7 @@ import {settings} from 'ritual-source/config/settings.js';
 import {frame} from 'ritual-source/core/FrameUniforms.js';
 import manifest from '../../../assets/combat-stages/apps.json';
 
-export async function openRitualCircle(renderer,signal,overlay){
+export async function openRitualCircle(renderer,signal,overlay,_id,graphics={}){
   signal.throwIfAborted();
   const host={gl:renderer,getMaxAnisotropy:()=>renderer.getMaxAnisotropy()};
   const camera=new PerspectiveCamera(62,1,.1,400),size=new Vector2(),anchor=new Vector3();
@@ -50,13 +50,13 @@ export async function openRitualCircle(renderer,signal,overlay){
     for(const result of results)if(result.status==='rejected')throw result.reason;
     signal.throwIfAborted();
     const shadows=renderer.shadowMap.enabled;
-    try{renderer.shadowMap.enabled=true;await post.compileAsync();}
+    try{renderer.shadowMap.enabled=graphics.shadows??true;await post.compileAsync();}
     finally{renderer.shadowMap.enabled=shadows;}
     signal.throwIfAborted();
     return {camera,target:pass.renderTarget,env,dispose,render(dt,t,player){
       const exposure=renderer.toneMappingExposure,shadow=renderer.shadowMap.enabled,previous=renderer.getRenderTarget();
       try{
-        renderer.shadowMap.enabled=true;renderer.toneMappingExposure=settings.post.exposure;
+        renderer.shadowMap.enabled=graphics.shadows??true;renderer.toneMappingExposure=settings.post.exposure;
         renderer.getSize(size);
         const ratio=renderer.getPixelRatio();
         post.setSize(size.x,size.y,ratio);reflection.setSize(size.x,size.y,ratio);dust.setPixelRatio(ratio);
@@ -65,7 +65,8 @@ export async function openRitualCircle(renderer,signal,overlay){
         frame.uShaderIntensity.value=settings.global.shaderIntensity;frame.uGlobalGlow.value=settings.global.glow;
         env.setFocus(anchor.x,anchor.z);env.update();env.updateSky(t);
         runes.update(t);candles.update(t);ground.update(t);dust.update(t,anchor);npcs.update(dt,anchor);
-        env.sun.shadow.needsUpdate=true;
+        env.sun.castShadow=renderer.shadowMap.enabled;
+        env.sun.shadow.needsUpdate=env.sun.castShadow;
         reflection.render(scene,camera,[ground.mesh]);
         post.sync(t,flash);post.render();
       }finally{

@@ -35644,6 +35644,12 @@ function createGfx(opts) {
     renderer, scene, camera, mats, shared, sunDir,
     loadMaterialSet: opts.loadMaterialSet,
     get sceneTarget() { return post.sceneTarget; },
+    setShadows(enabled) {
+      if (sun.castShadow === enabled && renderer.shadowMap.enabled === enabled) return;
+      sun.castShadow = renderer.shadowMap.enabled = enabled;
+      sun.shadow.needsUpdate = enabled;
+      if (!enabled && sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; }
+    },
     shaderPasses(keep) {
       const world = {root: scene, scene, camera, target: () => post.sceneTarget};
       // Both colour passes are linear offscreen targets, each with its own camera layers.
@@ -35840,7 +35846,7 @@ function createGfx(opts) {
         fit.update(sunDir, camera, sm, Q.shadowSpan);
       }
       stats.shadowMap = sm;
-      sun.shadow.needsUpdate = refreshShadow || !sun.shadow.map;
+      sun.shadow.needsUpdate = sun.castShadow && (refreshShadow || !sun.shadow.map);
       if (heightDirty > 0 && --heightDirty === 0) bakeHeightMap();
       const pe = camera.projectionMatrix.elements;
       shared.uView.value.set(2 / (pe[5] * post.height), post.width, post.height, 0);

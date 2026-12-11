@@ -1676,6 +1676,7 @@ export interface Settings {
   resolutionScale?: number;
   actorContour?: 'off' | 'soft' | 'strong';
   textureDetail?: 'auto' | 'compact' | 'full';
+  dynamicShadows?: 'auto' | 'on' | 'off';
   showDamageNumbers: boolean;
   numberMode?: 'mine'|'all'|'key'|'off';
   fxDensity?: 'full'|'focus'|'essential';

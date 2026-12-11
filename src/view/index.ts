@@ -238,6 +238,17 @@ class View implements IView {
     if (!this.referenceScene) this.resize(this.width, this.height);
   }
 
+  private applyShadows() {
+    const mode=this.settings?.dynamicShadows;
+    const enabled=mode==='on' || (mode!=='off' && this.q.shadows);
+    const renderer=this.native?.renderer??this.renderer;
+    if(!renderer)return;
+    if(this.native)this.native.graphics.shadows=enabled;
+    this.referenceScene?.gfx.setShadows(enabled);
+    renderer.shadowMap.enabled=enabled;
+    this.key.castShadow=enabled;
+  }
+
   showLoot(items:readonly import('../core/types').Item[]){if(this.session&&this.dungeon){this.scene.add(this.loot);this.loot.display(items,this.session.player.pos,this.dungeon.ground);}}
 
   setSession(session: ISessionView | null, preview = false): void {
@@ -300,6 +311,7 @@ class View implements IView {
         this.postShaders, this.fx?.shaderSamples() ?? [],native,
         native ? camera=>this.fx?.drawNativeSpells(native,camera) : undefined,this.settings?.textureDetail);
       this.referenceScene.setReducedFlash(!!this.settings?.reduceFlash);
+      this.applyShadows();
       this.referenceScene.gfx.resize(this.resolutionScale);
       if (this.actors && this.bars) {
         this.bars.begin();
@@ -627,6 +639,7 @@ class View implements IView {
       this.dungeon?.setQuality(this.q);
       this.referenceScene?.prepare(this.loadoutReady,this.editorScene);
     }
+    this.applyShadows();
   }
 
   project(pos: Vec2, height: number): { x: number; y: number } | null {

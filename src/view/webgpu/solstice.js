@@ -86,7 +86,7 @@ const filter=wgslFn(`fn solsticeSunShadow(depth:texture_depth_2d,p:vec3f,world:v
   return 1.-(1.-lit/12.)*edge*exp(-dist*dist/8100.);
 }`);
 
-export async function openSolstice(renderer,signal,overlay){
+export async function openSolstice(renderer,signal,overlay,_id,graphics={}){
   const pixels=await loadSolsticeSurfaces(signal);
   signal.throwIfAborted();
   const adapter={shadowMap:{},capabilities:{getMaxAnisotropy:()=>renderer.getMaxAnisotropy()},render};
@@ -123,7 +123,8 @@ export async function openSolstice(renderer,signal,overlay){
     resize();
     const previous=renderer.getRenderTarget(),exposure=renderer.toneMappingExposure,shadows=renderer.shadowMap.enabled;
     try{
-      renderer.toneMappingExposure=adapter.toneMappingExposure;renderer.shadowMap.enabled=true;
+      renderer.toneMappingExposure=adapter.toneMappingExposure;renderer.shadowMap.enabled=graphics.shadows??true;
+      if (sunLight.castShadow!==renderer.shadowMap.enabled) {sunLight.castShadow=renderer.shadowMap.enabled;sunLight.shadow.needsUpdate=sunLight.castShadow;}
       if(adapter.shadowMap.needsUpdate){sunLight.shadow.needsUpdate=true;adapter.shadowMap.needsUpdate=false;}
       renderer.setRenderTarget(target);renderer.render(scene,camera);
       overlay(target,camera);
@@ -139,7 +140,7 @@ export async function openSolstice(renderer,signal,overlay){
     signal.throwIfAborted();
     const previous=renderer.getRenderTarget(),enabled=renderer.shadowMap.enabled;
     try{
-      renderer.shadowMap.enabled=true;renderer.setRenderTarget(target);
+      renderer.shadowMap.enabled=graphics.shadows??true;renderer.setRenderTarget(target);
       await renderer.compileAsync(scene,camera);
     }finally{renderer.setRenderTarget(previous);renderer.shadowMap.enabled=enabled;}
     signal.throwIfAborted();

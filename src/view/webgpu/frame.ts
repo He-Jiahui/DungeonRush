@@ -56,6 +56,7 @@ export class NativeFrame {
   private readonly pack = depthPacker(this.worldTarget.depthTexture!);
   private multisamplePack?:ReturnType<typeof depthPacker>;
   spellSamples=0;
+  readonly graphics: {shadows?:boolean} = {};
   private depthReady = false;
   private readonly size = new Vector2();
   private glow?: ReturnType<typeof bloom>;

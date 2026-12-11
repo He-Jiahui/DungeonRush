@@ -7,7 +7,8 @@ export async function checkValeShadows(frame){
   const r=frame.renderer;
   r.setSize(320,200);
   let scene,uniforms,sourceCamera;
-  const vale=await openNativeVale(r,'high',new AbortController().signal);
+  const graphics={shadows:true};
+  const vale=await openNativeVale(r,'high',new AbortController().signal,undefined,undefined,graphics);
   const previous=r.getRenderObjectFunction(),render=r.render;
   const receiver=new WebGLRenderTarget(256,160,{type:HalfFloatType});
   const maps=new Map();
@@ -16,7 +17,7 @@ export async function checkValeShadows(frame){
     r.render=function(object,camera){
       if(object.isScene && object.children.some(o=>o.material?.name?.endsWith('_DEPTH'))){
         const target=r.getRenderTarget();
-        if(!maps.has(target))maps.set(target,[0,0]);
+        if(!maps.has(target))maps.set(target,[0,0,0,0]);
         maps.get(target)[phase]++;
       }
       return render.call(this,object,camera);
@@ -37,6 +38,9 @@ export async function checkValeShadows(frame){
       const d=atlas[y*csm.width+x];
       if(d>0 && d<1)coverage[Number(x>=csm.width/2)]++;
     }
+    graphics.shadows=false;phase=2;vale.render(0);
+    const disabled=uniforms.uShadowInfo.value.w===0 && csm.height===1;
+    graphics.shadows=true;phase=3;vale.render(0);
     const oldTarget=r.getRenderTarget(),oldClear=r.autoClear;
     try{
       filter=true;r.autoClear=true;r.setRenderTarget(receiver);
@@ -47,7 +51,7 @@ export async function checkValeShadows(frame){
       };
       const lit=await sample(0,0),hard=await sample(1,0),soft=await sample(1,1);
       const changed=(a,b)=>{let n=0;for(let i=0;i<a.length;i+=4)if(a[i]!==b[i]||a[i+1]!==b[i+1]||a[i+2]!==b[i+2])n++;return n;};
-      return {staticDraws:maps.get(stat),cascadeDraws:maps.get(csm),coverage,shadowed:changed(lit,hard),penumbra:changed(hard,soft)};
+      return {disabled,staticDraws:maps.get(stat),cascadeDraws:maps.get(csm),coverage,shadowed:changed(lit,hard),penumbra:changed(hard,soft)};
     }finally{
       uniforms.uShadowInfo.value.w=1;uniforms.uSoft.value.x=1;
       r.setRenderTarget(oldTarget);r.autoClear=oldClear;

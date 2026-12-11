@@ -139,6 +139,7 @@ export function combatStage(id:string,content:THREE.Scene,renderer:THREE.WebGLRe
       lens.quaternion.copy(camera.quaternion);lens.fov=camera.fov;lens.aspect=camera.aspect;lens.updateProjectionMatrix();
       if(player&&app.character?.position)app.character.position.set(player.x+origin[0],player.y??0,player.z+origin[1]);
       app.elapsed=elapsed-dt;
+      app.renderer.gl.shadowMap.enabled=renderer.shadowMap.enabled;
       try{app.frame();}catch(error){fail(error);return;}
       if(!frame.dataset.rendered)frame.dataset.rendered='true';
       const bg=content.background,alpha=renderer.getClearAlpha();renderer.getClearColor(savedColor);content.background=null;

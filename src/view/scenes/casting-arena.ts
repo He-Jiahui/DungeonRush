@@ -39,7 +39,7 @@ export function nativeCastingArena(id:keyof typeof stages,content:THREE.Scene,fr
     frame.enqueueWarm(async()=>{
       if(abort.signal.aborted)return;
       const open=id==='night-watch'?mod.openNightWatch:id==='stonehenge-solstice'?mod.openSolstice:id==='ritual-circle'?mod.openRitualCircle:mod.openCastingCourt;
-      const next=await open(frame.renderer,abort.signal,overlay,id);
+      const next=await open(frame.renderer,abort.signal,overlay,id,frame.graphics);
       try{
         if(!abort.signal.aborted)await frame.prepareSpellPasses(next.target);
         if(abort.signal.aborted)next.dispose();else arena=next;
