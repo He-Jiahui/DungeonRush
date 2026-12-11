@@ -14,7 +14,7 @@ import type { ClientMessage, LobbyState, ServerMessage } from '../net/protocol';
 import { PROTOCOL } from '../net/protocol';
 import { catalogHash, contentHash } from '../net/contentHash';
 import { validatedIntent } from '../net/validate';
-import { Writer, wireLayout } from '../net/replicate';
+import { Writer, wireLayout, type Snapshot } from '../net/replicate';
 import type { Config } from './cli';
 import { RunHost, type Recording } from './runHost';
 interface Peer {
@@ -42,6 +42,8 @@ interface Peer {
   applied: number;
   resync: boolean;
   pendingSnapshots?: number[];
+  draining?: boolean;
+  receiptWindow?: number;
   assist: boolean;
   important: SimEvent[];
 }
@@ -223,6 +225,7 @@ export class Room {
     p.send = send;
     p.slow = slow;
     p.pendingSnapshots = h.snapshotReceipts ? [] : undefined;
+    p.receiptWindow = 4;
     p.cover = false;
     p.seq = -1;
     p.applied = -1;
@@ -347,7 +350,13 @@ export class Room {
       case 'seenSnapshot': {
         const sent = p.pendingSnapshots;
         const index = sent?.indexOf(m.tick) ?? -1;
-        if (index >= 0) sent!.splice(0,index+1);
+        if (sent && index >= 0) {
+          sent.splice(0, index + 1);
+          // Budget roughly one acknowledged round trip plus two frames of jitter.
+          // An unresponsive renderer still has a hard cap on queued snapshots.
+          const age = (this.run?.session.world.tick ?? m.tick) - m.tick;
+          p.receiptWindow = Math.max(4, Math.min(12, Math.ceil(age / 2) + 2));
+        }
         return;
       }
       case 'stand':
@@ -555,7 +564,6 @@ export class Room {
       this.aiNames[e.partySeat!] = e.kind === 'player' ? COMPANION_NAMES[e.classKey!] : e.name;
     this.runId = token();
     this.writer = new Writer();
-    this.writer.snap(this.run.session, [], true);
     this.events = [];
     for (const p of this.seated()) {
       p.seq = p.applied = -1;
@@ -564,10 +572,15 @@ export class Room {
       if (this.bots) this.run.drive(p.seat!, 'bot', p.name);
     }
     this.broadcast();
-    for (const p of this.seated()) this.startMessage(p);
+    const initial = this.writer.snap(this.run.session, [], true);
+    const layout = wireLayout(this.run.session.world.layout);
+    for (const p of this.seated()) this.startMessage(p, initial, layout);
   }
-  private startMessage(p: Peer) {
-    p.resync = true;
+  private startMessage(p: Peer, initial?: Snapshot, layout?: ReturnType<typeof wireLayout>) {
+    // Only the shared opening frame is already aligned to the room writer's baseline.
+    p.resync = !initial;
+    p.draining = false;
+    p.receiptWindow = 4;
     if (p.pendingSnapshots) p.pendingSnapshots.length = 0;
     const run = this.run!,
       s = run.session;
@@ -583,10 +596,10 @@ export class Room {
       options: { ...s.options, role: seatRole(p.seat!), seat: p.seat!, classKey: p.classKey!,spec:this.state().fielded[p.seat!].spec,loadout:['a1','a2','a3','a4'].map(k=>this.run!.entity(p.seat!).loadout[k as 'a1']!) },
       playerId: seats[p.seat!],
       seats,
-      layout: wireLayout(s.world.layout),
+      layout: layout ?? wireLayout(s.world.layout),
       assisted: this.bots || !!this.config.tuning || p.assist,
     });
-    p.send?.({ type: 'snap', snap: new Writer(false).snap(s, [], true), ack: p.applied });
+    p.send?.({ type: 'snap', snap: initial ?? new Writer(false).snap(s, [], true), ack: p.applied });
     p.pendingSnapshots?.push(s.world.tick);
   }
   tick() {
@@ -618,12 +631,15 @@ export class Room {
     for (const p of this.seated()) p.applied = p.seq;
     if (s.world.tick % 2 === 0 || s.run.result) {
       const snap = this.writer.snap(s, this.events);
+      let currentFull: Snapshot | undefined;
       for (const p of this.seated()) {
         if (!p.send) continue;
         // A browser may accept socket bytes while its renderer is still constructing the world.
         // Keep a short ordered pipeline, then deliver a full current frame when the client catches up.
-        if (!s.run.result && (p.slow() || (p.pendingSnapshots?.length ?? 0) >= 4)) {
+        const outstanding = p.pendingSnapshots?.length ?? 0;
+        if (!s.run.result && (p.slow() || outstanding >= (p.receiptWindow ?? 4) || (p.draining && outstanding > 0))) {
           p.resync = true;
+          p.draining = true;
           p.important.push(
             ...this.events.filter(
               (e) => e.type === 'runPhase' || e.type === 'bossPhase' || e.type === 'wipe' || e.type === 'runComplete',
@@ -631,13 +647,13 @@ export class Room {
           );
           continue;
         }
-        p.send({
-          type: 'snap',
-          snap: p.resync
-            ? { ...new Writer(false).snap(s, [...p.important, ...this.events], true), retired: snap.retired }
-            : snap,
-          ack: p.applied,
-        });
+        let frame = snap;
+        if (p.resync) {
+          currentFull ??= { ...new Writer(false).snap(s, this.events, true), retired: snap.retired };
+          frame = p.important.length ? { ...currentFull, events: [...p.important, ...this.events] } : currentFull;
+        }
+        p.send({ type: 'snap', snap: frame, ack: p.applied });
+        p.draining = false;
         p.important = [];
         p.resync = false;
         p.pendingSnapshots?.push(s.world.tick);

@@ -233,3 +233,12 @@ test('atomic seat updates sanitize, deduplicate and bound a full bag',()=>{
     assert.notEqual(accepted.bag[0].name,item.name);
   }
 });
+
+test('in-place kit replacement sends current clocks even when the replacement matches the opening frame',()=>{
+  const s=createSession({role:'tank',partyMode:'party',depth:1,dungeonId:'dg.emberfall'},newProfile());
+  const writer=new Writer(), net=new NetSession(s.options,s.playerId,wireLayout(s.world.layout));
+  const sync=()=>net.apply(parse(stringify(writer.snap(s,[]))));
+  const slot=s.player.abilities[0], initial=slot.cooldownLeft;
+  sync();slot.cooldownLeft=initial+1;sync();assert.equal(net.player.abilities[0].cooldownLeft,initial+1);
+  slot.def={...slot.def};slot.cooldownLeft=initial;sync();assert.equal(net.player.abilities[0].cooldownLeft,initial);
+});

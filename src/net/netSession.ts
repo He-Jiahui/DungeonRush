@@ -18,12 +18,14 @@ import type { Snapshot, Rows } from './replicate';
 import { TallyMirror } from './tallyMirror';
 export const idleIntent = (): Intent => ({ move: { x: 0, z: 0 }, aimYaw: 0, aimPoint: null, targetId: null, use: [] });
 function update<T extends { id: number }>(map: Map<number, T>, rows: Rows<T>) {
-  for (const id of rows.remove) map.delete(id);
+  let membershipChanged = false;
+  for (const id of rows.remove) membershipChanged = map.delete(id) || membershipChanged;
   for (const patch of rows.set) {
     const obj = map.get(patch.id);
     if (obj) Object.assign(obj, patch);
-    else map.set(patch.id, patch as T);
+    else { map.set(patch.id, patch as T); membershipChanged = true; }
   }
+  return membershipChanged;
 }
 export class ReplicaWorld extends Grid implements WorldView {
   restoredCasts?: readonly RestoredCast[];
@@ -97,9 +99,9 @@ export class ReplicaWorld extends Grid implements WorldView {
       if (entity) this.retired.set(id, { entity, tick: s.tick });
     }
     for (const entity of s.retired) this.retired.set(entity.id, { entity, tick: s.tick });
-    update(this.ids, s.entities);
-    update(this.shots, s.projectiles);
-    update(this.fields, s.zones);
+    if (update(this.ids, s.entities) || s.full) this.entities = [...this.ids.values()];
+    if (update(this.shots, s.projectiles) || s.full) this.projectiles = [...this.shots.values()];
+    if (update(this.fields, s.zones) || s.full) this.zones = [...this.fields.values()];
     for (const [id, clocks] of s.clocks) {
       const e = this.ids.get(id)!;
       clocks.forEach(([cooldownLeft, charges, lockout], i) =>
@@ -108,9 +110,6 @@ export class ReplicaWorld extends Grid implements WorldView {
     }
     this.tick = s.tick;
     this.time = s.time;
-    this.entities = [...this.ids.values()];
-    this.projectiles = [...this.shots.values()];
-    this.zones = [...this.fields.values()];
     this.layout.doors.forEach((d, i) => {
       if (d.open !== s.doors[i]) {
         d.open = s.doors[i];

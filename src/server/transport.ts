@@ -1,3 +1,4 @@
+import {sendLanMessage,snapshotDeflate} from './sendLanMessage';
 import { createServer, type Server } from 'node:http';
 import { WebSocketServer, WebSocket } from 'ws';
 import { mkdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
@@ -47,7 +48,7 @@ export async function startHost(
     WebSocket: PolicySocket,
     noServer: true,
     maxPayload: 64 * 1024,
-    perMessageDeflate: false,
+    perMessageDeflate: snapshotDeflate,
   });
   const tcp = new Set<import('node:net').Socket>();
   const sockets = new Set<WebSocket>();
@@ -129,7 +130,7 @@ export async function startHost(
         const heartbeatState = new PeerHeartbeat(performance.now());
         const send = (m: ServerMessage) => {
           if(m.type==='runStart') heartbeatState.sceneStarted(performance.now());
-          if (s.readyState === WebSocket.OPEN) s.send(stringify(m));
+          if (s.readyState === WebSocket.OPEN) sendLanMessage(s,m);
         };
         const reject = (code: string) => {
           send({ type: 'error', code, fatal: true });
@@ -252,7 +253,15 @@ export async function startHost(
         const now = performance.now();
         acc += now - then;
         then = now;
+        const previousRun = room.run;
         room.poll();
+        if (room.run !== previousRun) {
+          // Layout creation and initial snapshots precede the first simulation tick.
+          // Charging their wall time to the run causes a burst of catch-up frames at entry.
+          then = performance.now();
+          acc = 0;
+          return;
+        }
         if (acc > 1000) {
           console.warn('Simulation backlog dropped');
           acc = 1000 / 60;

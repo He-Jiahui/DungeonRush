@@ -562,3 +562,28 @@ test('combined interaction rules reject earlier hosts and recorded inputs',async
   }
   assert.equal(typeof room.join(hello('Current rules'),()=>{}),'number');
 });
+
+test('opening frame is shared and delayed receipts settle into deltas without repeated full frames', () => {
+  const {room,advance}=harness();
+  const join=(name:string)=>{
+    const frames:Extract<ServerMessage,{type:'snap'}>[]=[];
+    const id=room.join({...hello(name),snapshotReceipts:true},m=>{if(m.type==='snap')frames.push(m);});
+    assert.equal(typeof id,'number');
+    return {id:id as number,frames};
+  };
+  const fast=join('Fast'),slow=join('Delayed');
+  room.act(fast.id,seat('tank'));
+  room.act(slow.id,seat('healer'));
+  for(const p of [fast,slow])room.act(p.id,{type:'ready',ready:true});
+  room.act(fast.id,{type:'start'});advance(3100);
+  assert.equal(fast.frames[0].snap,slow.frames[0].snap);
+  let nextSlow=0;
+  for(let i=0;i<180;i++){
+    const lastFast=fast.frames.at(-1)!;room.act(fast.id,{type:'seenSnapshot',tick:lastFast.snap.tick});
+    while(nextSlow<slow.frames.length&&slow.frames[nextSlow].snap.tick<=i-12){room.act(slow.id,{type:'seenSnapshot',tick:slow.frames[nextSlow++].snap.tick});}
+    room.tick();
+  }
+  assert.equal(fast.frames.filter(f=>f.snap.full).length,1);
+  assert.equal(slow.frames.filter(f=>f.snap.full).length,2);
+  assert.equal(slow.frames.filter(f=>f.snap.tick>=50).length,fast.frames.filter(f=>f.snap.tick>=50).length);
+});

@@ -1,3 +1,4 @@
+import {InputUpdates} from '../net/inputUpdates';
 import {commitFolio} from '../meta/folio';
 import type { ClassPick, PartySeat, IApp, RewardSummary, RunResult, Intent } from '../core/types';
 import { catalogHash, contentHash } from '../net/contentHash';
@@ -27,6 +28,7 @@ export class LanMode {
   private retained: NetSession | null = null;
   private runId = '';
   private seq = 0;
+  private readonly updates = new InputUpdates();
   private lastSend = -Infinity;
   private displayingResult = false;
   private editing = false;
@@ -214,6 +216,7 @@ export class LanMode {
           Object.assign(previous.options, m.options);
         }
         this.seq = 0;
+        this.updates.reset();
         this.lastSend = -Infinity;
         this.displayingResult = this.editing = false;
         break;
@@ -314,10 +317,11 @@ export class LanMode {
   }
   input(intent: Intent, now = performance.now(), idle = false) {
     const actual = this.practice && !idle && !document.hidden && !this.app.paused ? this.practice.read(now) : intent;
-    this.client.send({ type: 'input', seq: this.seq++, intent: actual });
+    if(this.updates.shouldSend(actual,now) && !this.client.send({ type: 'input', seq: this.seq++, intent: actual })) this.updates.reset();
     this.lastSend = now;
   }
   idle() {
+    this.updates.reset();
     if (this.session && !this.ended) this.client.send({ type: 'idle', seq: this.seq++ });
   }
 }
