@@ -256,6 +256,8 @@ function clock() {
 const assetsPerPage = 8;
 let assetPage = 0;
 function choicesFor(kind: string): [string, string][] {
+  if(kind==='timing')return Object.entries(windowLabels);
+  if(kind==='presentation')return [['camera','镜头震动与推拉'],...choicesFor('fx')];
   if (kind === 'fx') return fxIds().map((k) => [k, fxObject(k)?.name ?? parts[k as keyof typeof parts] ?? k]);
   if (kind === 'battle') return Object.entries(effects);
   const model = modelForSkill(axis.id);
@@ -421,13 +423,18 @@ function newEffect(k: string): EffectDef {
       };
 }
 let activeLane = '';
+const windowLabels={link:'连段取消窗口',dodge:'闪避取消窗口',buffer:'输入缓冲窗口'};
 const skillViews = new Map<string,{selected:string;frame:number;undo:SkillAxis[];redo:SkillAxis[];activeLane:string}>();
 function insert(a: SkillAxis, k: string, t: number, track?: string, kind = select('kind').value) {
   const key = unique();
-  if (kind === 'battle') {
+  if(kind==='timing'){
+    const at=snap(t),duration=.15;
+    (a.windows??=[]).push({key,kind:'timing',action:k as keyof typeof windowLabels,at,duration,track});
+    a.recovery=Math.max(a.recovery,snap(at+duration-a.windup-(a.channel?.duration??0)));
+  } else if (kind === 'battle' || kind==='presentation' && k==='camera') {
     const phase = t + 1e-6 < a.windup ? 'windup' : 'release',
       at = snap(phase === 'windup' ? t : t - a.windup);
-    a.events.push({ key, phase, at, effect: newEffect(k), track });
+    a.events.push({ key, phase, at, effect: newEffect(k), track, ...(kind==='presentation'?{presentation:true}:{}) });
     if (phase === 'release' && at > a.recovery + (a.channel?.duration ?? 0))
       a.recovery = snap(at - (a.channel?.duration ?? 0) + 0.1);
   } else {
@@ -440,6 +447,7 @@ function insert(a: SkillAxis, k: string, t: number, track?: string, kind = selec
       track,
       kind: motion ? 'motion' : 'fx',
       asset: k,
+      ...(kind==='presentation'?{presentation:true}:{}),
       trigger: 'start',
       at: snap(t),
       duration: d,
@@ -487,6 +495,8 @@ function solo() {
   play();
 }
 function moveKey(a: SkillAxis, key: string, time: number) {
+  const window=a.windows?.find(w=>w.key===key);
+  if(window){window.at=snap(time);a.recovery=Math.max(a.recovery,window.at+window.duration-a.windup-(a.channel?.duration??0));return;}
   const c = a.clips.find((v) => v.key === key),
     e = a.events.find((v) => v.key === key);
   if (c) c.at = snap(time - clipTime(a, c) + c.at);
@@ -508,7 +518,7 @@ function lanes() {
   const definitions = axisTracks(axis);
   function pickClip(lane: AxisTrack, time: number) {
     chooseAsset(`插入${trackKindNames[lane.kind]} · ${Math.round(time*60)} F`,
-      choicesFor(lane.kind).map(([id,name]) => ({kind:lane.kind,id,name})),r => add(r.id,time,lane));
+      choicesFor(lane.kind).map(([id,name]) => ({kind:lane.kind==='timing'?'battle':lane.kind==='presentation'?'fx':lane.kind,id,name})),r => add(r.id,time,lane));
   }
   function trackActions(lane?: AxisTrack, time = frame/60): [string, () => void][] {
     const kind = lane?.kind ?? select('kind').value as TrackKind;
@@ -527,12 +537,13 @@ function lanes() {
     actions.push([lane.muted ? '启用轨道' : '静音轨道', () => edit((a) => {
       a.tracks = axisTracks(a).map((l) => l.id === lane.id ? { ...l, muted: !l.muted } : l);
     })]);
-    const members = [...axis.clips, ...axis.events].filter((i) => trackOf(axis, i)?.id === lane.id);
+    const members = [...axis.clips, ...axis.events,...axis.windows??[]].filter((i) => trackOf(axis, i)?.id === lane.id);
     actions.push(['删除轨道', () => {
       if (members.length && !confirm(`同时删除「${lane.name}」中的 ${members.length} 个片段？`)) return;
       edit((a) => {
         const removed = new Set(members.map((i) => i.key));
         a.events = a.events.filter((i) => !removed.has(i.key));
+        if(a.windows)a.windows=a.windows.filter(i=>!removed.has(i.key));
         a.clips = a.clips.filter((i) => !removed.has(i.key));
         for (const c of a.clips) if (c.event && removed.has(c.event)) delete c.event;
         a.tracks = axisTracks(a).filter((l) => l.id !== lane.id);
@@ -586,7 +597,7 @@ function lanes() {
       e.preventDefault();
       const ref = dropRef(e);
       if (!ref || !lane) return;
-      if (ref.kind !== lane.kind || !choicesFor(lane.kind).some(([id]) => id === ref.id)) return report(`此轨道需要兼容的${trackKindNames[lane.kind]}`);
+      if ((ref.kind !== lane.kind && !(ref.kind==='fx' && lane.kind==='presentation')) || !choicesFor(lane.kind).some(([id]) => id === ref.id)) return report(`此轨道需要兼容的${trackKindNames[lane.kind]}`);
       add(ref.id, ((e.clientX - track.getBoundingClientRect().left) / track.clientWidth) * end, lane);
     };
     return track;
@@ -738,6 +749,7 @@ function lanes() {
       block(track, c.key, c.asset, clipTime(axis, c), c.duration);
     for (const k of axis.events) if (trackOf(axis, k)?.id === lane.id)
       block(track, k.key, k.effect.type, eventTime(axis, k), 0.12);
+    for(const w of axis.windows??[])if(trackOf(axis,w)?.id===lane.id)block(track,w.key,windowLabels[w.action],w.at,w.duration);
   }
   clock();
 }
@@ -794,6 +806,16 @@ function fields() {
     });
   }
   const item = c ?? e;
+  const window=axis.windows?.find(w=>w.key===selected);
+  if(window) {
+    title(windowLabels[window.action]);
+    for(const [k,label] of [['at','开始帧'],['duration','持续帧']] as const)
+      num(label,Math.round(window[k]*60),(a,v)=>{
+        const w=a.windows!.find(w=>w.key===selected)!;w[k]=Math.max(k==='duration'?1:0,Math.round(v))/60;
+        a.recovery=Math.max(a.recovery,w.at+w.duration-a.windup-(a.channel?.duration??0));
+      });
+    return;
+  }
   function spellReference() {
     reference('完整法术', 'fx', axis.source ? axis.source.family + '/' + axis.source.key : '',
       [['', '关闭'], ...entries([...spells.keys()])], (id) => edit((a) => {
@@ -1131,18 +1153,20 @@ function render() {
 }
 el('copy').onclick = () =>
   edit((a) => {
-    const k = a.clips.find((c) => c.key === selected) ?? a.events.find((c) => c.key === selected);
+    const k = a.clips.find((c) => c.key === selected) ?? a.events.find((c) => c.key === selected) ?? a.windows?.find(c=>c.key===selected);
     if (!k) return;
     const cp = structuredClone(k);
     cp.key = unique();
     if ('asset' in cp) a.clips.push(cp);
-    else a.events.push(cp);
+    else if('effect' in cp)a.events.push(cp);
+    else a.windows!.push(cp);
     selected = cp.key;
   });
 el('del').onclick = () =>
   edit((a) => {
     a.clips = a.clips.filter((c) => c.key !== selected);
     a.events = a.events.filter((c) => c.key !== selected);
+    if(a.windows)a.windows=a.windows.filter(c=>c.key!==selected);
     for (const clip of a.clips) if (clip.event === selected) delete clip.event;
     selected = 'timing';
   });
@@ -1225,6 +1249,7 @@ input('file').onchange = async () => {
       delete v.channel;
       delete v.motion;
       delete v.tracks;
+      delete v.windows;
       Object.assign(v, a);
     });
     select('group').value = '';

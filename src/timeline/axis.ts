@@ -4,7 +4,11 @@ import type { AbilityDef, ActionState, EffectDef, VfxSpec } from '../core/types'
 import type { WeaponAction } from '../core/weaponAction';
 
 export type Phase = 'windup' | 'release' | 'channel' | 'recovery' | 'pulse';
-export type TrackKind = 'motion' | 'fx' | 'battle';
+export type TrackKind = 'motion' | 'fx' | 'battle' | 'presentation' | 'timing';
+export interface TimingWindow {
+  key: string; kind: 'timing'; track?: string; at: number; duration: number;
+  action: 'link' | 'dodge' | 'buffer';
+}
 /** An authored timeline lane. Muted lanes are skipped by combat, presentation and replay alike. */
 export interface AxisTrack {
   id: string;
@@ -14,6 +18,7 @@ export interface AxisTrack {
   muted?: boolean;
 }
 export interface BattleKey {
+  presentation?: boolean;
   key: string;
   phase: Phase;
   at: number;
@@ -22,6 +27,7 @@ export interface BattleKey {
 }
 export const anchors = ['caster', 'weapon', 'handR', 'handL', 'target', 'ground', 'projectile'] as const;
 export interface AxisClip {
+  presentation?: boolean;
   key: string;
   kind: 'motion' | 'fx';
   asset: string;
@@ -82,8 +88,9 @@ export interface SkillAxis {
   events: BattleKey[];
   clips: AxisClip[];
   tracks?: AxisTrack[];
+  windows?: TimingWindow[];
 }
-export const trackKindNames: Record<TrackKind, string> = { motion: '角色动作', fx: '特效', battle: '战斗事件' };
+export const trackKindNames: Record<TrackKind, string> = { motion: '角色动作', fx: '特效', battle: '战斗事件', presentation:'基础演出',timing:'战斗时序' };
 /** Axes authored before lanes existed read as one default lane per kind. */
 export function axisTracks(axis: SkillAxis): AxisTrack[] {
   return (
@@ -91,9 +98,10 @@ export function axisTracks(axis: SkillAxis): AxisTrack[] {
     (['motion', 'fx', 'battle'] as const).map((kind) => ({ id: kind, name: trackKindNames[kind], kind }))
   );
 }
-export const itemKind = (item: AxisClip | BattleKey): TrackKind => ('asset' in item ? item.kind : 'battle');
+export const itemKind = (item: AxisClip | BattleKey | TimingWindow): TrackKind =>
+  'kind' in item && item.kind === 'timing' ? 'timing' : item.presentation ? 'presentation' : 'asset' in item ? item.kind : 'battle';
 /** An item without a lane belongs to the first lane of its kind. */
-export function trackOf(axis: SkillAxis, item: AxisClip | BattleKey): AxisTrack | undefined {
+export function trackOf(axis: SkillAxis, item: AxisClip | BattleKey | TimingWindow): AxisTrack | undefined {
   const kind = itemKind(item);
   return axisTracks(axis).find((t) => t.kind === kind && (item.track === undefined || t.id === item.track));
 }
@@ -126,6 +134,7 @@ export function applyAxis(def: AbilityDef, axis = axes.get(def.id)): AbilityDef 
     ...def,
     ...axis.rules,
     flows: axis.flows,
+    timingWindows: axis.windows?.filter(w=>!trackOf(axis,w)?.muted),
     ...(axis.targeting ? { targeting: axis.targeting } : {}),
     ...(axis.range !== undefined ? { range: axis.range } : {}),
     castTime: axis.windup,

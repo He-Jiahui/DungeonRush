@@ -1,6 +1,6 @@
 import { trackKindNames, type AxisTrack, type TrackKind } from './axis';
 
-export const laneColors = { motion: '#539c85', fx: '#9a85c0', battle: '#bf915e' };
+export const laneColors = { motion: '#539c85', fx: '#9a85c0', battle: '#bf915e', presentation:'#588eae',timing:'#c07766' };
 
 export function trackDialog(initial: AxisTrack, isNew: boolean, commit: (track: AxisTrack) => void) {
   const dialog = document.createElement('dialog');

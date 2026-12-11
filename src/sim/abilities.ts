@@ -26,6 +26,15 @@ function modifiedCast(e:Entity, base:AbilityDef, world?:World, target?:Entity|nu
 }
 /** a basic-chain step may cut its predecessor's recovery once this fraction of it has elapsed */
 const CHAIN_CANCEL_AT = 0.5;
+function inWindow(def: AbilityDef | undefined, action: ActionState, kind: 'link'|'dodge'|'buffer') {
+  const authored = def?.timingWindows?.filter(w=>w.action===kind);
+  if (!authored?.length || !def) return undefined;
+  const channel = def.channel?.duration ?? 0;
+  const duration = action.phase==='windup'?def.castTime:action.phase==='channel'?channel:def.recovery;
+  const at = (action.phase==='windup'?0:def.castTime+(action.phase==='recovery'?channel:0)) +
+    duration*Math.min(1,action.t/Math.max(1e-9,action.duration));
+  return authored.some(w=>at+1e-8>=w.at && at<w.at+w.duration);
+}
 
 export interface UsePlan {
   fixedPlacement?: boolean;
@@ -197,9 +206,9 @@ export function checkUse(w: World, e: Entity, requested: string, aim: AimInput |
       const prev = findState(e, a.abilityId);
       const motion=prev?.def.motion;
       const progress=motion&&motion.recover>0?a.t*motion.recover/Math.max(a.duration,1e-9):0;
-      const chainOpen=motion?progress+1e-8>=motion.link:a.t>=a.duration*CHAIN_CANCEL_AT;
+      const chainOpen=inWindow(prev?.def,a,'link') ?? (motion?progress+1e-8>=motion.link:a.t>=a.duration*CHAIN_CANCEL_AT);
       const chainCut = !!prev && prev.def.comboNext === id && chainOpen;
-      if(def.tags?.includes('dodge')&&motion&&progress+1e-8<motion.dodge)return {check:'busy',state};
+      if(def.tags?.includes('dodge')&&!(inWindow(prev?.def,a,'dodge') ?? (!motion||progress+1e-8>=motion.dodge)))return {check:'busy',state};
       if (!def.cancelsRecovery && !chainCut) return { check: 'busy', state };
     } else if (!def.cancelsWindup) {
       return { check: 'busy', state };
@@ -446,6 +455,7 @@ export function processRequests(w: World, e: Entity, dt: number): void {
   const use = e.intent.use;
   if (use.length) {
     for (const id of use) {
+      if (e.action && inWindow(findState(e,e.action.abilityId)?.def,e.action,'buffer')===false && checkUse(w,e,id,undefined).check==='busy') continue;
       const q = r.requests.find((x) => x.abilityId === id);
       const point = e.intent.placements?.find(p => p.abilityId === id)?.point;
       if (q) { q.age = 0; q.point = point; }

@@ -653,6 +653,7 @@ export const HUD_ROLE_TAGS = [
 export type HudRoleTag = typeof HUD_ROLE_TAGS[number];
 
 export interface AbilityDef {
+  timingWindows?: import('../timeline/axis').TimingWindow[];
   flows?:import('../timeline/flows').SkillFlow[];
   timedEffects?: import('../timeline/axis').BattleKey[];
   /** Weapon clip and simulated action windows for playable class skills. */

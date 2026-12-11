@@ -89,13 +89,14 @@ export function validateAxis(
       !t.id ||
       lanes.has(t.id) ||
       !t.name.trim() ||
-      !['motion', 'fx', 'battle'].includes(t.kind) ||
+      !['motion', 'fx', 'battle','presentation','timing'].includes(t.kind) ||
       (t.color !== undefined && !/^#[0-9a-f]{6}$/i.test(t.color))
     )
       throw Error(`轨道 ${t.name || t.id} 的标识、名称、类型或颜色无效`);
     lanes.add(t.id);
   }
-  for (const v of [...a.events, ...a.clips]) {
+  for(const w of a.windows??[]) if(w.duration<=0 || w.at+w.duration>a.windup+(a.channel?.duration??0)+a.recovery+1e-6)throw Error('时序窗口超出技能时长');
+  for (const v of [...a.events, ...a.clips,...a.windows??[]]) {
     if (!v.key || keys.has(v.key) || v.at < 0) throw Error(`片段 ${v.key} 的标识或时间无效`);
     if (!trackOf(a, v)) throw Error(`片段 ${v.key} 所在轨道不存在或类型不符`);
     keys.add(v.key);
