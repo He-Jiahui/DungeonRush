@@ -81,13 +81,6 @@ export class AxisEffects {
     const shot = e.type === 'projectileSpawn' ? w.projectiles.find((p) => p.id === e.id) : undefined;
     const id = 'abilityId' in e ? e.abilityId : shot?.abilityId;
     if (!id) return;
-    const axis = axes.get(id);
-    let clips = preview ?? (axis && liveClips(axis));
-    if (!preview && axis && e.type === 'abilityRelease') {
-      const source = authoredSourceClip(axis);
-      if (source) clips = [...liveClips(axis), source];
-    }
-    if (!clips?.length) return;
     const trigger =
       e.type === 'abilityStart'
         ? 'start'
@@ -101,6 +94,13 @@ export class AxisEffects {
                 ? 'projectile'
                 : null;
     if (!trigger) return;
+    const axis = axes.get(id);
+    let clips = preview ?? (axis && liveClips(axis));
+    if (!preview && axis && e.type === 'abilityRelease') {
+      const source = authoredSourceClip(axis);
+      if (source) clips = [...(clips ?? []), source];
+    }
+    if (!clips?.length) return;
     const actor = shot?.ownerId ?? ('srcId' in e ? e.srcId : 'id' in e ? e.id : null);
     if (typeof actor !== 'number') return;
     const entity = w.getEntity(actor);
@@ -108,15 +108,12 @@ export class AxisEffects {
     const target = ('targetId' in e ? e.targetId : (entity.action?.targetId ?? entity.targetId)) ?? undefined;
     const point = ('aimPoint' in e ? e.aimPoint : 'pos' in e ? e.pos : entity.action?.aimPoint) ?? entity.pos;
     for (const entry of clips) {
+      // Nested emitters inherit the root trigger, event and key. Avoid resolving
+      // their assets and compiling their curves for unrelated combat events.
+      if (entry.kind !== 'fx' || entry.trigger !== trigger ||
+          (entry.event && entry.event !== e.timelineKey) || (only && entry.key !== only)) continue;
       for (const leaf of expandFx(entry, resolve)) {
         const clip = leaf.clip;
-        if (
-          (only && clip.key !== only) ||
-          clip.kind !== 'fx' ||
-          clip.trigger !== trigger ||
-          (clip.event && clip.event !== e.timelineKey)
-        )
-          continue;
         const t = age - clip.at;
         if (t >= clip.duration) continue;
         this.cues.push({
