@@ -15,8 +15,8 @@ try {
     document.querySelector('.screen').style.display = 'none';
   }));
   await page.goto(url.href, {waitUntil:'domcontentloaded'});
-  await page.waitForSelector('#flowLibrary[open]', {timeout:120000});
-  const screen = page.locator('.screen');
+  await page.waitForSelector('body[data-page="flow"] .flow-strip', {timeout:120000});
+  const screen = page.locator('main > .stage .screen');
   const canvas = screen.locator('canvas');
   assert.equal(await canvas.getAttribute('data-renderer'), 'webgpu');
   assert.ok(await canvas.evaluate(c => c.width > 0 && c.height > 0));
@@ -28,6 +28,7 @@ try {
   assert.ok(await canvas.evaluate(c => c.width > 0 && c.height > 0));
   await screen.evaluate(e => { e.style.cssText = ''; });
   await page.waitForFunction(() => document.querySelector('.screen canvas').width > 100);
+  await page.locator('#skillHome').click();
 
   const cards = page.locator('#assets button');
   assert.equal(await cards.count(), 8);
@@ -44,8 +45,30 @@ try {
   await page.locator('#favorites').check();
   assert.equal(await cards.count(), 1);
   await page.locator('#favorites').uncheck();
+  await page.locator('.lane[data-kind=fx] > span').first().click({button:'right'});
+  await page.getByRole('button', {name:'增加轨道…'}).click();
+  await page.getByLabel('轨道名称').fill('命中演出');
+  await page.locator('.track-dialog .primary').click();
+  await page.locator('#add').click();
+  const custom = page.locator('.lane[data-kind=fx]').last();
+  assert.equal(await custom.locator('.block').count(), 1);
+  const ref = page.locator('.asset-reference').first();
+  await ref.locator('[data-pick]').click();
+  await page.getByLabel('搜索引用资产').fill('ring');
+  await page.locator('.pick-list [data-asset=ring]').click();
+  assert.equal(await ref.locator('code').textContent(), 'ring');
+  await page.locator('#undo').click();
+  await page.locator('#unitHome').click();
+  await page.selectOption('#objectList', 'mage');
+  await page.waitForSelector('#objPreview[data-preview-id=mage] canvas');
+  await page.locator('#fxHome').click();
+  await page.selectOption('#objectList', 'charge');
+  await page.waitForSelector('#objPreview[data-preview-id=charge] canvas');
+  await page.getByLabel('特效预览时间').fill('0.3');
+  assert.match(await page.locator('#objControls output').textContent(), /0\.30/);
+  await page.locator('#skillHome').click();
   await page.setViewportSize({width:900,height:648});
   assert.ok(await cards.first().evaluate(c => c.offsetHeight >= 65));
   assert.deepEqual(errors, []);
-  console.log('WebGPU preview, five releases, hidden/tiny layouts and asset paging passed');
+  console.log('WebGPU preview, five releases, viewport sizing, asset paging, track editing, references and object previews passed');
 } finally { await browser.close(); }

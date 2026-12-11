@@ -1,7 +1,7 @@
 import type {ClarityGovernor} from '../clarity';
 import {PropagationLayer} from './propagationLayer';
 import { AuthoredParticles, authoredSourceClip, emitterPoints, expandFx, placeLeaf, type Leaf } from '../../objects/render';
-import { sourceDuration } from '../../objects/catalog';
+import { sourceDuration, fxObject } from '../../objects/catalog';
 import * as THREE from 'three';
 import { axes, liveClips, type AxisClip } from '../../timeline/axis';
 import { parts, spells } from '../../timeline/assets';
@@ -40,7 +40,7 @@ export class AxisEffects {
     private floor: (x: number, z: number) => number,
     private clarity?:ClarityGovernor,
   ) {this.propagation=new PropagationLayer(d.parent,floor);}
-  handle(e: SimEvent, w: WorldView, age = 0, only?: string, preview?: AxisClip[]) {
+  handle(e: SimEvent, w: WorldView, age = 0, only?: string, preview?: AxisClip[], resolve = fxObject) {
     if(e.type==='skillLink'||e.type==='skillWave'){this.propagation.handle(e,!!this.d.settings().reduceFlash);return;}
     if (e.type === 'objectFx') {
       const clip: AxisClip = {
@@ -121,7 +121,7 @@ export class AxisEffects {
     const target = ('targetId' in e ? e.targetId : (entity.action?.targetId ?? entity.targetId)) ?? undefined;
     const point = ('aimPoint' in e ? e.aimPoint : 'pos' in e ? e.pos : entity.action?.aimPoint) ?? entity.pos;
     for (const entry of clips) {
-      for (const leaf of expandFx(entry)) {
+      for (const leaf of expandFx(entry, resolve)) {
         const clip = leaf.clip;
         if (
           (only && clip.key !== only) ||

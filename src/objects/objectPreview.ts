@@ -1,0 +1,83 @@
+import { ModelStage } from './modelStage';
+import { EffectStage } from './fxStage';
+import { openRenderCanvas } from '../view/renderCanvas';
+import type { UnitObject, FxObject } from './catalog';
+import { motionAssets } from '../timeline/assets';
+
+export class ObjectPreview {
+  private model?: ModelStage;
+  private effect?: EffectStage;
+  private opening?: Promise<EffectStage>;
+  private revision = 0;
+  private frame = 0;
+  constructor(private host: HTMLElement, private controls: HTMLElement, private error: (s: string) => void) {
+    new ResizeObserver(() => this.resize()).observe(host);
+  }
+  private resize() {
+    if (!this.host.clientWidth || !this.host.clientHeight) return;
+    if (this.host.firstChild === this.model?.canvas) this.model.resize(this.host.clientWidth, this.host.clientHeight);
+    if (this.host.firstChild === this.effect?.canvas) this.effect.resize(this.host.clientWidth, this.host.clientHeight);
+  }
+  async show(o: UnitObject | FxObject) {
+    const revision = ++this.revision;
+    cancelAnimationFrame(this.frame);
+    this.controls.replaceChildren();
+    this.host.removeAttribute('data-preview-id');
+    try {
+      if (o.kind === 'unit') {
+        this.model ??= new ModelStage();
+        this.host.replaceChildren(this.model.canvas);
+        this.resize();
+        await this.model.show(o);
+        if (revision !== this.revision) return;
+        const idle = o.motions.idle ?? 'idle';
+        if (Object.hasOwn(motionAssets, idle)) this.model.pose(idle, .24);
+        const label = document.createElement('span'), reset = document.createElement('button');
+        label.textContent = '拖动旋转 · 滚轮缩放';
+        reset.textContent = '重置视角';
+        reset.onclick = () => this.model?.frame();
+        this.controls.replaceChildren(label, reset);
+      } else {
+        this.opening ??= openRenderCanvas(document.createElement('canvas')).then(({canvas, native}) => new EffectStage(canvas, native));
+        const stage = this.effect = await this.opening;
+        if (revision !== this.revision) return;
+        this.host.replaceChildren(stage.canvas);
+        this.resize();
+        const duration = await stage.load(o.id, structuredClone(o));
+        if (revision !== this.revision) return;
+        this.controls.innerHTML = `<button>播放</button><input type="range" min="0" step="0.01" aria-label="特效预览时间"><output></output>`;
+        const play = this.controls.querySelector('button')!, range = this.controls.querySelector('input')!,
+          time = this.controls.querySelector('output')!;
+        range.max = String(duration);
+        let at = 0, running = false, last = 0;
+        const seek = (s: number) => {
+          at = s;
+          range.value = String(s);
+          time.textContent = `${s.toFixed(2)} / ${duration.toFixed(2)} s`;
+          stage.seek(s);
+        };
+        const stop = () => { running = false; cancelAnimationFrame(this.frame); play.textContent = '播放'; };
+        const tick = (now: number) => {
+          if (!running || revision !== this.revision || !this.host.clientWidth) return stop();
+          const t = at + Math.min(.1, (now - last) / 1000);
+          last = now;
+          seek(o.loop && t >= duration ? 0 : Math.min(t, duration));
+          if (at >= duration) stop();
+          else this.frame = requestAnimationFrame(tick);
+        };
+        play.onclick = () => {
+          if (running) return stop();
+          if (at >= duration) seek(0);
+          running = true; play.textContent = '暂停'; last = performance.now();
+          this.frame = requestAnimationFrame(tick);
+        };
+        range.oninput = () => { stop(); seek(Number(range.value)); };
+        seek(Math.min(duration * .35, .36));
+      }
+      this.host.dataset.previewId = o.id;
+    } catch (err) {
+      if (!this.effect) this.opening = undefined;
+      if (revision === this.revision) this.error(String(err));
+    }
+  }
+}

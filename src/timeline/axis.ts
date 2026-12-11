@@ -12,7 +12,6 @@ export interface AxisTrack {
   kind: TrackKind;
   color?: string;
   muted?: boolean;
-  locked?: boolean;
 }
 export interface BattleKey {
   key: string;

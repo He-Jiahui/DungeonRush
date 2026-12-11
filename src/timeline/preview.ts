@@ -16,7 +16,7 @@ import {
 import { createSession } from '../game/session';
 import { defaultSettings, newProfile } from '../meta/profile';
 import { roomCastById } from '../run/beats/casts';
-import { applyAxis, axes, type SkillAxis } from './axis';
+import { applyAxis, axes, liveEvents, type SkillAxis } from './axis';
 import { resolveShape } from '../sim/shapes';
 import { KITS } from '../data';
 installContent();
@@ -54,6 +54,7 @@ export class Preview {
   private axis!: SkillAxis;
   private settings = defaultSettings();
   private dirty = false;
+  preparing = false;
   private visible = false;
   private requestedFrame = 0;
   unit?: UnitObject;
@@ -185,12 +186,17 @@ export class Preview {
       0.42,
       6.5,
     );
-    void this.view
-      .entryReady?.()
-      ?.then(() => {
-        if (this.session === s) this.paint();
-      })
-      .catch(error => { if (this.session === s) console.error(error); });
+    this.preparing = true;
+    const screen = this.canvas.parentElement!;
+    screen.dataset.loading = 'true';
+    Promise.resolve(this.view.entryReady?.()).catch(error => {
+      if (this.session === s) console.error(error);
+    }).finally(() => {
+      if (this.session !== s) return;
+      this.preparing = false;
+      delete screen.dataset.loading;
+      this.paint();
+    });
     this.frame = 0;
     this.events.length = 0;
     w.onEvent((e) => this.record(e));
@@ -283,9 +289,8 @@ export class Preview {
     });
   }
   private paintShape() {
-    const entry =
-      this.axis.events.find((k) => k.key === this.selectedEvent) ??
-      this.axis.events.find((k) => 'shape' in k.effect);
+    const events = liveEvents(this.axis);
+    const entry = events.find((k) => k.key === this.selectedEvent) ?? events.find((k) => 'shape' in k.effect);
     const shape =
       entry && 'shape' in entry.effect
         ? entry.effect.shape

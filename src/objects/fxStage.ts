@@ -5,7 +5,7 @@ import { loadSourceSpell } from '../view/vfx/sourceSpellRuntime.js';
 import { ClarityGovernor } from '../view/clarity';
 import { defaultSettings } from '../meta/profile';
 import { expandFx } from './render';
-import { fxObject, sourceDuration } from './catalog';
+import { fxObject, sourceDuration, type FxObject } from './catalog';
 import { spells } from '../timeline/assets';
 import type { AxisClip } from '../timeline/axis';
 import type { FxDeps } from '../view/fx';
@@ -52,9 +52,18 @@ export class EffectStage {
       () => 0,
     );
   }
-  async capture(asset: string) {
-    const fx = fxObject(asset),
-      duration = sourceDuration(asset) + (fx?.tail ?? 0);
+  resize(w: number, h: number) {
+    if (w < 1 || h < 1) return;
+    this.renderer.setSize(w, h, false);
+    this.camera.aspect = w / h;
+    this.camera.updateProjectionMatrix();
+  }
+  private resetClip?: () => void;
+  private revision = 0;
+  async load(asset: string, draft?: FxObject) {
+    const revision = ++this.revision;
+    const resolve = (id: string) => draft?.id === id ? draft : fxObject(id);
+    const fx = resolve(asset), duration = (fx?.duration ?? sourceDuration(asset)) + (fx?.tail ?? 0);
     const clip: AxisClip = {
       key: 'preview',
       kind: 'fx',
@@ -71,48 +80,59 @@ export class EffectStage {
       trigger: 'release',
     };
     await Promise.all(
-      expandFx(clip).map(async (l) => {
+      expandFx(clip, resolve).map(async (l) => {
         const s = spells.get(l.clip.asset);
         if (!s) return;
         const lib = await loadSourceSpell(s.family, s.key);
         if (this.native && !lib.nodeRenderer) await this.native.loadSourcePrograms(s.family);
       }),
     );
-    this.layers.reset();
-    this.source.reset();
-    this.time.value = 0;
-    this.layers.handle(
-      {
-        type: 'abilityRelease',
-        id: 1,
-        abilityId: 'tank.slam',
-        castId: 152,
-        yaw: 0,
-        pos: { x: 0, z: 0 },
-        aimPoint: { x: 0, z: 0 },
-        feel: 'small',
-      },
-      this.world,
-      0,
-      undefined,
-      [clip],
-    );
+    if (revision !== this.revision) return duration;
+    this.resetClip = () => {
+      this.layers.reset();
+      this.source.reset();
+      this.time.value = 0;
+      this.layers.handle(
+        {
+          type: 'abilityRelease',
+          id: 1,
+          abilityId: 'tank.slam',
+          castId: 152,
+          yaw: 0,
+          pos: { x: 0, z: 0 },
+          aimPoint: { x: 0, z: 0 },
+          feel: 'small',
+        },
+        this.world,
+        0,
+        undefined,
+        [clip],
+        resolve,
+      );
+    };
+    this.resetClip();
+    return duration;
+  }
+  seek(t: number) {
+    if (t < this.time.value) this.resetClip?.();
+    while (t - this.time.value > 1e-7) {
+      const dt = Math.min(t - this.time.value, 1 / 60);
+      this.layers.update(dt, this.world, 1);
+      this.source.update(dt, this.world, this.settings, 1);
+      this.time.value += dt;
+    }
+    const native = this.native;
+    if (native) native.draw(this.scene, this.camera, () => this.source.drawNative(native, this.camera));
+    else this.renderer.render(this.scene, this.camera);
+  }
+  async capture(asset: string) {
+    const duration = await this.load(asset);
     const frames: Uint8Array[] = [],
       n = Math.max(2, Math.min(80, Math.ceil(duration * 12))),
       step = duration / n;
     for (let i = 0; i < n; i++) {
-      let left = step;
-      while (left > 1e-7) {
-        const dt = Math.min(left, 1 / 60);
-        this.layers.update(dt, this.world, 1);
-        this.source.update(dt, this.world, this.settings, 1);
-        this.time.value += dt;
-        left -= dt;
-        if (i === 0) await Promise.resolve();
-      }
-      const native = this.native;
-      if (native) native.draw(this.scene, this.camera, () => this.source.drawNative(native, this.camera));
-      else this.renderer.render(this.scene, this.camera);
+      if (i === 0) await Promise.resolve();
+      this.seek((i + .5) * step);
       const blob = await new Promise<Blob>((ok, fail) =>
         this.canvas.toBlob((b) => (b ? ok(b) : fail(Error('缩略图编码失败'))), 'image/webp', 0.7),
       );

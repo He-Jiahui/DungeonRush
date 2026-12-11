@@ -1,5 +1,6 @@
 import { installFlowPanel } from './flowPanel';
 import { assetReference } from './assetReference';
+import { showWorkspace } from './workspace';
 import { motionThumb } from '../objects/modelStage';
 import { trackDialog, laneColors } from './trackDialog';
 import { axisTracks, trackOf, itemKind, trackKindNames, type AxisTrack, type TrackKind } from './axis';
@@ -39,7 +40,6 @@ import { abilityName } from '../ui/content';
 import { CLIPS } from '../view/anim';
 import { CORE_CASTS, CLASS_CASTS, CORE_RELEASES, CLASS_RELEASES } from '../view/presets';
 import { enemyLooks } from '../art/actorModels';
-import { allEnemies } from '../core/registry';
 import type { EffectDef, Settings } from '../core/types';
 const el = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 const input = (id: string) => el<HTMLInputElement>(id),
@@ -113,6 +113,7 @@ function changeSkill(id: string) {
   status(drafts.has(id) ? '已恢复草稿' : '已载入');
 }
 let activeFlow: SkillFlow | undefined;
+let playbackRequest = 0;
 const motionTiming = new Map<string, { speed: number; trim: number; duration: number }>();
 let reloadTimer = 0;
 function load() {
@@ -174,6 +175,7 @@ function endTime() {
   );
 }
 function stop() {
+  cancelAnimationFrame(playbackRequest);
   playing = false;
   el('play').textContent = '播放';
 }
@@ -208,10 +210,15 @@ function play() {
   acc = 0;
   last = performance.now();
   el('play').textContent = '暂停';
-  requestAnimationFrame(tick);
+  playbackRequest = requestAnimationFrame(tick);
 }
 function tick(now: number) {
   if (!playing) return;
+  if (preview.preparing) {
+    last = now;
+    playbackRequest = requestAnimationFrame(tick);
+    return;
+  }
   acc += Math.min(0.1, (now - last) / 1000) * 60 * Number(select('speed').value);
   last = now;
   if (acc >= 1) {
@@ -223,7 +230,7 @@ function tick(now: number) {
       else stop();
     }
   }
-  if (playing) requestAnimationFrame(tick);
+  if (playing) playbackRequest = requestAnimationFrame(tick);
 }
 function clock() {
   el('flowNow').textContent = activeFlow ? activeFlow.name + ' · ' + (preview?.flowState ?? '') : '';
@@ -492,11 +499,13 @@ function lanes() {
   const definitions = axisTracks(axis);
   function trackActions(lane?: AxisTrack): [string, () => void][] {
     const kind = lane?.kind ?? select('kind').value as TrackKind;
-    const create = () => trackDialog({ id: unique(), kind, name: trackKindNames[kind] }, true, (next) =>
+    const create = () => trackDialog({ id: unique(), kind, name: trackKindNames[kind] }, true, (next) => {
       edit((a) => {
         (a.tracks ??= axisTracks(a)).push(next);
         activeLane = next.id;
-      }));
+      });
+      root.querySelector('.active-lane')?.scrollIntoView({block: 'nearest'});
+    });
     const actions: [string, () => void][] = [['增加轨道…', create]];
     if (!lane) return actions;
     actions.push(['编辑轨道…', () => trackDialog(lane, false, (next) =>
@@ -751,6 +760,12 @@ function fields() {
     });
   }
   const item = c ?? e;
+  function spellReference() {
+    reference('完整法术', 'fx', axis.source ? axis.source.family + '/' + axis.source.key : '',
+      [['', '关闭'], ...entries([...spells.keys()])], (id) => edit((a) => {
+        a.source = id ? { ...spells.get(id)! } : null;
+      }));
+  }
   if (item) field('所属轨道', trackOf(axis, item)?.id ?? '',
     axisTracks(axis).filter((t) => t.kind === itemKind(item)).map((t) => [t.id, t.name]),
     (id) => edit((a) => { (c ? clip(a) : event(a)).track = id; activeLane = id; }));
@@ -993,16 +1008,7 @@ function fields() {
     panel.append(details);
   } else if (['source', 'visual', 'base'].includes(selected)) {
     title('基础演出');
-    reference(
-      '完整法术',
-      'fx',
-      axis.source ? axis.source.family + '/' + axis.source.key : '',
-      [['', '关闭'], ...entries([...spells.keys()])],
-      (s) =>
-        edit((a) => {
-          a.source = s ? { ...spells.get(s)! } : null;
-        }),
-    );
+    spellReference();
     if (axis.source)
       field(
         '法术位置',
@@ -1033,6 +1039,7 @@ function fields() {
         edit((a) => (a.visual[k] = s || undefined)),
       );
   } else {
+    spellReference();
     title('施法与取消窗口');
     if (axis.rules) {
       num('冷却 / 秒', axis.rules.cooldown, (a, n) => (a.rules!.cooldown = n));
@@ -1223,6 +1230,12 @@ input('scrub').oninput = () => {
 };
 for (const k of ['scenario', 'distance', 'quality', 'shapes'])
   el(k).onchange = () => {
+    if (document.body.dataset.page === 'flow' && activeFlow) {
+      stop();
+      currentPreview().load(axis);
+      seek(0);
+      return;
+    }
     load();
     seek(frame);
   };
@@ -1248,13 +1261,20 @@ el('skillPack').onclick = () => {
 const openFlow = installFlowPanel(
   () => [...baseline.keys()].map((id) => drafts.get(id) ?? baseline.get(id)!),
   (root, index, flow) => {
-    changeSkill(root);
-    const next = structuredClone(axis);
+    const next = structuredClone(drafts.get(root) ?? baseline.get(root)!);
     next.flows![index] = flow;
     validateAxis(next);
+    if (axis.id !== root) changeSkill(root);
     edit((a) => (a.flows = next.flows));
   },
-  ({ root, flow }) => {
+  ({ root, flow }, autoplay) => {
+    if (autoplay && activeFlow === flow && axis.id === root) {
+      stop();
+      if (frame > 0) seek(0);
+      status('连招试放');
+      play();
+      return;
+    }
     changeSkill(root);
     clearTimeout(reloadTimer);
     activeFlow = flow;
@@ -1263,8 +1283,14 @@ const openFlow = installFlowPanel(
     p.load(axis);
     lanes();
     frame = 0;
-    status('连招试放');
-    play();
+    el('name').textContent = flow.name;
+    status(autoplay ? '连招试放' : '连招预览');
+    seek(0);
+    if (autoplay) play();
+  },
+  () => {
+    stop(); activeFlow = undefined; preview.flow = undefined;
+    el('name').textContent = '连招预览'; el('skillId').textContent = ''; el('flowNow').textContent = '';
   },
 );
 el('flowHome').onclick = () => {
@@ -1311,6 +1337,8 @@ setupObjects({
 el('unitHome').onclick = () => openObject('unit');
 el('fxHome').onclick = () => openObject('fx', fxIds().includes(asset) ? asset : undefined);
 el('skillHome').onclick = () => {
+  showWorkspace('skill');
+  refreshObjects();
   if (preview) preview.unit = undefined;
   load();
   seek(frame);
@@ -1334,11 +1362,11 @@ const saveSuite = serverPanel(
   },
 );
 requestAnimationFrame(() => {
-  seek(0);
   const q = new URL(location.href).searchParams.get('flow');
   if (q) openFlow(q);
+  else seek(0);
 });
 // Newly loaded shaders, models and resized targets can finish while the playhead is paused.
 setInterval(() => {
-  if (!playing && !document.hidden) preview?.paint();
+  if (!playing && !document.hidden && ['skill','flow'].includes(document.body.dataset.page!)) preview?.paint();
 }, 160);

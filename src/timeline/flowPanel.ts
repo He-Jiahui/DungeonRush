@@ -3,6 +3,8 @@ import { triggerLabels, type SkillFlow } from './flows';
 import { allClasses, allEnemies } from '../core/registry';
 import { abilityName, className } from '../ui/content';
 import { definition } from './preview';
+import { showWorkspace } from './workspace';
+import { iconArt } from '../ui/iconArt';
 interface Entry {
   root: string;
   index: number;
@@ -11,13 +13,21 @@ interface Entry {
 export function installFlowPanel(
   all: () => SkillAxis[],
   edit: (root: string, index: number, flow: SkillFlow) => void,
-  preview: (entry: Entry) => void,
+  preview: (entry: Entry, play: boolean) => void,
+  clear: () => void,
 ) {
-  const dialog = document.createElement('dialog');
+  const dialog = document.createElement('section');
   dialog.id = 'flowLibrary';
   dialog.setAttribute('aria-labelledby', 'flowTitle');
-  dialog.innerHTML = `<header><h2 id="flowTitle">连招库</h2><button type="button" data-close>返回时间轴</button></header><div class="flow-browser"><aside><label>查找连招<input type="search" placeholder="职业、敌人、技能名或 ID"></label><select aria-label="连招列表" size="13"></select></aside><section><h3></h3><p data-owner></p><ol></ol><details><summary>编辑此连招</summary><label>名称<input data-name></label><label>启动条件<select data-trigger></select></label><label>续招时限（秒）<input data-window type="number" step="0.1" min="0.1" max="120"></label><label>技能顺序（每行一个 ID）<textarea rows="6"></textarea></label><button data-apply>应用到技能草稿</button></details><output aria-live="polite"></output><button data-play class="primary">试放整套</button></section></div>`;
-  document.body.append(dialog);
+  dialog.innerHTML = `<aside class="library flow-library"><h2 id="flowTitle">连招库</h2>
+    <input type="search" aria-label="查找连招" placeholder="搜索职业、连招名或技能 ID"><select aria-label="连招列表" size="13"></select></aside>
+    <aside class="inspector flow-inspector"><h2>连招属性</h2><section><h3></h3><p data-owner></p>
+    <label>名称<input data-name></label><label>启动条件<select data-trigger></select></label>
+    <label>续招时限 / 秒<input data-window type="number" step="0.1" min="0.1" max="120"></label>
+    <label class="stack">技能顺序（每行一个 ID）<textarea rows="6"></textarea></label>
+    <button data-apply>应用到技能草稿</button></section><output aria-live="polite"></output></aside>
+    <section class="flow-strip object-strip"><div class="transport"><h2>连招顺序</h2><button data-play class="primary">试放整套</button></div><ol></ol></section>`;
+  document.querySelector('main')!.append(dialog);
   const find = <T extends HTMLElement>(q: string) => dialog.querySelector<T>(q)!;
   const search = find<HTMLInputElement>('[type=search]'),
     list = find<HTMLSelectElement>('aside select'),
@@ -30,11 +40,17 @@ export function installFlowPanel(
     entry: Entry | undefined;
   const skill = (id: string) => abilityName(definition(id));
   function detail() {
-    entry = items[Number(list.value)];
+    entry = items[list.selectedIndex];
+    document.querySelector('main > .stage')!.classList.toggle('flow-empty', !entry);
     find<HTMLButtonElement>('[data-play]').disabled = !entry;
     find<HTMLElement>('section').hidden = !entry;
     find('output').textContent = '';
-    if (!entry) return;
+    find('ol').replaceChildren();
+    if (!entry) {
+      clear();
+      find('output').textContent = '没有匹配的连招';
+      return;
+    }
     const f = entry.flow;
     find('h3').textContent = f.name;
     find('[data-owner]').textContent =
@@ -42,7 +58,9 @@ export function installFlowPanel(
     find('ol').replaceChildren(
       ...f.steps.map((id) => {
         const li = document.createElement('li');
-        li.textContent = skill(id) + '　' + id;
+        const name = document.createElement('strong'), key = document.createElement('code');
+        name.textContent = skill(id); key.textContent = id;
+        li.append(iconArt('skill.' + id, definition(id).icon ?? '◇'), name, key);
         return li;
       }),
     );
@@ -50,6 +68,7 @@ export function installFlowPanel(
     when.value = f.trigger;
     find<HTMLInputElement>('[data-window]').value = String(f.window);
     find<HTMLTextAreaElement>('textarea').value = f.steps.join('\n');
+    preview(entry, false);
   }
   function refresh(preferred?: string) {
     const q = search.value.trim().toLowerCase();
@@ -70,12 +89,8 @@ export function installFlowPanel(
   }
   search.oninput = () => refresh();
   list.onchange = detail;
-  find('[data-close]').onclick = () => dialog.close();
   find('[data-play]').onclick = () => {
-    if (entry) {
-      dialog.close();
-      preview(entry);
-    }
+    if (entry) preview(entry, true);
   };
   find('[data-apply]').onclick = () => {
     if (!entry) return;
@@ -95,9 +110,9 @@ export function installFlowPanel(
     }
   };
   function open(query = '') {
+    showWorkspace('flow');
     search.value = query;
     refresh();
-    dialog.showModal();
   }
   return open;
 }

@@ -15,6 +15,10 @@ import {
 import { units, installObject } from './install';
 import { dependencyPack, checkObjects } from './check';
 import { animatedThumb } from './fxStage';
+import { ObjectPreview } from './objectPreview';
+import { showWorkspace } from '../timeline/workspace';
+import { iconArt } from '../ui/iconArt';
+import { abilityName } from '../ui/content';
 import { axes, type SkillAxis } from '../timeline/axis';
 import { parts, motionAssets } from '../timeline/assets';
 import { getAbility, hasAbility } from '../core/registry';
@@ -313,6 +317,8 @@ interface Hooks {
   pause: () => void;
 }
 let hooks: Hooks;
+let viewport: ObjectPreview;
+const lastObject = new Map<string,string>();
 let draft: GameObject | undefined;
 let kind: 'unit' | 'fx' = 'fx';
 let directory: FileSystemDirectoryHandle | undefined;
@@ -343,6 +349,7 @@ function fxDraft(id: string) {
   return existing ? structuredClone(existing) : makeFx(id, 'native:' + id);
 }
 function openItem(id: string) {
+  lastObject.set(kind, id);
   const existing = drafts.get(kind + '/' + id);
   draft = existing ?? (kind === 'unit' ? structuredClone(units().get(id)!) : fxDraft(id));
   if (draft.kind === 'fx' && !fxObject(id) && !existing) {
@@ -350,15 +357,16 @@ function openItem(id: string) {
     draft.layers[0].duration = draft.duration;
     draft.name = parts[id as keyof typeof parts] ?? id;
   }
+  message(existing ? '已恢复草稿' : '');
   draw();
 }
 export function openObject(type: 'unit' | 'fx', id?: string) {
   hooks.pause();
+  if (kind !== type || id) $<HTMLInputElement>('objectFilter').value = '';
   kind = type;
   const all = type === 'unit' ? [...units().keys()] : fxIds();
-  openItem(id ?? all[0]);
-  const d = $<HTMLDialogElement>('objects');
-  if (!d.open) d.showModal();
+  showWorkspace(type);
+  openItem(id ?? lastObject.get(kind) ?? all[0]);
 }
 function changed() {
   if (draft) drafts.set(objectKey(draft), draft);
@@ -373,6 +381,45 @@ function apply() {
   hooks.changed();
   message('已应用到预览');
 }
+function drawStrip(o: UnitObject | FxObject) {
+  const host = $('objItems');
+  host.replaceChildren();
+  if (o.kind === 'unit') {
+    button(host, '在场景中试放技能', () => {
+      try { apply(); showWorkspace('skill'); hooks.previewUnit(o); }
+      catch (e) { message(String(e)); }
+    }).disabled = !o.abilities.some((id) => axes.has(id));
+    for (const id of o.abilities) {
+      if (!hasAbility(id)) continue;
+      const def = getAbility(id);
+      const b = button(host, abilityName(def), () => { showWorkspace('skill'); hooks.skill(id); });
+      b.title = id;
+      b.prepend(iconArt('skill.' + id, def.icon ?? '◇'));
+    }
+    return;
+  }
+  const duration = Math.max(.01, o.duration + o.tail, ...o.layers.map((l) => l.at + l.duration));
+  const detail = Array.from($('objectProperties').children).find((d) => d.firstElementChild?.textContent?.startsWith('特效层'));
+  o.layers.forEach((l, i) => {
+    const row = document.createElement('div'), label = document.createElement('span'), bar = document.createElement('div');
+    row.className = 'fx-layer';
+    label.textContent = `第 ${i+1} 层`;
+    const b = button(bar, l.asset, () => {
+      if (detail instanceof HTMLDetailsElement) {
+        detail.open = true;
+        const entry = detail.querySelectorAll<HTMLDetailsElement>(':scope > details')[i];
+        if (entry) { entry.open = true; entry.scrollIntoView({block: 'nearest'}); }
+      }
+      const scrub = $<HTMLElement>('objControls').querySelector('input');
+      if (scrub) { scrub.value = String(l.at); scrub.dispatchEvent(new Event('input')); }
+    });
+    b.style.marginLeft = `${l.at / duration * 100}%`;
+    b.style.width = `${l.duration / duration * 100}%`;
+    b.title = `${l.asset} · ${l.at.toFixed(2)}–${(l.at + l.duration).toFixed(2)} s`;
+    row.append(label, bar);
+    host.append(row);
+  });
+}
 function draw() {
   if (!draft) return;
   const o = draft;
@@ -385,17 +432,27 @@ function draw() {
   for (const d of drafts.values())
     if (d.kind === kind && !options.some((x) => x[0] === d.id)) options.push([d.id, d.name]);
   list.replaceChildren(
-    ...options
-      .filter((x) => x.join(' ').toLowerCase().includes(filter))
-      .map(([id, name]) => new Option(name + ' · ' + id, id)),
+    ...options.map(([id, name]) => {
+      const option = new Option(name + ' · ' + id, id);
+      option.hidden = !option.text.toLowerCase().includes(filter);
+      return option;
+    }),
   );
   list.value = o.id;
-  $('objTitle').textContent = kind === 'unit' ? '单位编辑器' : '特效编辑器';
+  $('objTitle').textContent = o.name;
+  $('objectLibraryName').textContent = kind === 'unit' ? '单位库' : '特效库';
+  $('objStripTitle').textContent = kind === 'unit' ? '单位技能' : '特效层';
   $('objId').textContent = o.id;
   const pane = $('objectProperties');
   pane.replaceChildren();
-  $('objPreview').replaceChildren();
-  objectFields(pane, o, changed, {
+  if (o.kind === 'unit' || o.kind === 'fx') void viewport.show(o);
+  objectFields(pane, o, () => {
+    changed();
+    $('objTitle').textContent = o.name;
+    if (o.kind === 'unit' || o.kind === 'fx') {
+      try { checkObjects([o]); drawStrip(o); void viewport.show(o); } catch (e) { message(String(e)); }
+    }
+  }, {
     skip: ['version', 'id', 'kind', 'player', 'base', 'axis'],
     choices: (k) =>
       k === 'model'
@@ -410,15 +467,8 @@ function draw() {
             ? [...new Set([...units().values()].map((u) => u.brain))]
             : undefined,
   });
+  if (o.kind !== 'skill') drawStrip(o);
   if (o.kind === 'fx') {
-    const img = document.createElement('img');
-    img.alt = o.name + ' 动态预览';
-    $('objPreview').append(img);
-    void thumb(o.id)
-      .then((url) => {
-        if (img.isConnected) img.src = url;
-      })
-      .catch((e) => message(String(e)));
     button(pane, '添加发射器', () => {
       o.layers.push({ asset: 'particles', at: 0, trim: 0, speed: 1, duration: o.duration, emitter: emitter() });
       changed();
@@ -450,15 +500,6 @@ function draw() {
         });
     }
   } else if (o.kind === 'unit') {
-    button($('objPreview'), '在场景中试放技能', () => {
-      try {
-        apply();
-        hooks.previewUnit(o);
-        $<HTMLDialogElement>('objects').close();
-      } catch (e) {
-        message(String(e));
-      }
-    });
     button(pane, '添加技能', () =>
       askValues('添加技能', [['技能 ID', hooks.current().id]], ([id]) => {
         if (!hasAbility(id)) throw Error('未知技能');
@@ -482,12 +523,6 @@ function draw() {
         },
       ),
     );
-    for (const id of o.abilities) {
-      button($('objPreview'), '打开 ' + id, () => {
-        $<HTMLDialogElement>('objects').close();
-        hooks.skill(id);
-      });
-    }
   }
 }
 async function saveProject() {
@@ -513,13 +548,25 @@ async function saveProject() {
 
 export function setupObjects(h: Hooks) {
   hooks = h;
-  const d = document.createElement('dialog');
+  const d = document.createElement('section');
   d.id = 'objects';
-  d.onclose = () => h.changed();
-  d.innerHTML = `<div class="objHead"><h2 id="objTitle"></h2><small id="objId"></small><button id="objClose">返回时间轴</button></div><div class="objLayout"><aside><input id="objectFilter" type="search" placeholder="搜索对象"><select id="objectList" size="15"></select><button id="objNew">新建</button><button id="objClone">复制为新对象</button></aside><section id="objPreview"></section><section id="objectProperties"></section></div><div class="objHead"><output id="objStatus"></output><button id="objApply">应用并预览</button><button id="objFile">导出对象</button><button id="objPack">导出依赖包</button><button id="objExample">载入守灵者示例</button><button id="objLoad">导入</button><button id="objSave">保存到项目</button><input id="objInput" type="file" accept=".json" hidden></div>`;
+  d.innerHTML = `<aside class="library"><h2 id="objectLibraryName"></h2>
+    <input id="objectFilter" type="search" placeholder="搜索名称或 ID" aria-label="搜索对象"><select id="objectList" aria-label="对象列表" size="15"></select>
+    <div class="buttons"><button id="objNew">新建</button><button id="objClone">复制为新对象</button></div></aside>
+    <section class="stage"><div class="heading"><div><small id="objId"></small><h2 id="objTitle"></h2></div></div>
+    <div class="screen" id="objPreview"></div><div class="options" id="objControls"></div></section>
+    <aside class="inspector"><h2>对象属性</h2><div id="objectProperties"></div></aside>
+    <section class="object-strip"><h2 id="objStripTitle"></h2><div id="objItems"></div></section>
+    <footer class="objHead"><output id="objStatus" role="status"></output><button id="objApply">应用并预览</button>
+    <button id="objFile">导出对象</button><button id="objPack">导出依赖包</button><button id="objExample">载入守灵者示例</button>
+    <button id="objLoad">导入</button><button id="objSave" class="primary">保存到项目</button><input id="objInput" type="file" accept=".json" hidden></footer>`;
   document.body.append(d);
-  $('objClose').onclick = () => d.close();
-  $('objectFilter').oninput = draw;
+  viewport = new ObjectPreview($('objPreview'), $('objControls'), message);
+  $('objectFilter').oninput = () => {
+    const query = $<HTMLInputElement>('objectFilter').value.toLowerCase().trim();
+    for (const option of $<HTMLSelectElement>('objectList').options)
+      option.hidden = !option.text.toLowerCase().includes(query);
+  };
   $<HTMLSelectElement>('objectList').onchange = () => openItem($<HTMLSelectElement>('objectList').value);
   $('objApply').onclick = () => {
     try {
@@ -688,7 +735,7 @@ export function importObjects(rows: GameObject[]) {
   hooks.changed();
   const first = rows[0];
   if (first.kind === 'skill') {
-    $<HTMLDialogElement>('objects').close();
+    showWorkspace('skill');
     hooks.skill(first.id);
   } else openObject(first.kind, first.id);
 }

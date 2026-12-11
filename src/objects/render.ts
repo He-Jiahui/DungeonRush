@@ -19,10 +19,10 @@ export function authoredSourceClip(axis: SkillAxis): AxisClip | undefined {
   };
 }
 /** Intersect child playback windows with the parent trim and convert back into cast seconds. */
-export function expandFx(clip: AxisClip): Leaf[] {
+export function expandFx(clip: AxisClip, resolve = fxObject): Leaf[] {
   const out: Leaf[] = [];
   function visit(c: AxisClip, nodes: Leaf['nodes'], seen: Set<string>, raw = false, emitter?: Emitter) {
-    const fx = raw ? undefined : fxObject(c.asset);
+    const fx = raw ? undefined : resolve(c.asset);
     if (!fx || emitter) {
       out.push({ clip: c, nodes, emitter });
       return;
