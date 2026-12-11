@@ -165,6 +165,11 @@ export function buildSettings(ctx: UiCtx, opts: { allowReset: boolean; openFolio
         options:(['off','soft','strong'] as const).map(value=>({value,label:tr(`settings.contour.${value}`)})),
         onPick:actorContour=>app.updateSettings({actorContour}),
       }).el,
+      choiceStrip(ctx,{
+        key:'set-texture-detail',label:tr('settings.textureDetail'),value:s().textureDetail??'auto',
+        options:(['auto','compact','full'] as const).map(value=>({value,label:value==='auto'?tr('settings.graphicsAuto'):tr(`settings.texture.${value}`)})),
+        onPick:textureDetail=>app.updateSettings({textureDetail}),
+      }).el,
       choiceStrip(ctx, {
         key: 'set-number-mode',
         label: tr('settings.damageNumbers'),

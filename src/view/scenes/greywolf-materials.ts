@@ -1,5 +1,15 @@
 ﻿import * as THREE from 'three';
 import { gunzipSync } from 'three/addons/libs/fflate.module.js';
+import type { Settings } from '../../core/types';
+
+interface BakedSet {
+  name: string;
+  divisor?: number;
+  originalSize: number;
+  size: number;
+  t0: THREE.DataTexture;
+  t1: THREE.DataTexture;
+}
 
 // Keep decoded, immutable texels between runs. GPU textures still belong to the session.
 const decoded = new Map<string, Uint8Array>();
@@ -21,9 +31,11 @@ function remember(key: string, bytes: Uint8Array) {
 export class GreyWolfMaterials {
   private readonly controller = new AbortController();
   private readonly pending = new Set<Promise<void>>();
-  private readonly textures: THREE.DataTexture[] = [];
+  private readonly sets: BakedSet[] = [];
+  private readonly loads = new Map<string,Promise<Uint8Array | undefined>>();
+  constructor(private detail:Settings['textureDetail']='auto',private quality:Settings['quality']='medium') {}
 
-  readonly load = (name: string, size: number, anisotropy: number) => {
+  readonly load = (name: string, size: number, anisotropy: number, divisor?:number) => {
     const make = (pixel: number[], colorSpace: string) => {
       const texture = new THREE.DataTexture(Uint8Array.from(pixel), 1, 1);
       texture.colorSpace = colorSpace;
@@ -33,26 +45,54 @@ export class GreyWolfMaterials {
       texture.generateMipmaps = true;
       texture.anisotropy = anisotropy;
       texture.needsUpdate = true;
-      this.textures.push(texture);
       return texture;
     };
     const t0 = make([128,128,128,255], THREE.SRGBColorSpace);
     const t1 = make([128,128,200,0], THREE.NoColorSpace);
-    const job = this.read(name, size, [t0,t1]);
-    this.pending.add(job);
-    job.then(() => this.pending.delete(job), error => {
-      if (!this.controller.signal.aborted) console.error('Dungeon material', name, error);
-    });
-    return {t0,t1,size};
+    const set={name,divisor,originalSize:size,size:0,t0,t1};
+    this.sets.push(set);
+    this.schedule(set);
+    return set;
   };
 
-  private async read(name: string, size: number, textures: THREE.DataTexture[]) {
-    const key = `${name}-${size}`;
-    const bytes = decoded.get(key) ?? await this.decode(key, size);
-    if (!bytes || this.controller.signal.aborted) return;
+  setDetail(detail:Settings['textureDetail'],quality:Settings['quality']) {
+    if(detail===this.detail && quality===this.quality)return;
+    this.detail=detail;
+    this.quality=quality;
+    for(const set of this.sets)this.schedule(set);
+  }
+
+  private schedule(set:BakedSet) {
+    const compact=this.detail==='compact' || (this.detail!=='full' && this.quality==='low');
+    const size=set.divisor ? Math.max(256,(compact?512:1024)/set.divisor) : set.originalSize;
+    if(set.size===size)return;
+    set.size=size;
+    const job=this.read(set,size);
+    this.pending.add(job);
+    job.then(() => this.pending.delete(job), error => {
+      this.pending.delete(job);
+      if (!this.controller.signal.aborted && set.size===size) {
+        set.size=0;
+        console.error('Dungeon material', set.name, error);
+      }
+    });
+  }
+
+  private async read(set:BakedSet,size:number) {
+    const key = `${set.name}-${size}`;
+    let bytes=decoded.get(key);
+    if(!bytes) {
+      let load=this.loads.get(key);
+      if(!load){
+        load=this.decode(key,size).finally(()=>this.loads.delete(key));
+        this.loads.set(key,load);
+      }
+      bytes=await load;
+    }
+    if (!bytes || this.controller.signal.aborted || set.size!==size) return;
     remember(key, bytes);
     const length = size * size * 4;
-    textures.forEach((texture, i) => {
+    [set.t0,set.t1].forEach((texture, i) => {
       texture.dispose();
       texture.image = {data:bytes.subarray(i * length, (i + 1) * length), width:size, height:size};
       texture.needsUpdate = true;
@@ -85,8 +125,8 @@ export class GreyWolfMaterials {
 
   dispose() {
     this.controller.abort();
-    for (const texture of this.textures) texture.dispose();
-    this.textures.length = 0;
+    for (const set of this.sets) {set.t0.dispose();set.t1.dispose();}
+    this.sets.length = 0;
     this.pending.clear();
   }
 }

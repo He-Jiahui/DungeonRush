@@ -16,7 +16,10 @@ import type {NativeFrame} from '../webgpu/frame';
 /** The donor draws its world in its own coordinate system. Replicas arrive in dungeon coordinates. */
 export class GreyWolfScene {
   readonly gfx:SourceGfx;
-  private readonly materials = new GreyWolfMaterials();
+  private readonly materials: GreyWolfMaterials;
+  setTextureDetail(detail:Settings['textureDetail'], quality:Settings['quality']) {
+    this.materials.setDetail(detail,quality);
+  }
   private generation = 0;
   private shadowInterval = 0;
   private nextShadow = 0;
@@ -76,7 +79,8 @@ export class GreyWolfScene {
   private readonly signalFlame?: (progress:number)=>void;
   constructor(private readonly content:THREE.Scene,renderer:SourceGfx['renderer'],layout:DungeonLayout,quality:Settings['quality'],
     private readonly postShaders:PostShaderCache, private readonly effectSamples:THREE.Object3D[],
-    private readonly native?:NativeFrame, effects?:(camera:THREE.PerspectiveCamera)=>void) {
+    private readonly native?:NativeFrame, effects?:(camera:THREE.PerspectiveCamera)=>void, textureDetail?:Settings['textureDetail']) {
+    this.materials=new GreyWolfMaterials(textureDetail,quality);
     const map=maps.find(m=>'gw.'+m.id===layout.dungeonId);
     const [theme,env]=dungeonEnvironments[layout.dungeonId] ?? [map?.theme==='youming'?'youming':'classic','outpost'];
     this.dungeonId=layout.dungeonId;this.costume=theme;

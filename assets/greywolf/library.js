@@ -33158,7 +33158,7 @@ function createMaterials(renderer, shared, quality, loadSet) {
       let size = 256; const want = texEdge / (d.div || 1);
       while (size < want && size < 2048) size *= 2;
       if (texEdge < 256) size = texEdge;
-      s = loadSet ? loadSet(name, size, aniso) : bakeSet(name, d, size);
+      s = loadSet ? loadSet(name, size, aniso, d.div || 1) : bakeSet(name, d, size);
       s.tile = d.tile; s.name = name;
       sets.set(name, s);
     }

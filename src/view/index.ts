@@ -298,7 +298,7 @@ class View implements IView {
       const native=this.native;
       this.referenceScene = new GreyWolfScene(this.scene, native?.renderer ?? this.renderer!, L, this.appliedQuality,
         this.postShaders, this.fx?.shaderSamples() ?? [],native,
-        native ? camera=>this.fx?.drawNativeSpells(native,camera) : undefined);
+        native ? camera=>this.fx?.drawNativeSpells(native,camera) : undefined,this.settings?.textureDetail);
       this.referenceScene.setReducedFlash(!!this.settings?.reduceFlash);
       this.referenceScene.gfx.resize(this.resolutionScale);
       if (this.actors && this.bars) {
@@ -616,6 +616,7 @@ class View implements IView {
     this.settings = settings;
     this.rig?.applySettings(settings);
     this.actors?.setContour(settings.actorContour);
+    this.referenceScene?.setTextureDetail(settings.textureDetail,settings.quality);
     if (this.overlay) this.overlay.reduceFlash = !!settings.reduceFlash;
     this.referenceScene?.setReducedFlash(!!settings.reduceFlash);
     if (this.actors) this.actors.low=settings.quality==='low';

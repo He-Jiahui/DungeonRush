@@ -1675,6 +1675,7 @@ export interface Settings {
   frameRate?: 'adaptive' | 'display' | 30 | 60 | 90;
   resolutionScale?: number;
   actorContour?: 'off' | 'soft' | 'strong';
+  textureDetail?: 'auto' | 'compact' | 'full';
   showDamageNumbers: boolean;
   numberMode?: 'mine'|'all'|'key'|'off';
   fxDensity?: 'full'|'focus'|'essential';
