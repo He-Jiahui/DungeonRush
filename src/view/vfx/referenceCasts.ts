@@ -94,6 +94,10 @@ function sourceGrade(cast:LiveCast){
 }
 export class ReferenceCasts {
   private readonly casts = new Set<LiveCast>();
+  get hasVisibleStages() {
+    for (const cast of this.casts) if (cast.stage && cast.group.visible) return true;
+    return false;
+  }
   private readonly idle = new Map<string,{stage:SourceSpell; until:number}>();
   private readonly nodes = new SourceNodePass();
   private readonly glsl = new SourceNodePass(false);

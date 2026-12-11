@@ -18,6 +18,7 @@ import {loadSourceSpell} from './src/view/vfx/sourceSpellRuntime';
 import {ClarityGovernor} from './src/view/clarity';
 import {defaultSettings} from './src/meta/profile';
 import {checkHandDetails} from './scripts/reference-fx/hand-details.js';
+import {checkWarningCues} from './scripts/reference-fx/check-warning-cues.js';
 import {checkValeFoliage} from './scripts/scene-bake/check-vale-foliage.js';
 import {checkValeShadows} from './scripts/scene-bake/check-vale-shadows.js';
 installContent();
@@ -55,6 +56,7 @@ if(target){
   frame.spellSamples=target.samples;
   await frame.prepareSpellPasses(target);
 }
+window.checkWarningCues=()=>checkWarningCues(frame,target,scene,foreground,camera,wall,layer);
 window.checkSpellGrade = async (gain) => {
   const renderer=frame.renderer, oldColor=renderer.getClearColor(new T.Color()), oldAlpha=renderer.getClearAlpha();
   const originalCopy=renderer.copyTextureToTexture;
@@ -347,7 +349,15 @@ try {
   const ritual=process.argv.includes('--ritual-floor');
   const courts=process.argv.includes('--court-floors');
   const monument=process.argv.includes('--heel-stone');
-  const selected=process.argv.slice(2).filter(arg=>!['--msaa','--vale-floor','--vale-flora','--vale-shadows','--ritual-floor','--court-floors','--heel-stone'].includes(arg));
+  const cues=process.argv.includes('--warning-cues');
+  if(cues){
+    const result=await page.evaluate(()=>window.checkWarningCues());
+    console.log({warningCues:result});
+    assert.deepEqual(result.casts,['shots/cryo','linear/ice']);
+    assert.ok(result.overlap>=20 && result.changed>=10 && result.newError<result.oldError);
+    assert.equal(result.occludedLeaks,0);
+  }
+  const selected=process.argv.slice(2).filter(arg=>!['--msaa','--vale-floor','--vale-flora','--vale-shadows','--ritual-floor','--court-floors','--heel-stone','--warning-cues'].includes(arg));
   const families=selected.length ? selected : Object.keys(casts);
   const tests=[];
   for(const family of families)for(const [key,id,placement] of casts[family]){
@@ -385,7 +395,7 @@ try {
     assert.ok(result.above>12 && (result.withoutStone??result.withoutFloorDepth)>0);
     assert.equal(result.covered,0);
   }
-  const catalogue=selected.length||!(vale||flora||shadows||ritual||courts||monument);
+  const catalogue=selected.length||!(vale||flora||shadows||ritual||courts||monument||cues);
   for(const test of catalogue?tests:[]){
     const result=await page.evaluate(args=>window.check(...args),test);
     console.log(result);

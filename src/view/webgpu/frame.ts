@@ -42,6 +42,8 @@ export class NativeFrame {
   readonly particles = new WeakMap<Material, Material>();
   readonly pendingMaterials = new Set<string>();
   private readonly hidden = new Material();
+  private readonly cueScene = new Scene();
+  hasVisibleSpells?: () => boolean;
   private readonly spellInstanceDraws = new SpellInstanceDraws();
   private pipeline?: PostProcessing;
   private output?: ReturnType<typeof sceneOutput>;
@@ -76,6 +78,7 @@ export class NativeFrame {
 
   constructor(readonly renderer: WebGPURenderer, private readonly device: GPUDevice) {
     this.hidden.visible = false;
+    this.cueScene.matrixWorldAutoUpdate=false;
     const linear=this.packedDepth.textures[1];
     linear.format=RedFormat;
     linear.type=HalfFloatType;
@@ -165,7 +168,7 @@ export class NativeFrame {
 
   // Existing controllers update the original material's uniform boxes every tick.
   // Substitute draw materials only while building/submitting the native render list.
-  private submit<T>(scene: Scene, fn: () => T, holdUntilCompiled=false, spell=false) {
+  private submit<T>(scene: Scene, fn: () => T, holdUntilCompiled=false, spell=false, deferCues=false) {
     const restore: [Mesh, Mesh['material']][] = [];
     const geometries:[Mesh,Mesh['geometry']][]=[];
     const proxies:Mesh[]=[];
@@ -181,6 +184,14 @@ export class NativeFrame {
         const mesh = object as Mesh;
         const source = mesh.material;
         if (!source) return;
+        if(deferCues && mesh.userData.afterSourceSpells){
+          // Borrow the original meshes so instancing, terrain geometry and world matrices match
+          // the world pass. The owner keeps its parent and updates the transforms as usual.
+          if((mesh.geometry as {instanceCount?:number}).instanceCount!==0)this.cueScene.children.push(mesh);
+          restore.push([mesh,source]);
+          mesh.material=this.hidden;
+          return;
+        }
         const instanceDraw = spell && this.spellInstanceDraws.acquire(mesh);
         if (instanceDraw) {
           object.add(instanceDraw);
@@ -314,16 +325,26 @@ export class NativeFrame {
       }
     } finally {r.autoClear=clear;r.setRenderTarget(this.world);}
   }
+  private drawCues(camera:PerspectiveCamera) {
+    if(!this.cueScene.children.length)return;
+    const r=this.renderer,clear=r.autoClear;
+    try{
+      r.autoClear=false;
+      this.submit(this.cueScene,()=>r.render(this.cueScene,camera));
+    }finally{r.autoClear=clear;}
+  }
+
   draw(scene: Scene,camera:PerspectiveCamera,effects:()=>void) {
     if (!this.pipeline) return;
     const r=this.renderer, previous=r.getRenderTarget();
     this.resizeTarget(this.world);
     try {
       r.setRenderTarget(this.world);
-      this.submit(scene,()=>r.render(scene,camera));
+      this.submit(scene,()=>r.render(scene,camera),false,false,this.hasVisibleSpells?.()!==false);
       this.depthReady=false;
       effects();
-    } finally { r.setRenderTarget(previous); }
+      this.drawCues(camera);
+    } finally { this.cueScene.children.length=0; r.setRenderTarget(previous); }
     this.output?.update();
     this.pipeline.render();
   }
@@ -359,11 +380,13 @@ export class NativeFrame {
         afterOpaque?.();
         if(sceneMRT || afterOpaque)r.opaque=false;
         r.render(scene,camera);
-      });
+      },false,false,this.hasVisibleSpells?.()!==false);
       r.opaque=opaque;
       this.depthReady=false;
       effects();
+      this.drawCues(camera);
     } finally {
+      this.cueScene.children.length=0;
       this.sceneTarget=undefined;
       this.depthReady=false;
       target.textures.length=1;

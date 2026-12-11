@@ -310,6 +310,7 @@ export class FxSystem {
   }
   prewarmPreview(ids:readonly string[]) { return this.referenceCasts.preparePreview(ids); }
   clearPreviewWarmup() { this.referenceCasts.clearPreviewWarmup(); }
+  get hasVisibleSourceSpells() { return this.referenceCasts.hasVisibleStages; }
   drawNativeSpells(frame: import('./webgpu/frame').NativeFrame,camera:THREE.PerspectiveCamera) {
     this.referenceCasts.drawNative(frame,camera);
   }

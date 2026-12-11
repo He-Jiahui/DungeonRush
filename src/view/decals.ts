@@ -1050,6 +1050,7 @@ export class DecalSlot {
     if (!this.conformed) this.mesh.position.y = this.lift;
     this.mesh.renderOrder = this.u.uHostile.value ? SOURCE_SPELL_ORDER+(opts?.urgent ? 2 : 1)
       : style===DS.placement ? SOURCE_SPELL_ORDER+.5 : 4 + Math.min(2, layer);
+    this.mesh.userData.afterSourceSpells = this.mesh.renderOrder > SOURCE_SPELL_ORDER;
     this.mesh.visible = true;
     return this;
   }

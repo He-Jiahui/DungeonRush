@@ -114,6 +114,7 @@ export class HealthBars extends BillboardLayer {
       depthWrite: false,
     }));
     this.mesh.renderOrder = SOURCE_SPELL_ORDER + 4;
+    this.mesh.userData.afterSourceSpells = true;
   }
   /** hp/shield/lag/cast as fractions 0..1; cast 0 hides the cast bar */
   add(x: number, y: number, z: number, width: number, hp: number, shield: number, lag: number, cast: number, interruptible: boolean, tier: number, alpha: number, phased=false,cue=0,vulnerable=false): void {

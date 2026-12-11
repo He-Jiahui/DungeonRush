@@ -212,6 +212,7 @@ class View implements IView {
       settings: () => this.settings as Settings,
       quarks: this.quarks,
     });
+    if(this.native)this.native.hasVisibleSpells=()=>this.fx?.hasVisibleSourceSpells??false;
     this.applyQuality();
     this.applySettings(settings);
     this.resize(this.width, this.height);
