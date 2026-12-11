@@ -7,20 +7,21 @@
     <link rel="stylesheet" href="./skill-timeline.css" />
   </head>
   <body data-page="skill">
-    <header>
-      <div class="brand">DungeonRush</div>
-      <h1>对象编辑器</h1>
-      <button id="drawerToggle" title="Ctrl + Space">资产抽屉</button>
-      <nav>
-        <button id="skillHome" class="current">技能</button><button id="unitHome">单位</button
-        ><button id="fxHome">特效</button><button id="flowHome">连招库</button>
-      </nav>
-      <button id="projectServer">服务器</button>
-      <output id="status" role="status">加载技能库…</output><button id="import">导入 JSON</button
-      ><button id="export">导出 JSON</button><button id="save" class="primary">保存到项目</button
-      ><input id="file" type="file" accept=".json,.zip" hidden />
+    <header id="editorMenuBar">
+      <span class="project-mark" aria-hidden="true">D</span>
+      <nav id="editorMenus" aria-label="应用菜单"></nav>
+      <h1>DungeonRush <span>资产编辑器</span></h1>
     </header>
     <nav id="assetTabs" aria-label="已打开的资产"></nav>
+    <div id="editorToolbar" role="toolbar" aria-label="资产工具">
+      <button id="save">保存</button>
+      <button id="browseCurrent" title="在内容抽屉中显示当前资产">定位资产</button>
+      <span class="separator"></span>
+      <nav aria-label="工作区"><button id="skillHome" class="current">技能</button><button id="unitHome">单位</button><button id="fxHome">特效</button><button id="flowHome">连招</button></nav>
+      <span class="spacer"></span><button id="projectServer">项目服务器</button>
+      <input id="file" type="file" accept=".json,.zip" hidden />
+      <button id="import" hidden>导入资产</button><button id="export" hidden>导出资产</button>
+    </div>
     <main>
       <aside class="library">
         <div class="heading">
@@ -73,13 +74,16 @@
         </div>
         <output id="flowNow" aria-live="polite"></output><div id="log" aria-label="实际战斗事件"></div>
       </section>
+      <aside id="sceneOutline">
+        <h2>大纲</h2><input id="outlineFind" type="search" placeholder="搜索轨道和片段" aria-label="搜索轨道和片段"><div id="outlineRows"></div>
+      </aside>
       <aside class="inspector">
-        <h2>片段属性</h2>
+        <h2>细节</h2><input class="details-filter" type="search" placeholder="搜索属性" aria-label="搜索片段属性">
         <div id="fields"></div>
       </aside>
       <section class="timeline">
         <div class="transport">
-          <h2>编排</h2>
+          <h2>序列器</h2>
           <button id="addTrack">＋ 轨道</button>
           <label>缩放 <input id="axisZoom" type="range" min="1" max="6" step=".25" value="1" style="width:65px"></label>
           <button id="prev" aria-label="上一帧">◀│</button><button id="play" class="primary">播放</button
@@ -97,6 +101,10 @@
         <div id="lanes"></div>
       </section>
     </main>
+    <footer id="editorStatusBar">
+      <button id="drawerToggle" title="内容抽屉 (Ctrl + Space)" aria-controls="contentDrawer" aria-expanded="false">内容抽屉</button>
+      <output id="status" role="status">正在读取项目资产…</output>
+    </footer>
     <script type="module" src="./build/skill-timeline.js"></script>
   </body>
 </html>

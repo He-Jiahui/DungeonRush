@@ -70,7 +70,7 @@ export function flowGraph(host: HTMLElement, flow: SkillFlow, assets: AssetEntry
         `M${startX} ${startY} Q${(startX + b.x + 65) / 2} ${Math.max(startY, b.y) + 50 + (i % 3) * 6} ${b.x + 65} ${b.y + 32}`,
       );
       line.setAttribute('fill', 'none');
-      line.setAttribute('stroke', edgeIndex === i ? '#f4c67e' : '#77ac9c');
+      line.setAttribute('stroke', edgeIndex === i ? '#f5b348' : '#a0a7af');
       line.setAttribute('stroke-width', '5');
       line.addEventListener('click', () => {
         edgeIndex = i;

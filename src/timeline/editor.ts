@@ -1,4 +1,5 @@
 import { installFlowPanel } from './flowPanel';
+import { detailsFilter, installEditorMenus, installOutline } from './editorChrome';
 import { contentBrowser, chooseAsset, dialogPage, command, dropRef, refKey, type AssetEntry, type AssetRef } from './contentBrowser';
 import { assetLinks } from './assetLinks';
 import { units } from '../objects/install';
@@ -118,7 +119,7 @@ function skillList() {
 }
 function changeSkill(id: string) {
   multi.clear();
-  if (axis.id !== id) skillViews.set(axis.id,{ selected,frame,undo,redo,activeLane });
+  if (axis.id !== id) skillViews.set(axis.id,{ selected,frame,undo,redo,activeLane,camera:preview.cameraPose(),zoom:input('axisZoom').value });
   activeLane = '';
   if (preview) preview.unit = undefined;
   select('skills').value = id;
@@ -129,6 +130,8 @@ function changeSkill(id: string) {
   redo = saved?.redo ?? [];
   frame = saved?.frame ?? 0;
   activeLane = saved?.activeLane ?? '';
+  input('axisZoom').value=saved?.zoom??'1';
+  if(saved)preview.restoreCamera(saved.camera);
   load();
   render();
   status(drafts.has(id) ? '已恢复草稿' : '已载入');
@@ -447,7 +450,7 @@ function newEffect(k: string): EffectDef {
 let activeLane = '';
 let multi = new Set<string>();
 const windowLabels={link:'连段取消窗口',dodge:'闪避取消窗口',buffer:'输入缓冲窗口'};
-const skillViews = new Map<string,{selected:string;frame:number;undo:SkillAxis[];redo:SkillAxis[];activeLane:string}>();
+const skillViews = new Map<string,{selected:string;frame:number;undo:SkillAxis[];redo:SkillAxis[];activeLane:string;camera:ReturnType<Preview['cameraPose']>;zoom:string}>();
 function insert(a: SkillAxis, k: string, t: number, track?: string, kind = select('kind').value) {
   const key = unique();
   if(kind==='timing'){
@@ -648,6 +651,7 @@ function lanes() {
     b.title = label + ` · ${t.toFixed(3)} s`;
     b.dataset.key = key;
     const authoredClip = axis.clips.find((c) => c.key === key);
+    if(axis.events.some(event=>event.key===key))b.dataset.point='';
     b.oncontextmenu = (ev) => {
       ev.stopPropagation();
       selected = key;
@@ -1277,7 +1281,10 @@ async function save() {
     report(e);
   }
 }
-el('save').onclick = save;
+el('save').onclick = () => {
+  if(['unit','fx','stats'].includes(document.body.dataset.page!)) el('objSave').click();
+  else void save();
+};
 input('axisZoom').oninput=lanes;
 el('export').onclick = download;
 el('import').onclick = () => input('file').click();
@@ -1486,7 +1493,7 @@ function markTab(r:AssetEntry) {
   tabKey=refKey(r);
   opened.set(refKey(r),r);
   el('assetTabs').replaceChildren(...[...opened.values()].map(v=>{
-    const b=command(v.name,()=>openAsset(v));b.title=v.id;b.ariaCurrent=String(refKey(v)===tabKey);b.dataset.tab=refKey(v);
+    const b=command(v.name,()=>openAsset(v));b.title=v.id;b.ariaCurrent=String(refKey(v)===tabKey);b.dataset.tab=refKey(v);b.dataset.kind=v.kind;
     if(drafts.has(v.id))b.textContent+='  •';return b;
   }));
 }
@@ -1581,6 +1588,7 @@ const drawer=contentBrowser({entries:assetEntries,open:openAsset,starred:r=>star
     actions.push([starred(refKey(r))?'取消收藏':'收藏',()=>{favorite(refKey(r));refresh();}]);menu(ev,actions);
   }});
 el('drawerToggle').onclick=()=>drawer.show(!document.body.classList.contains('drawer-open'));
+el('browseCurrent').onclick=()=>{const current=opened.get(tabKey);if(current)drawer.locate(current);};
 const contentDock=el('contentDrawer'),glb=document.createElement('input');glb.type='file';glb.accept='.glb';glb.hidden=true;
 async function loadModel(file:File){
   try{
@@ -1591,8 +1599,8 @@ async function loadModel(file:File){
 }
 modelServer(currentTarget().origin);
 glb.onchange=()=>{if(glb.files?.[0])void loadModel(glb.files[0]);glb.value='';};
-contentDock.querySelector('header')!.append(command('导入 GLB',()=>glb.click()),glb);
-contentDock.querySelector('header')!.append(command('新建',()=>{
+contentDock.querySelector('.drawer-commands')!.append(command('导入 GLB',()=>glb.click()),glb);
+contentDock.querySelector('.drawer-commands')!.append(command('＋ 添加',()=>{
   const d=dialogPage('新建资产');
   d.append(command('技能',()=>{d.close();createSkill(axis,id=>openAsset({kind:'skill',id}));}),
     command('特效',()=>{d.close();openObject('fx');el('objNew').click();}),
@@ -1638,7 +1646,10 @@ opts(select('group'), [['', '全部技能'], ...entries([...new Set([...axes.key
 skillList();
 render();
 markTab({kind:'skill',id:axis.id,name:abilityName(definition(axis.id))});
-drawer.show(true);
+installEditorMenus();
+installOutline(el('lanes'));
+detailsFilter(el('fields'),document.querySelector('.details-filter')!);
+drawer.show(false);
 status(`${axes.size} 个技能`);
 const saveSuite = serverPanel(
   suite,

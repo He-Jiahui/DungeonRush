@@ -118,6 +118,16 @@ export class Preview {
     this.requestedFrame = 0;
     this.events.length = 0;
   }
+  cameraPose() {
+    return { position:this.camera.position.clone(),target:this.navigation.target.clone() };
+  }
+  restoreCamera(pose:ReturnType<Preview['cameraPose']>) {
+    this.camera.position.copy(pose.position);
+    this.navigation.target.copy(pose.target);
+    this.framed=true;
+    this.navigation.update();
+    this.view.setPreviewCamera?.(this.camera.position,this.navigation.target);
+  }
   reset() {
     this.dirty = false;
     this.flowState = '';

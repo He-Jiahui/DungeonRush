@@ -84,10 +84,11 @@ interface BrowserHooks {
 export function contentBrowser(hooks: BrowserHooks) {
   const drawer = document.createElement('aside');
   drawer.id = 'contentDrawer';
-  drawer.innerHTML = `<header><h2>资产抽屉</h2><button aria-label="收起资产抽屉">×</button></header>
-    <input type="search" placeholder="搜索项目资产" aria-label="搜索项目资产"><div class="drawer-filters"><select aria-label="资产类型"></select>
-    <select aria-label="资产目录"></select><button aria-label="只看收藏" aria-pressed="false">☆</button></div>
-    <div class="drawer-grid"></div><footer><button aria-label="上一页">‹</button><output></output><button aria-label="下一页">›</button></footer>`;
+  drawer.innerHTML = `<header><h2>内容浏览器</h2><div class="drawer-commands"></div><span class="drawer-path"></span><button class="close-panel" aria-label="收起资产抽屉">×</button></header>
+    <div class="sources-panel"><h3>源</h3><div class="sources-tree"></div></div>
+    <div class="drawer-content"><div class="drawer-filters"><select aria-label="资产类型"></select>
+    <select aria-label="资产目录"></select><input type="search" placeholder="搜索项目资产" aria-label="搜索项目资产"><button aria-label="只看收藏" aria-pressed="false">☆</button></div>
+    <div class="drawer-scroll"><div class="drawer-grid"></div></div></div><footer><button aria-label="上一页">‹</button><output></output><button aria-label="下一页">›</button></footer>`;
   document.body.append(drawer);
   const [kind, folder] = drawer.querySelectorAll('select'),
     search = drawer.querySelector('input')!;
@@ -97,24 +98,46 @@ export function contentBrowser(hooks: BrowserHooks) {
   kind.add(new Option('全部类型', ''));
   for (const [k, name] of Object.entries(kindLabels)) kind.add(new Option(name, k));
   let entries: AssetEntry[] = [],
-    page = 0,
     selected: AssetEntry | undefined;
+  const scroll = drawer.querySelector<HTMLElement>('.drawer-scroll')!;
+  const tiles = grid as HTMLElement;
+  const rowHeight = 100,
+    minTileWidth = 109;
+  let rows: AssetEntry[] = [],
+    priorWindow = '',
+    revision = 0;
   function draw() {
     const q = search.value.trim().toLowerCase();
-    const rows = entries.filter(
+    rows = entries.filter(
       (r) =>
         (!kind.value || kind.value === r.kind) &&
         (!folder.value || r.folder === folder.value) &&
         (r.name + ' ' + r.id).toLowerCase().includes(q) &&
         (star.ariaPressed !== 'true' || hooks.starred(r)),
     );
-    const pages = Math.max(1, Math.ceil(rows.length / 12));
-    page = Math.min(pages - 1, Math.max(0, page));
-    prev.disabled = !page;
-    next.disabled = page + 1 >= pages;
-    drawer.querySelector('output')!.textContent = `${rows.length} 项 · ${page + 1} / ${pages}`;
+    ++revision;
+    drawer.querySelector('.drawer-path')!.textContent = ['内容', kind.selectedOptions[0]?.text, folder.value]
+      .filter(Boolean)
+      .join('   ›   ');
+    renderWindow();
+  }
+  function renderWindow() {
+    if (!scroll.clientWidth) return;
+    const cols = Math.max(1, Math.floor((scroll.clientWidth - 8) / minTileWidth));
+    const count = Math.ceil(rows.length / cols);
+    const first = Math.max(0, Math.min(count - 1, Math.floor(scroll.scrollTop / rowHeight)) - 1);
+    const last = Math.min(count, first + Math.ceil(scroll.clientHeight / rowHeight) + 3);
+    const key = `${revision}/${cols}/${first}/${last}`;
+    prev.disabled = scroll.scrollTop < 1;
+    next.disabled = scroll.scrollTop + scroll.clientHeight >= count * rowHeight - 1;
+    if (key === priorWindow) return;
+    priorWindow = key;
+    tiles.style.gridTemplateColumns = `repeat(${cols},minmax(0,1fr))`;
+    tiles.style.paddingTop = `${first * rowHeight}px`;
+    tiles.style.paddingBottom = `${Math.max(0, count - last) * rowHeight}px`;
+    drawer.querySelector('output')!.textContent = `${rows.length} 项资产`;
     grid.replaceChildren(
-      ...rows.slice(page * 12, page * 12 + 12).map((r) => {
+      ...rows.slice(first * cols, last * cols).map((r) => {
         const b = document.createElement('button'),
           name = document.createElement('strong'),
           type = document.createElement('small');
@@ -123,9 +146,14 @@ export function contentBrowser(hooks: BrowserHooks) {
         b.title = r.name + '\n' + r.id;
         b.draggable = true;
         b.dataset.asset = refKey(r);
-        b.ariaPressed = String(selected && refKey(selected) === refKey(r));
+        b.dataset.kind = r.kind;
+        b.ariaPressed = String(!!selected && refKey(selected) === refKey(r));
         const icon = hooks.icon(r);
-        if (icon) b.append(icon);
+        const thumb = document.createElement('span');
+        thumb.className = 'asset-thumb';
+        if (icon) thumb.append(icon);
+        else thumb.textContent = r.kind === 'flow' ? '⑂' : '◆';
+        b.append(thumb);
         b.append(name, type);
         b.onclick = () => {
           selected = r;
@@ -162,6 +190,20 @@ export function contentBrowser(hooks: BrowserHooks) {
     ].sort();
     folder.replaceChildren(new Option('全部目录', ''), ...folders.map((s) => new Option(s, s)));
     if (folders.includes(old)) folder.value = old;
+    const tree = drawer.querySelector('.sources-tree')!;
+    tree.replaceChildren(
+      ...[...kind.options].map((option) => {
+        const b = command(option.value ? option.text : '项目内容', () => {
+          kind.value = option.value;
+          folder.value = '';
+          folders();
+          scroll.scrollTop = 0;
+          draw();
+        });
+        b.ariaPressed = String(kind.value === option.value);
+        return b;
+      }),
+    );
   }
   function refresh() {
     entries = hooks.entries();
@@ -170,6 +212,7 @@ export function contentBrowser(hooks: BrowserHooks) {
   }
   function show(open: boolean) {
     document.body.classList.toggle('drawer-open', open);
+    document.getElementById('drawerToggle')!.ariaExpanded = String(open);
     if (open) refresh();
   }
   function locate(r: AssetRef) {
@@ -179,7 +222,7 @@ export function contentBrowser(hooks: BrowserHooks) {
     folder.value = '';
     search.value = r.id;
     star.ariaPressed = 'false';
-    page = 0;
+    scroll.scrollTop = 0;
     draw();
   }
   function filter(k: AssetKind) {
@@ -188,31 +231,33 @@ export function contentBrowser(hooks: BrowserHooks) {
     folders();
     folder.value = '';
     search.value = '';
-    page = 0;
+    scroll.scrollTop = 0;
     draw();
   }
-  drawer.querySelector('header button')!.addEventListener('click', () => show(false));
+  drawer.querySelector('.close-panel')!.addEventListener('click', () => show(false));
   kind.onchange = () => {
     folders();
-    page = 0;
+    scroll.scrollTop = 0;
     draw();
   };
   folder.onchange = search.oninput = () => {
-    page = 0;
+    scroll.scrollTop = 0;
     draw();
   };
   star.onclick = () => {
     star.ariaPressed = String(star.ariaPressed !== 'true');
-    page = 0;
+    scroll.scrollTop = 0;
     draw();
   };
+  scroll.onscroll = renderWindow;
+  new ResizeObserver(renderWindow).observe(scroll);
   prev.onclick = () => {
-    page--;
-    draw();
+    scroll.scrollTop -= Math.max(rowHeight * 2, scroll.clientHeight);
+    renderWindow();
   };
   next.onclick = () => {
-    page++;
-    draw();
+    scroll.scrollTop += Math.max(rowHeight * 2, scroll.clientHeight);
+    renderWindow();
   };
   return { show, locate, filter, refresh, selected: () => selected };
 }

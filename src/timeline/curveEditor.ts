@@ -48,9 +48,9 @@ export function curveEditor(
     py = (y: number) => 170 - (160 * (y - bounds.y[0])) / dy;
   function draw() {
     const ctx = plot.getContext('2d')!;
-    ctx.fillStyle = '#141c1a';
+    ctx.fillStyle = '#181818';
     ctx.fillRect(0, 0, 540, 180);
-    ctx.strokeStyle = '#35483e';
+    ctx.strokeStyle = '#373737';
     ctx.lineWidth = 1;
     ctx.beginPath();
     for (let i = 0; i <= 10; i++) {
@@ -63,7 +63,7 @@ export function curveEditor(
     }
     ctx.stroke();
     ctx.beginPath();
-    ctx.strokeStyle = '#dabb7e';
+    ctx.strokeStyle = '#74b9f4';
     ctx.lineWidth = 3;
     for (let i = 0; i <= 520; i++) {
       const y = py(sampleCurve(keys, bounds.x[0] + (dx * i) / 520));
@@ -73,7 +73,7 @@ export function curveEditor(
     ctx.stroke();
     keys.forEach((k, i) => {
       ctx.beginPath();
-      ctx.fillStyle = i === selected ? '#fff4ce' : '#74baa6';
+      ctx.fillStyle = i === selected ? '#f5b348' : '#d1d1d1';
       ctx.arc(px(k.x), py(k.y), 6, 0, Math.PI * 2);
       ctx.fill();
     });
