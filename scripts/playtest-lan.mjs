@@ -58,6 +58,10 @@ try {
     });
     await page.addInitScript(saved => {
       localStorage.setItem('dungeonrush.profile.v1', JSON.stringify(saved));
+      const NativeWorker=window.Worker;
+      window.Worker=class extends NativeWorker {
+        constructor(url,options){super(url,options);if(new URL(url,document.baseURI).pathname.endsWith('/lan-socket.js'))this.addEventListener('message',({data})=>{if(data.snapshot?.type==='snap')window.__compactSnapshotTick=data.snapshot.snap.tick;});}
+      };
       const NativeSocket = window.WebSocket;
       let generation = 0;
       window.WebSocket = class extends NativeSocket {
@@ -188,7 +192,8 @@ try {
     })));
     throw err;
   }
-  console.log('LAN dungeon',dungeonId);
+  await Promise.all([a,b].map(page=>page.waitForFunction(()=>Number.isInteger(window.__compactSnapshotTick),undefined,{timeout:90000})));
+  console.log('LAN dungeon',dungeonId,'compact snapshots confirmed on both clients');
   const loaded = await b.waitForFunction(()=>{
     const run=window.__omGame.getState().run;
     return run?.specId==='paladin.sanctum' && run.loadout;

@@ -1,3 +1,4 @@
+import {build} from 'esbuild';
 import { astraFiles } from './astra-files.mjs';
 import { lanCompatibility } from './lan-compatibility.mjs';
 import { classPreviewFiles } from './class-preview-files.mjs';
@@ -33,7 +34,7 @@ for (const [path, data] of [
       .replace('./build/main.js', './build/' + filename),
   ],
   ['build/' + filename, js],
-  ['build/lan-socket.js', await readFile('src/net/socket-worker.js')],
+  ['build/lan-socket.js', (await build({entryPoints:['src/net/socket-worker.js'],format:'iife',bundle:true,minify:true,write:false,target:'es2022'})).outputFiles[0].contents],
   ['build/main.js.map', await readFile('dist/build/main.js.map')],
   ...await Promise.all([...sampleFiles, ...sceneFiles, ...iconFiles, ...astraFiles, ...classPreviewFiles, 'actors/character-paint.webp', 'actors/SOURCES.md', ...hd,...models].map(async path => [path, await readFile('dist/' + path)])),
   ['tuning.json', await readFile('dist/tuning.json')],

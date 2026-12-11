@@ -87,7 +87,8 @@ export function readMessage(v: unknown, swapSeat?: PartySeat): ClientMessage | n
   switch (t) {
     case 'hello':
       if (
-        only(v, 'protocol', 'contentHash', 'catalogHash', 'code', 'name', 'token', 'snapshotReceipts') &&
+        only(v, 'protocol', 'contentHash', 'catalogHash', 'code', 'name', 'token', 'snapshotReceipts','compactSnapshots') &&
+        (v.compactSnapshots === undefined || v.compactSnapshots===1) &&
         (v.snapshotReceipts === undefined || v.snapshotReceipts === true) &&
         integer(v.protocol, 0, 65535) &&
         text(v.contentHash, 128) &&
@@ -106,6 +107,7 @@ export function readMessage(v: unknown, swapSeat?: PartySeat): ClientMessage | n
           code: v.code,
           name: v.name.trim(),
           token: v.token,
+          ...(v.compactSnapshots===1?{compactSnapshots:1 as const}:{}),
           ...(v.snapshotReceipts === true ? {snapshotReceipts:true} : {}),
         };
       break;

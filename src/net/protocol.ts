@@ -35,6 +35,7 @@ export type ClientMessage =
       name: string;
       token?: string;
       snapshotReceipts?: true;
+      compactSnapshots?: 1;
     }
   | ({ type: 'sit' | 'swap'; seat: PartySeat } & SeatBuild)
   | ({ type: 'answer'; accept: true } & SeatBuild)

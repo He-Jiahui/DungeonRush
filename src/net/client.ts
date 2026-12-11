@@ -73,6 +73,7 @@ export class LanClient {
         code: this.code,
         token: sessionStorage.getItem(PREFIX + 'token') ?? undefined,
         snapshotReceipts: true,
+        compactSnapshots: 1,
       },
     });
     worker.onerror = () => {
@@ -88,7 +89,7 @@ export class LanClient {
         this.status(data.status,data.terminal);
         return;
       }
-      const m = parse(data.packet) as ServerMessage;
+      const m = (data.snapshot ?? parse(data.packet)) as ServerMessage;
       if (m.type === 'welcome') {
         this.connected = true;
         sessionStorage.setItem(PREFIX + 'token', m.token);

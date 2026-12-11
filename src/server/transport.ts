@@ -1,3 +1,4 @@
+import {PeerSnapshotEncoder} from '../net/compactSnapshot';
 import {sendLanMessage,snapshotDeflate} from './sendLanMessage';
 import { createServer, type Server } from 'node:http';
 import { WebSocketServer, WebSocket } from 'ws';
@@ -128,9 +129,10 @@ export async function startHost(
         let tokens = 240,
           last = performance.now();
         const heartbeatState = new PeerHeartbeat(performance.now());
+        let compact:PeerSnapshotEncoder|undefined;
         const send = (m: ServerMessage) => {
           if(m.type==='runStart') heartbeatState.sceneStarted(performance.now());
-          if (s.readyState === WebSocket.OPEN) sendLanMessage(s,m);
+          if (s.readyState === WebSocket.OPEN) sendLanMessage(s,m,compact);
         };
         const reject = (code: string) => {
           send({ type: 'error', code, fatal: true });
@@ -164,6 +166,7 @@ export async function startHost(
               return;
             }
             const head = raw as Partial<typeof compatible & { type: string; code: string }> | null;
+            if(m?.type==='hello' && m.compactSnapshots===1)compact=new PeerSnapshotEncoder();
             const result =
               head?.type === 'hello' &&
               (head.protocol !== PROTOCOL ||
