@@ -15,14 +15,15 @@ import { grassMid, wheatMid, wheatNear } from './wheat.js';
 type Ring = { tile: number; divisions: number; inner: number; outer: number; overlap: number };
 /** Share one draw object per ring and species. WebGPU builds instancing
  * bindings per object, so drawing recycled tiles separately stalls on first sight. */
-function cropBatch(root: T.Group, d: Disposer, geometry: T.BufferGeometry, material: T.Material,
-  name: string, capacity: number) {
+export function cropBatch(root: T.Group, d: Disposer, geometry: T.BufferGeometry, material: T.Material,
+  name: string, capacity: number, colored = true) {
   const mesh = d.add(new T.InstancedMesh(geometry, material, capacity));
   mesh.name = name;
   mesh.receiveShadow = true;
   mesh.frustumCulled = false;
   mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
-  mesh.instanceColor = new T.InstancedBufferAttribute(new Float32Array(capacity * 3), 3).setUsage(T.DynamicDrawUsage);
+  if (colored)
+    mesh.instanceColor = new T.InstancedBufferAttribute(new Float32Array(capacity * 3), 3).setUsage(T.DynamicDrawUsage);
   const matrix = new T.Matrix4(), frustum = new T.Frustum();
   const tiles: T.InstancedMesh[] = [], visible: T.InstancedMesh[] = [], previous: T.InstancedMesh[] = [];
   let dirty = true;
@@ -38,18 +39,21 @@ function cropBatch(root: T.Group, d: Disposer, geometry: T.BufferGeometry, mater
     let count = 0;
     for (const tile of visible) {
       mesh.instanceMatrix.array.set(tile.instanceMatrix.array.subarray(0, tile.count * 16), count * 16);
-      mesh.instanceColor!.array.set(tile.instanceColor!.array.subarray(0, tile.count * 3), count * 3);
+      if (mesh.instanceColor)
+        mesh.instanceColor.array.set(tile.instanceColor!.array.subarray(0, tile.count * 3), count * 3);
       count += tile.count;
       previous.push(tile);
     }
     mesh.count = count;
     if (count > 0) {
       mesh.instanceMatrix.clearUpdateRanges();
-      mesh.instanceColor!.clearUpdateRanges();
       mesh.instanceMatrix.addUpdateRange(0, count * 16);
-      mesh.instanceColor!.addUpdateRange(0, count * 3);
       mesh.instanceMatrix.needsUpdate = true;
-      mesh.instanceColor!.needsUpdate = true;
+      if (mesh.instanceColor) {
+        mesh.instanceColor.clearUpdateRanges();
+        mesh.instanceColor.addUpdateRange(0, count * 3);
+        mesh.instanceColor.needsUpdate = true;
+      }
     }
   };
   root.add(mesh);

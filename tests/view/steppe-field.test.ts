@@ -7,10 +7,33 @@ import { groundY } from '../../src/view/ground';
 import { isDroveWagon } from '../../src/view/scenes/drove-camp';
 import { campEdge, cropCover, droveTrack, steppeHeight } from '../../src/view/scenes/steppe-land';
 import { grassMid } from '../../src/view/scenes/wheat.js';
-import { crops } from '../../src/view/scenes/crops';
+import { cropBatch, crops } from '../../src/view/scenes/crops';
 import { Disposer } from '../../src/view/util';
 
 const layout = buildLayout('dg.steppe', 7);
+
+test('stone-ring turf submits only the visible transforms with its original material color', () => {
+  const root = new T.Group(), owner = new Disposer();
+  const geometry = owner.add(new T.PlaneGeometry(1, 1)), material = owner.add(new T.MeshLambertMaterial());
+  const batch = cropBatch(root, owner, geometry, material, 'Solstice blades', 2, false);
+  for (const x of [-10, 10]) {
+    const tile = new T.InstancedMesh(geometry, material, 1);
+    tile.setMatrixAt(0, new T.Matrix4().makeTranslation(x, 0, 0));
+    tile.computeBoundingSphere();
+    batch.tiles.push(tile);
+  }
+  const mesh = root.children[0] as T.InstancedMesh;
+  const camera = new T.OrthographicCamera(-2, 2, 2, -2, .1, 30);
+  for (const x of [-10, 10, 0]) {
+    camera.position.set(x, 0, 4);
+    camera.updateMatrixWorld();
+    mesh.onBeforeRender({} as T.WebGLRenderer, new T.Scene(), camera, geometry, material, root);
+    assert.equal(mesh.count, x === 0 ? 0 : 1);
+    assert.equal(mesh.instanceColor, null);
+    if (mesh.count) assert.equal(mesh.instanceMatrix.array[12], x);
+  }
+  owner.dispose();
+});
 
 test('batched crop rings retain the visible tile transforms and soil colors as the camera moves', () => {
   const tiles = new T.Group(), batches = new T.Group(), owner = new Disposer();

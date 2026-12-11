@@ -3,7 +3,7 @@ import { treeCard } from './woods';
 import { steppeHeight } from './steppe-land';
 import type { QualityProfile } from '../quality';
 import { withAtmosphere } from '../atmosphere';
-import { crops } from './crops';
+import { cropBatch, crops } from './crops';
 import { droveCamp } from './drove-camp';
 import { buildSurvey, payload, routeDetail } from './route-detail';
 import { droveVerge } from './field-edge';
@@ -61,6 +61,7 @@ export function grassland(
   };
   floorCoverDepth(green);
   // Short Solstice turf at the two Wardrings and their surveyed Avenue.
+  const turfTiles: T.InstancedMesh[] = [];
   for (const [cx, cz] of [
     [128, 74],
     [44, 162],
@@ -78,8 +79,19 @@ export function grassland(
             );
         }
         const mesh = batch(root, blades, green, verge, false);
-        if (mesh) mesh.name = 'Solstice blades';
+        if (mesh) {
+          mesh.name = 'Solstice blades';
+          if (native) {
+            mesh.removeFromParent();
+            mesh.computeBoundingSphere();
+            turfTiles.push(mesh);
+          }
+        }
       }
+  }
+  if (turfTiles.length) {
+    const capacity = turfTiles.reduce((sum, tile) => sum + tile.count, 0);
+    cropBatch(root, d, blades, green, 'Solstice blades', capacity, false).tiles.push(...turfTiles);
   }
   const leaves = picture(d, 'foliage', true);
   leaves.flipY = false;
