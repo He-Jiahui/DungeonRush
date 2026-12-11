@@ -1,4 +1,5 @@
-﻿import {allStatuses} from '../core/registry';
+import {authoredWaves} from '../run/encounterSites';
+import {allStatuses} from '../core/registry';
 import {buildLayout} from '../run/layout';
 import {getBlueprint} from '../run/dungeons';
 import {units} from './install';
@@ -37,7 +38,7 @@ export function scenePage(host:HTMLElement,id:string,dirty:(name:string)=>void){
       const add=command('＋ 波次',()=>{const w={id:uid(),name:'波次 '+(waves.length+1),region:regions[0][0],members:[{unit:'mob.ember.crusher',count:1}]};draft.waves.push(w);view.wave=w.id;save();});add.disabled=!regions.length;fields.append(add);
     }else if(view.tab==='原生竞技场'){
       if(!base.arenas.length)fields.append('当前场景没有原生竞技场，可在怪物波次中添加遭遇。');
-      for(const arena of base.arenas){const box=section(fields,arena.room);const rows=(draft.arenas??={})[arena.room]??=structuredClone(arena.waves);
+      for(const arena of base.arenas){const box=section(fields,arena.room);const rows=(draft.arenas??={})[arena.room]??=structuredClone(authoredWaves(base.info.id,base.rooms.findIndex(r=>r.id===arena.room),arena).waves);
         rows.forEach((w,i)=>{const row=section(box,'第 '+(i+1)+' 波');numberControl(row,'怪物预算',w.budget,n=>{w.budget=n;save();},1);selectControl(row,'生成表',Object.keys(base.tables).map(k=>[k,k]),w.table??arena.table,v=>{w.table=v;save();});if(rows.length>1)row.append(command('移除波次',()=>{rows.splice(i,1);save();}));});box.append(command('＋ 原生波次',()=>{rows.push(structuredClone(rows.at(-1)!));save();}));}
     }else{
       const rule=draft.rules.find(r=>r.id===view.rule)??draft.rules[0];

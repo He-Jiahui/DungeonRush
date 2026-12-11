@@ -178,6 +178,7 @@ export function createDirector(world: IWorld, options: RunOptions): IRunDirector
 class RunDirector implements IRunDirector {
   readonly state: RunState;
   private sceneEncounter?:SceneEncounter;
+  private arenaOverrides?:Record<string,WaveSpec[]>;
   private readonly world: IWorld;
   private readonly bp: Blueprint;
   private readonly rng: Rng;
@@ -219,6 +220,7 @@ class RunDirector implements IRunDirector {
     this.adaptive = new AdaptiveDirector(options.partyMode);
     this.bp = getBlueprint(options.dungeonId);
     const scene=stage?.scene??worldContent().scenes.find(s=>s.id===nativeSceneId(options.dungeonId));
+    this.arenaOverrides=scene?.arenas;
     if(scene?.arenas)this.bp={...this.bp,arenas:this.bp.arenas.map(a=>({...a,waves:scene.arenas?.[a.room]??a.waves}))};
     this.rng = world.rng.fork('run.director');
     const depth = sealDepth(options.depth);
@@ -627,7 +629,7 @@ class RunDirector implements IRunDirector {
       const room = this.roomById.get(spec.room);
       if (!room) throw new Error('arena references unknown room ' + spec.room);
       if (spec.waves.some((w) => w.ambush)) this.world.gatheringEnabled = true;
-      const {waves,recipe}=authoredWaves(this.bp.info.id,room.index,spec);
+      const {waves,recipe}=authoredWaves(this.bp.info.id,room.index,spec,this.arenaOverrides?.[spec.room]);
       room.rt.waves = (recipe.type === 'surge'||recipe.type==='counterattack') ? waves.length : 0;
       room.arena = {
         spec,

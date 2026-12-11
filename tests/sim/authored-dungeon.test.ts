@@ -1,3 +1,5 @@
+﻿import {getBlueprint} from '../../src/run/dungeons';
+import {authoredWaves} from '../../src/run/encounterSites';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {installContent} from '../../src/content';
@@ -23,6 +25,15 @@ test('registered campaign preserves the party across two real maps, applies diff
     const s=createSession({dungeonId:d.id,partyMode:'solo',role:'tank',classKey:'tank',depth:3,seed:242},newProfile(),false);const p=s.player,pid=p.id,ends:string[]=[];s.world.onEvent(e=>{if(e.type==='runComplete')ends.push(e.result.dungeonId);});
     const old=new Set(s.world.entities.map(e=>e.id));s.step();assert.equal(s.world.layout.dungeonId,'dg.emberfall');assert.ok(s.world.hasStatus(p,'st.chilled'));const guards=s.world.entities.filter(e=>!old.has(e.id)&&e.defId==='mob.ember.crusher'&&e.custom.hpMult===baseScaling(3,'solo').hpMult*2);assert.equal(guards.length,2);assert.equal(guards[0].custom.hpMult,baseScaling(3,'solo').hpMult*2);
     for(const e of guards)s.world.dealDamage(p.id,e,1e8,{raw:true});s.step();assert.equal(s.run.roomIndex,1);assert.equal(s.world.layout.dungeonId,'dg.moonwake');assert.equal(s.player.id,pid);assert.equal(s.player,p);assert.ok(s.world.isWalkable(p.pos,p.radius));assert.deepEqual(ends,[]);for(let i=0;i<12;i++)s.step();assert.deepEqual(ends,[d.id]);assert.equal(s.run.result?.success,true);assert.equal(s.run.forces,2);
+  }finally{selectProject(previous);}
+});
+
+
+test('explicit native arena waves retain edited count and budgets in the director plan',()=>{
+  const previous=activeProject,b=getBlueprint('dg.steppe');const arena=b.arenas.find(a=>{const recipe=authoredWaves(b.info.id,b.rooms.findIndex(r=>r.id===a.room),a).recipe;return ['surge','counterattack'].includes(recipe.type);})!;
+  const scene=structuredClone(sceneAsset(nativeSceneId(b.info.id)));const waves=[3,17,4,12,9].map(budget=>({budget}));scene.arenas={[arena.room]:waves};
+  try{selectProject({...previous,worldContent:{scenes:[scene],dungeons:[]}});const s=createSession({dungeonId:b.info.id,partyMode:'solo',role:'tank',classKey:'tank',depth:1,seed:242},newProfile(),false);
+    assert.equal(s.run.rooms.find(r=>r.id===arena.room)?.waves,waves.length);assert.deepEqual(authoredWaves(b.info.id,b.rooms.findIndex(r=>r.id===arena.room),arena,waves).waves.map(w=>w.budget),[3,17,4,12,9]);
   }finally{selectProject(previous);}
 });
 

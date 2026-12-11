@@ -27,8 +27,9 @@ export function authoredPack(authored: PackSpec, depth: number, mode: PartyMode)
   }
   return spec;
 }
-export function authoredWaves(dungeon: string, index: number, spec: ArenaSpec) {
+export function authoredWaves(dungeon: string, index: number, spec: ArenaSpec, override?:ArenaSpec['waves']) {
   const recipe = scriptFor(dungeon).beats[index];
+  if(override)return {recipe,waves:override};
   const waves = recipe.params.budgets.map((budget, i) => ({
     ...spec.waves[Math.min(i, spec.waves.length - 1)],
     budget,
