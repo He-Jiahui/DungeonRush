@@ -20,6 +20,9 @@ export class GreyWolfScene {
   private generation = 0;
   private shadowInterval = 0;
   private nextShadow = 0;
+  private trackShadowMotion = false;
+  private readonly shadowActors: ActorView[] = [];
+  private readonly lastShadowPosition = new WeakMap<ActorView, THREE.Vector2>();
   private prepared = true;
   private ready: Promise<void> = Promise.resolve();
 
@@ -50,9 +53,13 @@ export class GreyWolfScene {
     return warmShaderPasses(gfx.renderer as THREE.WebGLRenderer,passes,()=>generation!==this.generation);
   }
   entryReady() { return this.ready; }
+  private setShadowPeriod(quality: Settings['quality']) {
+    this.trackShadowMotion = !!this.native && this.dungeonId === 'dg.crags' && quality === 'high';
+    this.shadowInterval = this.trackShadowMotion ? 50 : SHADOW_INTERVAL[quality];
+  }
   setQuality(quality: Settings['quality']) {
     this.gfx.setQuality(quality);
-    this.shadowInterval = SHADOW_INTERVAL[quality];
+    this.setShadowPeriod(quality);
   }
   readonly camera:GreyWolfCamera;
   private readonly syncDoors?:()=>void;
@@ -81,7 +88,7 @@ export class GreyWolfScene {
         drawHeight:(scene,camera,target)=>native.drawHeight(scene,camera,target),
         environment:(scene,size)=>native.environment(scene,size),
       }});
-    this.shadowInterval = SHADOW_INTERVAL[quality];
+    this.setShadowPeriod(quality);
     this.fillFloor=layout.theme.style==='crag' ? .92 : .76;
     if(map) {
       const level:SourceLevel=buildMap(this.library,gfx,map);
@@ -169,9 +176,16 @@ export class GreyWolfScene {
   }
   updateActors(actors:ActorManager,entities:Iterable<ReplicatedEntity>,dt:number) {
     this.syncDoors?.();
+    this.shadowActors.length = 0;
     for(const e of entities) {
       const actor=actors.views.get(e.id);
       if(!actor)continue;
+      if (this.trackShadowMotion && (e.team === 'party' || e.inCombat)) {
+        this.shadowActors.push(actor);
+        const last = this.lastShadowPosition.get(actor);
+        // Dashes and teleports should not leave a shadow at the previous position.
+        if (!last || (actor.x - last.x) ** 2 + (actor.z - last.y) ** 2 > .5 ** 2) this.nextShadow = 0;
+      }
       let model=this.model.get(actor);
       if(!model) {
         if(e.classKey)continue;
@@ -214,7 +228,14 @@ export class GreyWolfScene {
     this.camera.applyImpact();
     const now = performance.now();
     const refreshShadow = now >= this.nextShadow;
-    if (refreshShadow) this.nextShadow = now + this.shadowInterval;
+    if (refreshShadow) {
+      this.nextShadow = now + this.shadowInterval;
+      for (const actor of this.shadowActors) {
+        const last = this.lastShadowPosition.get(actor);
+        if (last) last.set(actor.x, actor.z);
+        else this.lastShadowPosition.set(actor, new THREE.Vector2(actor.x, actor.z));
+      }
+    }
     try {this.gfx.render(refreshShadow);}
     finally {
       this.camera.restoreImpact();
