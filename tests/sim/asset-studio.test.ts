@@ -38,7 +38,25 @@ import {getClass,getEnemy} from '../../src/core/registry';
 import {fxObject} from '../../src/objects/catalog';
 import {validateProject} from '../../src/objects/projectValidation';
 import nativeAxes from '../../src/data/skill-axes';
+import {installObject} from '../../src/objects/install';
+import {call as roomCall} from '../../src/run/beats/casts';
 installContent();
+test('a cloned room objective remains castable by its original encounter trigger',()=>{
+  const base='beat.stoke',id='custom.skill.qa-room';
+  const axis={...structuredClone(axes.get(base)!),id,flows:[]};
+  const obj={version:1 as const,kind:'skill' as const,id,base,name:'Room copy',axis};
+  const project:ProjectConfig={version:1,axes:structuredClone(nativeAxes),objects:[obj],replacements:[{from:{kind:'skill',id:base},to:{kind:'skill',id}}]};
+  validateProject(project);
+  installObject(obj);
+  const saved=activeProject;
+  try{
+    selectProject(project);
+    const world=createWorld({layout:makeTestLayout(20,20),seed:242});
+    const actor=world.spawnEnemy('mob.ember.crusher',{x:9,z:9});
+    assert.equal(roomCall(world,actor,base),true);
+    assert.equal(actor.action?.abilityId,id);
+  }finally{selectProject(saved);axes.delete(id);}
+});
 test('retired native IDs resolve at runtime and sibling skill clones keep an available inheritance template',()=>{
   const saved=activeProject;
   const axis=structuredClone(axes.get('tank.slam')!);

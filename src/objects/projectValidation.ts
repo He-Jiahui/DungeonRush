@@ -38,12 +38,13 @@ export function validateProject(config: ProjectConfig) {
     return hasClass(base as ClassKey)?CLASS_ROLE[base as ClassKey]:hasEnemy(base)?'enemy':undefined;
   };
   const redirects=config.replacements??[];
+  const roomSkill=(id:string)=>(config.objects.find(o=>o.kind==='skill'&&o.id===id) as import('./catalog').SkillObject|undefined)?.base.startsWith('beat.')??id.startsWith('beat.');
   const retiredRefs=new Set(redirects.map(r=>r.from.kind+'/'+r.from.id));
   if(retiredRefs.size!==redirects.length)throw Error('重复的资产替换记录');
   const nativeFx=(id:string)=>[accents,captured,partTimes].some(table=>Object.hasOwn(table,id));
   for(const {from,to} of redirects){
     if(from.kind!==to.kind||retiredRefs.has(to.kind+'/'+to.id))throw Error('资产替换循环或类型不匹配');
-    const valid=from.kind==='skill'?ids.has(from.id)&&(ids.has(to.id)||extraIds.has(to.id))&&from.id.startsWith('beat.')===to.id.startsWith('beat.'):
+    const valid=from.kind==='skill'?ids.has(from.id)&&(ids.has(to.id)||extraIds.has(to.id))&&roomSkill(from.id)===roomSkill(to.id):
       from.kind==='unit'?!!unitFamily(from.id)&&unitFamily(from.id)===unitFamily(to.id):
       from.kind==='fx'&&nativeFx(from.id)&&(nativeFx(to.id)||config.objects.some(o=>o.kind==='fx'&&o.id===to.id));
     if(!valid)throw Error('替代资产不存在或不兼容 '+from.id+' → '+to.id);

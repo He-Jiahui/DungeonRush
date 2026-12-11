@@ -21,6 +21,7 @@ import {
 import { axes, applyAxis } from '../timeline/axis';
 import {sourceModel} from './modelCatalog';
 import {currentAsset} from './project';
+import {roomCastById} from '../run/beats/casts';
 export function unitFrom(d: ClassDef | EnemyDef): UnitObject {
   const player = 'key' in d;
   return {
@@ -58,7 +59,7 @@ export function installObject(o: GameObject) {
   if (o.kind === 'skill') {
     if(o.axis.rules)o.axis.rules={...o.axis.rules,name:o.name};
     axes.set(o.id, o.axis);
-    const def = applyAxis({ ...structuredClone(abilityTemplate(o.base)), id: o.id, name: o.name }, o.axis);
+    const def = applyAxis({ ...structuredClone(roomCastById.get(o.base)??abilityTemplate(o.base)), id: o.id, name: o.name }, o.axis);
     if (hasAbility(o.id)) Object.assign(abilityTemplate(o.id), def);
     else registerAbilities([def]);
     return;

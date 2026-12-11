@@ -1679,10 +1679,11 @@ function removeAsset(r:AssetEntry) {
   if(runtimeMotion)d.append('此动作属于内置动作库。请选择同类骨架动作承接游戏中的默认播放。');
   const needsReplacement=uses.length||runtimeMotion||equipment||native||legacy.length;
   const unit=r.kind==='unit'?unitCatalog().get(r.id):undefined;
+  const roomSkill=(id:string)=>{const obj=authored.get('skill/'+id);return (obj?.kind==='skill'?obj.base:id).startsWith('beat.');};
   d.append(command(needsReplacement?'替换全部引用并删除…':'删除资产',()=>{
     if(!needsReplacement)void commit();else chooseAsset('选择替换资产',assetEntries().filter(a=>a.kind===r.kind&&a.id!==r.id&&
       (!unit||drawerUnits.get(a.id)?.player===unit.player&&(!unit.player||CLASS_ROLE[unit.base as ClassKey]===CLASS_ROLE[drawerUnits.get(a.id)!.base as ClassKey]))&&
-      (r.kind!=='skill'||r.id.startsWith('beat.')===a.id.startsWith('beat.'))&&(!equipment||compatibleEquipment(equipment,getItemBase(a.id)!))&&(!runtimeMotion||
+      (r.kind!=='skill'||roomSkill(r.id)===roomSkill(a.id))&&(!equipment||compatibleEquipment(equipment,getItemBase(a.id)!))&&(!runtimeMotion||
       (hasNativeMotion(a.id)&&nativeSource(a.id)!==r.id&&nativeMotionFamily(nativeSource(a.id))===nativeMotionFamily(r.id)))),a=>void commit(a.id));
   }));
 }

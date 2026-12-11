@@ -2,6 +2,7 @@ import type { AbilityDef, Entity, IWorld } from '../../core/types';
 
 import {applyAxis} from '../../timeline/axis';
 import {currentAsset} from '../../objects/project';
+import {hasAbility,getAbility} from '../../core/registry';
 
 function roomCast(id:string, name:string, castTime:number, color:number): AbilityDef {
   return { id, name, description:name, castTime, recovery:.25, cooldown:0, range:0,
@@ -23,7 +24,7 @@ export const roomCastById = new Map(roomCasts.map(def => [def.id,def]));
 export function call(w: IWorld, e: Entity, id: string, seconds?: number) {
   id=currentAsset('skill',id);
   if (e.action || !e.alive || e.stunned || e.silenced) return false;
-  const base = roomCastById.get(id);
+  const base = roomCastById.get(id)??(hasAbility(id)?getAbility(id):undefined);
   if (!base) throw Error('Unknown objective cast ' + id);
   const def = seconds === undefined ? base : { ...base, castTime:seconds };
   const state = e.abilities.find(s => s.def.id === id);
