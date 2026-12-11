@@ -1446,3 +1446,12 @@ body[data-page=battle]>main{display:none}body[data-page=battle] #assetPageHost{d
 .icon-choices button[aria-pressed=true]{outline:2px solid var(--accent);outline-offset:-2px}
 .gear-icon-choice{width:54px;height:54px;padding:3px;vertical-align:middle}
 .gear-icon-choice .dr-art{display:block;width:100%;height:100%;background-repeat:no-repeat}
+.model-replacement.studio-dialog {width:min(780px,92vw)}
+.replacement-body {display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:12px;margin:12px 0}
+.replacement-stage {height:clamp(180px,34vh,340px);background:#222}
+.replacement-stage canvas {display:block;width:100%;height:100%}
+.replacement-transport {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;margin-top:6px}
+.replacement-transport input {grid-column:span 2;width:100%}
+.replacement-body aside {max-height:48vh;overflow:auto}
+.replacement-body aside label {display:grid;gap:4px;margin:8px 0}
+.replacement-body aside details {margin:12px 0;overflow-wrap:anywhere}

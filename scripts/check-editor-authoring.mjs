@@ -291,6 +291,15 @@ try {
     await filter.selectOption('model');
     await search.fill(model);
     await card('model', model).dragTo(p.locator('#objectProperties .asset-reference[data-drop-kind=model]'));
+    const comparison = p.locator('dialog.model-replacement[open]');
+    await comparison.getByRole('button', {name:'应用模型替换'}).waitFor();
+    await comparison.getByLabel('试播目标动作').selectOption('idle');
+    await comparison.getByRole('button', {name:'播放',exact:true}).click();
+    await p.waitForFunction(()=>Number(document.querySelector('.replacement-transport input')?.value)>0);
+    await comparison.getByRole('button', {name:'关闭',exact:true}).click();
+    assert.equal(await p.locator('#objectProperties .asset-reference[data-drop-kind=model] code').textContent(),'mage');
+    await card('model', model).dragTo(p.locator('#objectProperties .asset-reference[data-drop-kind=model]'));
+    await comparison.getByRole('button', {name:'应用模型替换'}).click();
     assert.equal(
       await p.locator('#objectProperties .asset-reference[data-drop-kind=model] code').textContent(),
       model,

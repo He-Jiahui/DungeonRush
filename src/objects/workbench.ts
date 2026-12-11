@@ -29,6 +29,7 @@ import { unitStatsPage } from './unitStatsPage';
 import {importedModels} from './importedModel';
 import {battles,storeBattle,type BattleLibrary} from './battleAssets';
 import {editorModels,modelMotions} from './modelLibrary';
+import {previewReplacement} from './modelReplacement';
 import {sourceModel} from './modelCatalog';
 import {packModels,readPackage} from './modelPackage';
 import {assetReference} from '../timeline/assetReference';
@@ -587,13 +588,8 @@ function draw() {
       assetReference(pane,{label,kind,id,choices,replace:set,compact:true,incompatible:kind==='motion'?'动作骨架与当前单位模型不兼容':`当前单位不能引用该${label}`});
     };
     const models=[...editorModels().values()].filter(u=>u.player===o.player||importedModels.has(sourceModel(u.id)));
-    slot('模型','model',o.model,models.map(u=>[u.id,u.name]),id=>{
-      const original=models.find(u=>u.id===id);if(original&&!importedModels.has(sourceModel(id)))o.visual=structuredClone(original.visual);
-      o.model=id;const imported=importedModels.get(sourceModel(id));
-      if(o.socketBones)for(const key of Object.keys(o.socketBones) as (keyof NonNullable<typeof o.socketBones>)[])if(!imported?.bones?.includes(o.socketBones[key]!))delete o.socketBones[key];
-      const available=new Set(modelMotions(o).map(([key])=>key));
-      for(const [slot,m] of Object.entries(o.motions))if(!available.has(m))delete o.motions[slot];
-    });
+    assetReference(pane,{label:'模型',kind:'model',id:o.model,choices:models.map(u=>[u.id,u.name]),compact:true,
+      replace:id=>{const target=models.find(u=>u.id===id);if(target)void previewReplacement(o,target,()=>{changed();draw();}).catch(message);}});
     button(pane,'打开模型与骨架',()=>document.dispatchEvent(new CustomEvent('dr-open-asset',{detail:{kind:'model',id:o.model}})));
     const joints=importedModels.get(sourceModel(o.model))?.bones;
     if(joints?.length)for(const [key,name] of [['head','头部'],['weapon','武器'],['handR','右手'],['handL','左手']] as const){
