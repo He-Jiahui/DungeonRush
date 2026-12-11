@@ -223,12 +223,12 @@ export class NativeFrame {
     const offscreenSurfaces:Mesh[]=[];
     try {
       // r185 builds the compile list from the camera frustum. Include the
-      // donor's textured architecture so turning a corner can reuse its pipelines.
+      // donor's textured architecture and scenery marked for first-use stalls.
       scene.traverseVisible(object=>{
         const mesh=object as Mesh;
         if(!mesh.isMesh || !mesh.frustumCulled)return;
         const surfaces=Array.isArray(mesh.material)?mesh.material:[mesh.material];
-        if(surfaces.some(material=>material.userData.gw?.uniforms?.gwT0 && material.userData.gw.uniforms.gwT1)){
+        if(mesh.userData.prewarmOnEntry || surfaces.some(material=>material.userData.gw?.uniforms?.gwT0 && material.userData.gw.uniforms.gwT1)){
           offscreenSurfaces.push(mesh);
           mesh.frustumCulled=false;
         }

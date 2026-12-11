@@ -61,3 +61,8 @@ export function pose(x: number, y: number, z: number, yaw = 0, s = 1) {
     .scale(new THREE.Vector3(s, s, s))
     .setPosition(x, y, z);
 }
+
+/** Include this mesh when the native renderer compiles the entry draw list. */
+export function prewarmOnEntry(mesh: THREE.Mesh | undefined): void {
+  if (mesh) mesh.userData.prewarmOnEntry = true;
+}

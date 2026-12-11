@@ -2,7 +2,7 @@ import { withAtmosphere } from '../atmosphere';
 import * as T from 'three';
 import type { DungeonLayout, PropDef } from '../../core/types';
 import type { Disposer } from '../util';
-import { batch, picture, pose, track } from './assets';
+import { batch, picture, pose, prewarmOnEntry, track } from './assets';
 import { campEdge, steppeHeight } from './steppe-land';
 
 /** Only the solid wagon landmarks in the starting ring use the camp bake. */
@@ -114,10 +114,12 @@ export function droveCamp(l: DungeonLayout, root: T.Group, d: Disposer, time: T.
       const m = batch(root, cart.g, material, wagons);
       if (m) {
         m.name = 'Drove wagons';
+        prewarmOnEntry(m);
       }
       const f = batch(root, fire.g, material, [pose(44, height(44, 24) - 0.018, 24, 0.42, 1.15)]);
       if (f) {
         f.name = 'Wagon-ring fire';
+        prewarmOnEntry(f);
       }
     })().catch((e) => {
       if (!abort.signal.aborted) throw e;

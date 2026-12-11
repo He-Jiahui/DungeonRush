@@ -2,7 +2,7 @@
 // at 279ad16b35cb5518c3bb581a433df336e0761625 (MIT, see NOTICE §4).
 import * as T from 'three';
 import { Writer } from './writer.js';
-import { batch, pose } from './assets';
+import { batch, pose, prewarmOnEntry } from './assets';
 import { hash2, type Disposer } from '../util';
 import { buildPrototype, PROTOS } from './trees.js';
 import { sarsen } from './sarsen.js';
@@ -81,8 +81,8 @@ export function droveVerge(
       }
     }
   }
-  batch(root, d.add(post.geometry()), wood, posts);
-  batch(root, d.add(rail.geometry()), wood, rails);
+  prewarmOnEntry(batch(root, d.add(post.geometry()), wood, posts));
+  prewarmOnEntry(batch(root, d.add(rail.geometry()), wood, rails));
   // Thorn clumps break up the toe of the designed chalk ledge, leaving the sightline to the ring open.
   for (let i = 0; i < 58; i++) {
     const x = 22 + i * 1.68 + hash2(i, 35),
@@ -90,8 +90,8 @@ export function droveVerge(
     if (outside(x, z) && (Math.sin(i * 0.36) > 0.1 || i % 5 === 0))
       thorns.push(pose(x, height(x, z) - 0.14, z, hash2(i, 4) * 6, 0.68 + hash2(i, 9) * 0.65));
   }
-  batch(root, d.add(buildPrototype(PROTOS[8])), foliage, thorns);
-  batch(root, d.add(buildPrototype(PROTOS[9])), foliage, bracken);
+  prewarmOnEntry(batch(root, d.add(buildPrototype(PROTOS[8])), foliage, thorns));
+  prewarmOnEntry(batch(root, d.add(buildPrototype(PROTOS[9])), foliage, bracken));
   // LEVEL-ashwind-steppe §4: paired stones on the edges of the Stone Row crest, under 3.5 m high.
   // Use the same Solstice geology as the Wardrings; these are scenery, outside the floor raster.
   for (let j = 0; j < 2; j++) {
@@ -107,6 +107,7 @@ export function droveVerge(
     const g = d.add(sarsen(1.15, 3.15, 0.95, 318 + j, false));
     for (const matrix of placements) {
       const mesh = new T.Mesh(g, stone);
+      prewarmOnEntry(mesh);
       matrix.decompose(mesh.position, mesh.quaternion, mesh.scale);
       mesh.castShadow = mesh.receiveShadow = true;
       root.add(mesh);

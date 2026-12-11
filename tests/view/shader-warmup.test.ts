@@ -10,9 +10,11 @@ test('native entry collects Grey Wolf surface variants and restores culling befo
   const surface = new ShaderMaterial();
   surface.userData.gw = {uniforms: {gwT0: {}, gwT1: {}}};
   const wall = new Mesh(undefined, [new ShaderMaterial(), surface]), plain = new Mesh(), hidden = new Mesh();
+  const wagon = new Mesh();
+  wagon.userData.prewarmOnEntry = true;
   hidden.material = wall.material;
   hidden.visible = false;
-  scene.add(wall, plain, hidden);
+  scene.add(wall, plain, hidden, wagon);
   let finish!: () => void;
   const linking = new Promise<void>(resolve => { finish = resolve; });
   let activeTarget = 'canvas';
@@ -23,6 +25,7 @@ test('native entry collects Grey Wolf surface variants and restores culling befo
       compileAsync: () => {
         assert.equal(activeTarget, 'world');
         assert.equal(wall.frustumCulled, false);
+        assert.equal(wagon.frustumCulled, false);
         assert.ok(plain.frustumCulled && hidden.frustumCulled);
         return linking;
       },
@@ -30,9 +33,9 @@ test('native entry collects Grey Wolf surface variants and restores culling befo
     submit: (_scene:Scene, draw:()=>Promise<void>) => draw(),
   };
   const ready = NativeFrame.prototype.prepare.call(frame, scene, camera, [], 'world');
-  assert.ok(wall.frustumCulled);
+  assert.ok(wall.frustumCulled && wagon.frustumCulled);
   assert.equal(activeTarget, 'canvas');
-  assert.equal(scene.children.length, 3);
+  assert.equal(scene.children.length, 4);
   finish();
   await ready;
 });

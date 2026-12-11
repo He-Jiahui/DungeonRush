@@ -13,7 +13,7 @@ import * as T from 'three';
 import type { DungeonLayout } from '../../core/types';
 import { hash2, type Disposer } from '../util';
 import { groundOf } from '../ground';
-import { picture, batch, pose } from './assets';
+import { picture, batch, pose, prewarmOnEntry } from './assets';
 import { solsticeDome, wardWeight } from './solstice';
 import { buildPrototype, PROTOS } from './trees.js';
 import { stoneMaterial, sarsen, bakeNoise, bladeGeo } from './sarsen.js';
@@ -201,6 +201,7 @@ export function grassland(
           matrices.push(pose(x, height(x,z)-.08, z, metre*.09, size));
       }
       const trees = batch(root, d.add(buildPrototype(PROTOS[prototype])), lm, matrices);
+      prewarmOnEntry(trees);
       if (trees) trees.name = 'Golden opening treeline';
     }
     await detailSurvey(pack, active);
@@ -222,6 +223,7 @@ export function grassland(
       cap = false,
     ) => {
       const m = new T.Mesh(d.add(sarsen(w, height, depth, seed, cap)), stone);
+      prewarmOnEntry(m);
       m.castShadow = m.receiveShadow = true;
       m.position.set(x, y, 0);
       group.add(m);
