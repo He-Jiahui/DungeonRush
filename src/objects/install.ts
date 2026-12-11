@@ -20,6 +20,7 @@ import {
 } from '../core/types';
 import { axes, applyAxis } from '../timeline/axis';
 import {sourceModel} from './modelCatalog';
+import {applyPlayerSettings} from './playerSettings';
 import {currentAsset} from './project';
 import {roomCastById} from '../run/beats/casts';
 export function unitFrom(d: ClassDef | EnemyDef): UnitObject {
@@ -102,6 +103,7 @@ export function installObject(o: GameObject) {
         defaultLoadout: s.defaultLoadout.map(replace),
       };
     });
+    if(o.profession)applyPlayerSettings(d,o.profession);
     if (hasClass(key)) Object.assign(classTemplate(key), d);
     else {
       if (!CLASS_KEYS.includes(key)) (CLASS_KEYS as ClassKey[]).push(key);

@@ -1,3 +1,4 @@
+import {unitObject} from '../../objects/catalog';
 import type { AbilityDef, ClassDef, SpecDef } from '../../core/types';
 import { specsFor } from '../../core/specs';
 import { t } from '../../i18n';
@@ -10,9 +11,9 @@ import type { UiCtx } from '../context';
 import { h } from '../dom';
 import { roleLabel } from '../format';
 
-export const specName = (cls: ClassDef, spec: SpecDef) => tc('class', cls.id, `spec.${spec.index}.name`, spec.name);
-export const specResource = (cls: ClassDef, spec: SpecDef) => spec.resourceName
-  ? tc('class', cls.id, `spec.${spec.index}.resourceName`, spec.resourceName) : classText(cls, 'resourceName');
+export const specName = (cls: ClassDef, spec: SpecDef) => unitObject(cls.key)?.profession?.specs?.[spec.index]?.name??tc('class', cls.id, `spec.${spec.index}.name`, spec.name);
+export const specResource = (cls: ClassDef, spec: SpecDef) => unitObject(cls.key)?.profession?.specs?.[spec.index]?.resource?.name??unitObject(cls.key)?.profession?.resource?.name??(spec.resourceName
+  ? tc('class', cls.id, `spec.${spec.index}.resourceName`, spec.resourceName) : classText(cls, 'resourceName'));
 export const specDescription = (cls: ClassDef, spec: SpecDef) => spec.index
   ? tc('class', cls.id, `spec.${spec.index}.description`, spec.description) : classText(cls, 'description');
 

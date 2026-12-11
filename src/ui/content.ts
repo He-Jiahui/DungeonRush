@@ -1,3 +1,5 @@
+import {unitObject} from '../objects/catalog';
+import {statusAssets} from '../objects/statusLibrary';
 import {getLocale} from '../i18n';
 import {SETS,SPECIALS} from '../data/gear/powers';
 import { getAbility, hasAbility, getClass, getEnemy, hasEnemy, hasStatusDef, getStatus } from '../core/registry';
@@ -8,7 +10,7 @@ import { vigilStatusId } from '../run/solo';
 import { tc } from '../i18n/messages';
 import { t } from '../i18n';
 export const className=(d:ClassDef)=>tc('class',d.id,'name',d.name);
-export const classText=(d:ClassDef,field:'resourceName'|'tagline'|'description')=>tc('class',d.id,field,d[field]);
+export const classText=(d:ClassDef,field:'resourceName'|'tagline'|'description')=>(field==='resourceName'&&unitObject(d.key)?.profession?.resource?.name)||tc('class',d.id,field,d[field]);
 export const branchName=(d:ClassDef,i:number)=>tc('class',d.id,`branch.${i}`,d.branchNames[i]);
 export function abilityName(value:string|AbilityDef) {
   const id=typeof value==='string'?value:value.id;
@@ -29,7 +31,7 @@ export const roomName=(dungeon:string,id:string)=>tc('room',dungeon+'/'+id,'name
 export const affixName=(d:AffixDef)=>tc('affix',d.id,'name',d.name);
 export const affixDesc=(d:AffixDef)=>tc('affix',d.id,'description',d.description);
 export const vigilText=(role:Role)=>tc('status',vigilStatusId(role),'description',getStatus(vigilStatusId(role)).description);
-export const statusName=(id:string)=>tc('status',id,'name',hasStatusDef(id)?getStatus(id).name:undefined);
+export const statusName=(id:string)=>statusAssets.get(id)?.name??tc('status',id,'name',hasStatusDef(id)?getStatus(id).name:undefined);
 export function companionName(key:ClassKey, n?:number) {
   const name=tc('companion',key,'name');
   return n ? t('party.numbered', { name, n }) : name;

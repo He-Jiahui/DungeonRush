@@ -71,7 +71,7 @@ function resolveChain(w: World, e: Entity, abilityId: string): string {
 function aliveEnemy(w: World, e: Entity, id: number | null): Entity | null {
   if (id === null) return null;
   const t = w.getEntity(id);
-  return t && t.alive && t.team !== e.team ? t : null;
+  return t && t.alive && !t.custom.nonHittable && t.team !== e.team ? t : null;
 }
 
 /** player aim assist for 'direction' abilities: nearest hostile inside a cone that narrows with distance */
@@ -82,7 +82,7 @@ function assistTarget(w: World, e: Entity, def: AbilityDef, yaw: number): Entity
   let best: Entity | null = null;
   let bestD = Infinity;
   for (const c of w.entities) {
-    if (!c.alive || c.team === e.team) continue;
+    if (!c.alive || c.custom.nonHittable || c.team === e.team) continue;
     const d = vdist(e.pos, c.pos);
     const edge = Math.max(0, d - c.radius);
     if (edge > reach) continue;
@@ -145,7 +145,7 @@ function planTargeting(w: World, e: Entity, def: AbilityDef, aim: AimInput | und
         let bestAny: Entity | null = null;
         let bestAnyD = Infinity;
         for (const c of w.entities) {
-          if (!c.alive || c.team === e.team || !inReach(e, c, def.range)) continue;
+          if (!c.alive || c.custom.nonHittable || c.team === e.team || !inReach(e, c, def.range)) continue;
           const d = vdist(e.pos, c.pos);
           if (d < bestAnyD) { bestAnyD = d; bestAny = c; }
           if (Math.abs(angleDiff(yaw0, yawTo(e.pos, c.pos))) <= 60 * DEG && d < bestConeD) { bestConeD = d; bestCone = c; }

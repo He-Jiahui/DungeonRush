@@ -1,3 +1,4 @@
+import {behaviorBrain} from '../objects/npcBehavior';
 import {modifierAmount,type StatusModifier} from '../objects/statusAsset';
 import {clearFlow,graphHit} from '../timeline/flows';
 import {unitObject} from '../objects/catalog';
@@ -248,7 +249,7 @@ export class World implements IWorld {
   }
   enemiesOf(e: Entity | Team): Entity[] {
     const team = typeof e === 'string' ? e : e.team;
-    return this.entities.filter((x) => x.alive && x.team !== team);
+    return this.entities.filter((x) => x.alive && !x.custom.nonHittable && x.team !== team);
   }
   alliesOf(e: Entity | Team): Entity[] {
     const team = typeof e === 'string' ? e : e.team;
@@ -400,6 +401,12 @@ export class World implements IWorld {
     base.power *= dmgMult;
     base = applyStatMods(base, opts.extraMods ?? []);
     const e = this.baseEntity('enemy', opts.summonTeam??'hostile', def.id, def.name, base, pos, opts.yaw ?? 0, def.radius*(opts.tags?.includes('rank.great')?1.35:1));
+    const npc=unitObject(defId)?.npc;
+    if(npc){
+      if(!npc.canBeHit)e.custom.nonHittable=true;
+      if(npc.invulnerable)e.invulnerable=e.custom.unitInvulnerable=true;
+      if(npc.controller!=='native')e.custom.authoredController=true;
+    }
     e.level=this.depth;
     e.tier = def.tier;
     e.custom.band = bandOf(this.depth);
@@ -440,7 +447,8 @@ export class World implements IWorld {
     if (e.stance === 'dormant') this.applyStatus(e,'st.e.dormant');
     for (const st of def.spawnStatuses ?? []) this.applyStatus(e, st, { srcId: null });
     for (const st of opts.statuses ?? []) this.applyStatus(e, st, { srcId: null });
-    if (hasBrain(def.brain)) e.brain = getBrainFactory(def.brain)(e, this, def.brainParams ?? {});
+    if(npc?.controller==='tree'&&npc.tree)e.brain=behaviorBrain(npc.tree);
+    else if (npc?.controller!=='idle'&&hasBrain(def.brain)) e.brain = getBrainFactory(def.brain)(e, this, def.brainParams ?? {});
     return e;
   }
 
@@ -497,7 +505,7 @@ export class World implements IWorld {
     e.stunned = stun;
     e.rooted = root;
     e.silenced = silence;
-    e.invulnerable = invuln;
+    e.invulnerable = invuln || e.custom.unitInvulnerable===true;
     e.dashing = r.dash !== null;
     r.slow = clamp(slow, 0, 1);
     if (e.action && e.action.phase !== 'recovery') {
@@ -818,7 +826,7 @@ export class World implements IWorld {
 
   damageInternal(src: Entity | null, target: Entity, amount: number, opts: ResolvedDamageOpts, redirected=false, preview?: Pick<Entity,'hp'|'shield'>): DamageResult {
     const res: DamageResult = { dealt: 0, absorbed: 0, dodged: false, killed: false };
-    if (target.custom.routing || (target.custom.moonCover && opts.abilityId==='boss.eclipsed.dark')) return res;
+    if (target.custom.nonHittable || target.custom.unitInvulnerable || target.custom.routing || (target.custom.moonCover && opts.abilityId==='boss.eclipsed.dark')) return res;
     if (!target.alive || !(amount > 0) || !Number.isFinite(amount)) return res;
     if(target.custom.coldHand && /slag|fire|pour/.test(opts.abilityId??''))amount*=.75;
     const school: School = opts.school ?? 'physical';
@@ -1151,13 +1159,13 @@ export class World implements IWorld {
     for (const s of hostile.statuses) {
       if (s.srcId === null || !getStatus(s.id).taunt) continue;
       const t = this.byId.get(s.srcId);
-      if (t && t.alive && t.team !== hostile.team) return t;
+      if (t && t.alive && !t.custom.nonHittable && t.team !== hostile.team) return t;
     }
     let best: Entity | null = null;
     let bestT = -Infinity;
     for (const key in hostile.threat) {
       const e = this.byId.get(Number(key));
-      if (!e || !e.alive || e.team === hostile.team) continue;
+      if (!e || !e.alive || e.custom.nonHittable || e.team === hostile.team) continue;
       const t = hostile.threat[key];
       if (t > bestT || (t === bestT && best !== null && e.id < best.id)) {
         best = e;

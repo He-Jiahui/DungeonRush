@@ -1,3 +1,4 @@
+import {behaviorSkills} from '../objects/npcBehavior';
 import type { AssetRef } from './contentBrowser';
 import type { SkillAxis } from './axis';
 import type { FxObject, UnitObject } from '../objects/catalog';
@@ -64,6 +65,8 @@ export function assetLinks(axes: SkillAxis[], units: UnitObject[], effects: FxOb
   for (const u of units) {
     const owner: AssetRef = { kind: 'unit', id: u.id };
     if(u.base!==u.id)link(owner,'unit',u.base,'继承模板');
+    for(const [i,spec] of Object.entries(u.profession?.specs??{}))for(const id of [...spec.pool??[],...Object.values(spec.kit??{})])link(owner,'skill',id,'专精 '+i+' · 技能');
+    behaviorSkills(u.npc?.tree,n=>link(owner,'skill',n.skill,'行为树施法','行为树'));
     link(owner, 'model', u.model, '单位模型','模型');
     for (const [slot, id] of Object.entries(u.motions)) link(owner, 'motion', id, slot,slot);
     for (const id of u.abilities) link(owner, 'skill', id, '单位技能','skill/'+id);

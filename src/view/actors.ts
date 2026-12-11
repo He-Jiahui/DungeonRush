@@ -893,7 +893,8 @@ export class ActorManager {
         this.blobs.setMatrixAt(blobCount++, _m);
       }
 
-      if (e.team === 'hostile') {
+      const authoredBar=unitObject(e.classKey??e.defId)?.npc?.showHealthBar;
+      if (authoredBar??(e.team === 'hostile')) {
         const hpF = clamp01(e.hp / Math.max(1, e.stats.maxHp));
         const targetsYou=e.targetId===player?.id;
         const major=e.tier==='boss'||e.tier==='miniboss';

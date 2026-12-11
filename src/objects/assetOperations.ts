@@ -1,3 +1,4 @@
+import {behaviorSkills} from './npcBehavior';
 import type { ProjectConfig } from './project';
 import type { AssetRef } from '../timeline/contentBrowser';
 import type { SkillAxis } from '../timeline/axis';
@@ -105,6 +106,8 @@ export function replaceReferences(p: ProjectConfig, from: AssetRef, to: string) 
     } else {
       if(from.kind==='unit'&&o.base===from.id&&o.id!==to)o.base=targetBase;
       o.model = swap('model', o.model);
+      for(const spec of Object.values(o.profession?.specs??{})){if(spec.pool)spec.pool=spec.pool.map(id=>swap('skill',id));if(spec.kit)for(const [k,id] of Object.entries(spec.kit))Object.assign(spec.kit,{[k]:swap('skill',id)});}
+      behaviorSkills(o.npc?.tree,node=>node.skill=swap('skill',node.skill));
       o.abilities = o.abilities.map((v) => swap('skill', v));
       for (const [k, v] of Object.entries(o.motions)) o.motions[k] = swap('motion', v);
       if (o.loadout)

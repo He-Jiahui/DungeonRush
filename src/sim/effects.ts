@@ -19,6 +19,7 @@ import { applyHazardPattern } from '../bosses/hazardPatterns';
 import type { World } from './world';
 
 export function affectsOk(caster: Entity, e: Entity, affects: Affects): boolean {
+  if(e!==caster&&e.custom.nonHittable)return false;
   switch (affects) {
     case 'enemies':
       return e.team !== caster.team;
@@ -561,7 +562,7 @@ function applyEffect(w: World, eff: EffectDef, ctx: EffectCtx, serial: number, t
           summonTeam:eff.team==='opponent'?(caster.team==='party'?'hostile':'party'):eff.team==='caster'?caster.team:'hostile',yaw: caster.yaw, packId: caster.packId, inCombat: true, forces: 0, summonerId: caster.id, hpMult, dmgMult,
         });
         if(eff.lifetime!=null)w.schedule(eff.lifetime,()=>{if(w.getEntity(s.id)===s)w.despawn(s.id);});
-        if(s.team==='party'){
+        if(s.team==='party'&&!s.custom.authoredController){
           const native=s.brain;s.brain={update(self,world,dt){const enemy=world.enemiesOf(self).filter(e=>e.alive).sort((a,b)=>vdist(self.pos,a.pos)-vdist(self.pos,b.pos)||a.id-b.id)[0];
             if(enemy){self.targetId=enemy.id;self.threat[enemy.id]=Math.max(1,self.threat[enemy.id]??0);native?.update(self,world,dt);}
             else{self.targetId=null;const len=vdist(self.pos,caster.pos);self.intent.move=len>2?{x:(caster.pos.x-self.pos.x)/len,z:(caster.pos.z-self.pos.z)/len}:{x:0,z:0};}}

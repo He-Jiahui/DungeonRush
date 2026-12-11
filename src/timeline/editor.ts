@@ -1,3 +1,4 @@
+import {summonInspector} from './summonInspector';
 import {volumeEditor} from './volumeEditor';
 import {statusPage} from '../objects/statusPage';
 import {allStatuses} from '../core/registry';
@@ -212,6 +213,10 @@ function history(from: SkillAxis[], to: SkillAxis[]) {
     status('草稿已修改');
   }
 }
+function eventSpan(key:BattleKey){
+  const e=(key.eventAsset&&battles.get(key.eventAsset.id)?.effect)??key.effect;
+  return e.type==='summon'?e.lifetime??undefined:e.type==='hitVolume'&&e.duration>0?e.duration:undefined;
+}
 function endTime() {
   const current = previewAxis;
   if (activeFlow)
@@ -227,7 +232,7 @@ function endTime() {
     current.windup + current.recovery + (current.channel?.duration ?? 0) + 0.5,
     current.windup + (current.channel?.interval ?? 0) + .2,
     (current.motion?.buffer ?? 0) / 60 + .2,
-    ...current.events.filter(e=>e.effect.type==='hitVolume').map(e=>eventTime(current,e)+(e.effect.type==='hitVolume'?e.effect.duration:0)+.2),
+    ...current.events.map(e=>eventTime(current,e)+(eventSpan(e)??0)+.2),
     ...current.clips.map((c) => clipTime(current, c) + c.duration + 0.2),
   );
 }
@@ -483,7 +488,7 @@ function insert(a: SkillAxis, k: string, t: number, track?: string, kind = selec
   } else if (kind === 'battle' || kind==='presentation' && ['camera','soundCue','hitPause'].includes(k)) {
     const phase = t + 1e-6 < a.windup ? 'windup' : 'release',
       at = snap(phase === 'windup' ? t : t - a.windup);
-    a.events.push({ key, phase, at, effect: newEffect(k), track, ...(kind==='presentation'?{presentation:true}:k==='hitVolume'?{}:{eventAsset:{kind:'battle' as const,id:k}}) });
+    a.events.push({ key, phase, at, effect: newEffect(k), track, ...(kind==='presentation'?{presentation:true}:(k==='hitVolume'||k==='summon')?{}:{eventAsset:{kind:'battle' as const,id:k}}) });
     if (phase === 'release' && at > a.recovery + (a.channel?.duration ?? 0))
       a.recovery = snap(at - (a.channel?.duration ?? 0) + 0.1);
   } else {
@@ -633,6 +638,7 @@ function lanes() {
       track.dataset.dropKind=lane.kind;
       track.addEventListener('dr-drag-probe',e=>{
         const ref=(e as CustomEvent<AssetRef>).detail;
+        if(ref.kind==='unit'&&lane.kind==='battle'&&unitCatalog().get(ref.id)?.player===false)e.preventDefault();
         if((ref.kind===lane.kind||ref.kind==='fx'&&lane.kind==='presentation')&&choicesFor(lane.kind).some(([id])=>id===ref.id))e.preventDefault();
       });
       const plus = command('＋', () => pickClip(lane,frame/60));
@@ -643,6 +649,10 @@ function lanes() {
       e.preventDefault();
       const ref = dropRef(e);
       if (!ref || !lane) return;
+      if(ref.kind==='unit'&&lane.kind==='battle'&&unitCatalog().get(ref.id)?.player===false){
+        const at=Math.max(0,(e.clientX-track.getBoundingClientRect().left)/track.clientWidth*end);
+        edit(a=>{selected=insert(a,'summon',at,lane.id,'battle');const event=a.events.find(k=>k.key===selected)!;if(event.effect.type==='summon')event.effect.enemyId=ref.id;});return;
+      }
       if ((ref.kind !== lane.kind && !(ref.kind==='fx' && lane.kind==='presentation')) || !choicesFor(lane.kind).some(([id]) => id === ref.id)){
         track.querySelector('.track-error')?.remove();
         const feedback=document.createElement('output');feedback.className='track-error';feedback.setAttribute('role','alert');
@@ -676,7 +686,7 @@ function lanes() {
     b.dataset.key = key;
     const authoredClip = axis.clips.find((c) => c.key === key);
     const battleEvent=axis.events.find(event=>event.key===key);
-    if(battleEvent&&!(battleEvent.effect.type==='hitVolume'&&battleEvent.effect.duration>0))b.dataset.point='';
+    if(battleEvent&&!eventSpan(battleEvent))b.dataset.point='';
     if(battleEvent?.phase==='pulse')b.title+=' · 水平拖动调整引导脉冲间隔';
     b.oncontextmenu = (ev) => {
       ev.stopPropagation();
@@ -732,7 +742,7 @@ function lanes() {
     };
     const authoredItem = authoredClip ?? battleEvent ?? axis.windows?.find(w=>w.key===key);
     const phaseBar = !authoredItem && key.endsWith('-span');
-    const resizable = battleEvent?.effect.type==='hitVolume'&&battleEvent.effect.duration>0&&!battleEvent.eventAsset || !!authoredClip || authoredItem && 'kind' in authoredItem && authoredItem.kind==='timing' || phaseBar;
+    const resizable = battleEvent&&eventSpan(battleEvent)&&!battleEvent.eventAsset || !!authoredClip || authoredItem && 'kind' in authoredItem && authoredItem.kind==='timing' || phaseBar;
     if (resizable) b.classList.add('resizable');
     if(phaseBar)b.classList.add('phase-span');
     b.style.left = `${(t / end) * 100}%`;
@@ -815,7 +825,7 @@ function lanes() {
     for (const c of axis.clips) if (trackOf(axis, c)?.id === lane.id)
       block(track, c.key, c.asset, clipTime(axis, c), c.duration);
     for (const k of axis.events) if (trackOf(axis, k)?.id === lane.id)
-      block(track, k.key, k.effect.type==='hitVolume'?'命中判定':k.effect.type, eventTime(axis,k),k.effect.type==='hitVolume'&&k.effect.duration>0?k.effect.duration:.12);
+      block(track, k.key,k.effect.type==='summon'?'生成单位':k.effect.type==='hitVolume'?'命中判定':k.effect.type,eventTime(axis,k),eventSpan(k)??.12);
     for(const w of axis.windows??[])if(trackOf(axis,w)?.id===lane.id)block(track,w.key,windowLabels[w.action],w.at,w.duration);
   }
   clock();
@@ -989,7 +999,8 @@ function fields() {
     const eff = (e.eventAsset&&battles.get(e.eventAsset.id)?.effect)||e.effect;
     assetReference(panel,{label:'战斗事件引用',kind:'battle',id:e.eventAsset?.id??'',choices:[['','独立事件'],...choicesFor('battle')],compact:true,
       replace:id=>edit(a=>{const k=event(a);if(id){k.eventAsset={kind:'battle',id};k.effect=newEffect(id);}else delete k.eventAsset;})});
-    if(eff.type==='hitVolume')volumeEditor(panel,eff,next=>edit(a=>{const item=event(a);delete item.eventAsset;item.effect=next;}));
+    if(eff.type==='summon')summonInspector(panel,eff,next=>edit(a=>{const item=event(a);delete item.eventAsset;item.effect=next;}));
+    else if(eff.type==='hitVolume')volumeEditor(panel,eff,next=>edit(a=>{const item=event(a);delete item.eventAsset;item.effect=next;}));
     else if (eff.type === 'damage' || eff.type === 'heal') {
       num('基础数值', eff.amount.base ?? 0, (a, n) => {
         const v = event(a).effect;
@@ -1540,7 +1551,7 @@ function assetEntries(): AssetEntry[] {
   }
   drawerUnits=unitCatalog();drawerModels=editorModels();
   for(const u of drawerUnits.values()) {
-    list.push({kind:'unit',id:u.id,name:u.name,folder:u.player?'职业':'敌人'});
+    list.push({kind:'unit',id:u.id,name:u.name,folder:u.player?'主控单位 / 职业':u.npc?.category==='proxy'?'NPC / 技能马甲':u.npc?.category==='summon'?'NPC / 召唤物':'NPC / 敌人'});
   }
   for(const m of drawerModels.values())list.push({kind:'model',id:m.id,name:m.name,folder:modelRecords.get(m.id)?.source?'模型副本':importedModels.has(m.id)?'导入的模型':m.visual.archetype});
   const fx = new Map(choicesFor('fx')); for(const o of projectObjects()) if(o.kind==='fx')fx.set(o.id,o.name);

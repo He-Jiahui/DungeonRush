@@ -1,3 +1,4 @@
+import {specResource} from '../screens/skillPicker';
 import { illustration } from '../astraArt';
 import { LeashStrip } from './leash';
 import {getStatus,hasStatusDef} from '../../core/registry';
@@ -123,7 +124,7 @@ export class PlayerHud {
     this.el.setAttribute('style', roleStyle(cls));
     this.resourceName = classText(cls,'resourceName');
     const spec=specsFor(cls).find(s=>s.id===p.specId);
-    if(spec?.resourceName)this.resourceName=tc('class',cls.id,`spec.${spec.index}.resourceName`,spec.resourceName);
+    if(spec)this.resourceName=specResource(cls,spec);
     this.res.el.dataset.direction=(spec?.resourceStart??cls.resourceStart)==='empty'?'build':'pool';
     this.resName.replaceChildren(resourceArt(cls, spec), this.resourceName);this.res.el.title=this.resourceName;
     this.costs=spenderCosts(p.abilities.map(a=>a.def));

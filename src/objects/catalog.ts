@@ -56,6 +56,8 @@ export interface FxObject {
   layers: FxLayer[];
 }
 export interface UnitObject {
+  profession?:import('./playerSettings').PlayerSettings;
+  npc?:import('./npcBehavior').NpcSettings;
   socketBones?: Partial<Record<'weapon'|'handR'|'handL'|'head',string>>;
   growth?: Partial<Record<import('../core/types').StatKey,import('./curve').CurveKey[]>>;
   contributions?: Partial<Record<'gear'|'talent',import('./curve').CurveKey[]>>;

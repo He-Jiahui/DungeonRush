@@ -25,6 +25,8 @@ import { getAbility, hasAbility,allStatuses } from '../core/registry';
 import { storeObjects } from './store';
 import { fxEditor } from './fxEditor';
 import {emitterModules} from './emitterStack';
+import {npcInspector} from './npcInspector';
+import {playerInspector} from './playerInspector';
 import { unitStatsPage } from './unitStatsPage';
 import {importedModels} from './importedModel';
 import {battles,storeBattle,type BattleLibrary} from './battleAssets';
@@ -541,7 +543,7 @@ function draw() {
       try { checkObjects([o]); drawStrip(o); void viewport.show(o); } catch (e) { message(String(e)); }
     }
   }, {
-    skip: ['version', 'id', 'kind', 'player', 'base', 'axis','layers','parameters','attributes','modules','model','motions','abilities','loadout','growth','contributions','stats','socketBones'],
+    skip: ['version', 'id', 'kind', 'player', 'base', 'axis','layers','parameters','attributes','modules','model','motions','abilities','loadout','growth','contributions','stats','socketBones','npc','profession'],
     choices: (k) =>
       k === 'model'
         ? [...units().values()].filter((u) => u.player === (o as UnitObject).player).map((u) => u.id)
@@ -584,6 +586,7 @@ function draw() {
         });
     }
   } else if (o.kind === 'unit') {
+    (o.player?playerInspector:npcInspector)(pane,o,()=>{changed();draw();});
     button(pane,'属性与成长曲线',()=>unitStatsPage(o,changed));
     const slot=(label:string,kind:'skill'|'model'|'motion',id:string,choices:[string,string][],assign:(id:string)=>void)=>{
       const set=(value:string)=>{assign(value);changed();draw();};

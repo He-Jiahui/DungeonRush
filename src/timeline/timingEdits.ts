@@ -92,9 +92,12 @@ export function editPhase(a: SkillAxis, key: string, edge: Edge, delta: number) 
 
 export function trimAxisItem(a: SkillAxis, key: string, edge: 'left' | 'right', delta: number) {
   const event=a.events.find(e=>e.key===key);
-  if(event?.effect.type==='hitVolume'&&!event.eventAsset){
-    if(edge==='right')event.effect.duration=atLeast(event.effect.duration+delta,frame);
-    else {const start=eventTime(a,event),shift=Math.max(-start,Math.min(snap(delta),event.effect.duration-frame));repositionEvent(a,event,start+shift);event.effect.duration-=shift;}
+  if(event&&!event.eventAsset&&(event.effect.type==='hitVolume'||event.effect.type==='summon')){
+    const effect=event.effect;
+    let duration=effect.type==='summon'?effect.lifetime:effect.duration;if(duration==null)return;
+    if(edge==='right')duration=atLeast(duration+delta,frame);
+    else {const start=eventTime(a,event),shift=Math.max(-start,Math.min(snap(delta),duration-frame));repositionEvent(a,event,start+shift);duration-=shift;}
+    if(effect.type==='summon')effect.lifetime=duration;else effect.duration=duration;
     fitRecovery(a);return;
   }
   const item = a.clips.find((c) => c.key === key) ?? a.windows?.find((w) => w.key === key);

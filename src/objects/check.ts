@@ -1,3 +1,5 @@
+import {checkPlayerSettings} from './playerSettings';
+import {checkNpc} from './npcBehavior';
 import { authored, objectKey, fxObject, partTimes, captured, type GameObject, type FxObject } from './catalog';
 import { hasEnemy, hasAbility, hasClass, hasBrain } from '../core/registry';
 import type { ClassKey } from '../core/types';
@@ -103,6 +105,8 @@ export function checkObjects(rows: GameObject[], models:ImportedModel[]=activePr
   for (const o of rows) {
     if (o.kind === 'fx') fx(o, new Set());
     if (o.kind === 'unit') {
+      if(o.profession){if(!o.player)throw Error('职业配置需要主控单位');checkPlayerSettings(o.profession,id=>hasAbility(id)||map.has('skill/'+id));}
+      if(o.npc){if(o.player)throw Error('主控单位不能配置 NPC 行为树');checkNpc(o.npc,o.abilities);}
       for(const curve of [...Object.values(o.growth??{}),...Object.values(o.contributions??{})])checkCurve(curve);
       const exists = (id: string) => (o.player ? hasClass(id as ClassKey) : hasEnemy(id));
       const source=sourceModel(o.model,modelDefs),imported=models.find(m=>m.id===source);
@@ -146,6 +150,7 @@ export function dependencyPack(root: GameObject) {
     };
     if (o.kind === 'fx') o.layers.forEach((l) => child('fx', l.asset));
     else if (o.kind === 'unit') {
+      for(const spec of Object.values(o.profession?.specs??{}))for(const id of [...spec.pool??[],...Object.values(spec.kit??{})])child('skill',id);
       o.abilities.forEach((id) => child('skill', id));
       Object.values(o.loadout ?? {}).forEach((id) => child('skill', id));
       child('unit', o.base);
