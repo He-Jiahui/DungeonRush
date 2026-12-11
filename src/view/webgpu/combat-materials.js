@@ -1,4 +1,4 @@
-import { DataTexture, InstancedInterleavedBuffer, MeshBasicNodeMaterial } from 'three/webgpu';
+import { DataTexture, DepthTexture, InstancedInterleavedBuffer, MeshBasicNodeMaterial } from 'three/webgpu';
 import { Fn, attribute, cameraPosition, cameraProjectionMatrix, cameraViewMatrix, expression, float, frontFacing, int, instancedDynamicBufferAttribute, mat3, mat4, modelNormalMatrix, modelViewMatrix,
   modelWorldMatrix, normalLocal, positionLocal, samplerComparison, screenCoordinate, screenSize, texture, uniform, varyingProperty, vec2, vec3, vec4, wgslFn } from 'three/tsl';
 import programs from './generated/combat-programs.json';
@@ -43,6 +43,16 @@ const matrices={modelMatrix:modelWorldMatrix,viewMatrix:cameraViewMatrix,modelVi
 const stages=new WeakMap();
 const transparentPixel=new DataTexture(new Uint8Array([0,0,0,0]),1,1);
 transparentPixel.needsUpdate=true;
+const emptyHeight=new DepthTexture(1,1);
+const foliageDepth=wgslFn(`fn foliageDepth(p:vec3f,root:f32,flat:f32,eye:vec3f,view:mat4x4f,proj:mat4x4f)->f32 {
+  var hit=p;
+  if(flat>.5 && eye.y>p.y+.02) {
+    let y=root+.004+max(p.y-root,0.)*.03;
+    hit=eye+(p-eye)*((eye.y-y)/(eye.y-p.y));
+  }
+  let clip=proj*view*vec4f(hit,1.);
+  return clamp(clip.z/clip.w,0.,1.);
+}`);
 // Both projection and instancing are already in the translated vertex stage.
 // The standard local-position prelude would add a second, unused matrix buffer
 // named after its runtime ID, giving every new cast a different pipeline.
@@ -79,9 +89,10 @@ export function authoredBindings(stage, source, objectUniforms) {
     const box=source.uniforms[t.name];
     // r185 normally replaces nearest sampling with textureLoad and drops its
     // sampler binding. The imported WGSL explicitly takes both handles.
-    const node=texture(box.value??transparentPixel);
+    const fallback=t.depth?emptyHeight:transparentPixel;
+    const node=texture(box.value??fallback);
     const compare=t.type==='sampler2DShadow';
-    const map=(compare?node.compare(0):t.loadOnly?node:node.gather(0)).onRenderUpdate(()=>box.value??transparentPixel);
+    const map=(compare?node.compare(0):t.loadOnly?node:node.gather(0)).onRenderUpdate(()=>box.value??fallback);
     args[`drTex${i}`]=map;
     if(!t.loadOnly)args[`drSampler${i}`]=compare?samplerComparison(map):map;
   }
@@ -104,7 +115,8 @@ export function authoredMaterial(program,source,objectUniforms) {
   const va=authoredBindings(vertex,source,objectUniforms),fa=authoredBindings(fragment,source,objectUniforms);
   for(const input of vertex.inputs){
     const adapted={drSkinnedPosition:positionLocal,drSkinnedNormal:normalLocal}[input.name];
-    va['in_'+input.name]=adapted??attribute(input.name,input.type);
+    va['in_'+input.name]=input.name==='instanceColor'?Fn((_,builder)=>
+      instancedDynamicBufferAttribute(builder.object.instanceColor,'vec3'))():adapted??attribute(input.name,input.type);
   }
   const varyings=new Map(vertex.outputs.map(o=>[o.name,varyingProperty(o.type,'drV_'+o.name)]));
   const fragmentInputs=new Map(varyings);
@@ -117,6 +129,8 @@ export function authoredMaterial(program,source,objectUniforms) {
     return clip;
   })();
   material.fragmentNode=nativeStage(fragment)(fa);
+  if(program.groundDepth)material.depthNode=foliageDepth({p:varyings.get('vWorld'),root:varyings.get('vRootY'),
+    flat:varyings.get('vFlat'),eye:cameraPosition,view:cameraViewMatrix,proj:cameraProjectionMatrix});
   return material;
 }
 

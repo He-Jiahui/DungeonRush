@@ -388,6 +388,15 @@ const TREE_FRAG = /* glsl */ `
   }
 `;
 
+export const vegetationShaders = {
+  grass:{vertexShader:GRASS_VERT,fragmentShader:GRASS_FRAG},
+  fern:{vertexShader:PLANT_VERT,fragmentShader:PLANT_FRAG},
+  flower:{vertexShader:PLANT_VERT,fragmentShader:PLANT_FRAG,defines:{FLOWER:''}},
+  ivy:{vertexShader:PLANT_VERT,fragmentShader:PLANT_FRAG,defines:{IVY:''}},
+  crown:{vertexShader:LEAF_VERT,fragmentShader:LEAF_FRAG},
+  conifer:{vertexShader:TREE_VERT,fragmentShader:TREE_FRAG},
+};
+
 // ───────────────────────────── geometry ─────────────────────────────
 
 /**

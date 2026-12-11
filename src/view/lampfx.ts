@@ -83,7 +83,10 @@ function mesh(geo: THREE.BufferGeometry, mat: THREE.Material, order: number): TH
         )
         .replace('vCol * uAttention *', 'vCol * falloff * uAttention *');
     m.onBeforeRender = (renderer) => {
-      renderer.getCurrentViewport(mat.uniforms.uViewport.value);
+      const viewport=mat.uniforms.uViewport.value;
+      if(typeof renderer.getCurrentViewport === 'function')renderer.getCurrentViewport(viewport);
+      else if(renderer.getRenderTarget())viewport.copy(renderer.getRenderTarget()!.viewport);
+      else renderer.getViewport(viewport).multiplyScalar(renderer.getPixelRatio());
     };
   }
   m.frustumCulled = false;

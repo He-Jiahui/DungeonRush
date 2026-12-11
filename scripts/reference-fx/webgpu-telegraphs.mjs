@@ -11,6 +11,10 @@ import * as T from 'three';
 import {DecalPool,DS} from './src/view/decals';
 import {GlyphLayer} from './src/view/billboards';
 import {ContactLayer} from './src/view/vfx/contactLayer';
+import {objectiveMaterial} from './src/view/vfx/objectiveMaterial';
+import {SignatureLayer,playerSignature} from './src/view/signatureLayer';
+import {signatureGeometry} from './src/view/signatureAtlas';
+import {installContent} from './src/content';
 import {BurstSystem} from './src/view/vfx/upstream/linear-extended/effects/BurstSphere.js';
 import {DecalSystem} from './src/view/vfx/upstream/linear-extended/effects/GroundDecals.js';
 import {frame as clock} from './src/view/vfx/upstream/linear-extended/core/FrameUniforms.js';
@@ -37,6 +41,15 @@ pool.setMasks([{shape:shapes.circle,priority:0}]);
 await frame?.prepare(scene,camera,[pool.shaderSample]);
 window.warmPipelines=window.decalPipelines;
 const extra=new T.Group(),glyph=new GlyphLayer(1),contact=new ContactLayer(extra);
+installContent();
+const station=new T.Mesh(new T.CircleGeometry(2,48),objectiveMaterial());
+station.rotation.x=-Math.PI/2;
+const ribbon=new SignatureLayer(extra,time,pool.maskUniforms).shaderSample;
+ribbon.geometry=signatureGeometry(playerSignature('tank.br.mill'),true,'whole');
+ribbon.material.uniforms.uBody.value.setRGB(.4,.6,.7);
+ribbon.material.uniforms.uTint.value.setRGB(.9,.6,.3);
+ribbon.material.uniforms.uTrim.value.setRGB(.5,.8,.6);
+extra.add(station);
 extra.add(glyph.mesh);
 const bursts=new BurstSystem(extra),residue=new DecalSystem(extra);
 scene.add(extra);extra.visible=false;
@@ -50,6 +63,7 @@ contact.mesh.material.uniforms.atlas.value=atlas;
 window.accent=async kind=>{
   pool.begin();pool.end();wall.visible=false;extra.visible=true;
   glyph.begin();contact.reset();bursts.clear();residue.clear();
+  station.visible=kind==='station';ribbon.visible=kind==='signature';
   const at=new T.Vector3();Math.random=()=>.327;
   if(kind==='glyph')glyph.add(0,0,0,2.4,3,new T.Color(.3,.68,.9),.91,.23);
   if(kind==='contact'){contact.spawn('spark',0,0,0,6,.45,1,1);contact.update(.03);contact.update(.01);}
@@ -160,7 +174,7 @@ try {
   const pipelines=await pages[1].evaluate(()=>({warm:window.warmPipelines,final:window.decalPipelines}));
   console.log({pipelines});
   assert.ok(pipelines.warm>0 && pipelines.warm===pipelines.final);
-  for(const kind of ['glyph','contact','burst','residue']){
+  for(const kind of ['glyph','contact','burst','residue','station','signature']){
     const [a,b]=await Promise.all(pages.map(async page=>Buffer.from(await page.evaluate(k=>window.accent(k),kind),'base64')));
     let energy=0,delta=0;
     for(let i=0;i<a.length;i++){energy+=a[i];delta+=Math.abs(a[i]-b[i]);}

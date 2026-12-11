@@ -833,6 +833,9 @@ class ConformEntry {
       this.posAttr = new THREE.BufferAttribute(g.pos, 3);
       this.idxAttr = new THREE.BufferAttribute(g.index, 1);
       this.geo.setAttribute('position', this.posAttr);
+      // Conformed footprints derive UVs from world position. The shared WebGPU
+      // pipeline still binds the flat quad's UV input.
+      this.geo.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(this.posAttr.count * 2), 2));
       this.geo.setIndex(this.idxAttr);
     } else this.posAttr.needsUpdate = true;
   }

@@ -85,7 +85,11 @@ export class SignatureLayer {
   particleScale = 1;
   private used = 0;
   private live: Stamp[] = [];
+  get shaderSample(){return this.pool[0];}
   constructor(parent: THREE.Object3D, private readonly time: THREE.IUniform<number>, masks: DecalPool['maskUniforms']) {
+    for (const [name,size] of Object.entries({position:3,strokeCenter:3,fxSkin:4,ink:1}))
+      this.empty.setAttribute(name,new THREE.Float32BufferAttribute(new Float32Array(size),size));
+    this.empty.setIndex([0,0,0]);
     for (let i = 0; i < 144; i++) {
       const m = new THREE.Mesh(
         this.empty,
@@ -115,8 +119,11 @@ export class SignatureLayer {
           forceSinglePass: true,
         }),
       );
-      m.onBeforeRender = (renderer) => {
-        renderer.getCurrentViewport(m.material.uniforms.uViewport.value);
+      const viewport=m.material.uniforms.uViewport.value;
+      m.onBeforeRender = renderer => {
+        if(typeof renderer.getCurrentViewport === 'function')renderer.getCurrentViewport(viewport);
+        else if(renderer.getRenderTarget())viewport.copy(renderer.getRenderTarget()!.viewport);
+        else renderer.getViewport(viewport).multiplyScalar(renderer.getPixelRatio());
       };
       m.renderOrder = 29;
       m.visible = false;
