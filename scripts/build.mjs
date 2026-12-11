@@ -25,12 +25,16 @@ if (rel !== 'dist' && !(rel.startsWith('.cache' + sep) && rel.length > 7)) {
 }
 await rm(out, { recursive: true, force: true });
 await mkdir(out, { recursive: true });
-await cp('public', out, { recursive: true, filter: src => !['build', 'assets/icons', 'hd/index.json'].includes(relative('public', src).split(sep).join('/')) });
+const excluded = new Set(['build', 'assets/icons', 'hd/index.json']);
+if (pages) {
+  for (const path of ['skill-timeline.html', 'skill-timeline.css', 'objects']) excluded.add(path);
+}
+await cp('public', out, { recursive: true, filter: src => !excluded.has(relative('public', src).split(sep).join('/')) });
 await writeHdIndex(out);
 await mkdir(out + '/assets/icons', { recursive: true });
 await Promise.all(iconFiles.map(file => cp(file, out + '/' + file)));
 const result = await build({
-  entryPoints: { main: 'src/main.ts', 'skill-timeline': 'src/timeline/entry.ts' },
+  entryPoints: pages ? { main: 'src/main.ts' } : { main: 'src/main.ts', 'skill-timeline': 'src/timeline/entry.ts' },
   bundle: true,
   format: 'esm',
   target: 'es2022',
