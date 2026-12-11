@@ -61,6 +61,11 @@ const doc = {
   skins: [{ joints: [0, 1] }],
   animations: [
     {
+      name: 'retired-root',
+      samplers: [{ input: times, output: rot }],
+      channels: [{ sampler: 0, target: { node: 0, path: 'rotation' } }],
+    },
+    {
       name: 'cast',
       samplers: [{ input: times, output: rot }],
       channels: [{ sampler: 0, target: { node: 1, path: 'rotation' } }],
@@ -85,7 +90,7 @@ blob.writeUInt32LE(0x004e4942, 24 + n);
 Buffer.concat(data).copy(blob, 28 + n);
 const digest = hash(blob),
   model = 'glb.' + digest,
-  clip = model + '/0',
+  clip = model + '/1',
   path = 'assets/models/' + digest + '.glb';
 installContent();
 const unit = structuredClone(units().get('mage'));

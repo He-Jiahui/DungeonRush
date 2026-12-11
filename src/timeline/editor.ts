@@ -1653,6 +1653,8 @@ function removeAsset(r:AssetEntry) {
     }
     if(r.kind==='battle')eraseBattle(copy.battleAssets??={items:[],removed:[]},r.id);
     if(r.kind==='motion'){
+      const imported=copy.models?.find(m=>m.motions.some(c=>c.id===r.id));
+      if(imported)imported.motions=imported.motions.filter(c=>c.id!==r.id);
       copy.motions=copy.motions?.filter(v=>v.id!==r.id);
       copy.motionAssets=(copy.motionAssets??[]).filter(v=>v.id!==r.id);
       if(Object.hasOwn(shippedMotions,r.id)){
@@ -1731,10 +1733,13 @@ const drawer=contentBrowser({entries:assetEntries,open:openAsset,starred:r=>star
       actions.push(['重命名',()=>askValues('动作名称',[['名称',r.name]],([name])=>{
         installNativeMotion({id:r.id,name,source:{kind:'motion',id:nativeSource(r.id)}});refresh();markTab({kind:'motion',id:r.id,name});dirtyTabs.add(refKey(r));paintTabs();
       })]);
-    if(r.kind==='motion'&&bakedMotions.has(r.id)){
+    const editableMotion=r.kind==='motion'?(bakedMotions.get(r.id)??importedModels.get(r.id.split('/')[0])?.motions.find(m=>m.id===r.id)):undefined;
+    if(editableMotion){
       actions.push(['重命名',()=>askValues('动作名称',[['名称',r.name]],([name])=>{
-        bakedMotions.get(r.id)!.name=name;
-        document.dispatchEvent(new Event('dr-asset-created'));
+        if(!name.trim())throw Error('名称不能为空');
+        editableMotion.name=name.trim();refresh();
+        document.dispatchEvent(new CustomEvent('dr-document-dirty',{detail:{kind:'motion',id:r.id,name:editableMotion.name}}));
+        if(tabKey===refKey(r))openAsset({kind:'motion',id:r.id});
       })]);
     }
     if(r.kind==='flow'){
@@ -1760,7 +1765,7 @@ const drawer=contentBrowser({entries:assetEntries,open:openAsset,starred:r=>star
         refresh();
       });
     }]);
-    if((r.kind==='motion'&&(bakedMotions.has(r.id)||hasNativeMotion(r.id)))||r.kind==='model'||r.kind==='gear'||
+    if((r.kind==='motion'&&(editableMotion||hasNativeMotion(r.id)))||r.kind==='model'||r.kind==='gear'||
        projectObjects().some(o=>o.id===r.id&&o.kind===r.kind&&(o.kind==='fx'||o.base!==o.id)))actions.push(['删除',()=>removeAsset(r)]);
     actions.push([starred(refKey(r))?'取消收藏':'收藏',()=>{favorite(refKey(r));refresh();}]);menu(ev,actions);
   }});

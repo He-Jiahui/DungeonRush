@@ -17,6 +17,13 @@ export interface ProjectConfig {
   objects: GameObject[];
 }
 export interface ImportedModel {id:string;name:string;hash:string;bones?:string[];motions:{id:string;name:string;duration:number}[]}
+/** Embedded animation IDs end with their immutable GLB animation index. */
+export function embeddedClipIndex(modelId:string, motionId:string) {
+  if (!motionId.startsWith(modelId + '/')) return -1;
+  const suffix = motionId.slice(modelId.length + 1);
+  const index = Number(suffix);
+  return Number.isSafeInteger(index) && index >= 0 && String(index) === suffix ? index : -1;
+}
 export type ProjectOverlay = Omit<ProjectConfig, 'objects'> & { objects: GameObject[] | null };
 export let activeProject: ProjectOverlay = embedded as ProjectOverlay;
 export function selectProject(project: ProjectOverlay) {

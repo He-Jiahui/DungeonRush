@@ -6,6 +6,7 @@ import {validateNativeMotion} from '../timeline/assets';
 import { validateAxis } from '../timeline/validate';
 import { checkObjects } from './check';
 import type { ProjectConfig } from './project';
+import { embeddedClipIndex } from './project';
 import { isAttribute } from '../data/gear/attributes';
 import { GRADE_ORDER,SLOT_WEIGHT } from '../data/gear/budget';
 import {SETS,SPECIALS} from '../data/gear/powers';
@@ -80,7 +81,8 @@ export function validateProject(config: ProjectConfig) {
   const hashes=new Set<string>();
   for(const m of config.models??[]){
     if(!/^[0-9a-f]{64}$/.test(m.hash)||m.id!=='glb.'+m.hash||!m.name||hashes.has(m.hash)||
-      !Array.isArray(m.motions)||m.motions.some((v,i)=>v.id!==m.id+'/'+i||!Number.isFinite(v.duration)||v.duration<0))throw Error('模型资源信息无效');
+      !Array.isArray(m.motions)||new Set(m.motions.map(v=>v.id)).size!==m.motions.length||
+      m.motions.some(v=>embeddedClipIndex(m.id,v.id)<0||!v.name?.trim()||!Number.isFinite(v.duration)||v.duration<0))throw Error('模型资源信息无效');
     hashes.add(m.hash);
   }
   const motionIds=new Set<string>();

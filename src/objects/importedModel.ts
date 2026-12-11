@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { GLTFLoader, type GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import { clone } from 'three/addons/utils/SkeletonUtils.js';
 import {storedModel} from './modelFiles';
-import { activeProject, type ImportedModel } from './project';
+import { activeProject, embeddedClipIndex, type ImportedModel } from './project';
 export const importedModels = new Map((activeProject.models ?? []).map((m) => [m.id, m]));
 const cached = new Map<string, Promise<GLTF>>();
 export const modelPath = (hash: string) => `assets/models/${hash}.glb`;
@@ -16,6 +16,8 @@ export async function importModel(file: File, store: (hash: string, data: ArrayB
       n.toString(16).padStart(2, '0'),
     ).join('');
   const id = 'glb.' + hash;
+  const existing = importedModels.get(id);
+  if (existing) { await store(hash, data); return existing; }
   const manager = new THREE.LoadingManager();
   manager.setURLModifier((url) => {
     if (url.startsWith('blob:') || url.startsWith('data:')) return url;
@@ -57,8 +59,8 @@ export async function instantiateModel(model: ImportedModel) {
   });
   let current: THREE.AnimationAction | undefined;
   function action(id: string,blend=.1) {
-    const i = model.motions.findIndex((m) => m.id === id),
-      clip = gltf.animations[i];
+    if (!model.motions.some(m => m.id === id)) return;
+    const clip = gltf.animations[embeddedClipIndex(model.id, id)];
     if (!clip) return;
     const next = mixer.clipAction(clip);
     if (next !== current) {
