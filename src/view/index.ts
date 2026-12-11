@@ -32,6 +32,7 @@ import { ScreenOverlay } from './screen';
 import { PostShaderCache } from './shaderWarmup';
 import type { NativeFrame } from './webgpu/frame';
 import { openRenderCanvas } from './renderCanvas';
+import { recommendGraphics } from './frameBudget';
 import { finiteOr } from './util';
 
 const KEY_DIR = new THREE.Vector3(0.42, 1, 0.3).normalize();
@@ -93,6 +94,26 @@ class View implements IView {
   private width = 1;
   private height = 1;
   private fps = 60;
+  private resolutionScale = 1;
+  private hardware?: ReturnType<typeof recommendGraphics>;
+  graphicsRecommendation() {
+    if (!this.hardware) {
+      const gpu = (this.native?.renderer.backend as {device?: GPUDevice} | undefined)?.device?.adapterInfo;
+      let name = gpu?.description || [gpu?.vendor,gpu?.architecture].filter(Boolean).join(' ');
+      if (!name && this.renderer) {
+        const gl = this.renderer.getContext(), ext = gl.getExtension('WEBGL_debug_renderer_info');
+        name = ext ? String(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL)) : '';
+      }
+      this.hardware = recommendGraphics(name,navigator.userAgent,navigator.hardwareConcurrency,
+        (navigator as Navigator & {deviceMemory?: number}).deviceMemory);
+    }
+    return this.hardware;
+  }
+  setResolutionScale(scale: number) {
+    if (scale === this.resolutionScale) return;
+    this.resolutionScale = scale;
+    this.resize(this.width,this.height);
+  }
   /** seconds left during which a manual look suppresses the autoplay camera */
   private manualLook = 0;
   private lost = false;
@@ -279,6 +300,7 @@ class View implements IView {
         this.postShaders, this.fx?.shaderSamples() ?? [],native,
         native ? camera=>this.fx?.drawNativeSpells(native,camera) : undefined);
       this.referenceScene.setReducedFlash(!!this.settings?.reduceFlash);
+      this.referenceScene.gfx.resize(this.resolutionScale);
       if (this.actors && this.bars) {
         this.bars.begin();
         this.actors.sync(session.world, 1, 0, 0, this.bars, this.ghostColor, session.player,!!this.settings?.reduceFlash);
@@ -582,9 +604,10 @@ class View implements IView {
     this.height = Math.max(minSize, Math.floor(finiteOr(height, minSize)));
     const renderer = this.renderer ?? this.native?.renderer;
     if (!renderer) return;
-    renderer.setSize(this.width, this.height);
+    if (!this.referenceScene) renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1,this.q.pixelRatioCap) * this.resolutionScale);
+    renderer.setSize(this.width, this.height, false);
     this.rig?.setSize(this.width, this.height);
-    this.referenceScene?.gfx.resize();
+    this.referenceScene?.gfx.resize(this.resolutionScale);
     this.standaloneScene?.resize(this.width,this.height);
   }
 

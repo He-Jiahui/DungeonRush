@@ -75,21 +75,23 @@ export function buildSettings(ctx: UiCtx, opts: { allowReset: boolean; openFolio
     );
   };
 
+  const recommendation=app.view.graphicsRecommendation?.();
   const quality = h('div', { class: 'dr-set-row' },
     h('span', { class: 'dr-set-label', id: 'dr-set-quality' }, tr('settings.graphicsQuality'), h('small', null, tr('settings.shadowsBloomAndParticleDensity'))),
-    h('div', { class: 'dr-seg', role: 'radiogroup', 'aria-labelledby': 'dr-set-quality' }, (['low', 'medium', 'high'] as const).map((q) => {
+    h('div', { class: 'dr-seg', role: 'radiogroup', 'aria-labelledby': 'dr-set-quality' }, (['auto','low', 'medium', 'high'] as const).map((q) => {
+      const selected=q===(s().deviceQuality?'auto':s().quality);
       const btn = h('button', {
-        class: 'dr-seg-btn' + (s().quality === q ? ' is-on' : ''), type: 'button', role: 'radio', 'aria-checked': String(s().quality === q), 'data-k': 'set-q-' + q,
+        class: 'dr-seg-btn' + (selected ? ' is-on' : ''), type: 'button', role: 'radio', 'aria-checked': String(selected), 'data-k': 'set-q-' + q,
         onclick: () => {
           ctx.sfx('click');
-          app.updateSettings({ quality: q });
+          app.updateSettings(q==='auto'?{deviceQuality:true}:{quality:q,deviceQuality:false});
           for (const b of btn.parentElement?.children ?? []) {
             const on = b === btn;
             b.classList.toggle('is-on', on);
             b.setAttribute('aria-checked', String(on));
           }
         },
-      }, tr(`settings.quality.${q}`));
+      }, q==='auto'?tr('settings.graphicsAuto'):tr(`settings.quality.${q}`));
       return btn;
     })),
     h('span', { class: 'dr-set-val' }),
@@ -146,6 +148,18 @@ export function buildSettings(ctx: UiCtx, opts: { allowReset: boolean; openFolio
       { class: 'dr-set-group' },
       h('legend', null, tr('settings.displayComfort')),
       quality,
+      recommendation && h('p',{class:'dr-muted'},tr('settings.graphicsRecommendation',{
+        device:recommendation.device || tr('settings.thisDevice'),quality:tr(`settings.quality.${recommendation.quality}`),fps:recommendation.fps})),
+      choiceStrip(ctx,{
+        key:'set-frame-rate',label:tr('settings.frameRate'),value:String(s().frameRate??'adaptive'),
+        options:['adaptive','30','60','90','display'].map(value=>({value,label:value==='adaptive'?tr('settings.graphicsAuto'):value==='display'?tr('settings.displaySync'):value+' FPS'})),
+        onPick:v=>app.updateSettings({frameRate:v==='adaptive'||v==='display'?v:Number(v) as 30|60|90}),
+      }).el,
+      choiceStrip(ctx,{
+        key:'set-resolution',label:tr('settings.renderResolution'),value:String(s().resolutionScale??1),
+        options:[.5,.75,1].map(n=>({value:String(n),label:`${n*100}%`})),
+        onPick:v=>app.updateSettings({resolutionScale:Number(v)}),
+      }).el,
       choiceStrip(ctx, {
         key: 'set-number-mode',
         label: tr('settings.damageNumbers'),

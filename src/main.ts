@@ -10,7 +10,7 @@ import { renderMsg, msgKey } from './i18n/messages';
 import { CLASS_ROLE, PARTY_SEATS, seatRole, SIM_DT, isClassKey } from './core/types';
 import type {
   AffixDef, ClassKey, DungeonInfo, IApp, IAudio, IGameSession, IInput, IMeta, IView, PartyMode, Profile, RewardSummary, Role,
-  RunOptions, RunResult, Settings, SimEvent,
+  RunOptions, RunResult, Settings, SimEvent, ISessionView,
 } from './core/types';
 import { makeRng } from './core/math';
 import { applyTuning, getTuning, setTuning, TUNING } from './core/tuning';
@@ -23,6 +23,7 @@ import { frameTimes, HitStop } from './game/feel';
 import { PlayerControl } from './game/playerControl';
 import { runSelfTests } from './game/selfTests';
 import { createCanvasView } from './view';
+import { FrameBudget } from './view/frameBudget';
 import { createInput } from './input';
 import { createUi, type HubSelection, type UiShell } from './ui';
 import { tallyCommand } from './ui/tally/preferences';
@@ -61,6 +62,11 @@ class App implements IApp {
   readonly audio: IAudio = createAudio();
   private readonly ui: UiShell = createUi();
   private readonly hitStop = new HitStop();
+  private readonly frameBudget = new FrameBudget();
+  private frameCeiling = 60;
+  private renderReal = 0;
+  private renderSim = 0;
+  private renderSession: ISessionView | null = null;
   private readonly control = new PlayerControl();
 
   private _session: IGameSession | null = null;
@@ -95,6 +101,7 @@ class App implements IApp {
 
   boot(): void {
     this.view.init(this.canvas, this.profile.settings);
+    this.configureGraphics();
     this.view.resize(window.innerWidth, window.innerHeight);
     this.audio.applySettings(this.profile.settings);
     this.input.attach(this.canvas);
@@ -272,8 +279,9 @@ class App implements IApp {
 
   updateSettings(patch: Partial<Settings>): void {
     Object.assign(this.profile.settings, patch);
+    if (!Object.keys(patch).length || 'deviceQuality' in patch || 'quality' in patch || 'frameRate' in patch || 'resolutionScale' in patch) this.configureGraphics();
+    else this.view.applySettings(this.profile.settings);
     this.input.applySettings?.(this.profile.settings);
-    this.view.applySettings(this.profile.settings);
     this.audio.applySettings(this.profile.settings);
     meta.saveProfile(this.profile);
   }
@@ -281,6 +289,30 @@ class App implements IApp {
   commitProfile(): void {
     this.lan?.profileChanged();
     meta.saveProfile(this.profile);
+  }
+
+  private configureGraphics(): void {
+    const s=this.profile.settings, device=this.view.graphicsRecommendation?.();
+    if (s.deviceQuality && device) s.quality=device.quality;
+    this.frameCeiling=typeof s.frameRate==='number'?s.frameRate:s.frameRate==='display'?0:device?.fps??60;
+    this.frameBudget.reset(this.frameCeiling);
+    this.view.applySettings(s);
+    this.view.setResolutionScale?.(s.resolutionScale??1);
+  }
+
+  private present(real: number, sim: number, alpha: number): void {
+    const session=this.session, settings=this.profile.settings;
+    if (session!==this.renderSession) {
+      this.renderSession=session;
+      this.renderReal=this.renderSim=0;
+      this.frameBudget.reset(this.frameCeiling);
+    }
+    this.renderReal+=real;
+    this.renderSim+=sim;
+    if (!this.frameBudget.due(performance.now(),this.frameCeiling,!!session && !this._paused && settings.frameRate==='adaptive')) return;
+    this.view.setResolutionScale?.((settings.resolutionScale??1)*this.frameBudget.scale);
+    this.view.render(this.renderReal,this.renderSim,alpha);
+    this.renderReal=this.renderSim=0;
   }
 
   // ───────────── frame loop ─────────────
@@ -319,7 +351,7 @@ class App implements IApp {
         this.ui.handleEvents(ev, replica);
       }
       const dt = frameTimes(realDt, this.hitStop.update(realDt), true);
-      if (!document.hidden) this.view.render(realDt, dt.presentation, 1);
+      if (!document.hidden) this.present(realDt, dt.presentation, 1);
       this.audio.update(realDt, replica);
       this.ui.update(realDt, replica);
       return;
@@ -377,7 +409,7 @@ class App implements IApp {
     }
 
     const alpha = session && !this._paused ? Math.min(this.acc / SIM_DT, 1) : 1;
-    this.view.render(realDt, session && !this._paused ? simDt : 0, alpha);
+    if (!document.hidden) this.present(realDt, session && !this._paused ? simDt : 0, alpha);
     this.audio.update(realDt, session);
     this.ui.update(realDt, session);
   }
@@ -509,7 +541,9 @@ class App implements IApp {
       },
       getStats() {
         const v = app.view.stats();
-        return { fps: v.fps, drawCalls: v.drawCalls, triangles: v.triangles, entities: app.session?.world.entities.length ?? 0, tick: app.lan?.session?.world.tick??app.tickCount };
+        return { fps: v.fps, drawCalls: v.drawCalls, triangles: v.triangles, entities: app.session?.world.entities.length ?? 0, tick: app.lan?.session?.world.tick??app.tickCount,
+          graphics:{quality:app.profile.settings.quality,targetFps:app.frameBudget.fps || 'display',
+            resolutionScale:(app.profile.settings.resolutionScale??1)*app.frameBudget.scale, recommendation:app.view.graphicsRecommendation?.()} };
       },
       /**
        * actions: startRun {dungeonId?, depth?, role?, classKey?, companions?, partyMode?, autoplay?, seed?} (false when the class

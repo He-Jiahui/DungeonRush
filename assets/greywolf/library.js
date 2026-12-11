@@ -35796,10 +35796,11 @@ function createGfx(opts) {
       if (!dynamicLights.length && !impactCount) updateFires();
     },
 
-    resize() {
+    resize(scaleOverride) {
       if (contextLost) return;
       const cw = Math.max(1, canvas.clientWidth | 0), ch = Math.max(1, canvas.clientHeight | 0);
-      const dpr = Math.min(window.devicePixelRatio || 1, Q.dprMax);
+      if (scaleOverride !== undefined) gfx.renderScale = scaleOverride;
+      const dpr = Math.min(window.devicePixelRatio || 1, Q.dprMax) * (gfx.renderScale ?? 1);
       renderer.setPixelRatio(dpr);
       renderer.setSize(cw, ch, false);
       const bw = Math.max(1, canvas.width | 0), bh = Math.max(1, canvas.height | 0);

@@ -1661,6 +1661,9 @@ export interface Settings {
   mouseSensitivity: number;
   invertY: boolean;
   quality: 'low' | 'medium' | 'high';
+  deviceQuality?: boolean;
+  frameRate?: 'adaptive' | 'display' | 30 | 60 | 90;
+  resolutionScale?: number;
   showDamageNumbers: boolean;
   numberMode?: 'mine'|'all'|'key'|'off';
   fxDensity?: 'full'|'focus'|'essential';
@@ -2080,6 +2083,8 @@ export interface LookStatus {
 }
 
 export interface IView {
+  graphicsRecommendation?(): { device: string; quality: Settings['quality']; fps: 30 | 60 | 90 };
+  setResolutionScale?(scale: number): void;
   prewarmLoadout?(abilityIds: readonly string[], dungeonId?: string): void;
   setGroundPreview?(shape: ResolvedShape | null): void;
   showLoot?(items:readonly Item[]):void;
