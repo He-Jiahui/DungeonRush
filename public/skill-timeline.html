@@ -10,6 +10,7 @@
     <header>
       <div class="brand">DungeonRush</div>
       <h1>对象编辑器</h1>
+      <button id="drawerToggle" title="Ctrl + Space">资产抽屉</button>
       <nav>
         <button id="skillHome" class="current">技能</button><button id="unitHome">单位</button
         ><button id="fxHome">特效</button><button id="flowHome">连招库</button>
@@ -19,6 +20,7 @@
       ><button id="export">导出 JSON</button><button id="save" class="primary">保存到项目</button
       ><input id="file" type="file" accept=".json" hidden />
     </header>
+    <nav id="assetTabs" aria-label="已打开的资产"></nav>
     <main>
       <aside class="library">
         <div class="heading">

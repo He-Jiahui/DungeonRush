@@ -7,6 +7,7 @@ export interface ReferenceOptions {
   thumbnail: (id: string, regenerate?: boolean) => Promise<string>;
   replace: (id: string) => void;
   locate: (id: string) => void;
+  open?: (id: string) => void;
   selected: () => string | undefined;
   report: (error: unknown) => void;
 }
@@ -24,6 +25,12 @@ export function assetReference(panel: HTMLElement, options: ReferenceOptions) {
   find('small').textContent = options.kind === 'fx' ? '特效资产' : '动作资产';
   find('strong').textContent = choices.find(([k]) => k === id)?.[1] || id || '未指定';
   find('code').textContent = id;
+  if (options.open && id) {
+    const b = document.createElement('button');
+    b.textContent = '打开编辑'; b.onclick = () => options.open!(id);
+    card.querySelector('.reference-actions')!.append(b);
+    find('.reference-summary').ondblclick = b.onclick as () => void;
+  }
   const img = find<HTMLImageElement>('img');
   const generate = find<HTMLButtonElement>('[data-generate]');
   const load = async (force = false) => {
@@ -49,6 +56,7 @@ export function assetReference(panel: HTMLElement, options: ReferenceOptions) {
     ev.preventDefault();
     const key = ev.dataTransfer?.getData('text/plain');
     if (key && ev.dataTransfer?.getData('application/x-dungeonrush-asset') === options.kind && accepts(key)) replace(key);
+    else options.report('此引用需要兼容的' + (options.kind === 'fx' ? '特效' : '角色动作'));
   };
   find('[data-pick]').onclick = () => {
     const dialog = document.createElement('dialog');

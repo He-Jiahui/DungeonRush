@@ -29,6 +29,14 @@ export class ModelStage {
   private glow = new THREE.MeshBasicMaterial({ vertexColors: true });
   private skeleton?: THREE.Skeleton;
   private rig?: RigTemplate;
+  private helper?: THREE.SkeletonHelper;
+  private marker = new THREE.Mesh(new THREE.SphereGeometry(.045,10,8), new THREE.MeshBasicMaterial({color:0xffce6d,depthTest:false}));
+  bones() { return this.rig?.bones ?? []; }
+  highlight(index: number) {
+    this.marker.removeFromParent();
+    this.skeleton?.bones[index]?.add(this.marker); this.render();
+  }
+  showSkeleton(visible: boolean) { if (this.helper) this.helper.visible=visible; this.render(); }
   private radius = 1;
   private center = new THREE.Vector3();
 
@@ -49,6 +57,7 @@ export class ModelStage {
   async show(model: Model) {
     const texture = await paintMap();
     this.actor.clear();
+    if (this.helper) { this.helper.removeFromParent(); this.helper.dispose(); }
     this.skeleton?.dispose();
     const rig = this.rig = rigs.get(model.visual, model.player ? '' : model.model,
       model.player ? model.model as ClassKey : undefined);
@@ -59,6 +68,10 @@ export class ModelStage {
     });
     rig.bones.forEach((b, i) => (b.parent < 0 ? this.actor : bones[b.parent]).add(bones[i]));
     const skeleton = this.skeleton = new THREE.Skeleton(bones, rig.inverses);
+    if (this.controls.enabled) {
+      this.helper = new THREE.SkeletonHelper(this.actor); this.helper.visible=false;
+      this.scene.add(this.helper);
+    }
     this.material.map = rig.look ? texture : null;
     this.material.needsUpdate = true;
     for (const [geometry, material] of [[rig.body, this.material], [rig.glow, this.glow]] as const) {

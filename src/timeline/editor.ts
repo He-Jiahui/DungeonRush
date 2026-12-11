@@ -1,4 +1,10 @@
 import { installFlowPanel } from './flowPanel';
+import { contentBrowser, chooseAsset, dialogPage, command, dropRef, refKey, type AssetEntry, type AssetRef } from './contentBrowser';
+import { assetLinks } from './assetLinks';
+import { units } from '../objects/install';
+import { iconArt } from '../ui/iconArt';
+import { modelPage } from './modelPage';
+import { ITEM_BASES } from '../data/items';
 import { assetReference } from './assetReference';
 import { showWorkspace } from './workspace';
 import { motionThumb } from '../objects/modelStage';
@@ -100,14 +106,17 @@ function skillList() {
   );
 }
 function changeSkill(id: string) {
+  if (axis.id !== id) skillViews.set(axis.id,{ selected,frame,undo,redo,activeLane });
   activeLane = '';
   if (preview) preview.unit = undefined;
   select('skills').value = id;
   axis = structuredClone(drafts.get(id) ?? baseline.get(id)!);
-  selected = 'timing';
-  undo = [];
-  redo = [];
-  frame = 0;
+  const saved = skillViews.get(id);
+  selected = saved?.selected ?? 'timing';
+  undo = saved?.undo ?? [];
+  redo = saved?.redo ?? [];
+  frame = saved?.frame ?? 0;
+  activeLane = saved?.activeLane ?? '';
   load();
   render();
   status(drafts.has(id) ? '已恢复草稿' : '已载入');
@@ -412,9 +421,9 @@ function newEffect(k: string): EffectDef {
       };
 }
 let activeLane = '';
-function insert(a: SkillAxis, k: string, t: number, track?: string) {
+const skillViews = new Map<string,{selected:string;frame:number;undo:SkillAxis[];redo:SkillAxis[];activeLane:string}>();
+function insert(a: SkillAxis, k: string, t: number, track?: string, kind = select('kind').value) {
   const key = unique();
-  const kind = select('kind').value;
   if (kind === 'battle') {
     const phase = t + 1e-6 < a.windup ? 'windup' : 'release',
       at = snap(phase === 'windup' ? t : t - a.windup);
@@ -447,9 +456,8 @@ function insert(a: SkillAxis, k: string, t: number, track?: string) {
   }
   return key;
 }
-function add(k: string, t = frame / 60, target?: AxisTrack) {
+function add(k: string, t = frame / 60, target?: AxisTrack, kind = (target?.kind ?? select('kind').value) as TrackKind) {
   if (!k) return;
-  const kind = select('kind').value as TrackKind;
   const lanes = axisTracks(axis);
   const lane = target ?? lanes.find((v) => v.id === activeLane && v.kind === kind) ?? lanes.find((v) => v.kind === kind);
   if (lane && lane.kind !== kind) return status('请选择同类型素材', true);
@@ -457,7 +465,7 @@ function add(k: string, t = frame / 60, target?: AxisTrack) {
     const created = { id: unique(), name: trackKindNames[kind], kind };
     if (!lane) (a.tracks ??= axisTracks(a)).push(created);
     activeLane = (lane ?? created).id;
-    selected = insert(a, k, t, activeLane);
+    selected = insert(a, k, t, activeLane, kind);
   });
 }
 function solo() {
@@ -498,7 +506,11 @@ function lanes() {
   root.replaceChildren();
   input('scrub').max = String(Math.ceil(end * 60));
   const definitions = axisTracks(axis);
-  function trackActions(lane?: AxisTrack): [string, () => void][] {
+  function pickClip(lane: AxisTrack, time: number) {
+    chooseAsset(`插入${trackKindNames[lane.kind]} · ${Math.round(time*60)} F`,
+      choicesFor(lane.kind).map(([id,name]) => ({kind:lane.kind,id,name})),r => add(r.id,time,lane));
+  }
+  function trackActions(lane?: AxisTrack, time = frame/60): [string, () => void][] {
     const kind = lane?.kind ?? select('kind').value as TrackKind;
     const create = () => trackDialog({ id: unique(), kind, name: trackKindNames[kind] }, true, (next) => {
       edit((a) => {
@@ -509,6 +521,7 @@ function lanes() {
     });
     const actions: [string, () => void][] = [['增加轨道…', create]];
     if (!lane) return actions;
+    actions.unshift(['插入片段…', () => pickClip(lane,time)]);
     actions.push(['编辑轨道…', () => trackDialog(lane, false, (next) =>
       edit((a) => { a.tracks = axisTracks(a).map((l) => l.id === lane.id ? next : l); }))]);
     actions.push([lane.muted ? '启用轨道' : '静音轨道', () => edit((a) => {
@@ -549,7 +562,8 @@ function lanes() {
     root.append(wrap);
     wrap.oncontextmenu = (ev) => {
       ev.stopPropagation();
-      menu(ev, trackActions(lane));
+      const time = ev.target === track ? Math.max(0,(ev.clientX-track.getBoundingClientRect().left)/track.clientWidth*end) : frame/60;
+      menu(ev, trackActions(lane,time));
     };
     if (lane) wrap.addEventListener('pointerdown', () => {
       activeLane = lane.id;
@@ -563,11 +577,17 @@ function lanes() {
       }
     };
     track.ondragover = (e) => e.preventDefault();
+    if (lane) {
+      const plus = command('＋', () => pickClip(lane,frame/60));
+      plus.title = `插入${lane.name}片段`; label.append(plus);
+      track.ondblclick = ev => { if (ev.target === track) pickClip(lane,(ev.clientX-track.getBoundingClientRect().left)/track.clientWidth*end); };
+    }
     track.ondrop = (e) => {
       e.preventDefault();
-      const k = e.dataTransfer?.getData('text/plain');
-      if (k && lane && e.dataTransfer?.getData('application/x-dungeonrush-asset') === select('kind').value)
-        add(k, ((e.clientX - track.getBoundingClientRect().left) / track.clientWidth) * end, lane);
+      const ref = dropRef(e);
+      if (!ref || !lane) return;
+      if (ref.kind !== lane.kind || !choicesFor(lane.kind).some(([id]) => id === ref.id)) return report(`此轨道需要兼容的${trackKindNames[lane.kind]}`);
+      add(ref.id, ((e.clientX - track.getBoundingClientRect().left) / track.clientWidth) * end, lane);
     };
     return track;
   }
@@ -662,7 +682,8 @@ function lanes() {
       const start = e.clientX;
       const authored = axis.clips.find((c) => c.key === key);
       const rect = b.getBoundingClientRect();
-      const resize = !!authored && e.clientX >= rect.right - 8;
+      const resize = !!authored && e.clientX >= rect.right - 7;
+      const trimLeft = !!authored && e.clientX <= rect.left + 7;
       b.setPointerCapture(e.pointerId);
       b.onpointermove = (v) => {
         if (resize) b.style.width = `${Math.max(10, rect.width + v.clientX - start)}px`;
@@ -678,7 +699,17 @@ function lanes() {
             edit((a) => {
               a.clips.find((c) => c.key === key)!.duration = Math.max(1 / 60, snap(authored.duration + delta));
             });
-          else edit((a) => moveKey(a, key, t + delta));
+          else if (trimLeft && authored) edit(a => {
+            const c = a.clips.find(v=>v.key===key)!;
+            const shift = Math.round(Math.max(-c.at,-c.trim/c.speed,Math.min(c.duration-1/60,delta))*60)/60;
+            c.trim = Math.max(0,c.trim+shift*c.speed); c.at = snap(c.at+shift); c.duration = Math.max(1/60,c.duration-shift);
+          });
+          else edit((a) => {
+            moveKey(a, key, t + delta);
+            const dst = document.elementFromPoint(v.clientX,v.clientY)?.closest<HTMLElement>('.lane')?.dataset.row;
+            const item = a.clips.find(i=>i.key===key) ?? a.events.find(i=>i.key===key);
+            if (item && dst && axisTracks(a).some(l=>l.id===dst && l.kind===itemKind(item))) item.track=dst;
+          });
         }
       };
     };
@@ -749,8 +780,10 @@ function fields() {
     assetReference(panel, {
       label, kind, id, choices, replace, report,
       thumbnail: (key, force) => thumbnail(kind, key, force),
-      selected: () => select('kind').value === kind ? asset : undefined,
+      selected: () => drawer?.selected()?.kind === kind ? drawer.selected()?.id : undefined,
+      open: key => openAsset({kind,id:key}),
       locate: (key) => {
+        drawer.locate({kind,id:key});
         select('kind').value = kind;
         input('favorites').checked = false;
         input('searchAsset').value = key;
@@ -1092,7 +1125,6 @@ function render() {
   el('skillId').textContent = axis.id;
   el('name').textContent = abilityName(definition(axis.id));
   fields();
-  assets();
   lanes();
   el<HTMLButtonElement>('undo').disabled = !undo.length;
   el<HTMLButtonElement>('redo').disabled = !redo.length;
@@ -1336,9 +1368,99 @@ setupObjects({
     }
   },
 });
-el('unitHome').onclick = () => openObject('unit');
-el('fxHome').onclick = () => openObject('fx', fxIds().includes(asset) ? asset : undefined);
+const assetPageHost = document.createElement('section');
+assetPageHost.id = 'assetPageHost'; document.body.append(assetPageHost);
+const opened = new Map<string,AssetEntry>();
+const unitCatalog = () => {
+  const all = units();
+  for (const o of projectObjects()) if (o.kind==='unit') all.set(o.id,o);
+  return all;
+};
+function assetEntries(): AssetEntry[] {
+  const list: AssetEntry[] = [];
+  for (const [id,base] of baseline) {
+    const a=drafts.get(id)??base;
+    list.push({kind:'skill',id,name:abilityName(definition(id)),folder:category(id)});
+    for (const [i,f] of (a.flows??[]).entries()) list.push({kind:'flow',id:`${id}#${i}`,name:f.name,folder:f.owner});
+  }
+  for(const u of unitCatalog().values()) {
+    list.push({kind:'unit',id:u.id,name:u.name,folder:u.player?'职业':'敌人'});
+    if (u.id===u.model) list.push({kind:'model',id:u.id,name:u.name,folder:u.visual.archetype});
+  }
+  const fx = new Map(choicesFor('fx')); for(const o of projectObjects()) if(o.kind==='fx')fx.set(o.id,o.name);
+  for(const [id,name] of fx) list.push({kind:'fx',id,name,folder:id.split('/')[0]===id?'特效':id.split('/')[0]});
+  for(const id of Object.keys(motionAssets)) list.push({kind:'motion',id,name:id,folder:'动作'});
+  for(const [id,name] of Object.entries(effects))list.push({kind:'battle',id,name,folder:'战斗事件'});
+  for(const it of ITEM_BASES)list.push({kind:'gear',id:it.id,name:it.name,folder:it.slot});
+  return list;
+}
+function markTab(r:AssetEntry) {
+  opened.set(refKey(r),r);
+  el('assetTabs').replaceChildren(...[...opened.values()].map(v=>{
+    const b=command(v.name,()=>openAsset(v));b.title=v.id;b.ariaCurrent=String(refKey(v)===refKey(r));return b;
+  }));
+}
+function openAsset(r:AssetRef, key?:string) {
+  const entry = 'name' in r ? r as AssetEntry : assetEntries().find(v=>refKey(v)===refKey(r));
+  if(!entry)return report('找不到资产 '+r.id);
+  stop(); markTab(entry); assetPageHost.replaceChildren();
+  if (r.kind==='skill') {
+    showWorkspace('skill'); if(axis.id!==r.id)changeSkill(r.id); else {load();render();}
+    if(key){selected=key;fields();lanes();} seek(frame);
+  } else if(r.kind==='unit'||r.kind==='fx')openObject(r.kind,r.id);
+  else if(r.kind==='flow')openFlow(entry.name);
+  else if(r.kind==='battle'){showWorkspace('skill');add(r.id,frame/60,undefined,'battle');}
+  else if(r.kind==='model'||r.kind==='motion'){
+    document.body.dataset.page='model';
+    const all=unitCatalog(), m=r.kind==='model'?all.get(r.id):[...all.values()].find(u=>compatibleMotion(r.id,u.visual.archetype,enemyLooks.get(u.model)));
+    if(m)void modelPage(assetPageHost,m,r.kind==='motion'?r.id:undefined).catch(report);
+  } else {
+    document.body.dataset.page='gear'; const item=ITEM_BASES.find(x=>x.id===r.id)!;
+    const h=document.createElement('h2');h.textContent=item.name;assetPageHost.append(h,iconArt('item.'+item.id,item.icon));
+    const p=document.createElement('p');p.textContent=[item.slot,item.role,item.main,...item.secondaries].filter(Boolean).join(' · ');assetPageHost.append(p);
+  }
+}
+function showLinks(r:AssetEntry) {
+  const links=assetLinks([...baseline].map(([id,a])=>drafts.get(id)??a),[...unitCatalog().values()],projectObjects().filter(o=>o.kind==='fx'));
+  const d=dialogPage(r.name+' · 引用关系');
+  for(const [label,reverse] of [['引用的资产',false],['使用此资产',true]] as const){
+    const h=document.createElement('h3');h.textContent=label;d.append(h);
+    const matches=links.filter(l=>refKey(reverse?l.ref:l.owner)===refKey(r));
+    if(!matches.length)d.append('无');
+    for(const l of matches){const target=reverse?l.owner:l.ref;d.append(command(`${l.field} · ${target.id}`,()=>{d.close();openAsset(target,reverse?l.clip:undefined);}));}
+  }
+}
+const drawer=contentBrowser({entries:assetEntries,open:openAsset,starred:r=>starred(refKey(r)),
+  icon:r=>{
+    if(r.kind==='skill')return iconArt('skill.'+r.id,definition(r.id).icon??'◇');
+    if(r.kind==='gear')return iconArt('item.'+r.id,ITEM_BASES.find(v=>v.id===r.id)?.icon??'◇');
+    if(['fx','motion','unit','model'].includes(r.kind)){
+      const img=document.createElement('img');img.alt='';img.draggable=false;
+      const m=r.kind==='unit'||r.kind==='model'?units().get(r.id):undefined;
+      const job=m?motionThumb(m,m.motions.idle??'idle'):thumbnail(r.kind,r.id);
+      void job.then(url=>{img.src=url;}).catch(()=>{});return img;
+    }
+    return undefined;
+  },
+  context:(ev,r,refresh)=>{
+    const actions:[string,()=>void][]=[['打开编辑',()=>openAsset(r)],['查看引用',()=>showLinks(r)]];
+    if(r.kind==='skill') actions.push(['克隆',()=>createSkill(drafts.get(r.id)??baseline.get(r.id)!,id=>openAsset({kind:'skill',id}))]);
+    if(r.kind==='unit'||r.kind==='fx')actions.push(['克隆',()=>{openAsset(r);el('objClone').click();}]);
+    actions.push([starred(refKey(r))?'取消收藏':'收藏',()=>{favorite(refKey(r));refresh();}]);menu(ev,actions);
+  }});
+el('drawerToggle').onclick=()=>drawer.show(!document.body.classList.contains('drawer-open'));
+el('unitHome').onclick = () => {drawer.filter('unit');openAsset({kind:'unit',id:unitCatalog().keys().next().value!});};
+el('fxHome').onclick = () => {drawer.filter('fx');openAsset({kind:'fx',id:fxIds().includes(asset)?asset:fxIds()[0]});};
+document.addEventListener('keydown',e=>{
+  if(document.querySelector('dialog[open]')|| (e.target instanceof HTMLElement && e.target.matches('input,textarea,select,[contenteditable]')))return;
+  if(e.ctrlKey&&e.code==='Space'){e.preventDefault();el('drawerToggle').click();}
+  else if(document.body.dataset.page==='skill'&&e.ctrlKey&&['s','z','y','d'].includes(e.key.toLowerCase())){
+    e.preventDefault();el(({s:'save',z:e.shiftKey?'redo':'undo',y:'redo',d:'copy'} as Record<string,string>)[e.key.toLowerCase()]).click();
+  }
+});
+document.addEventListener('dr-open-asset',ev=>openAsset((ev as CustomEvent<AssetRef>).detail));
 el('skillHome').onclick = () => {
+  drawer.filter('skill');markTab({kind:'skill',id:axis.id,name:abilityName(definition(axis.id))});
   showWorkspace('skill');
   refreshObjects();
   if (preview) preview.unit = undefined;
@@ -1350,6 +1472,8 @@ input('favorites').onchange = () => showAssetPage(0);
 opts(select('group'), [['', '全部技能'], ...entries([...new Set([...axes.keys()].map(category))])]);
 skillList();
 render();
+markTab({kind:'skill',id:axis.id,name:abilityName(definition(axis.id))});
+drawer.show(true);
 status(`${axes.size} 个技能`);
 const saveSuite = serverPanel(
   suite,
