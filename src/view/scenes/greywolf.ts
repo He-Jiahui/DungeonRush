@@ -22,7 +22,7 @@ export class GreyWolfScene {
   private prepared = true;
   private ready: Promise<void> = Promise.resolve();
 
-  prepare(loadoutReady?:Promise<unknown>) {
+  prepare(loadoutReady?:Promise<unknown>, shareEditorQueue = false) {
     const generation = ++this.generation;
     this.prepared = false;
     this.nextShadow = 0;
@@ -30,7 +30,10 @@ export class GreyWolfScene {
     const textures=this.materials.ready();
     const preparation = this.native
       ? Promise.all([loadoutReady,textures]).then(()=>{
-        if(generation===this.generation)return this.native!.prepare(gfx.scene,gfx.camera,this.effectSamples);
+        const compile = async () => {
+          if(generation===this.generation)await this.native!.prepare(gfx.scene,gfx.camera,this.effectSamples);
+        };
+        return shareEditorQueue ? this.native!.enqueueWarm(compile) : compile();
       })
       : Promise.all([this.prepareGL(gfx,generation),textures]);
     this.ready = preparation.then(() => {

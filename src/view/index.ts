@@ -89,6 +89,7 @@ class View implements IView {
   private loadoutReady?: Promise<unknown>;
   private hubWarmTimer?: ReturnType<typeof setTimeout>;
   private hubLoadout = '';
+  private editorScene = false;
   private width = 1;
   private height = 1;
   private fps = 60;
@@ -98,6 +99,7 @@ class View implements IView {
   private readonly onLost = (): void => {
     this.lost = true;
     this.postShaders.clear();
+    this.fx?.clearPreviewWarmup();
   };
   private readonly onRestored = (): void => {
     this.lost = false;
@@ -111,7 +113,7 @@ class View implements IView {
       else if (m) m.needsUpdate = true;
     });
     // The donor restores its lights and render targets in its own canvas listener.
-    queueMicrotask(() => { this.referenceScene?.prepare(); });
+    queueMicrotask(() => { this.referenceScene?.prepare(undefined,this.editorScene); });
   };
 
   init(canvas: HTMLCanvasElement, settings: Settings): void {    if (this.renderer) this.dispose();
@@ -217,12 +219,13 @@ class View implements IView {
 
   showLoot(items:readonly import('../core/types').Item[]){if(this.session&&this.dungeon){this.scene.add(this.loot);this.loot.display(items,this.session.player.pos,this.dungeon.ground);}}
 
-  setSession(session: ISessionView | null): void {
+  setSession(session: ISessionView | null, preview = false): void {
     clearTimeout(this.hubWarmTimer);
     this.hubLoadout = '';
     this.lens.clear();
     this.preview=null;
     this.teardownSession();
+    this.editorScene = preview;
     this.session = session;
     if (!session || !(this.renderer || this.native) || !this.rig) return;
     const L = session.world.layout;
@@ -246,7 +249,7 @@ class View implements IView {
     if (this.actors) this.actors.ground = this.dungeon.ground;
     if (this.decals) this.decals.ground = this.dungeon.ground;
     if(this.native)this.native.spellSamples=spellSamplesFor(L.dungeonId);
-    this.loadoutReady = this.fx?.bind(session.world, session.playerId, this.dungeon, this.dungeon.ground);
+    this.loadoutReady = this.fx?.bind(session.world, session.playerId, this.dungeon, this.dungeon.ground, preview);
     const p = session.player;
     this.rig.reset(p.yaw, p.pos);
     if (this.native) {
@@ -282,7 +285,7 @@ class View implements IView {
         this.referenceScene.updateActors(this.actors, session.world.entities, 0);
         this.bars.end();
       }
-      this.referenceScene.prepare(this.loadoutReady);
+      this.referenceScene.prepare(this.loadoutReady,this.editorScene);
     }
     this.shadowAge = Infinity;
     if(this.renderer)this.renderer.shadowMap.needsUpdate = true;
@@ -290,19 +293,22 @@ class View implements IView {
 
   async entryReady() {
     const session = this.session;
+    const previewScene = this.editorScene && this.referenceScene;
+    const current = () => !!this.session && !this.lost &&
+      (this.session === session || (!!previewScene && this.referenceScene === previewScene));
     const ready = () => this.referenceScene?.entryReady() ?? this.standaloneScene?.ready;
     let sceneReady;
     do {
       sceneReady = ready();
       await Promise.all([sceneReady, this.loadoutReady]);
-      if (!session || session !== this.session || this.lost) return;
+      if (!current()) return;
     } while (sceneReady !== ready());
     // Shadows, height baking and native compositors select additional programs during a draw.
     // Exercise the actual entry camera under the loading dialog, without advancing simulation.
     this.referenceScene?.gfx.refreshHeightMap();
     if (this.native && !this.referenceScene && this.rig)
       await this.native.prepare(this.scene,this.rig.camera,this.fx?.shaderSamples(),this.standaloneScene?.entryTarget);
-    if (this.session !== session) return;
+    if (!current()) return;
     this.render(0, 0, 1);
     // The entry draw submits the first shadow and compositor work to the GPU.
     // Keep simulation under the loading dialog until that frame has finished.
@@ -349,13 +355,16 @@ class View implements IView {
     this.session = null;
   }
 
-  rewindPreview(session: ISessionView): void {
+  prewarmPreview(ids: readonly string[]) { return this.fx?.prewarmPreview(ids); }
+
+  rewindPreview(session: ISessionView, changedTake = false): void {
     this.session = session;
     this.lens.clear();
     this.preview = null;
-    this.fx?.rewindPreview(session.world);
+    this.fx?.rewindPreview(session.world, session.playerId);
     this.quarks?.clear();
-    this.actors?.rewindPreview(session.world);
+    if (changedTake) this.looks.clear();
+    this.actors?.rewindPreview(session.world, changedTake);
     this.overlay?.clear();
     this.numbers?.clear();
     this.time.value = 0;
@@ -591,7 +600,7 @@ class View implements IView {
       this.q = qualityProfile(settings.quality);
       this.applyQuality();
       this.dungeon?.setQuality(this.q);
-      this.referenceScene?.prepare(this.loadoutReady);
+      this.referenceScene?.prepare(this.loadoutReady,this.editorScene);
     }
   }
 

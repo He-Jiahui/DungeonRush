@@ -293,7 +293,7 @@ export class FxSystem {
     return s;
   }
 
-  bind(world: WorldView | null, playerId: number, dungeon: DungeonView | null, ground?: GroundFn) {
+  bind(world: WorldView | null, playerId: number, dungeon: DungeonView | null, ground?: GroundFn, preview = false) {
     this.ground = ground ?? (() => 0);
     // decals over uneven raised floor conform to it (layouts without elevation keep the flat quads)
     this.signatures.sceneId = world?.layout.theme.id ?? '';
@@ -302,18 +302,21 @@ export class FxSystem {
     if(world)this.contacts.preload();
     this.playerId = playerId;
     this.dungeon = dungeon;
-    if(world)return this.prewarmLoadout(world.party(true).flatMap(member=>Object.values(member.loadout)));
+    if(world)return this.prewarmLoadout(preview ? [] : world.party(true).flatMap(member=>Object.values(member.loadout)));
   }
 
   prewarmLoadout(ids:readonly string[]) {
     return this.referenceCasts.prepareLoadout(ids,this.d.renderer,this.d.native);
   }
+  prewarmPreview(ids:readonly string[]) { return this.referenceCasts.preparePreview(ids); }
+  clearPreviewWarmup() { this.referenceCasts.clearPreviewWarmup(); }
   drawNativeSpells(frame: import('./webgpu/frame').NativeFrame,camera:THREE.PerspectiveCamera) {
     this.referenceCasts.drawNative(frame,camera);
   }
 
-  rewindPreview(world: WorldView): void {
+  rewindPreview(world: WorldView, playerId: number): void {
     this.world = world;
+    this.playerId = playerId;
     this.reset(true);
   }
   reset(keepStages = false): void {

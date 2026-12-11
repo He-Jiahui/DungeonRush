@@ -576,7 +576,7 @@ body[data-page=flow] #flowLibrary { display: contents; }
 .flow-strip strong { font-size: 13px; }
 .flow-strip code { color: var(--soft); font-size: 11px; }
 #flowNow:not(:empty) { padding: 4px 12px; color: var(--accent); }
-.screen[data-loading]::after { content: '正在准备场景与着色器…'; position: absolute; inset: auto 12px 12px; width: fit-content; background: #151c18eb; color: #ece6d6; padding: 7px 10px; border: 1px solid var(--line); border-radius: 3px; font-size: 12px; pointer-events: none; }
+.screen[data-loading]::after { content: attr(data-loading); position: absolute; inset: auto 12px 12px; width: fit-content; background: #151c18eb; color: #ece6d6; padding: 7px 10px; border: 1px solid var(--line); border-radius: 3px; font-size: 12px; pointer-events: none; }
 body[data-page=flow] .flow-empty :is(.screen,.options,#flowNow,#log) { visibility: hidden; }
 .primary:hover { background: #f1ce92; color: #282219; }
 @media(max-width:1000px) {

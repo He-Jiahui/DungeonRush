@@ -2080,9 +2080,10 @@ export interface IView {
   /** create renderer, scene, camera rig, post-processing */
   init(canvas: HTMLCanvasElement, settings: Settings): void;
   /** build (or tear down, when null) the dungeon scene for a session */
-  setSession(session: ISessionView | null): void;
+  setSession(session: ISessionView | null, preview?: boolean): void;
+  prewarmPreview?(ids: readonly string[]): Promise<void> | undefined;
   /** Restart an editor take in the identical seeded layout, retaining the compiled scene. */
-  rewindPreview?(session: ISessionView): void;
+  rewindPreview?(session: ISessionView, changedTake?: boolean): void;
   setPreviewCamera?(position: {x:number;y:number;z:number}, target: {x:number;y:number;z:number}): void;
   entryReady?(): Promise<void> | undefined;
   /** feed sim events from the ticks stepped this frame (spawn VFX, shake, floating numbers…) */

@@ -22,6 +22,7 @@ import { KITS } from '../data';
 import { PreviewReplay } from './replay';
 import { PerspectiveCamera } from 'three';
 import { viewportControls } from './viewportControls';
+import { buildLayout } from '../run/layout';
 installContent();
 const players = new Map<string, ClassKey>();
 for (const k of KITS) for (const a of k.abilities) players.set(a.id, k.def.key);
@@ -57,6 +58,14 @@ export class Preview {
   private camera = new PerspectiveCamera(55, 1, .05, 250);
   private navigation: ReturnType<typeof viewportControls>;
   private framed = false;
+  private arena?: { seed: number; layout: ReturnType<typeof buildLayout> };
+  private layoutFor = (id: string, seed: number) => {
+    if (this.arena?.seed !== seed || this.arena.layout.dungeonId !== id) {
+      this.arena = {seed, layout: buildLayout(id,seed)};
+    }
+    // Each simulation owns its doors and collision cells; keep an untouched seed layout.
+    return structuredClone(this.arena.layout);
+  };
   private simFlow = '';
   private log: Preview['events'] = [];
   private actor!: Entity;
@@ -138,7 +147,7 @@ export class Preview {
         seed: this.seed,
         partyMode: 'solo',
       },
-      newProfile(this.settings), false,
+      newProfile(this.settings), false, this.layoutFor,
     ));
     const w = s.world,
       p = s.player;
@@ -197,7 +206,8 @@ export class Preview {
     if (route?.trigger === 'wounded' || route?.trigger === 'defend') this.actor.hp *= 0.45;
     this.actor.resource = Math.max(def.cost ?? 0, this.actor.stats.maxResource);
     this.frame = this.simFrame = 0;
-    this.replay = new PreviewReplay(s);
+    const sameArena = this.replay?.options.dungeonId === s.options.dungeonId && this.replay.options.seed === s.options.seed;
+    this.replay = new PreviewReplay(s, sameArena ? this.replay.world.layout : undefined);
     this.log = [];
     this.events.length = 0;
     w.onEvent((e) => this.record(e));
@@ -211,14 +221,48 @@ export class Preview {
     this.simFlow = this.flowState;
     this.replay.record([], this.simFlow, this.target.id, this.log.length);
     this.replay.show(0);
-    this.view.setSession(this.replay);
-    this.prepareScene(s);
+    if (sameArena) this.view.rewindPreview!(this.replay, true);
+    else this.view.setSession(this.replay, true);
+    this.prepareScene(s, !sameArena);
     this.paintShape();
   }
   private sceneGeneration = 0;
-  private prepareScene(s: IGameSession) {
+  private sceneReady?: Promise<void>;
+  private sceneQuality?: Settings['quality'];
+  private catalogue?: IterableIterator<string>;
+  private warmingCatalogue = false;
+  private lastActivity = 0;
+
+  private async warmCatalogue() {
+    if (this.warmingCatalogue || !this.catalogue) return;
+    this.warmingCatalogue = true;
+    try {
+      for (;;) {
+        await new Promise<void>(resolve => {
+          if (window.requestIdleCallback) window.requestIdleCallback(() => resolve(), {timeout:1000});
+          else window.setTimeout(resolve, 32);
+        });
+        if (document.hidden || !this.visible || this.preparing || performance.now() - this.lastActivity < 300) {
+          await new Promise(resolve => setTimeout(resolve, 350));
+          continue;
+        }
+        // Skip shared, already-hot variants in small batches. Leave at most one
+        // background skill in the compiler queue when the user requests another.
+        for (let i = 0; i < 8; i++) {
+          const next = this.catalogue.next();
+          if (next.done) { this.catalogue = undefined; return; }
+          const job = this.view.prewarmPreview?.([next.value]);
+          if (job) {
+            await job.catch(error => console.warn('预热特效', next.value, error));
+            break;
+          }
+        }
+      }
+    } finally { this.warmingCatalogue = false; }
+  }
+  private prepareScene(s: IGameSession, newScene: boolean) {
     const generation = ++this.sceneGeneration;
-    this.view.resize(this.canvas.parentElement!.clientWidth, this.canvas.parentElement!.clientHeight);
+    if (newScene) this.view.resize(this.canvas.parentElement!.clientWidth, this.canvas.parentElement!.clientHeight);
     if (!this.framed) {
       const {x,z} = s.player.pos, y = s.player.pos.y ?? 0;
       this.navigation.target.set(x, y+1.2, z);
@@ -226,16 +270,35 @@ export class Preview {
       this.navigation.update();
       this.framed = true;
     }
-    this.preparing = true;
     const screen = this.canvas.parentElement!;
-    screen.dataset.loading = 'true';
-    Promise.resolve(this.view.entryReady?.()).catch(error => {
-      if (this.session === s) console.error(error);
+    if (newScene || this.sceneQuality !== this.quality) {
+      this.sceneQuality = this.quality;
+      const ready = Promise.resolve(this.view.entryReady?.()).finally(() => {
+        if (this.sceneReady === ready) this.sceneReady = undefined;
+      });
+      this.sceneReady = ready;
+      this.catalogue = axes.keys();
+    }
+    const ids = this.flow?.steps ?? [this.axis.id];
+    // The native scene compiler and spell samples both bind scratch render targets.
+    // Finish the initial scene pass before giving the same device to spell warm-up.
+    const warm = () => this.sceneGeneration === generation ? this.view.prewarmPreview?.(ids) : undefined;
+    const ready = this.sceneReady ? this.sceneReady.then(warm) : warm();
+    this.preparing = !!ready;
+    if (!ready) {
+      delete screen.dataset.loading;
+      void this.warmCatalogue();
+      return;
+    }
+    screen.dataset.loading = this.sceneReady ? '正在准备预览场景…' : '正在预热此技能的特效…';
+    ready.catch(error => {
+      if (this.sceneGeneration === generation) console.error(error);
     }).finally(() => {
       if (this.sceneGeneration !== generation) return;
       this.preparing = false;
       delete screen.dataset.loading;
       this.paint();
+      void this.warmCatalogue();
     });
   }
   private fireStep() {
@@ -330,6 +393,7 @@ export class Preview {
     );
   }
   seek(frame: number) {
+    this.lastActivity = performance.now();
     this.requestedFrame = frame;
     if (!this.visible) return;
     if (this.dirty) this.reset();

@@ -1,7 +1,7 @@
 import type {ClarityGovernor} from '../clarity';
 import {PropagationLayer} from './propagationLayer';
-import { AuthoredParticles, authoredSourceClip, emitterPoints, expandFx, placeLeaf, type Leaf } from '../../objects/render';
-import { sourceDuration, fxObject } from '../../objects/catalog';
+import { AuthoredParticles, authoredSourceClip, emitterPoints, expandFx, impactClip, placeLeaf, type Leaf } from '../../objects/render';
+import { fxObject } from '../../objects/catalog';
 import * as THREE from 'three';
 import { axes, liveClips, type AxisClip } from '../../timeline/axis';
 import { parts, spells } from '../../timeline/assets';
@@ -43,21 +43,7 @@ export class AxisEffects {
   handle(e: SimEvent, w: WorldView, age = 0, only?: string, preview?: AxisClip[], resolve = fxObject) {
     if(e.type==='skillLink'||e.type==='skillWave'){this.propagation.handle(e,!!this.d.settings().reduceFlash);return;}
     if (e.type === 'objectFx') {
-      const clip: AxisClip = {
-        key: 'impact',
-        kind: 'fx',
-        asset: e.asset,
-        trigger: 'release',
-        at: 0,
-        duration: sourceDuration(e.asset),
-        anchor: 'ground',
-        offset: [0, 0.05, 0],
-        yaw: 0,
-        scale: 1,
-        speed: 1,
-        trim: 0,
-        blend: 0,
-      };
+      const clip = impactClip(e.asset);
       this.handle(
         {
           type: 'abilityRelease',

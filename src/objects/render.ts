@@ -7,6 +7,12 @@ export type Leaf = {
   nodes: { fx: FxObject; origin: number; rate: number }[];
   emitter?: Emitter;
 };
+export function impactClip(asset: string): AxisClip {
+  return {
+    key: 'impact', kind: 'fx', asset, trigger: 'release', at: 0, duration: sourceDuration(asset),
+    anchor: 'ground', offset: [0,.05,0], yaw: 0, scale: 1, speed: 1, trim: 0, blend: 0,
+  };
+}
 /** A replaced source spell plays the authored layers under its catalogue ID. */
 export function authoredSourceClip(axis: SkillAxis): AxisClip | undefined {
   const source = axis.source;

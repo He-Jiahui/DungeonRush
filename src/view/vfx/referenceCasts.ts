@@ -1,6 +1,7 @@
-import {axes,liveClips} from '../../timeline/axis';
+import {axes,liveClips,liveEvents} from '../../timeline/axis';
 import {fxObject} from '../../objects/catalog';
-import {authoredSourceClip, expandFx} from '../../objects/render';
+import {authoredSourceClip, expandFx, impactClip} from '../../objects/render';
+import { effectPayloads } from '../../core/effectPayloads';
 import {spells} from '../../timeline/assets';
 import {roomCastById} from '../../run/beats/casts';
 import * as THREE from 'three';
@@ -52,8 +53,12 @@ function sourcesForLoadout(id:string):Source[] {
   const axis=axes.get(id), base=sourceForAbility(id);
   const replacement=axis && authoredSourceClip(axis);
   const sources=base && !replacement && axis?.sourceGain!==0 ? [base] : [];
-  const clips=axis?liveClips(axis):[];
-  for(const clip of replacement ? [...clips,replacement] : clips){
+  const clips=axis?[...liveClips(axis)]:[];
+  if (replacement) clips.push(replacement);
+  if (axis) for (const effect of effectPayloads(liveEvents(axis).map(key=>key.effect))) {
+    if (effect.type==='scatter' && effect.impactFx) clips.push(impactClip(effect.impactFx));
+  }
+  for(const clip of clips){
     if(clip.kind!=='fx')continue;
     for(const leaf of expandFx(clip)){
       const source=!leaf.emitter && spells.get(leaf.clip.asset);
@@ -98,6 +103,10 @@ export class ReferenceCasts {
   private readonly nodePrograms = new NodeSpellWarmup(this.nodes);
   private readonly nativeGLSLPrograms = new NodeSpellWarmup(this.glsl);
   private loadoutKey = '';
+  // In the editor, a cast stays available after switching away. Track work by the
+  // actual sampled variant, so edits to the same skill ID discover new dependencies.
+  private previewReady = new Set<string>();
+  private previewPending = new Map<string, Promise<void>>();
   private host?: THREE.WebGLRenderer;
   private native?:NativeFrame;
   private readonly surface = new THREE.Mesh(new THREE.BufferGeometry(),
@@ -203,19 +212,49 @@ export class ReferenceCasts {
     return this.prepareSources(loadoutSources(ids),host,native);
   }
   private prepareSources(variants:ReturnType<typeof loadoutSources>,host?:THREE.WebGLRenderer,native?:NativeFrame) {
-    const generation=this.programs.generation;
     const jobs: Promise<unknown>[] = [];
     for(const {id,source} of variants.values()){
-      const loaded=loadSourceSpell(source.family,source.key);
-      const job=host || native ? track(loaded.then(lib=>{
-        if(generation!==this.programs.generation)return;
-        const distance=source.placement==='line'?Math.max(1.5,(hasAbility(id)?getAbility(id):roomCastById.get(id)!).range):0;
-        if(native)return this.warmNative(native,lib,distance);
-        return (lib.nodeRenderer ? this.nodePrograms : this.programs).request(host,lib,distance);
-      })) : loaded;
+      const job=this.prepareSource(id,source,host,native);
       jobs.push(job.catch(error=>console.error(`Prepare spell ${id}`,error)));
     }
     return Promise.all(jobs);
+  }
+  private prepareSource(id:string,source:Source,host?:THREE.WebGLRenderer,native?:NativeFrame) {
+    const generation=this.programs.generation;
+    const loaded=loadSourceSpell(source.family,source.key);
+    if(!host && !native)return loaded;
+    return track(loaded.then(lib=>{
+      if(generation!==this.programs.generation)return;
+      const distance=source.placement==='line'?Math.max(1.5,(hasAbility(id)?getAbility(id):roomCastById.get(id)!).range):0;
+      if(native)return this.warmNative(native,lib,distance);
+      return (lib.nodeRenderer ? this.nodePrograms : this.programs).request(host,lib,distance);
+    }));
+  }
+  preparePreview(ids:readonly string[]) {
+    const jobs:Promise<void>[]=[];
+    for(const [variant,{id,source}] of loadoutSources(ids)){
+      const key=`${this.native?.spellSamples ?? 0}:${variant}`;
+      if(this.previewReady.has(key))continue;
+      let job=this.previewPending.get(key);
+      if(!job){
+        job=this.prepareSource(id,source,this.host,this.native).then(()=>{
+          if(this.previewPending.get(key)===job)this.previewReady.add(key);
+        }).finally(()=>{
+          if(this.previewPending.get(key)===job)this.previewPending.delete(key);
+        });
+        this.previewPending.set(key,job);
+      }
+      jobs.push(job);
+    }
+    return jobs.length ? Promise.all(jobs).then(()=>{}) : undefined;
+  }
+  clearPreviewWarmup() {
+    this.previewPending.clear();
+    this.previewReady.clear();
+    this.programs.retain(new Set());
+    this.nodePrograms.retain(new Set());
+    this.nativeGLSLPrograms.retain(new Set());
+    this.loadoutKey='';
   }
   prepareLoadout(ids:readonly string[],host?:THREE.WebGLRenderer,native?:NativeFrame) {
     this.host = host;

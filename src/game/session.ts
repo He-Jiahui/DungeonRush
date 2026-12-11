@@ -105,7 +105,7 @@ export function defaultSeed(options: RunOptions): number {
   return hashString(key);
 }
 
-export function createSession(options: RunOptions, profile: Profile, observe = true): IGameSession {
+export function createSession(options: RunOptions, profile: Profile, observe = true, layoutFor = buildLayout): IGameSession {
   installContent();
   const playerCls = playerClassOf(options);
   const party: { seat: PartySeat; cls: ClassKey }[] = [{ seat: options.role, cls: playerCls }];
@@ -125,7 +125,7 @@ export function createSession(options: RunOptions, profile: Profile, observe = t
   const plan = options.partyMode === 'party' ? localGearPlan(profile,playerCls,companions,options.role,companionSpecs) : {};
   return assemble(options, party, companionOrdinalsFor(companionSeats(options.role), companions), (seat, cls) =>
     meta.buildMemberSpec(profile, cls, { isPlayer: seat === options.role, playerRole: playerCls,loan:plan[seat] && plannedItems(plan[seat]),spec:seat===options.role?options.spec:companionSpecs[seat],loadout:seat===options.role?options.loadout:undefined }),
-  observe);
+  observe, layoutFor);
 }
 export function createLanSession(
   options: RunOptions,
@@ -192,10 +192,11 @@ function assemble(
   ordinals: Partial<Record<PartySeat, number>>,
   specFor: (seat: PartySeat, cls: ClassKey) => PartyMemberSpec,
   observe = true,
+  layoutFor = buildLayout,
 ): IGameSession {
   options = {...options, depth:sealDepth(options.depth)};
   const seed = options.seed ?? defaultSeed(options);
-  const layout = buildLayout(options.dungeonId, seed);
+  const layout = layoutFor(options.dungeonId, seed);
   const world = createWorld({layout,seed,depth:options.depth});
 
   const fwd = yawDir(layout.spawnYaw);

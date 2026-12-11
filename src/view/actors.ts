@@ -57,6 +57,7 @@ export class ActorView {
   readonly bodyCeiling = { value: 100 };
   private socketOffsets?:Record<string,V3>;
   readonly id: number;
+  readonly definitionId: string;
   readonly tpl: RigTemplate;
   motion: CharacterMotion | null;
   beastMotion: BeastMotion | null;
@@ -127,7 +128,9 @@ export class ActorView {
   stepped = false;
 
   constructor(e: ReplicatedEntity, tpl: RigTemplate, fresh: boolean, private readonly frost?: () => ArtMap, paint?: THREE.Texture) {
-    this.id = e.id;this.socketOffsets=unitObject(e.classKey??e.defId)?.sockets;
+    this.id = e.id;
+    this.definitionId = e.classKey ?? e.defId;
+    this.socketOffsets=unitObject(this.definitionId)?.sockets;
     this.tpl = tpl;
     this.beastMotion=BeastMotion.forRig(tpl);
     this.motion=tpl.archetype==='humanoid'||tpl.archetype==='golem'||tpl.look==='mounted'?new CharacterMotion(tpl):null;
@@ -241,6 +244,7 @@ export class ActorView {
   }
 
   resetPreviewPose(e: ReplicatedEntity) {
+    this.socketOffsets = unitObject(e.classKey ?? e.defId)?.sockets;
     if (this.motion) this.motion = new CharacterMotion(this.tpl);
     this.beastMotion = BeastMotion.forRig(this.tpl);
     this.prevX = this.currX = this.x = e.pos.x;
@@ -753,12 +757,14 @@ export class ActorManager {
     this.lastTick = -1;
   }
 
-  rewindPreview(world: WorldView): void {
+  rewindPreview(world: WorldView, changedTake = false): void {
     this.ghosts.clear();
+    if (changedTake) this.started = false;
     this.lastTick = -1;
     for (const [id, v] of this.views) {
       const e = world.getEntity(id);
-      if (!e) {
+      if (!e || (changedTake && (v.definitionId !== (e.classKey ?? e.defId) ||
+        v.scale !== Math.max(.2, e.visual.scale ?? 1) || v.tpl !== this.lib.get(e.visual,e.defId,e.classKey,this.low)))) {
         v.dispose();
         this.views.delete(id);
         continue;

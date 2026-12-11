@@ -1,6 +1,6 @@
 import {
   replicatedKeys, type Entity, type IGameSession, type ISessionView, type ReplicatedEntity,
-  type SimEvent, type WorldView, type RestoredCast,
+  type SimEvent, type WorldView, type RestoredCast, type DungeonLayout,
 } from '../core/types';
 import { Grid } from '../sim/geometry';
 import { castHistory } from '../core/castHistory';
@@ -53,11 +53,11 @@ export class PreviewReplay implements ISessionView {
   get options() { return this.source.options; }
   get playerId() { return this.source.playerId; }
   get player() { return Object.assign(this.world.getEntity(this.playerId)!, { intent: this.world.state.intent }); }
-  constructor(private source: IGameSession) {
+  constructor(private source: IGameSession, existingLayout?: DungeonLayout) {
     this.history = castHistory(source.world);
     // Door collisions on screen must follow the playhead independently of the simulation frontier.
     const layout = source.world.layout;
-    this.world = new ReplayWorld({...layout, solid:layout.solid.slice(), doors:structuredClone(layout.doors)});
+    this.world = new ReplayWorld(existingLayout ?? {...layout, solid:layout.solid.slice(), doors:structuredClone(layout.doors)});
   }
   record(events: SimEvent[], flow: string, target: number, logLength: number) {
     if (this.frames.length % 30 === 0) this.checkpoints.push(this.history.at(this.source.world.time));
