@@ -53,14 +53,14 @@ export async function instantiateModel(model: ImportedModel) {
     if (o instanceof THREE.Bone) bones.push(o);
   });
   let current: THREE.AnimationAction | undefined;
-  function action(id: string) {
+  function action(id: string,blend=.1) {
     const i = model.motions.findIndex((m) => m.id === id),
       clip = gltf.animations[i];
     if (!clip) return;
     const next = mixer.clipAction(clip);
     if (next !== current) {
-      current?.fadeOut(0.1);
-      next.reset().fadeIn(0.1).play();
+      if(blend>0)current?.fadeOut(blend);else current?.stop();
+      next.reset();if(blend>0)next.fadeIn(blend);next.play();
       current = next;
     }
     return next;

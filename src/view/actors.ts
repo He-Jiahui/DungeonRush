@@ -604,8 +604,8 @@ export class ActorView {
       const axis=e.action&&importedAxes.get(e.action.abilityId);
       const t=axis&&e.action?actionTime(e.action,axis):0;
       const layer=axis&&activeClips(axis).filter(c=>c.kind==='motion'&&c.asset.startsWith(unit!.model+'/')&&t>=startTime(axis,c)&&t<startTime(axis,c)+c.duration).at(-1);
-      if(layer&&axis){const a=this.imported.action(layer.asset);if(a)a.time=layer.trim+(t-startTime(axis,layer))*layer.speed;this.imported.mixer.update(0);}
-      else {if(clip)this.imported.action(clip);this.imported.mixer.update(simDt);}
+      if(layer&&axis){const a=this.imported.action(layer.asset,e.action?.blendSeconds);if(a)a.time=layer.trim+(t-startTime(axis,layer))*layer.speed;this.imported.mixer.update(0);}
+      else {if(clip)this.imported.action(clip,e.action?.blendSeconds);this.imported.mixer.update(simDt);}
     }
 
     // materials

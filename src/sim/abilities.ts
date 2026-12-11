@@ -204,15 +204,16 @@ export function checkUse(w: World, e: Entity, requested: string, aim: AimInput |
   if (e.silenced && !w.isBasic(e, id)) return { check: 'cc', state };
   const a = e.action;
   if (a) {
+    const transition=graphRequest(w,e,requested);
     if (a.phase === 'recovery') {
       const prev = findState(e, a.abilityId);
       const motion=prev?.def.motion;
       const progress=motion&&motion.recover>0?a.t*motion.recover/Math.max(a.duration,1e-9):0;
       const chainOpen=inWindow(prev?.def,a,'link') ?? (motion?progress+1e-8>=motion.link:a.t>=a.duration*CHAIN_CANCEL_AT);
-      const chainCut = (!!prev && prev.def.comboNext === id || !!graphRequest(w,e,requested)) && chainOpen;
+      const chainCut = transition?.interrupt || (!!prev && prev.def.comboNext === id || !!transition) && chainOpen;
       if(def.tags?.includes('dodge')&&!(inWindow(prev?.def,a,'dodge') ?? (!motion||progress+1e-8>=motion.dodge)))return {check:'busy',state};
       if (!def.cancelsRecovery && !chainCut) return { check: 'busy', state };
-    } else if (!def.cancelsWindup) {
+    } else if (!def.cancelsWindup && !transition?.interrupt) {
       return { check: 'busy', state };
     }
   }
@@ -239,7 +240,7 @@ function castTelegraph(def:AbilityDef,caster:Entity,yaw:number,point:Vec2,target
 }
 
 function beginAction(w: World, e: Entity, st: AbilityState, plan: UsePlan): void {
-  acceptGraphInput(w,e,st.def.id);
+  const transition=acceptGraphInput(w,e,st.def.id);
   const {def,potency,consume,mods,echo}=modifiedCast(e,st.def,w,plan.target);
   const r = w.rt(e);w.gear.beforeCast(e,def);
   packCast(w,e,def,true);
@@ -268,6 +269,7 @@ function beginAction(w: World, e: Entity, st: AbilityState, plan: UsePlan): void
   if (e.kind === 'player' && !plan.preserveLock && plan.target && plan.target.team !== e.team) e.targetId = plan.target.id;
   const telegraph = castTelegraph(def,e,plan.yaw,plan.aimPoint,plan.target);
   const action: ActionState = {
+    ...(transition?.blend!==undefined?{blendSeconds:transition.blend}:{}),
     castId: trace.id, abilityId: def.id, phase: 'windup', t: 0, duration: cast, yaw: plan.yaw, aimPoint: plan.aimPoint,
     targetId: plan.target ? plan.target.id : null, tickLeft: 0, telegraph,
   };

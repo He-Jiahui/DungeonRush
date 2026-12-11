@@ -80,6 +80,9 @@ export class CharacterMotion {
   private initial=true;
   private readonly target=pose();
   private readonly previous=pose();
+  private readonly transitionFrom=pose();
+  private transitionCast:number|undefined;
+  private transitionAge=0;
   private readonly rider:boolean;
   constructor(readonly rig:RigTemplate){this.rider=rig.look==='mounted';}
   onStart():void {this.released=false;this.releasedMotion=undefined;this.pulseTime=Infinity;this.gesture='ready';}
@@ -173,6 +176,12 @@ export class CharacterMotion {
     }
     const offset=this.rider?17:0;
     const inertia=this.initial?1:1-Math.exp(-dt*(this.gesture==='release'?40:20));
+    const authoredBlend=a?.blendSeconds;
+    if(a?.castId!==this.transitionCast){
+      this.transitionCast=a?.castId;this.transitionAge=0;
+      if(authoredBlend)for(let j=0;j<JOINTS;j++)this.transitionFrom[j].copy(this.previous[j]);
+    }
+    this.transitionAge+=dt;
     for(let j=0;j<JOINTS;j++){
       if(this.rider&&(j===0||j>=10))continue;
       const bone=bones[offset+j+1];
@@ -182,7 +191,10 @@ export class CharacterMotion {
       const detail=Math.max(contactWeight,j>=4&&j<=9&&!disabled?(upper ? .12 : .19):0);
       proc.copy(bone.quaternion);this.target[j].slerp(proc,detail);
       const accentWeight=sourcePose&&j<10&&this.gesture==='release'?1:inertia;
-      this.previous[j].slerp(this.target[j],Math.max(contactWeight,accentWeight));bone.quaternion.copy(this.previous[j]);
+      if(authoredBlend!==undefined&&this.transitionAge<=authoredBlend&&authoredBlend>0)
+        this.previous[j].copy(this.transitionFrom[j]).slerp(this.target[j],clamp(this.transitionAge/authoredBlend));
+      else this.previous[j].slerp(this.target[j],authoredBlend===0?1:Math.max(contactWeight,accentWeight));
+      bone.quaternion.copy(this.previous[j]);
     }
     this.initial=false;
   }

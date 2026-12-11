@@ -19,29 +19,47 @@ export interface FlowEdge {
   end: number;
   priority: number;
   input: 'skill'|'repeat';
+  blend?: number;
+  interrupt?: boolean;
 }
 export function linearEdges(f:SkillFlow):FlowEdge[] {
   return f.steps.slice(1).map((to,i)=>({from:f.steps[i],to,condition:'always',minResource:0,start:0,end:f.window,priority:0,input:'skill'}));
 }
-interface GraphCursor {flow:SkillFlow; state:string; at:number; hit:boolean; cast?:number}
+interface GraphCursor {flow:SkillFlow; state:string; at:number; hit:boolean; cast?:number; taken?:number}
 const graphs=new WeakMap<Entity,GraphCursor>();
-const pending=new WeakMap<Entity,{flow:SkillFlow;id:string}>();
+const pending=new WeakMap<Entity,{flow:SkillFlow;id:string;index:number}>();
 export function acceptGraphInput(w:IWorld,e:Entity,id:string){
   const flow=graphs.get(e)?.flow;
-  if(flow&&graphEdges(w,e).some(edge=>edge.to===id))pending.set(e,{flow,id});else pending.delete(e);
+  const edge=flow&&graphEdges(w,e).find(edge=>edge.to===id);
+  if(flow&&edge)pending.set(e,{flow,id,index:flow.edges!.indexOf(edge)});else pending.delete(e);
+  return edge;
 }
 export function graphHit(e:Entity,skill:string,cast?:number) {
   const node=graphs.get(e);
   if(node?.state===skill && (node.cast===undefined||node.cast===cast))node.hit=true;
 }
+function edgeStatus(edge:FlowEdge,c:GraphCursor,e:Entity,age:number){
+  if(edge.from!==c.state&&edge.from!=='*')return '来源状态未激活';
+  if(age+1e-8<edge.start)return '等待窗口开放';
+  if(age>edge.end+1e-8)return '窗口已关闭';
+  if(e.resource<edge.minResource)return '资源不足';
+  if(edge.condition==='hit'&&!c.hit)return '等待命中';
+  if(edge.condition==='miss'&&c.hit)return '本段已命中';
+  if(edge.condition==='wounded'&&e.hp>=e.stats.maxHp)return '自身未受伤';
+  return '';
+}
 export function graphEdges(w:IWorld,e:Entity) {
   const c=graphs.get(e);
   if(!c||!acceptsFlow(e,c.flow,Number(e.custom.phase)||undefined))return [];
   const age=w.time-c.at;
-  return (c.flow.edges??[]).filter(edge=>(edge.from===c.state||edge.from==='*')&&age+1e-8>=edge.start&&age<=edge.end+1e-8
-    &&(edge.condition==='always'||edge.condition==='hit'&&c.hit||edge.condition==='miss'&&!c.hit
-      ||edge.condition==='resource'&&e.resource>=edge.minResource||edge.condition==='wounded'&&e.hp<e.stats.maxHp))
+  return (c.flow.edges??[]).filter(edge=>!edgeStatus(edge,c,e,age))
     .sort((a,b)=>b.priority-a.priority);
+}
+export function inspectFlow(w:IWorld,e:Entity){
+  const c=graphs.get(e);
+  if(!c)return;
+  const edges=c.flow.edges??[];
+  return {state:c.state,taken:c.taken,reasons:edges.map(edge=>edgeStatus(edge,c,e,w.time-c.at))};
 }
 export function graphRequest(w:IWorld,e:Entity,input:string) {
   const c=graphs.get(e);
@@ -94,7 +112,7 @@ export function flowRelease(
   const transition=pending.get(e);pending.delete(e);
   const nextGraph=transition?.id===def.id?transition.flow:undefined;
   const graph=nextGraph??def.flows?.find(f=>f.edges && f.steps[0]===def.id && acceptsFlow(e,f,phase)&&meetsTrigger(w,e,f));
-  if(graph)graphs.set(e,{flow:graph,state:def.id,at:w.time,hit:false,cast:e.action?.castId});
+  if(graph)graphs.set(e,{flow:graph,state:def.id,at:w.time,hit:false,cast:e.action?.castId,taken:nextGraph?transition?.index:undefined});
   else graphs.delete(e);
   const next: Active[] = [];
   for (const c of active.get(e) ?? []) {

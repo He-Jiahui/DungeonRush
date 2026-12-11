@@ -259,8 +259,16 @@ function tick(now: number) {
 }
 function clock() {
   if(activeFlow?.edges){
-    const running=preview?.flowState.match(/^状态 (\S+)/)?.[1];
-    for(const b of document.querySelectorAll<HTMLElement>('.flow-graph [data-state]'))b.classList.toggle('running',b.dataset.state===running);
+    const debug=preview.graphFrame;
+    for(const b of document.querySelectorAll<HTMLElement>('.flow-graph [data-state]'))b.classList.toggle('running',b.dataset.state===debug?.state);
+    for(const line of document.querySelectorAll<SVGPathElement>('.flow-graph path[data-edge]')){
+      const index=Number(line.dataset.edge);
+      const reason=debug?.reasons[index]??'等待起手';line.classList.toggle('last-transition',debug?.taken===index);
+      line.querySelector('title')!.textContent=reason||'条件已满足';
+    }
+    const note=document.querySelector<HTMLElement>('.flow-inspector [data-conditions]');
+    if(note)note.textContent=debug?activeFlow.edges.map((edge,i)=>({edge,reason:debug.reasons[i]})).filter(({edge})=>edge.from===debug.state||edge.from==='*')
+      .map(({edge,reason})=>`${edge.to} · ${reason||'条件已满足'}`).join('\n'):'';
   }
   el('flowNow').textContent = activeFlow ? activeFlow.name + ' · ' + (preview?.flowState ?? '') : '';
   el('time').textContent = `${frame} F · ${(frame / 60).toFixed(3)} s`;

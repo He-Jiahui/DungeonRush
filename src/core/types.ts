@@ -728,6 +728,8 @@ export interface AbilityState {
 
 export type ActionPhase = 'windup' | 'channel' | 'recovery';
 export interface ActionState {
+  /** Blend from the preceding graph pose for this many seconds. */
+  blendSeconds?:number;
   calledPackMember?:number|null;
   /** Host-assigned identity, stable from windup through any lingering payload. */
   castId?: number;

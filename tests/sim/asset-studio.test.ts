@@ -15,6 +15,7 @@ import {
   graphEdges,
   graphHit,
   graphRequest,
+  inspectFlow,
   acceptGraphInput,
   type SkillFlow,
 } from '../../src/timeline/flows';
@@ -153,4 +154,21 @@ test('replacing references leaves authored labels and unrelated IDs intact', () 
   assert.equal(fx.layers[0].asset, 'new');
   assert.equal(fx.name, 'old');
   assert.equal(fx.id, 'fx.demo');
+});
+test('a confirmed graph edge preempts a recovery and records the exact pose transition for replay',()=>{
+  const w=createWorld({layout:makeTestLayout(20,20),seed:9});
+  const root={...getAbility('tank.slam'),castTime:0,recovery:1,cost:0,targeting:'none' as const,effects:[],timedEffects:undefined,comboNext:undefined};
+  const next={...root,id:'tank.wall',cancelsRecovery:false};
+  const edge={from:'*',to:next.id,condition:'always' as const,minResource:1,start:.1,end:.25,priority:4,input:'skill' as const,blend:.18,interrupt:true};
+  const e=w.spawnPartyMember(makeTestMemberSpec('tank',{abilities:[root,next]}),{x:9,z:9},0);
+  e.brain=null;e.resource=e.stats.maxResource;
+  e.abilities.find(s=>s.def.id===root.id)!.def={...root,flows:[{owner:e.defId,name:'反击',steps:[root.id,next.id],trigger:'attack',window:1,edges:[edge]}]};
+  assert.ok(w.tryUseAbility(e,root.id));
+  assert.equal(inspectFlow(w,e)?.reasons[0],'等待窗口开放');
+  assert.equal(w.tryUseAbility(e,next.id),false);
+  for(let i=0;i<7;i++)w.step(1/60);
+  e.resource=0;assert.equal(inspectFlow(w,e)?.reasons[0],'资源不足');
+  e.resource=e.stats.maxResource;
+  assert.ok(w.tryUseAbility(e,next.id));assert.equal(e.action?.blendSeconds,.18);
+  assert.equal(inspectFlow(w,e)?.taken,0);assert.equal(inspectFlow(w,e)?.state,next.id);
 });

@@ -25,7 +25,7 @@ export function installFlowPanel(
     <aside class="inspector flow-inspector"><h2>连招属性</h2><section><h3></h3><p data-owner></p>
     <label>名称<input data-name></label><label>启动条件<select data-trigger></select></label>
     <label>续招时限 / 秒<input data-window type="number" step="0.1" min="0.1" max="120"></label>
-    <button data-apply>应用到技能草稿</button></section><output aria-live="polite"></output></aside>
+    <button data-apply>应用到技能草稿</button></section><output aria-live="polite"></output><div data-conditions></div></aside>
     <section class="flow-strip object-strip"><div class="transport"><h2>连招状态机</h2><button data-play class="primary">试放整套</button></div><div data-graph></div><ol hidden></ol></section>`;
   document.querySelector('main')!.append(dialog);
   const find = <T extends HTMLElement>(q: string) => dialog.querySelector<T>(q)!;
@@ -46,6 +46,7 @@ export function installFlowPanel(
     find<HTMLButtonElement>('[data-play]').disabled = !entry;
     find<HTMLElement>('section').hidden = !entry;
     find('output').textContent = '';
+    find('[data-conditions]').textContent='';
     find('ol').replaceChildren();
     if (!entry) {
       clear();

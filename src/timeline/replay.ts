@@ -12,14 +12,15 @@ function actorFrame(e: Entity): ReplicatedEntity {
   const { abilities, visual, ...changing } = state;
   return { ...structuredClone(changing), visual, abilities: abilities.map(slot => ({...slot})) };
 }
-function capture(s: IGameSession, events: SimEvent[], flow: string, target: number, logLength: number) {
+type GraphFrame=ReturnType<typeof import('./flows').inspectFlow>;
+function capture(s: IGameSession, events: SimEvent[], flow: string, target: number, logLength: number, graph?:GraphFrame) {
   const w = s.world;
   return {
     tick: w.tick, time: w.time, entities: w.entities.map(actorFrame),
     projectiles: structuredClone(w.projectiles), zones: structuredClone(w.zones),
     doors: w.layout.doors.map(d => d.open),
     run: structuredClone(s.run), intent: structuredClone(s.player.intent),
-    events: structuredClone(events), flow, target, logLength,
+    events: structuredClone(events), flow, target, logLength,graph,
   };
 }
 type RecordedFrame = ReturnType<typeof capture>;
@@ -59,9 +60,9 @@ export class PreviewReplay implements ISessionView {
     const layout = source.world.layout;
     this.world = new ReplayWorld(existingLayout ?? {...layout, solid:layout.solid.slice(), doors:structuredClone(layout.doors)});
   }
-  record(events: SimEvent[], flow: string, target: number, logLength: number) {
+  record(events: SimEvent[], flow: string, target: number, logLength: number, graph?:GraphFrame) {
     if (this.frames.length % 30 === 0) this.checkpoints.push(this.history.at(this.source.world.time));
-    this.frames.push(capture(this.source, events, flow, target, logLength));
+    this.frames.push(capture(this.source, events, flow, target, logLength,graph));
   }
   /** Keep recent contact, reaction and projectile events around the cursor, including
    * a short lead-in for their animation. Recover longer casts at their recorded age. */

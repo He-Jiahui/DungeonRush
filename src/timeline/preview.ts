@@ -1,7 +1,7 @@
 import { effectPayloads } from '../core/effectPayloads';
 import { meta } from '../meta';
 import type { SkillFlow } from './flows';
-import {graphEdges} from './flows';
+import {graphEdges,inspectFlow} from './flows';
 import { authored, type UnitObject } from '../objects/catalog';
 import { installContent } from '../content';
 import { allClasses, allEnemies, getAbility, hasAbility } from '../core/registry';
@@ -49,6 +49,7 @@ export type Scenario = 'hit' | 'miss' | 'interrupt';
 export class Preview {
   flow?: SkillFlow;
   flowState = '';
+  graphFrame:ReturnType<typeof inspectFlow>;
   private nextStep = 0;
   private graphState = '';
   private graphCount = 0;
@@ -233,7 +234,7 @@ export class Preview {
       if (!used) this.log.push({ frame: 0, type: '施放受限 · ' + w.canUse(this.actor, a.id) });
     }
     this.simFlow = this.flowState;
-    this.replay.record([], this.simFlow, this.target.id, this.log.length);
+    this.replay.record([], this.simFlow, this.target.id, this.log.length,route?.edges?inspectFlow(w,this.actor):undefined);
     this.replay.show(0);
     if (sameArena) this.view.rewindPreview!(this.replay, true);
     else this.view.setSession(this.replay, true);
@@ -434,7 +435,7 @@ export class Preview {
         this.session.world.interrupt(this.actor, { force: true });
       if (this.flow) this.fireStep();
       const events = this.session.step();
-      this.replay.record(events, this.flowState, this.target.id, this.log.length);
+      this.replay.record(events, this.flowState, this.target.id, this.log.length,this.flow?.edges?inspectFlow(this.session.world,this.actor):undefined);
     }
     this.simFlow = this.flowState;
     if (frame < this.frame || frame - this.frame > 60) {
@@ -456,6 +457,7 @@ export class Preview {
     }
     const state = this.replay.frames[frame];
     this.flowState = state.flow;
+    this.graphFrame=state.graph;
     this.events.length = Math.min(this.events.length, state.logLength);
     while (this.events.length < state.logLength) this.events.push(this.log[this.events.length]);
     this.paintShape();

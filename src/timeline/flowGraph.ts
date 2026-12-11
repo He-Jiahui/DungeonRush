@@ -72,6 +72,8 @@ export function flowGraph(host: HTMLElement, flow: SkillFlow, assets: AssetEntry
       line.setAttribute('fill', 'none');
       line.setAttribute('stroke', edgeIndex === i ? '#f5b348' : '#a0a7af');
       line.setAttribute('stroke-width', '5');
+      line.setAttribute('data-edge',String(i));
+      line.append(document.createElementNS(svg.namespaceURI,'title'));
       line.addEventListener('click', () => {
         edgeIndex = i;
         draw();
@@ -142,7 +144,7 @@ export function flowGraph(host: HTMLElement, flow: SkillFlow, assets: AssetEntry
         input.type = 'number';
         input.step = '.01';
       }
-      input.value = String(edge[key]);
+      input.value = String(edge[key]??0);
       l.append(label, input);
       detail.append(l);
       input.onchange = () => {
@@ -168,6 +170,10 @@ export function flowGraph(host: HTMLElement, flow: SkillFlow, assets: AssetEntry
     field('start', '开放秒');
     field('end', '截止秒');
     field('priority', '优先级');
+    field('blend','动作过渡 / 秒');
+    const interrupt=document.createElement('label'),override=document.createElement('input');
+    override.type='checkbox';override.checked=!!edge.interrupt;override.onchange=()=>{mutable()[edgeIndex].interrupt=override.checked;changed();};
+    interrupt.append(override,'窗口内抢占当前动作');detail.append(interrupt);
     field('minResource', '所需资源');
     detail.append(
       command('删除转移', () => {

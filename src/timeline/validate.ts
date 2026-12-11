@@ -68,7 +68,7 @@ export function validateAxis(
     for (const id of flow.steps)
       if (!axes.has(id) && !others?.ids.has(id)) throw Error(`连招 ${flow.name} 找不到技能 ${id}`);
     for(const edge of flow.edges??[])if((edge.from!=='*'&&!flow.steps.includes(edge.from))||!flow.steps.includes(edge.to)||
-      edge.start<0||edge.end<=edge.start||edge.end>120||edge.minResource<0)throw Error(`连招 ${flow.name} 转移节点或窗口无效`);
+      edge.start<0||edge.end<=edge.start||edge.end>120||edge.minResource<0||(edge.blend!==undefined&&(edge.blend<0||edge.blend>5)))throw Error(`连招 ${flow.name} 转移节点或窗口无效`);
   }
   if (a.rules && (a.rules.cooldown < 0 || (a.rules.cost ?? 0) < 0 || (a.rules.charges ?? 1) < 1))
     throw Error('技能冷却、消耗或充能无效');
