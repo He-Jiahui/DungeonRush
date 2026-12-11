@@ -1570,7 +1570,13 @@ function assetEntries(): AssetEntry[] {
   const environment=worldContent();
   for(const [id,name] of new Map([...BLUEPRINTS.map(b=>[nativeSceneId(b.info.id),b.info.name] as const),...environment.scenes.map(s=>[s.id,s.name] as const)]))list.push({kind:'scene',id,name,folder:'场景流程'});
   for(const d of environment.dungeons)list.push({kind:'dungeon',id:d.id,name:d.name,folder:'已注册地下城'});
-  for(const d of allStatuses())list.push({kind:'status',id:d.id,name:statusAssets.get(d.id)?.name??statusName(d.id),folder:d.aura||d.tags?.includes('aura')?'光环':d.dot||d.authoredModifiers?.some(m=>m.mode==='periodic'&&m.action==='damage')?'持续伤害':d.hot?'持续治疗':d.kind==='buff'?'正面效果':'负面效果'});
+  for(const d of allStatuses()){
+    const categories=[d.kind==='buff'?'正面效果':'负面效果'];
+    if(d.aura||d.tags?.includes('aura'))categories.push('光环');
+    if(d.dot||d.authoredModifiers?.some(m=>m.mode==='periodic'&&m.action==='damage'))categories.push('持续伤害');
+    if(d.hot||d.authoredModifiers?.some(m=>m.mode==='periodic'&&m.action==='heal'))categories.push('持续治疗');
+    list.push({kind:'status',id:d.id,name:statusAssets.get(d.id)?.name??statusName(d.id),folder:categories[0],categories});
+  }
   for(const it of ITEM_BASES)list.push({kind:'gear',id:it.id,name:it.name,folder:it.slot});
   return list;
 }

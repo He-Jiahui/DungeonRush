@@ -144,7 +144,7 @@ function washPool(w:World,z:Zone,m:HazardMeta,wash:NonNullable<Zone['def']['wash
 }
 
 function hitsTeam(team: Team, ownerId: number, e: Entity, affects: string): boolean {
-  if (e.id === ownerId) return false;
+  if (e.id === ownerId || e.custom.nonHittable) return false;
   switch (affects) {
     case 'allies':
       return e.team === team;

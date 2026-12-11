@@ -10,7 +10,7 @@ export function readStatusAsset(id:string):StatusAsset{
   if(authored)return structuredClone(authored);
   const d=getStatus(id);
   return structuredClone({id,base:id,name:d.name,description:d.description,kind:d.kind,duration:Number.isFinite(d.duration)?d.duration:null,
-    maxStacks:d.maxStacks,refresh:d.refresh,mods:d.mods,hot:d.hot,dot:d.dot,aura:d.aura,authoredModifiers:d.authoredModifiers});
+    maxStacks:d.maxStacks,refresh:d.refresh,mods:d.mods,hot:d.hot,dot:d.dot,aura:d.aura,auraTeam:d.auraTeam,auraRadius:d.auraRadius,tickRefresh:d.tickRefresh,authoredModifiers:d.authoredModifiers});
 }
 export function storeStatusAsset(record:StatusAsset){
   const row=structuredClone(record);

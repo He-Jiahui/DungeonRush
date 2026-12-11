@@ -18,3 +18,8 @@ test('each window hits entrants once, splits its batch, preserves its safe core,
  world.teleport(a,{x:18,z:10},0);run(world,.1);world.teleport(a,{x:10,z:12},0);run(world,.8);assert.equal(a.hp,hp-6);
  world.applyEffects(p,[{...vol,duration:0,splitDamage:false}]);assert.equal(a.hp,hp-18);assert.equal(safe.hp,hp);
 });
+test('an instantaneous friendly healing sphere heals each living ally in range without damaging enemies',()=>{
+ resetContent();const {world}=arena(),caster=member(world,'healer',[],10,10),ally=member(world,'tank',[],11,10),enemy=dummy(world,11,10);ally.hp-=35;enemy.hp-=35;const hp=enemy.hp;
+ world.applyEffects(caster,[{type:'hitVolume',duration:0,anchor:'caster',affects:'allies',follow:false,splitDamage:false,layers:[volumeLayer('sphere')],onHit:[{type:'heal',shape:{kind:'target'},amount:{base:10},canCrit:false}]}]);
+ assert.ok(ally.hp>ally.stats.maxHp-35);assert.equal(enemy.hp,hp);
+});

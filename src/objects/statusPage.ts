@@ -1,4 +1,4 @@
-﻿import {allAbilities,allStatuses,hasAbility,hasStatusDef} from '../core/registry';
+import {allAbilities,allStatuses,hasAbility,hasStatusDef} from '../core/registry';
 import type {StatKey} from '../core/types';
 import {statLabel} from '../ui/format';
 import {statusName} from '../ui/content';
@@ -27,7 +27,9 @@ export function statusPage(host:HTMLElement,id:string,onChange:(name:string)=>vo
     function check(parent:HTMLElement,label:string,value:boolean,set:(v:boolean)=>void){const input=document.createElement('input');input.type='checkbox';input.checked=value;input.onchange=()=>{set(input.checked);commit();};row(parent,label,input);}
     for(const [key,label] of [['name','名称'],['description','说明']] as const){const input=document.createElement('input');input.value=draft[key];input.onchange=()=>{draft[key]=input.value.trim();commit();};row(props,label,input);}
     choose(props,'分类',[['buff','正面效果'],['debuff','负面效果']],draft.kind,v=>draft.kind=v as StatusAsset['kind']);
-    check(props,'光环',!!draft.aura,v=>draft.aura=v);check(props,'永久持续',draft.duration===null,v=>draft.duration=v?null:5);
+    check(props,'光环',!!draft.aura,v=>draft.aura=v);
+    if(draft.aura){number(props,'光环半径（米）',draft.auraRadius??5,v=>draft.auraRadius=v,0);choose(props,'光环影响其他单位',[['allies','附近友军'],['enemies','附近敌军']],draft.auraTeam??'allies',v=>draft.auraTeam=v as StatusAsset['auraTeam']);}
+    check(props,'永久持续',draft.duration===null,v=>draft.duration=v?null:5);
     if(draft.duration!==null)number(props,'持续秒数',draft.duration,v=>draft.duration=v,0);
     number(props,'叠层上限',draft.maxStacks??1,v=>draft.maxStacks=v,1,'1');
     choose(props,'重复施加',[['replace','刷新持续时间'],['keep','保留剩余时间'],['extend','仅接受更长持续时间']],draft.refresh??'replace',v=>draft.refresh=v as StatusAsset['refresh']);

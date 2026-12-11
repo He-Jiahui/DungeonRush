@@ -778,6 +778,8 @@ export interface StatusDef {
   authoredModifiers?:import('../objects/statusAsset').StatusModifier[];
   tickRefresh?:boolean;
   aura?:boolean;
+  auraRadius?:number;
+  auraTeam?:'allies'|'enemies';
   grantCue?:'bloom'|'vow';
   guardSurface?:'front'|'covered'|'sanctuary';
   pattern?: string;

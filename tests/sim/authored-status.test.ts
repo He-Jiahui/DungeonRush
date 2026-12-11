@@ -28,3 +28,16 @@ test('native templates keep gameplay hooks across JSON round trips and reject br
   copy.authoredModifiers=[{mode:'periodic',action:'skill',skill:'missing',interval:1,target:'holder',radius:2,amount:constantMagnitude(1)}];
   assert.throws(()=>checkStatusAssets([copy],()=>true,()=>false));
 });
+test('overlapping allied auras add independently and leaving each radius removes only its modifiers',()=>{
+  resetContent();const {world}=arena(),a=member(world,'tank',[],5,5),b=member(world,'healer',[],7,5),target=member(world,'dps',[],6,5),enemy=dummy(world,6,6);
+  const before=target.stats.poise,hostile=enemy.stats.poise;
+  status({id:'test.aura',kind:'buff',aura:true,auraRadius:3,mods:[{stat:'poise',add:7}]});
+  world.applyStatus(a,'test.aura');world.applyStatus(b,'test.aura');assert.equal(target.stats.poise,before+14);assert.equal(enemy.stats.poise,hostile);
+  world.teleport(a,{x:20,z:20},0);run(world,.1);assert.equal(target.stats.poise,before+7);
+  world.removeStatus(b,'test.aura');assert.equal(target.stats.poise,before);
+});
+test('refreshing a periodic timer can restart its clock independently of stack count and remaining duration',()=>{
+  resetContent();const {world}=arena(),e=dummy(world,10,10);const hp=e.hp;
+  status({id:'test.clock',kind:'debuff',duration:3,refresh:'keep',maxStacks:1,tickRefresh:true,authoredModifiers:[{mode:'periodic',interval:1,action:'damage',target:'holder',radius:0,amount:constantMagnitude(3)}]});
+  world.applyStatus(e,'test.clock');run(world,.75);world.applyStatus(e,'test.clock');run(world,.5);assert.equal(e.hp,hp);run(world,.5);assert.equal(e.hp,hp-3);assert.equal(world.getStatus(e,'test.clock')?.stacks,1);
+});

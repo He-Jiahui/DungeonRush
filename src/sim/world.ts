@@ -479,6 +479,35 @@ export class World implements IWorld {
 
   // ───────────── stats & statuses ─────────────
 
+  private auraOwners=new Set<Entity>();
+  private auraBonuses=new Map<Entity,StatMod[]>();
+  private syncAuras(){
+    if(!this.auraOwners.size&&!this.auraBonuses.size)return;
+    const next=new Map<Entity,StatMod[]>();
+    for(const owner of this.auraOwners){
+      if(!owner.alive||this.byId.get(owner.id)!==owner){this.auraOwners.delete(owner);continue;}
+      let holding=false;
+      for(const status of owner.statuses){
+        const def=getStatus(status.id);if(!def.aura)continue;holding=true;
+        for(const target of this.entities){
+          if(target===owner||!target.alive||(target.team===owner.team)!==(def.auraTeam!=='enemies')||vdist(owner.pos,target.pos)>(def.auraRadius??5))continue;
+          const mods=next.get(target)??[];
+          if(def.mods)for(let i=0;i<status.stacks;i++)mods.push(...def.mods);
+          for(const op of def.authoredModifiers??[])if(op.mode==='continuous'){
+            const value=modifierAmount(op.amount,target,status);
+            mods.push(op.operation==='add'?{stat:op.stat,add:value}:{stat:op.stat,mul:value});
+          }
+          if(mods.length)next.set(target,mods);
+        }
+      }
+      if(!holding)this.auraOwners.delete(owner);
+    }
+    const previous=this.auraBonuses;this.auraBonuses=next;
+    for(const e of new Set([...previous.keys(),...next.keys()])){
+      const old=previous.get(e)??[],fresh=next.get(e)??[];
+      if(old.length!==fresh.length||fresh.some((m,i)=>m.stat!==old[i].stat||m.add!==old[i].add||m.mul!==old[i].mul))this.recomputeStats(e);
+    }
+  }
   recomputeStats(e: Entity): void {
     let mods: StatMod[] | null = null;
     for (const s of e.statuses) {
@@ -493,6 +522,7 @@ export class World implements IWorld {
       mods ??= [];
       for (let k = 0; k < s.stacks; k++) for (const m of def.mods) mods.push(m);
     }
+    const aura=this.auraBonuses.get(e);if(aura)(mods??=[]).push(...aura);
     e.stats = applyStatMods(e.baseStats, mods ?? []);
     for(const m of mods??[])if(isAdvanced(m.stat))e.stats[m.stat]=Math.max(m.stat==='menace'?-.4:0,Math.min(ADVANCED[m.stat].cap,e.stats[m.stat]??0));
     if (e.hp > e.stats.maxHp) e.hp = e.stats.maxHp;
@@ -585,6 +615,7 @@ export class World implements IWorld {
     }
     if (this.currentCast) this.statusCasts.set(inst, this.currentCast);
     else this.statusCasts.delete(inst);
+    if(def.aura){this.auraOwners.add(target);this.syncAuras();}
     this.snapshotPeriodic(target, def, src, amountMult, abilityId);
     if(def.onApply&&src)this.applyEffects(src,def.onApply,{target,abilityId:def.id});
     if (def.mods?.length||def.authoredModifiers?.length||isGearId(statusId)) this.recomputeStats(target);
@@ -633,6 +664,7 @@ export class World implements IWorld {
     const def = getStatus(statusId);
     if (def.mods?.length||def.authoredModifiers?.length||isGearId(statusId)) this.recomputeStats(target);
     this.deriveFlags(target);
+    if(def.aura)this.syncAuras();
     this.emit({ type: 'statusRemoved', id: target.id, statusId, expired });
     if (target.alive && target.team === 'party' && hardControl(def) && previous.srcId !== target.id) this.applyStatus(target,'st.cc_grace',{duration:this.partyMode==='solo'?8:6});
     return true;
@@ -1432,6 +1464,7 @@ export class World implements IWorld {
     for (const e of this.entities.slice()) if (e.alive) processRequests(this, e, dt);
     advanceActions(this, dt);
     this.moveEntities(dt);
+    this.syncAuras();
     updateProjectiles(this, dt);
     updateZones(this, dt);
     for (const e of this.entities.slice()) if (e.alive) this.updateStatuses(e, dt);

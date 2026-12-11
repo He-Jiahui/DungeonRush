@@ -6,6 +6,7 @@ export interface AssetRef {
 export interface AssetEntry extends AssetRef {
   name: string;
   folder?: string;
+  categories?:string[];
 }
 export const kindLabels: Record<AssetKind, string> = {
   skill: '技能',
@@ -124,7 +125,7 @@ export function contentBrowser(hooks: BrowserHooks) {
     rows = entries.filter(
       (r) =>
         (!kind.value || kind.value === r.kind) &&
-        (!folder.value || r.folder === folder.value) &&
+        (!folder.value || r.folder === folder.value || r.categories?.includes(folder.value)) &&
         (r.name + ' ' + r.id).toLowerCase().includes(q) &&
         (star.ariaPressed !== 'true' || hooks.starred(r)),
     );
@@ -201,7 +202,7 @@ export function contentBrowser(hooks: BrowserHooks) {
       ...new Set(
         entries
           .filter((r) => !kind.value || r.kind === kind.value)
-          .map((r) => r.folder)
+          .flatMap((r) => r.categories??[r.folder])
           .filter(Boolean),
       ),
     ].sort();

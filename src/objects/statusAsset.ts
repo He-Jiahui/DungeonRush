@@ -17,7 +17,7 @@ export type StatusModifier=
   | {mode:'periodic';interval:number;action:'damage'|'heal'|'resource'|'skill'|'status';amount:Magnitude;
       target:'holder'|'allies'|'enemies';radius:number;skill?:string;status?:string};
 export type StatusAsset=Pick<StatusDef,'id'|'name'|'description'|'kind'|'maxStacks'|'refresh'|'mods'|'dot'|'hot'|'authoredModifiers'> & {
-  base?:string;duration:number|null;aura?:boolean;tickRefresh?:boolean;
+  base?:string;duration:number|null;aura?:boolean;auraRadius?:number;auraTeam?:'allies'|'enemies';tickRefresh?:boolean;
 };
 export const constantMagnitude=(flat:number):Magnitude=>({flat,stat:'power',coefficient:0,perStack:0,perSecond:0,levelCurve:[{x:1,y:1},{x:60,y:1}]});
 export function modifierAmount(m:Magnitude,holder:Entity,instance:StatusInstance) {
@@ -33,6 +33,7 @@ export function checkStatusAssets(rows:StatusAsset[],knownStatus:(id:string)=>bo
       row.duration!==null&&(!Number.isFinite(row.duration)||row.duration<0)||
       row.maxStacks!==undefined&&(!Number.isInteger(row.maxStacks)||row.maxStacks<1)||
       row.refresh&&!['replace','extend','keep'].includes(row.refresh)||row.base&&!knownStatus(row.base))throw Error('状态基础属性无效 '+row.id);
+    if(row.auraRadius!==undefined&&(!Number.isFinite(row.auraRadius)||row.auraRadius<0)||row.auraTeam!==undefined&&!['allies','enemies'].includes(row.auraTeam))throw Error('光环范围无效');
     for(const entry of row.mods??[])if(!modifierStats.includes(entry.stat)||[entry.add??0,entry.mul??1].some(v=>!Number.isFinite(v)))throw Error('无效属性修改器');
     for(const entry of [row.dot,row.hot])if(entry&&(!(entry.interval>=1/60)||!Number.isFinite(entry.interval)||!entry.amount||Object.values(entry.amount).some(v=>!Number.isFinite(v))))throw Error('持续伤害或治疗参数无效');
     for(const op of row.authoredModifiers??[]){
