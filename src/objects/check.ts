@@ -6,6 +6,7 @@ import { validateAxis } from '../timeline/validate';
 import { motionAssets } from '../timeline/assets';
 import { checkCurve } from './curve';
 import {compileModule} from './particleGraph';
+import {emitterModules,evaluateStack} from './emitterStack';
 import {activeProject,type ImportedModel} from './project';
 export function checkObjects(rows: GameObject[], models:ImportedModel[]=activeProject.models??[]) {
   const map = new Map(authored),
@@ -72,7 +73,12 @@ export function checkObjects(rows: GameObject[], models:ImportedModel[]=activePr
         num(e.burst, '喷发数量', 0);
         num(e.spread, '扩散', 0);
         num(e.gravity, '重力');
-        if (e.burst + e.rate * e.life > 8192) throw Error('单发射器同时存活粒子超出 8192');
+        for(const op of e.stack??[]){
+          if(!Object.hasOwn(emitterModules,op.type)||typeof op.enabled!=='boolean'||!Number.isFinite(op.value)||
+             (!['lift','gravity'].includes(op.type)&&op.value<0))throw Error('发射器模块或参数无效');
+        }
+        const compiled=evaluateStack(e);
+        if (compiled.burst + compiled.rate * compiled.life > 8192) throw Error('单发射器同时存活粒子超出 8192');
         let t = -1;
         for (const c of e.curve) {
           if (c.t < t || c.t < 0 || c.t > 1 || !/^#[0-9a-f]{6}$/i.test(c.color))

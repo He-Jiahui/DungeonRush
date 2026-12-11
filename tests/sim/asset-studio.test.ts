@@ -75,6 +75,16 @@ test('seed-independent emitter modules sample live parameters, typed overrides a
   const leaf = expandFx(clip, (id) => (id === 'demo' ? fx : undefined))[0];
   assert.deepEqual(leaf.emitter?.velocity, [1, 2, 3]);
   assert.equal(sampleCurve(leaf.emitter!.envelopes!.size!, 0.5), 2);
+  fx.layers[0].emitter!.stack=[
+    {type:'burst',value:5,enabled:true},{type:'lift',value:2,enabled:true},
+    {type:'size',value:3,enabled:true},{type:'emission',value:30,enabled:false},
+  ];
+  const stacked=expandFx(clip,id=>id==='demo'?fx:undefined)[0].emitter!;
+  assert.equal(stacked.burst,fx.layers[0].emitter!.burst+5);
+  assert.deepEqual(stacked.velocity,[1,4,3]);
+  assert.equal(stacked.rate,fx.layers[0].emitter!.rate);
+  assert.equal(sampleCurve(stacked.envelopes!.size!,.5),6);
+  assert.deepEqual(clip.attributes?.v,[1,2,3]);
   assert.equal(
     sampleCurve(
       [

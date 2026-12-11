@@ -4,6 +4,9 @@ import { assetReference } from '../timeline/assetReference';
 import { emitter, type FxObject } from './catalog';
 import { askValues } from './workbench';
 import { moduleEditor } from './moduleEditor';
+import { emitterModules, stageNames } from './emitterStack';
+import { gradientEditor } from './gradientEditor';
+const layersByAsset = new Map<string, number>();
 const fieldNames = {
   rate: '每秒生成',
   burst: '起始爆发',
@@ -25,7 +28,16 @@ export function fxEditor(
   const title = document.createElement('h3');
   title.textContent = '发射器模块';
   root.append(title, selectLayer, panel);
+  selectLayer.ariaLabel = '选择发射器';
+  selectLayer.addEventListener('dr-add-module',event=>{
+    const type=(event as CustomEvent<keyof typeof emitterModules>).detail;
+    const em=fx.layers[selectLayer.selectedIndex]?.emitter;
+    if(!em||!Object.hasOwn(emitterModules,type))return;
+    (em.stack??=[]).push({type,value:emitterModules[type].initial,enabled:true});draw();refresh(false);
+  });
+  selectLayer.selectedIndex = Math.min(fx.layers.length - 1, layersByAsset.get(fx.id) ?? 0);
   function draw() {
+    layersByAsset.set(fx.id, selectLayer.selectedIndex);
     const l = fx.layers[selectLayer.selectedIndex];
     panel.replaceChildren();
     if (!l) return;
@@ -54,6 +66,79 @@ export function fxEditor(
       return;
     }
     const em = l.emitter;
+    const groups = new Map<keyof typeof stageNames, HTMLElement>();
+    const add = (key: keyof typeof emitterModules) => {
+      (em.stack ??= []).push({ type: key, value: emitterModules[key].initial, enabled: true });
+      draw();
+      refresh(false);
+    };
+    for (const [stage, name] of Object.entries(stageNames) as [keyof typeof stageNames, string][]) {
+      const group = document.createElement('details'),
+        heading = document.createElement('summary');
+      group.className = 'emitter-stage';
+      group.dataset.stage = stage;
+      group.open = stage === 'spawn' || stage === 'initialize';
+      heading.textContent = name;
+      group.append(heading);
+      panel.append(group);
+      groups.set(stage, group);
+      group.ondragover = (e) => {
+        if (e.dataTransfer?.types.includes('application/x-dr-emitter-module')) e.preventDefault();
+      };
+      group.ondrop = (e) => {
+        const key = e.dataTransfer?.getData('application/x-dr-emitter-module') as keyof typeof emitterModules;
+        if (!Object.hasOwn(emitterModules, key)) return;
+        e.preventDefault();
+        if (emitterModules[key].stage === stage) {
+          add(key);
+          panel.querySelector<HTMLDetailsElement>(`[data-stage="${stage}"]`)!.open = true;
+        } else {
+          const msg = document.createElement('output');
+          msg.className = 'ref-error';
+          msg.textContent = '该模块属于' + stageNames[emitterModules[key].stage] + '阶段';
+          group.append(msg);
+          group.open = true;
+        }
+      };
+    }
+    for (const op of em.stack ?? []) {
+      const descriptor = emitterModules[op.type],
+        group = groups.get(descriptor.stage)!;
+      const row = document.createElement('div'),
+        enable = document.createElement('input'),
+        value = document.createElement('input');
+      row.className = 'stack-operation';
+      enable.type = 'checkbox';
+      enable.checked = op.enabled;
+      enable.ariaLabel = '启用' + descriptor.label;
+      enable.onchange = () => {
+        op.enabled = enable.checked;
+        refresh(false);
+      };
+      value.type = 'number';
+      value.step = op.type === 'burst' ? '1' : '.1';
+      value.value = String(op.value);
+      value.ariaLabel = descriptor.label;
+      if (!['lift', 'gravity'].includes(op.type)) value.min = '0';
+      value.onchange = () => {
+        if (value.checkValidity() && Number.isFinite(value.valueAsNumber)) {
+          op.value = value.valueAsNumber;
+          refresh(false);
+        }
+      };
+      row.append(
+        enable,
+        descriptor.label,
+        value,
+        descriptor.unit,
+        command('×', () => {
+          em.stack = em.stack!.filter((x) => x !== op);
+          draw();
+          refresh(false);
+        }),
+      );
+      group.append(row);
+    }
     for (const [type, label, key] of [
       ['boolean', '启用开关', 'enabledParameter'],
       ['color', '粒子颜色', 'colorParameter'],
@@ -71,7 +156,7 @@ export function fxEditor(
         refresh(false);
       };
       row.append(s);
-      panel.append(row);
+      groups.get(type === 'vector' ? 'initialize' : 'render')!.append(row);
     }
     for (const [k, label] of Object.entries(fieldNames)) {
       const field = k as keyof typeof fieldNames,
@@ -100,43 +185,11 @@ export function fxEditor(
         refresh(false);
       };
       row.append(n, binding);
-      panel.append(row);
+      groups
+        .get(field === 'burst' || field === 'rate' ? 'spawn' : field === 'gravity' ? 'update' : 'initialize')!
+        .append(row);
     }
-    const colorRow = document.createElement('div');
-    colorRow.className = 'gradient-stops';
-    panel.append(colorRow);
-    for (const key of em.curve) {
-      const c = document.createElement('input'),
-        time = document.createElement('input');
-      c.type = 'color';
-      c.value = key.color;
-      c.title = '生命周期颜色';
-      time.type = 'range';
-      time.min = '0';
-      time.max = '1';
-      time.step = '.01';
-      time.value = String(key.t);
-      time.ariaLabel = '色标位置';
-      c.onchange = () => {
-        key.color = c.value;
-        refresh(false);
-      };
-      time.onchange = () => {
-        key.t = Number(time.value);
-        em.curve.sort((a, b) => a.t - b.t);
-        draw();
-        refresh(false);
-      };
-      colorRow.append(c, time);
-    }
-    colorRow.append(
-      command('＋ 色标', () => {
-        em.curve.push({ ...em.curve[0], t: 0.5 });
-        em.curve.sort((a, b) => a.t - b.t);
-        draw();
-        refresh(false);
-      }),
-    );
+    gradientEditor(groups.get('render')!, em.curve, () => refresh(false));
     for (const [k, name] of [
       ['alpha', '透明度'],
       ['size', '尺寸'],
@@ -144,7 +197,7 @@ export function fxEditor(
     ] as const) {
       const curve = em.envelopes?.[k] ?? em.curve.map((c) => ({ x: c.t, y: k === 'speed' ? 1 : c[k] }));
       curveEditor(
-        panel,
+        groups.get(k === 'speed' ? 'update' : 'render')!,
         curve,
         name,
         { x: [0, 1], y: [0, Math.max(k === 'alpha' ? 1 : 2, ...curve.map((v) => v.y))] },
@@ -163,7 +216,7 @@ export function fxEditor(
         else delete binds[k];
         refresh(false);
       };
-      panel.append(
+      groups.get(k === 'speed' ? 'update' : 'render')!.append(
         modules,
         command('编辑' + name + '节点图', () =>
           moduleEditor(fx, em, k, () => {
@@ -216,6 +269,7 @@ export function fxEditor(
         speed: 1,
         emitter: emitter(),
       });
+      layersByAsset.set(fx.id, fx.layers.length - 1);
       refresh(true);
     }),
   );

@@ -24,6 +24,7 @@ import { parts, motionAssets } from '../timeline/assets';
 import { getAbility, hasAbility } from '../core/registry';
 import { storeObjects } from './store';
 import { fxEditor } from './fxEditor';
+import {emitterModules} from './emitterStack';
 import { unitStatsPage } from './unitStatsPage';
 import {importedModels} from './importedModel';
 import {packModels,readPackage} from './modelPackage';
@@ -435,17 +436,26 @@ function drawStrip(o: UnitObject | FxObject) {
     return;
   }
   const duration = Math.max(.01, o.duration + o.tail, ...o.layers.map((l) => l.at + l.duration));
-  const detail = Array.from($('objectProperties').children).find((d) => d.firstElementChild?.textContent?.startsWith('特效层'));
+  if(o.layers.some(l=>l.emitter)){
+    const palette=document.createElement('div');palette.className='emitter-palette';palette.setAttribute('role','toolbar');palette.ariaLabel='发射器模块';
+    for(const type of Object.keys(emitterModules) as (keyof typeof emitterModules)[]){
+      const b=button(palette,emitterModules[type].label,()=>{
+        const selector=$('objectProperties').querySelector<HTMLSelectElement>('[aria-label="选择发射器"]');
+        if(selector && o.layers[selector.selectedIndex]?.emitter)selector.dispatchEvent(new CustomEvent('dr-add-module',{detail:type}));
+        else message('请先选中粒子发射器层');
+      });
+      b.draggable=true;b.ondragstart=e=>e.dataTransfer?.setData('application/x-dr-emitter-module',type);
+      b.title='拖入对应阶段，或点击添加到当前发射器';
+    }
+    host.append(palette);
+  }
   o.layers.forEach((l, i) => {
     const row = document.createElement('div'), label = document.createElement('span'), bar = document.createElement('div');
     row.className = 'fx-layer';
     label.textContent = `第 ${i+1} 层`;
     const b = button(bar, l.asset, () => {
-      if (detail instanceof HTMLDetailsElement) {
-        detail.open = true;
-        const entry = detail.querySelectorAll<HTMLDetailsElement>(':scope > details')[i];
-        if (entry) { entry.open = true; entry.scrollIntoView({block: 'nearest'}); }
-      }
+      const select=$('objectProperties').querySelector<HTMLSelectElement>('[aria-label="选择发射器"]');
+      if(select){select.selectedIndex=i;select.dispatchEvent(new Event('change'));}
       const scrub = $<HTMLElement>('objControls').querySelector('input');
       if (scrub) { scrub.value = String(l.at); scrub.dispatchEvent(new Event('input')); }
     });
@@ -455,12 +465,18 @@ function drawStrip(o: UnitObject | FxObject) {
     b.onpointerdown=e=>{
       if(e.button!==0)return;
       const start=e.clientX,rect=b.getBoundingClientRect(),width=bar.clientWidth;
-      const resize=e.clientX>rect.right-8;
+      const resize=e.clientX>rect.right-7,left=!resize&&e.clientX<rect.left+7;
       b.setPointerCapture(e.pointerId);
       b.onpointermove=v=>{if(resize)b.style.width=`${Math.max(8,rect.width+v.clientX-start)}px`;else b.style.transform=`translateX(${v.clientX-start}px)`;};
       b.onpointerup=v=>{b.onpointermove=null;b.style.transform='';const delta=Math.round((v.clientX-start)/Math.max(1,width)*duration*60)/60;
-        if(Math.abs(v.clientX-start)>3){if(resize)l.duration=Math.max(1/60,l.duration+delta);else l.at=Math.max(0,l.at+delta);o.duration=Math.max(o.duration,l.at+l.duration);changed();draw();}};
+        if(Math.abs(v.clientX-start)>3){
+          if(resize)l.duration=Math.max(1/60,l.duration+delta);
+          else if(left){const shift=Math.max(-l.at,-l.trim/l.speed,Math.min(l.duration-1/60,delta));l.at+=shift;l.trim+=shift*l.speed;l.duration-=shift;}
+          else l.at=Math.max(0,l.at+delta);
+          o.duration=Math.max(o.duration,l.at+l.duration);changed();draw();}};
     };
+    const solo=button(label,'S',()=>{viewport.soloLayer(o,i);drawStrip(o);});
+    solo.title='单独试播此层';solo.ariaLabel=`单独试播第 ${i+1} 层`;solo.ariaPressed=String(viewport.isSolo(o.id,i));
     row.append(label, bar);
     host.append(row);
   });

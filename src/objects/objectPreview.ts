@@ -11,6 +11,13 @@ export class ObjectPreview {
   private opening?: Promise<EffectStage>;
   private revision = 0;
   private frame = 0;
+  private fxTimes=new Map<string,number>();
+  private solo=new Map<string,number>();
+  soloLayer(fx:FxObject,i:number){
+    if(this.solo.get(fx.id)===i)this.solo.delete(fx.id);else this.solo.set(fx.id,i);
+    void this.show(fx);
+  }
+  isSolo(id:string,i:number){return this.solo.get(id)===i;}
   constructor(private host: HTMLElement, private controls: HTMLElement, private error: (s: string) => void) {
     new ResizeObserver(() => this.resize()).observe(host);
   }
@@ -44,7 +51,9 @@ export class ObjectPreview {
         if (revision !== this.revision) return;
         this.host.replaceChildren(stage.canvas);
         this.resize();
-        const duration = await stage.load(o.id, structuredClone(o));
+        const draft=structuredClone(o),solo=this.solo.get(o.id);
+        if(solo!==undefined&&draft.layers[solo])draft.layers.forEach((l,i)=>{l.muted=i!==solo;});
+        const duration = await stage.load(o.id, draft);
         if (revision !== this.revision) return;
         this.controls.innerHTML = `<button>播放</button><input type="range" min="0" step="0.01" aria-label="特效预览时间"><output></output>`;
         const play = this.controls.querySelector('button')!, range = this.controls.querySelector('input')!,
@@ -53,6 +62,7 @@ export class ObjectPreview {
         let at = 0, running = false, last = 0;
         const seek = (s: number) => {
           at = s;
+          this.fxTimes.set(o.id,s);
           range.value = String(s);
           time.textContent = `${s.toFixed(2)} / ${duration.toFixed(2)} s`;
           stage.seek(s);
@@ -77,7 +87,7 @@ export class ObjectPreview {
           const requested = Number(range.value);
           this.frame = requestAnimationFrame(() => seek(requested));
         };
-        seek(Math.min(duration * .35, .36));
+        seek(Math.min(duration,this.fxTimes.get(o.id)??Math.min(duration*.35,.36)));
       }
       this.host.dataset.previewId = o.id;
     } catch (err) {

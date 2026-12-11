@@ -12,6 +12,7 @@ export interface Frame {
   scale: number;
 }
 export interface Emitter {
+  stack?: import('./emitterStack').EmitterOperator[];
   modules?: Partial<Record<'size'|'alpha'|'speed',string>>;
   envelopes?: Partial<Record<'size'|'alpha'|'speed', import('./curve').CurveKey[]>>;
   bindings?: Partial<Record<'rate'|'burst'|'life'|'gravity'|'spread', string>>;

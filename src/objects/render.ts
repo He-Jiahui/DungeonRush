@@ -3,6 +3,7 @@ import { fxObject, sourceDuration, transformAt, type FxObject, type Emitter } fr
 import type { AxisClip, SkillAxis } from '../timeline/axis';
 import { sampleCurve } from './curve';
 import {compileModule} from './particleGraph';
+import {evaluateStack} from './emitterStack';
 export type Leaf = {
   clip: AxisClip;
   nodes: { fx: FxObject; origin: number; rate: number }[];
@@ -81,7 +82,7 @@ export function expandFx(clip: AxisClip, resolve = fxObject): Leaf[] {
           [...nodes, { fx, origin, rate: c.speed }],
           path,
           l.asset.startsWith('native:'),
-          emitter,
+          emitter && evaluateStack(emitter),
         );
       }
   }
