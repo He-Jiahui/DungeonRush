@@ -1,10 +1,11 @@
 import * as THREE from 'three';
-import type { StandaloneScene } from './standalone';
+import type { StandaloneGraphics, StandaloneScene } from './standalone';
 import stages from '../../../assets/combat-stages/navigation.json';
 
 interface SourceApp {
   camera: THREE.PerspectiveCamera;
-  renderer: {gl: THREE.WebGLRenderer; backend?:string};
+  renderer: {gl: THREE.WebGLRenderer; backend?:string; targetPixelRatio():number; handleResize():void};
+  dungeonOutput:{setGraphics(options:StandaloneGraphics):void;dispose():void};
   scene: THREE.Scene;
   rig:{update:()=>void};
   time:{tick:()=>number};
@@ -41,6 +42,7 @@ export function combatStage(id:string,content:THREE.Scene,renderer:THREE.WebGLRe
   props.position.set(-origin[0],0,-origin[1]);
   foreground.add(props);
   let actorLayerReady=false, app:SourceApp|undefined, elapsed=0, dt=0;
+  let graphics:StandaloneGraphics|undefined;
   let template='', backend:'auto'|'webgl2'='auto';
   const dualBackend=id==='ritual-circle';
   let finishBoot!: () => void, failBoot!: (reason: unknown) => void;
@@ -51,6 +53,9 @@ export function combatStage(id:string,content:THREE.Scene,renderer:THREE.WebGLRe
   function prepare(native:SourceApp){
     app=native;
     native.stop();
+    native.renderer.targetPixelRatio=()=>renderer.getPixelRatio();
+    native.renderer.handleResize();
+    if(graphics)native.dungeonOutput.setGraphics(graphics);
     if(native.hud)native.hud.update=()=>{};
     native.setShowcase?.(false,{silent:true,skipLazyLoad:true});native.clearEffects?.();
     native.rig.update=()=>{};native.time.tick=()=>dt;
@@ -90,7 +95,7 @@ export function combatStage(id:string,content:THREE.Scene,renderer:THREE.WebGLRe
     finishBoot();
   }
   function clearSource() {
-    app?.stop();app=undefined;actorLayerReady=false;
+    app?.stop();app?.dungeonOutput.dispose();app=undefined;actorLayerReady=false;
     props.traverse(o=>{if(o instanceof THREE.Mesh)o.geometry.dispose();});
     props.clear();
     delete frame.dataset.rendered;
@@ -131,6 +136,7 @@ export function combatStage(id:string,content:THREE.Scene,renderer:THREE.WebGLRe
   }).catch(fail);
   return {
     ready,
+    setGraphics(options){graphics=options;app?.dungeonOutput.setGraphics(options);},
     draw(camera,delta,worldTime,player){
       if(!app||!actorLayerReady)return;
       dt=delta;elapsed=worldTime??elapsed+delta;
@@ -147,7 +153,10 @@ export function combatStage(id:string,content:THREE.Scene,renderer:THREE.WebGLRe
       try{renderer.render(foreground,camera);}
       finally{renderer.setClearColor(savedColor,alpha);content.background=bg;}
     },
-    resize(width,height){frame.style.width=`${width}px`;frame.style.height=`${height}px`;},
+    resize(width,height){
+      frame.style.width=`${width}px`;frame.style.height=`${height}px`;
+      if(app && app.renderer.gl.getPixelRatio()!==renderer.getPixelRatio())app.renderer.handleResize();
+    },
     dispose(){
       abort.abort();finishBoot();clearSource();frame.remove();foreground.remove(content);
       depthMaterial.dispose();sun.dispose();sky.dispose();

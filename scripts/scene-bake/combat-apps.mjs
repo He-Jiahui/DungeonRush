@@ -66,12 +66,13 @@ window.fetch=(resource,init)=>{
 `;
   const before=src.indexOf('const canvas =');
   if(before<0||!src.includes('window.app = app;'))throw Error(`Unexpected main.js in ${project}`);
-  const contents=src.slice(0,before)+src.slice(before)
+  const contents=`import {installArenaOutput} from 'dungeon-arena-output';\n`+src.slice(0,before)+src.slice(before)
     .replace('const app = new App(canvas);','const app = new App(canvas); app.start=()=>app.time.reset();')
-    .replace('window.app = app;',`window.app = app; app.stop(); window.__stageReady = true;`)
+    .replace('window.app = app;',`app.dungeonOutput=installArenaOutput(app); window.app = app; app.stop(); window.__stageReady = true;`)
     .replace(/console\.error\('\[boot\] failed to start', error\);/,`window.__stageError=String(error?.stack||error); console.error('[boot] failed to start',error);`);
   await build({stdin:{contents,resolveDir:`${root}/src`},bundle:true,format:'esm',target:'es2022',minify:true,
-    alias:{three,'three/addons':`${three}/examples/jsm`,'three/webgpu':`${three}/build/three.webgpu.js`,'three/tsl':`${three}/build/three.tsl.js`,'lil-gui':`${tools}/lil-gui`},
+    alias:{three,'three/addons':`${three}/examples/jsm`,'three/webgpu':`${three}/build/three.webgpu.js`,'three/tsl':`${three}/build/three.tsl.js`,'lil-gui':`${tools}/lil-gui`,
+      'dungeon-arena-output':resolve('scripts/scene-bake',id==='ritual-circle'?'arena-node-output.js':'arena-composer-output.js')},
     external:['@mediapipe/tasks-vision'],outfile:`${out}/entry.mjs`,
     plugins:[flatGeometryPlugin,{name:'resolve-source-dependencies',setup(b){
       if (id === 'ritual-circle') b.onLoad({filter:/[/\\]core[/\\]Renderer\.js$/},async({path})=>{
