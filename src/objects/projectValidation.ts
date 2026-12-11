@@ -1,3 +1,4 @@
+import {validateWorldContent} from './worldContent';
 import nativeRows from '../data/skill-axes';
 import { hasEnemy,hasClass,hasAbility,hasStatusDef } from '../core/registry';
 import {checkStatusAssets} from './statusAsset';
@@ -33,6 +34,7 @@ export function validateProject(config: ProjectConfig) {
     gearIds.add(t.id);
   }
   const extraIds=new Set(config.objects.filter(o=>o?.kind==='skill').map(o=>o.id));
+  if(config.worldContent)validateWorldContent(config.worldContent,id=>hasEnemy(id)||config.objects.some(o=>o.kind==='unit'&&!o.player&&o.id===id),id=>hasStatusDef(id)||!!config.statuses?.some(s=>s.id===id));
   checkStatusAssets(config.statuses??[],hasStatusDef,id=>hasAbility(id)||extraIds.has(id));
   const unitObjects=new Map(config.objects.flatMap(o=>o.kind==='unit'?[[o.id,o] as const]:[]));
   const unitFamily=(id:string)=>{

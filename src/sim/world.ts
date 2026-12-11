@@ -70,11 +70,11 @@ export class World implements IWorld {
   time = 0;
   tick = 0;
   readonly rng: Rng;
-  readonly layout: DungeonLayout;
+  layout: DungeonLayout;
   readonly entities: Entity[] = [];
   readonly projectiles: Projectile[] = [];
   readonly zones: Zone[] = [];
-  readonly grid: Grid;
+  grid: Grid;
 
   private readonly byId = new Map<number, Entity>();
   private readonly runtimes = new Map<number, EntityRuntime>();
@@ -174,6 +174,20 @@ export class World implements IWorld {
     this.rng = makeRng(seed);
     this.grid = new Grid(layout);
     watchMechanics(this);
+  }
+
+  enterScene(layout:DungeonLayout){
+    for(const e of [...this.entities]){
+      if(e.kind==='enemy'){this.despawn(e.id);continue;}
+      this.endAction(e);this.clearInputBuffer(e);clearFlow(e);e.targetId=e.intent.targetId=null;e.intent.aimPoint=null;e.threat={};e.inCombat=false;
+      const rt=this.rt(e);rt.dash=null;rt.knock={x:0,z:0};rt.moveVel={x:0,z:0};
+    }
+    this.scheduled=[];this.projectiles.length=0;this.zones.length=0;this.hazardMeta.clear();
+    this.layout=layout;this.grid=new Grid(layout);
+    for(const [i,e] of this.party(true).entries()){
+      const p=this.nearestWalkable({x:layout.spawn.x+(i%2)*.65,z:layout.spawn.z+Math.floor(i/2)*.65},e.radius);
+      if(!e.alive)this.revive(e,.4,p,null);this.teleport(e,p,layout.spawnYaw);this.deriveFlags(e);
+    }
   }
 
   // ───────────── events / scheduling ─────────────

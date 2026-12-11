@@ -26,7 +26,7 @@ export const talentDesc=(d:TalentDef)=>tc('talent',d.id,'description',d.descript
 export const dungeonName=(d:DungeonInfo)=>tc('dungeon',d.id,'name',d.name);
 export const dungeonBlurb=(d:DungeonInfo)=>tc('dungeon',d.id,'blurb',d.blurb);
 export const bossName=(id:string)=>tc('boss',id,'name');
-export const finalBossName=(d:DungeonInfo)=>bossName(BLUEPRINTS.find(bp=>bp.info.id===d.id)?.bosses.find(b=>b.final)?.enemyId??d.id);
+export const finalBossName=(d:DungeonInfo)=>{const id=BLUEPRINTS.find(bp=>bp.info.id===d.id)?.bosses.find(b=>b.final)?.enemyId;return id?bossName(id):d.bossName;};
 export const roomName=(dungeon:string,id:string)=>tc('room',dungeon+'/'+id,'name');
 export const affixName=(d:AffixDef)=>tc('affix',d.id,'name',d.name);
 export const affixDesc=(d:AffixDef)=>tc('affix',d.id,'description',d.description);

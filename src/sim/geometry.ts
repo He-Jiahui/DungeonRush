@@ -8,8 +8,9 @@ const EPS = 1e-7;
  * All functions are allocation-light; positions are never mutated in place unless documented.
  */
 export class Grid {
-  readonly source:GreyWolfPhysics|null;
-  constructor(readonly layout: DungeonLayout) {this.source=greyWolfPhysics(layout);}
+  source:GreyWolfPhysics|null;
+  constructor(public layout: DungeonLayout) {this.source=greyWolfPhysics(layout);}
+  replaceLayout(layout:DungeonLayout){this.layout=layout;this.source=greyWolfPhysics(layout);}
 
   private cellX(x: number): number {
     return Math.floor((x - this.layout.origin.x) / this.layout.cell);

@@ -82,6 +82,7 @@ class View implements IView {
   private overlay: ScreenOverlay | null = null;
   private fx: FxSystem | null = null;
   private dungeon: DungeonView | null = null;
+  private activeLayout?: ISessionView['world']['layout'];
   /** half extent of the key light's shadow box (wider over open-air instances) */
   private shadowHalf = SHADOW_HALF;
   private shadowAge = Infinity;
@@ -260,7 +261,7 @@ class View implements IView {
     this.editorScene = preview;
     this.session = session;
     if (!session || !(this.renderer || this.native) || !this.rig) return;
-    const L = session.world.layout;
+    const L = this.activeLayout=session.world.layout;
     const t = L.theme;
     this.keyDir.copy(KEY_DIR);
     if(t.style==='steppe')this.keyDir.set(.612,.108,.783).normalize(); // golden-line: azimuth 38掳, elevation 6.2掳
@@ -486,6 +487,7 @@ class View implements IView {
     }
     this.time.value = (this.time.value as number) + sdt;
     const world = session.world;
+    if(this.activeLayout!==world.layout){this.setSession(session,this.editorScene);return;}
     this.bars.begin();
     this.actors.sync(world, alpha, sdt, rdt, this.bars, this.ghostColor,session.player,!!this.settings?.reduceFlash);
     this.referenceScene?.updateActors(this.actors,world.entities,sdt);

@@ -1,6 +1,8 @@
 /**
  * RUN module entry point: dungeons (layouts + encounter tables), affixes and the run director.
  */
+import {worldContent} from '../objects/worldContent';
+import {dungeonInfo} from './campaignLayout';
 import {shapeFor} from './beats/scripts';
 import { hasStatusDef, registerAffixes, registerStatuses } from '../core/registry';
 import type { DungeonInfo } from '../core/types';
@@ -25,5 +27,6 @@ export function registerRunContent(): void {
 }
 
 export function listDungeons(): DungeonInfo[] {
-  return BLUEPRINTS.map((b) => ({ ...b.info, ...shapeFor(b.info.id), theme: { ...b.info.theme } }));
+  const native:DungeonInfo[]=BLUEPRINTS.map((b) => ({ ...b.info, ...shapeFor(b.info.id), theme: { ...b.info.theme } }));
+  return native.concat(worldContent().dungeons.map(dungeonInfo));
 }

@@ -1,3 +1,5 @@
+import {dungeonAsset} from './campaignLayout';
+import {getStatus} from '../core/registry';
 /**
  * Run modifiers ("affixes"): six original modifiers built from general action-RPG methods. Each one has an honest
  * tell (a ground telegraph or a visible aura/debuff) and a clear answer for the party.
@@ -110,6 +112,7 @@ export function affixCount(depth: number): number {
 /** affixes active for (dungeon, depth): a deterministic, duplicate-free draw seeded by hash(dungeonId, depth) */
 export function affixesFor(dungeonId: string, depth: number): AffixDef[] {
   const d = Math.floor(Number.isFinite(depth) ? depth : 0);
+  const campaign=dungeonAsset(dungeonId);if(campaign)return campaign.penalties.filter(p=>p.depth<=d).map(p=>{const s=getStatus(p.status);return {id:s.id,name:s.name,description:s.description,icon:s.icon,minDepth:p.depth};});
   const pool = AFFIX_DEFS.filter((a) => a.minDepth <= d).sort((a, b) => (a.id < b.id ? -1 : 1));
   const rng = makeRng(hashString('affix|' + dungeonId + '|' + d));
   const out: AffixDef[] = [];

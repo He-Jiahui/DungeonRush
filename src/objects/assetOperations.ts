@@ -84,6 +84,7 @@ export function replaceReferences(p: ProjectConfig, from: AssetRef, to: string) 
     }
   }
   p.axes.forEach(axis);
+  for(const s of p.worldContent?.scenes??[]){for(const w of s.waves)for(const m of w.members)m.unit=swap('unit',m.unit);for(const waves of Object.values(s.arenas??{}))for(const w of waves)if(w.lead)w.lead=swap('unit',w.lead);}
   for(const s of p.statuses??[])for(const m of s.authoredModifiers??[])if(m.mode==='periodic'&&m.action==='skill'&&m.skill)m.skill=swap('skill',m.skill);
   for(const previous of p.replacements??[])previous.to.id=swap(previous.to.kind,previous.to.id);
   for(const previous of p.equipmentReplacements??[])previous.to.id=swap('gear',previous.to.id);

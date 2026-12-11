@@ -26,6 +26,10 @@ import type { Msg } from '../i18n/types';
  * wave arenas, bosses, enemy forces, deaths / respawns / wipes, depth + party + adaptive scaling, affixes, results.
  * All state the HUD needs lives in the plain RunState object; progress is announced through world.emit.
  */
+import {nativeSceneId,worldContent} from '../objects/worldContent';
+import {dungeonAsset} from './campaignLayout';
+import {campaignDirector,type CampaignStage} from './campaignDirector';
+import {SceneEncounter} from './sceneEncounter';
 import { BOSS_INFO } from '../bosses';
 import { vdistSq, yawTo } from '../core/math';
 import { getEnemy, hasEnemy } from '../core/registry';
@@ -163,15 +167,17 @@ type Membership =
 const isSummon = (e: Entity): boolean => e.tags.some((t) => t.startsWith('summoner:'));
 
 export function timeLimitFor(dungeonId: string, _depth: number): number {
-  return getBlueprint(dungeonId).info.parTime;
+  return dungeonAsset(dungeonId)?.timeLimit??getBlueprint(dungeonId).info.parTime;
 }
 
 export function createDirector(world: IWorld, options: RunOptions): IRunDirector {
-  return new RunDirector(world, options);
+  const authored=dungeonAsset(options.dungeonId);
+  return authored?campaignDirector(world,options,authored,(o,s)=>new RunDirector(world,o,s)):new RunDirector(world, options);
 }
 
 class RunDirector implements IRunDirector {
   readonly state: RunState;
+  private sceneEncounter?:SceneEncounter;
   private readonly world: IWorld;
   private readonly bp: Blueprint;
   private readonly rng: Rng;
@@ -205,12 +211,15 @@ class RunDirector implements IRunDirector {
   private lastForcesSent = -1;
   private lastRequiredSent = -1;
 
-  constructor(world: IWorld, options: RunOptions) {
+  private unsubscribe?:()=>void;
+  constructor(world: IWorld, options: RunOptions,private stage?:CampaignStage) {
     this.world = world;
     this.mechanicRng=makeRng(world.seed^hashString('aem.packs'));
     world.partyMode=options.partyMode;
     this.adaptive = new AdaptiveDirector(options.partyMode);
     this.bp = getBlueprint(options.dungeonId);
+    const scene=stage?.scene??worldContent().scenes.find(s=>s.id===nativeSceneId(options.dungeonId));
+    if(scene?.arenas)this.bp={...this.bp,arenas:this.bp.arenas.map(a=>({...a,waves:scene.arenas?.[a.room]??a.waves}))};
     this.rng = world.rng.fork('run.director');
     const depth = sealDepth(options.depth);
     const party = world.party(true);
@@ -225,7 +234,7 @@ class RunDirector implements IRunDirector {
       beats: [],
       threadTokens: 0,
       pockets: [],
-      affixes: affixesFor(options.dungeonId, depth),
+      affixes: stage?[]:affixesFor(options.dungeonId, depth),
       phase: 'intro',
       timeLimit: timeLimitFor(options.dungeonId, depth),
       elapsed: 0,
@@ -246,6 +255,8 @@ class RunDirector implements IRunDirector {
       respawns: {},
       result: null,
     };
+    if(stage){this.state.scaling.hpMult*=stage.hp;this.state.scaling.dmgMult*=stage.damage;}
+    if(scene?.rules.length)this.sceneEncounter=new SceneEncounter(world,scene,{x:0,z:0},depth,this.state.scaling,()=>this.complete());
     world.bloodKinship = this.state.affixes.some((a) => a.id === 'affix.kinship');
     this.affixes = createAffixRuntime(
       this.state.affixes.map((a) => a.id),
@@ -276,7 +287,7 @@ class RunDirector implements IRunDirector {
     const start = this.rooms[0];
     start.entered = true;
     start.rt.state = 'cleared';
-    world.onEvent((ev) => this.onWorldEvent(ev));
+    this.unsubscribe=world.onEvent((ev) => this.onWorldEvent(ev));
     this.activateBeat(start);
     this.sendForces();
     this.updateObjective();
@@ -298,7 +309,7 @@ class RunDirector implements IRunDirector {
     this.processEvents();
     if (this.terminal()) return;
     this.updatePresence();
-    if (this.state.phase === 'active') this.state.elapsed += step;
+    if (this.state.phase === 'active'){this.state.elapsed+=step;this.sceneEncounter?.update(step);if(this.terminal())return;}
     this.updateRespawns(step);
     if (this.terminal()) return;
     if (this.wipeTimer === null) {
@@ -822,6 +833,7 @@ class RunDirector implements IRunDirector {
   private complete(): void {
     const s = this.state;
     s.phase = 'complete';
+    this.unsubscribe?.();if(this.stage){this.sceneEncounter?.dispose();this.stage.end(true);return;}
     s.result = buildResult(s, this.world, true);
     s.objective = { key: 'objective.cleared' };
     s.objectivePos = null;
@@ -832,6 +844,7 @@ class RunDirector implements IRunDirector {
   private fail(reason: 'deaths' | 'abandoned'): void {
     const s = this.state;
     s.phase = 'failed';
+    this.unsubscribe?.();if(this.stage){this.sceneEncounter?.dispose();this.stage.end(false,reason);return;}
     s.result = buildResult(s, this.world, false, reason);
     s.objective = reason === 'abandoned' ? { key: 'objective.abandoned' } : { key: 'objective.broken' };
     s.objectivePos = null;

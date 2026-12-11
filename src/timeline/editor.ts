@@ -1,3 +1,7 @@
+import {worldContent,sceneAsset,saveWorldAsset,nativeSceneId} from '../objects/worldContent';
+import {scenePage} from '../objects/scenePage';
+import {dungeonPage} from '../objects/dungeonPage';
+import {BLUEPRINTS} from '../run/dungeons';
 import {summonInspector} from './summonInspector';
 import {volumeEditor} from './volumeEditor';
 import {statusPage} from '../objects/statusPage';
@@ -1499,6 +1503,7 @@ function suite(): ProjectConfig {
     axes: nativeAxes.map((row) => drafts.get(row.id) ?? bySkill.get(row.id) ?? baseline.get(row.id)!),
     ...(activeProject.replacements?.length?{replacements:structuredClone(activeProject.replacements)}:{}),
     objects,
+    ...(activeProject.worldContent&&(activeProject.worldContent.scenes.length||activeProject.worldContent.dungeons.length)?{worldContent:structuredClone(activeProject.worldContent)}:{}),
     ...(statusAssets.size?{statuses:structuredClone([...statusAssets.values()])}:{}),
     ...(equipmentTemplates.size?{equipment:[...equipmentTemplates.values()].map(v=>structuredClone(v))}:{}),
     ...(equipmentReplacements.size?{equipmentReplacements:[...equipmentReplacements.values()].map(v=>structuredClone(v))}:{}),
@@ -1562,6 +1567,9 @@ function assetEntries(): AssetEntry[] {
     for(const a of m.motions)list.push({kind:'motion',id:a.id,name:a.name,folder:m.name});
   }
   for(const e of battles.values())list.push({kind:'battle',id:e.id,name:e.name,folder:'战斗事件'});
+  const environment=worldContent();
+  for(const [id,name] of new Map([...BLUEPRINTS.map(b=>[nativeSceneId(b.info.id),b.info.name] as const),...environment.scenes.map(s=>[s.id,s.name] as const)]))list.push({kind:'scene',id,name,folder:'场景流程'});
+  for(const d of environment.dungeons)list.push({kind:'dungeon',id:d.id,name:d.name,folder:'已注册地下城'});
   for(const d of allStatuses())list.push({kind:'status',id:d.id,name:statusAssets.get(d.id)?.name??statusName(d.id),folder:d.aura||d.tags?.includes('aura')?'光环':d.dot||d.authoredModifiers?.some(m=>m.mode==='periodic'&&m.action==='damage')?'持续伤害':d.hot?'持续治疗':d.kind==='buff'?'正面效果':'负面效果'});
   for(const it of ITEM_BASES)list.push({kind:'gear',id:it.id,name:it.name,folder:it.slot});
   return list;
@@ -1616,6 +1624,7 @@ function openAsset(r:AssetRef, key?:string) {
     }
   }
   else if(r.kind==='flow'){openFlow('',entry.id);if(key)[...document.querySelectorAll<HTMLButtonElement>('.flow-graph [data-state]')].find(n=>n.dataset.state===key)?.click();}
+  else if(r.kind==='scene'||r.kind==='dungeon'){document.body.dataset.page=r.kind;(r.kind==='scene'?scenePage:dungeonPage)(assetPageHost,r.id,name=>document.dispatchEvent(new CustomEvent('dr-document-dirty',{detail:{kind:r.kind,id:r.id,name}})));}
   else if(r.kind==='status'){
     document.body.dataset.page='status';statusPage(assetPageHost,r.id,name=>document.dispatchEvent(new CustomEvent('dr-document-dirty',{detail:{kind:'status',id:r.id,name}})));
   }
@@ -1754,6 +1763,7 @@ const drawer=contentBrowser({entries:assetEntries,open:openAsset,starred:r=>star
       for(const [label,value] of [['名称',r.name],['资产 ID',r.id],['目录',r.folder??'内容']]){const row=document.createElement('p');row.textContent=`${label}　${value}`;d.append(row);}
       d.append(command('编辑属性',()=>{d.close();openAsset(r);}),command('查看引用',()=>{d.close();showLinks(r);}));
     }],['查看引用',()=>showLinks(r)]];
+    if(r.kind==='scene'||r.kind==='dungeon')actions.push(['克隆',()=>{const source=r.kind==='scene'?sceneAsset(r.id):worldContent().dungeons.find(d=>d.id===r.id)!;const copy={...structuredClone(source),id:r.kind+'.'+unique(),name:source.name+' 副本'};saveWorldAsset(copy);refresh();openAsset({kind:r.kind,id:copy.id});dirtyTabs.add(r.kind+'/'+copy.id);paintTabs();}]);
     if(r.kind==='status')actions.push(['克隆',()=>{const original=readStatusAsset(r.id);const copy={...original,id:'st.custom.'+unique(),name:original.name+' 副本'};storeStatusAsset(copy);refresh();openAsset({kind:'status',id:copy.id});dirtyTabs.add('status/'+copy.id);paintTabs();}]);
     if(r.kind==='battle'){
       const value=battles.get(r.id)!;
@@ -1836,6 +1846,8 @@ contentDock.querySelector('.drawer-commands')!.append(command('导入 GLB',()=>g
 contentDock.querySelector('.drawer-commands')!.append(command('＋ 添加',()=>{
   const d=dialogPage('新建资产');
   d.append(command('技能',()=>{d.close();createSkill(axis,id=>openAsset({kind:'skill',id}));}),
+    command('场景',()=>{d.close();chooseAsset('选择场景模板',assetEntries().filter(v=>v.kind==='scene'),r=>askValues('新建场景',[['名称',r.name+' 副本']],([name])=>{const id='scene.'+unique();saveWorldAsset({...structuredClone(sceneAsset(r.id)),id,name});drawer.filter('scene');openAsset({kind:'scene',id});dirtyTabs.add('scene/'+id);paintTabs();}));}),
+    command('地下城',()=>{d.close();chooseAsset('选择首个场景',assetEntries().filter(v=>v.kind==='scene'),r=>askValues('新建地下城',[['名称',r.name+' 地下城']],([name])=>{const id='dungeon.'+unique();saveWorldAsset({id,name,description:name,stages:[r.id],timeLimit:600,difficulty:[{depth:1,hp:1,damage:1}],penalties:[]});drawer.filter('dungeon');openAsset({kind:'dungeon',id});dirtyTabs.add('dungeon/'+id);paintTabs();}));}),
     command('状态效果',()=>{d.close();askValues('新建状态',[['名称','新状态']],([name])=>{const id='st.custom.'+unique();storeStatusAsset({id,name,description:'',kind:'buff',duration:5});drawer.filter('status');openAsset({kind:'status',id});dirtyTabs.add('status/'+id);paintTabs();});}),
     command('特效',()=>{d.close();openObject('fx');el('objNew').click();}),
     command('单位',()=>{d.close();openObject('unit');el('objNew').click();}),

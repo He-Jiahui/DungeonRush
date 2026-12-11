@@ -1423,6 +1423,7 @@ export interface ForecastBlow { at: number; source: Entity | null; strike: Scali
 export interface ForecastLoss { hpBefore: number; loss: number; absorbed: number }
 
 export interface IWorld {
+  enterScene?(layout:DungeonLayout):void;
   readonly depth: number;
   readonly seed: number;
   evalScaling(s:Scaling,caster:Entity,target:Entity|null,kind?:School|'heal'):number;

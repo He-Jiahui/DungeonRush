@@ -1,3 +1,5 @@
+import {sceneAsset} from '../objects/worldContent';
+import {dungeonAsset} from './campaignLayout';
 import { hashString, makeRng } from '../core/math';
 import type { DungeonLayout } from '../core/types';
 import { LayoutCanvas } from './canvas';
@@ -12,6 +14,7 @@ const POINT_CLEARANCE = 0.9;
  * varies prop scatter, cover variants and which side alcoves / wings exist. Throws if the result fails validation.
  */
 export function buildLayout(dungeonId: string, seed: number): DungeonLayout {
+  const authored=dungeonAsset(dungeonId);if(authored)return buildLayout(sceneAsset(authored.stages[0]).source,seed);
   const bp = getBlueprint(dungeonId);
   const rng = makeRng(hashString(dungeonId + '#layout#' + String(seed)));
   const canvas = new LayoutCanvas(bp.cols, bp.rows);

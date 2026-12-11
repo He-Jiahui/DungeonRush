@@ -97,5 +97,7 @@ export function assetLinks(axes: SkillAxis[], units: UnitObject[], effects: FxOb
     link({kind:'motion',id:m.id},'motion',m.source,'源动作');
   }
   for(const s of project?.statuses??[])for(const m of s.authoredModifiers??[])if(m.mode==='periodic'&&(m.action==='skill'||m.action==='status'))link({kind:'status',id:s.id},m.action,m[m.action],'周期触发');
+  for(const s of project?.worldContent?.scenes??[]){const owner={kind:'scene' as const,id:s.id};for(const w of s.waves)for(const m of w.members)link(owner,'unit',m.unit,'波次 · '+w.name);for(const r of s.rules)for(const a of r.actions)if(a.kind==='status')link(owner,'status',a.status,'触发器 · '+r.name);}
+  for(const d of project?.worldContent?.dungeons??[]){const owner={kind:'dungeon' as const,id:d.id};for(const [i,s] of d.stages.entries())link(owner,'scene',s,'场景 '+(i+1));for(const p of d.penalties)link(owner,'status',p.status,'难度 '+p.depth+' · 全局效果');}
   return links;
 }

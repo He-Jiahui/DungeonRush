@@ -115,9 +115,9 @@ export async function putProject(project: ProjectConfig) {
     body: JSON.stringify(project),
   });
   remoteRevision = etag;
-  if(project.replacements?.length||project.statuses?.length){
+  if(project.worldContent||project.replacements?.length||project.statuses?.length){
     const snapshot=await fetchProject(target);
-    if(JSON.stringify(snapshot.project.statuses??[])!==JSON.stringify(project.statuses??[])||JSON.stringify(snapshot.project.replacements)!==JSON.stringify(project.replacements))throw Error('配置服务没有保存资产替换记录，请更新服务后重试。');
+    if(JSON.stringify(snapshot.project.worldContent)!==JSON.stringify(project.worldContent)||JSON.stringify(snapshot.project.statuses??[])!==JSON.stringify(project.statuses??[])||JSON.stringify(snapshot.project.replacements)!==JSON.stringify(project.replacements))throw Error('配置服务没有保存资产替换记录，请更新服务后重试。');
   }
   if(project.models?.length||project.equipment?.length||project.equipmentReplacements?.length||project.motions?.length||project.battleAssets||project.modelAssets?.length||project.motionAssets?.length){
     const snapshot=await fetchProject(target);

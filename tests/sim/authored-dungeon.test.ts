@@ -1,0 +1,28 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {installContent} from '../../src/content';
+import {getStatus,hasStatusDef,hasEnemy} from '../../src/core/registry';
+import {newProfile} from '../../src/meta/profile';
+import {activeProject,selectProject} from '../../src/objects/project';
+import {listDungeons} from '../../src/run';
+import {baseScaling} from '../../src/run/scaling';
+import {createSession} from '../../src/game/session';
+import {sceneAsset,nativeSceneId,validateWorldContent,type DungeonAsset,type SceneAsset} from '../../src/objects/worldContent';
+installContent();
+test('registered campaign preserves the party across two real maps, applies difficulty and resolves ordered region ECA and wave-clear progression',()=>{
+  const previous=activeProject,first=structuredClone(sceneAsset(nativeSceneId('dg.emberfall'))),second=structuredClone(sceneAsset(nativeSceneId('dg.moonwake')));
+  first.id='qa.campaign.first';first.name='Entry encounter';second.id='qa.campaign.last';
+  const region=first.regions[0].id;
+  first.waves=[{id:'guard',name:'Guards',region,members:[{unit:'mob.ember.crusher',count:2}]}];
+  first.rules=[{id:'entry',name:'Entry',once:true,event:{kind:'enter',region},conditions:[{kind:'depth',min:3}],actions:[{kind:'flag',name:'armed',value:true},{kind:'spawn',wave:'guard'}]},
+    {id:'won',name:'Go',once:true,event:{kind:'clear',wave:'guard'},conditions:[{kind:'flag',name:'armed',value:true},{kind:'cleared',wave:'guard'}],actions:[{kind:'advance'}]}];
+  second.rules=[{id:'finish',name:'Finish',once:true,event:{kind:'timer',seconds:.1},conditions:[],actions:[{kind:'advance'}]}];
+  const d:DungeonAsset={id:'dungeon.qa.two-maps',name:'Test run',description:'QA',stages:[first.id,second.id],timeLimit:90,difficulty:[{depth:3,hp:2,damage:1.2}],penalties:[{depth:3,status:'st.chilled'}]};
+  const data={scenes:[first,second],dungeons:[d]};validateWorldContent(data,hasEnemy,hasStatusDef);
+  try{selectProject({...previous,worldContent:data});assert.equal(listDungeons().find(x=>x.id===d.id)?.roomCount,2);
+    const s=createSession({dungeonId:d.id,partyMode:'solo',role:'tank',classKey:'tank',depth:3,seed:242},newProfile(),false);const p=s.player,pid=p.id,ends:string[]=[];s.world.onEvent(e=>{if(e.type==='runComplete')ends.push(e.result.dungeonId);});
+    const old=new Set(s.world.entities.map(e=>e.id));s.step();assert.equal(s.world.layout.dungeonId,'dg.emberfall');assert.ok(s.world.hasStatus(p,'st.chilled'));const guards=s.world.entities.filter(e=>!old.has(e.id)&&e.defId==='mob.ember.crusher'&&e.custom.hpMult===baseScaling(3,'solo').hpMult*2);assert.equal(guards.length,2);assert.equal(guards[0].custom.hpMult,baseScaling(3,'solo').hpMult*2);
+    for(const e of guards)s.world.dealDamage(p.id,e,1e8,{raw:true});s.step();assert.equal(s.run.roomIndex,1);assert.equal(s.world.layout.dungeonId,'dg.moonwake');assert.equal(s.player.id,pid);assert.equal(s.player,p);assert.ok(s.world.isWalkable(p.pos,p.radius));assert.deepEqual(ends,[]);for(let i=0;i<12;i++)s.step();assert.deepEqual(ends,[d.id]);assert.equal(s.run.result?.success,true);assert.equal(s.run.forces,2);
+  }finally{selectProject(previous);}
+});
+
