@@ -26,7 +26,7 @@ import { showWorkspace } from './workspace';
 import { motionThumb } from '../objects/modelStage';
 import { trackDialog, laneColors } from './trackDialog';
 import { axisTracks, trackOf, itemKind, trackKindNames, type AxisTrack, type TrackKind } from './axis';
-import type { SkillFlow } from './flows';
+import {flowAssetId,type SkillFlow} from './flows';
 import { activate, currentTarget, remoteRevision,rememberDeleted,undoDeleted } from '../objects/connection';
 import { validateProject } from '../objects/projectValidation';
 import { serverPanel } from '../objects/serverPanel';
@@ -1523,7 +1523,7 @@ function assetEntries(): AssetEntry[] {
   for (const [id,base] of baseline) {
     const a=drafts.get(id)??base;
     list.push({kind:'skill',id,name:a.display?.name??(a.rules?.name!==base.rules?.name?a.rules?.name??abilityName(definition(id)):abilityName({...definition(id),display:undefined})),folder:category(id)});
-    for (const [i,f] of (a.flows??[]).entries()) list.push({kind:'flow',id:`${id}#${i}`,name:f.name,folder:f.owner});
+    for (const [i,f] of (a.flows??[]).entries()) list.push({kind:'flow',id:flowAssetId(id,f,i),name:f.name,folder:f.owner});
   }
   for(const u of unitCatalog().values()) {
     list.push({kind:'unit',id:u.id,name:u.name,folder:u.player?'职业':'敌人'});
@@ -1559,8 +1559,15 @@ function openAsset(r:AssetRef, key?:string) {
   if (r.kind==='skill') {
     showWorkspace('skill'); if(axis.id!==r.id)changeSkill(r.id); else {load();render();}
     if(key){selected=key;fields();lanes();} seek(frame);
-  } else if(r.kind==='unit'||r.kind==='fx')openObject(r.kind,r.id);
-  else if(r.kind==='flow')openFlow(entry.name);
+  } else if(r.kind==='unit'||r.kind==='fx'){
+    openObject(r.kind,r.id);
+    if(key&&r.kind==='fx'){const layer=el('objectProperties').querySelector<HTMLSelectElement>('[aria-label="选择发射器"]');if(layer){layer.selectedIndex=Number(key);layer.dispatchEvent(new Event('change'));layer.focus();}}
+    if(key&&r.kind==='unit'){
+      const field=key.startsWith('skill/')?[...el('objItems').querySelectorAll('button')].find(b=>b.title===key.slice(6)):[...el('objectProperties').querySelectorAll<HTMLElement>('[data-field]')].find(n=>n.dataset.field===key);
+      if(field){field.tabIndex=-1;field.focus();field.scrollIntoView({block:'nearest'});}
+    }
+  }
+  else if(r.kind==='flow'){openFlow('',entry.id);if(key)[...document.querySelectorAll<HTMLButtonElement>('.flow-graph [data-state]')].find(n=>n.dataset.state===key)?.click();}
   else if(r.kind==='battle'){showWorkspace('skill');add(r.id,frame/60,undefined,'battle');}
   else if(r.kind==='model'||r.kind==='motion'){
     document.body.dataset.page='model';
@@ -1573,7 +1580,8 @@ function openAsset(r:AssetRef, key?:string) {
   }
 }
 function showLinks(r:AssetEntry) {
-  const links=assetLinks([...baseline].map(([id,a])=>drafts.get(id)??a),[...unitCatalog().values()],projectObjects().filter(o=>o.kind==='fx'));
+  const snapshot=suite();
+  const links=assetLinks([...baseline].map(([id,a])=>drafts.get(id)??a),[...unitCatalog().values()],snapshot.objects.filter(o=>o.kind==='fx'),snapshot);
   const d=dialogPage(r.name+' · 引用关系');
   for(const [label,reverse] of [['引用的资产',false],['使用此资产',true]] as const){
     const h=document.createElement('h3');h.textContent=label;d.append(h);
@@ -1583,7 +1591,7 @@ function showLinks(r:AssetEntry) {
   }
 }
 function removeAsset(r:AssetEntry) {
-  const p=suite(),uses=assetLinks(p.axes.concat(p.objects.flatMap(o=>o.kind==='skill'?[o.axis]:[])),[...unitCatalog().values()],p.objects.filter(o=>o.kind==='fx'))
+  const p=suite(),uses=assetLinks(p.axes.concat(p.objects.flatMap(o=>o.kind==='skill'?[o.axis]:[])),[...unitCatalog().values()],p.objects.filter(o=>o.kind==='fx'),p)
     .filter(l=>refKey(l.ref)===refKey(r)&&refKey(l.owner)!==refKey(r));
   const d=dialogPage(`删除 ${r.name}`);const info=document.createElement('p');
   info.textContent=uses.length?`还有 ${uses.length} 处引用，请先选择替换资产。`:'此资产没有其他使用位置。';d.append(info);
@@ -1600,6 +1608,7 @@ function removeAsset(r:AssetEntry) {
     copy.objects=copy.objects.filter(o=>o.id!==r.id||o.kind!==r.kind);
     if(r.kind==='gear')copy.equipment=copy.equipment?.filter(v=>v.id!==r.id);
     if(r.kind==='model')copy.models=copy.models?.filter(v=>v.id!==r.id);
+    if(r.kind==='motion')copy.motions=copy.motions?.filter(v=>v.id!==r.id);
     try{validateProject(copy);await rememberDeleted({project:p,etag:remoteRevision,draft:true});await activate(currentTarget(),{project:copy,etag:remoteRevision,draft:true});}
     catch(e){info.textContent=String(e);}
   };
@@ -1622,21 +1631,39 @@ function studioIcon(r:AssetRef){
 const drawer=contentBrowser({entries:assetEntries,open:openAsset,starred:r=>starred(refKey(r)),
   icon:studioIcon,
   context:(ev,r,refresh)=>{
-    const actions:[string,()=>void][]=[['打开编辑',()=>openAsset(r)],['查看引用',()=>showLinks(r)]];
+    const actions:[string,()=>void][]=[['打开编辑',()=>openAsset(r)],['资产属性',()=>{
+      const d=dialogPage(r.name+' · 资产属性');
+      for(const [label,value] of [['名称',r.name],['资产 ID',r.id],['目录',r.folder??'内容']]){const row=document.createElement('p');row.textContent=`${label}　${value}`;d.append(row);}
+      d.append(command('编辑属性',()=>{d.close();openAsset(r);}),command('查看引用',()=>{d.close();showLinks(r);}));
+    }],['查看引用',()=>showLinks(r)]];
+    if(r.kind==='motion'&&bakedMotions.has(r.id)){
+      actions.push(['克隆',()=>{const m=structuredClone(bakedMotions.get(r.id)!);m.id='rt.'+unique();m.name+=' 副本';bakedMotions.set(m.id,m);document.dispatchEvent(new Event('dr-asset-created'));openAsset({kind:'motion',id:m.id});}]);
+      actions.push(['重命名',()=>askValues('动作名称',[['名称',r.name]],([name])=>{bakedMotions.get(r.id)!.name=name;document.dispatchEvent(new Event('dr-asset-created'));})) );
+    }
+    if(r.kind==='flow'){
+      const source=[...baseline].map(([id,a])=>drafts.get(id)??a).find(a=>a.flows?.some((f,i)=>flowAssetId(a.id,f,i)===r.id))!;
+      const change=(action:'clone'|'delete'|'rename',name=r.name)=>{
+        showWorkspace('skill');changeSkill(source.id);
+        edit(a=>{a.flows=(a.flows??[]).map((f,i)=>({...f,id:flowAssetId(a.id,f,i)}));const i=a.flows.findIndex(f=>f.id===r.id);
+          if(action==='delete')a.flows.splice(i,1);else if(action==='rename')a.flows[i].name=name;else a.flows.push({...structuredClone(a.flows[i]),id:'flow.'+unique(),name});});
+        drawer.refresh();
+      };
+      actions.push(['克隆',()=>change('clone',r.name+' 副本')],['重命名',()=>askValues('连招名称',[['名称',r.name]],([name])=>change('rename',name))],['删除',()=>{const d=dialogPage('删除连招');d.append('所属技能　'+source.id,command('删除此连招',()=>{d.close();change('delete');}));}]);
+    }
     if(r.kind==='skill') actions.push(['克隆',()=>createSkill(drafts.get(r.id)??baseline.get(r.id)!,id=>openAsset({kind:'skill',id}))]);
     if(r.kind==='unit'||r.kind==='fx')actions.push(['克隆',()=>{openAsset(r);el('objClone').click();}]);
     if(r.kind==='gear')actions.push(['克隆',()=>{openAsset(r);[...assetPageHost.querySelectorAll('button')].find(b=>b.textContent==='克隆装备')?.click();}]);
     if(['skill','unit','fx','gear','model'].includes(r.kind))actions.push(['重命名',()=>{
       askValues('资产显示名称',[['名称',r.name]],([name])=>{
         if(!name.trim())throw Error('名称不能为空');
-        if(r.kind==='skill'){openAsset(r);edit(a=>{if(a.rules)a.rules.name=name;});const o=authored.get('skill/'+r.id);if(o)o.name=name;}
+        if(r.kind==='skill'){openAsset(r);edit(a=>{(a.display??={}).name=name;if(a.rules)a.rules.name=name;});const o=authored.get('skill/'+r.id);if(o)o.name=name;}
         else if(r.kind==='gear'){const g=ITEM_BASES.find(g=>g.id===r.id)!;installEquipment({...g,...equipmentTemplates.get(r.id),name,drop:equipmentTemplates.get(r.id)?.drop??{minDepth:1,maxDepth:50,weight:1,source:'any'}});}
         else if(r.kind==='model'){const m=importedModels.get(r.id);if(!m)throw Error('原生模型显示名取自单位');m.name=name;}
         else {openAsset(r);const n=el('objectProperties').querySelector<HTMLInputElement>('input');if(n){n.value=name;n.dispatchEvent(new Event('change'));}}
         refresh();
       });
     }]);
-    if((r.kind==='model'&&importedModels.has(r.id))||(r.kind==='gear'&&equipmentTemplates.has(r.id))||
+    if((r.kind==='motion'&&bakedMotions.has(r.id))||(r.kind==='model'&&importedModels.has(r.id))||(r.kind==='gear'&&equipmentTemplates.has(r.id))||
        projectObjects().some(o=>o.id===r.id&&o.kind===r.kind&&(o.kind==='fx'||o.base!==o.id)))actions.push(['删除',()=>removeAsset(r)]);
     actions.push([starred(refKey(r))?'取消收藏':'收藏',()=>{favorite(refKey(r));refresh();}]);menu(ev,actions);
   }});
@@ -1669,7 +1696,7 @@ contentDock.querySelector('.drawer-commands')!.append(command('＋ 添加',()=>{
       const owners=assetEntries().filter(r=>r.kind==='unit');
       chooseAsset('选择连招所属单位',owners,u=>askValues('新建连招',[['名称',u.name+'连招']],([name])=>{
         if(!name.trim())throw Error('请输入连招名称');
-        edit(a=>{(a.flows??=[]).push({owner:u.id,name,trigger:'attack',steps:[a.id],window:1,edges:[]});});
+        edit(a=>{(a.flows??=[]).push({id:'flow.'+unique(),owner:u.id,name,trigger:'attack',steps:[a.id],window:1,edges:[]});});
         openFlow(name);drawer.filter('flow');
       }));
     }),command('装备',()=>{d.close();const all=assetEntries().filter(r=>r.kind==='gear');chooseAsset('选择装备模板',all,r=>{openAsset(r);[...assetPageHost.querySelectorAll('button')].find(b=>b.textContent==='克隆装备')?.click();});}));

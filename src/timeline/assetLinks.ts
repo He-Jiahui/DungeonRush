@@ -1,13 +1,15 @@
 import type { AssetRef } from './contentBrowser';
 import type { SkillAxis } from './axis';
 import type { FxObject, UnitObject } from '../objects/catalog';
+import {flowAssetId} from './flows';
+import type {ProjectConfig} from '../objects/project';
 export interface AssetLink {
   owner: AssetRef;
   ref: AssetRef;
   field: string;
   clip?: string;
 }
-export function assetLinks(axes: SkillAxis[], units: UnitObject[], effects: FxObject[]) {
+export function assetLinks(axes: SkillAxis[], units: UnitObject[], effects: FxObject[], project?:ProjectConfig) {
   const links: AssetLink[] = [];
   function link(
     owner: AssetRef,
@@ -24,7 +26,11 @@ export function assetLinks(axes: SkillAxis[], units: UnitObject[], effects: FxOb
     if (a.source) link(owner, 'fx', a.source.family + '/' + a.source.key, '完整法术', 'source');
     link(owner, 'motion', a.motion?.clip, '基础动作', 'base');
     link(owner, 'skill', a.rules?.comboNext, '后续技能');
-    for (const f of a.flows ?? []) for (const id of f.steps) link(owner, 'skill', id, f.name);
+    for(const [index,f] of (a.flows??[]).entries()){
+      const flow:AssetRef={kind:'flow',id:flowAssetId(a.id,f,index)};
+      link(owner,'flow',flow.id,'连招状态机');
+      for(const id of f.steps)link(flow,'skill',id,'状态',id);
+    }
     function visit(v: unknown, key: string) {
       if (!v || typeof v !== 'object') return;
       for (const [field, child] of Object.entries(v)) {
@@ -38,15 +44,22 @@ export function assetLinks(axes: SkillAxis[], units: UnitObject[], effects: FxOb
   }
   for (const u of units) {
     const owner: AssetRef = { kind: 'unit', id: u.id };
-    link(owner, 'model', u.model, '单位模型');
-    for (const [slot, id] of Object.entries(u.motions)) link(owner, 'motion', id, slot);
-    for (const id of u.abilities) link(owner, 'skill', id, '单位技能');
-    for (const [slot, id] of Object.entries(u.loadout ?? {})) link(owner, 'skill', id, slot);
+    if(u.base!==u.id)link(owner,'unit',u.base,'继承模板');
+    link(owner, 'model', u.model, '单位模型','模型');
+    for (const [slot, id] of Object.entries(u.motions)) link(owner, 'motion', id, slot,slot);
+    for (const id of u.abilities) link(owner, 'skill', id, '单位技能','skill/'+id);
+    for (const [slot, id] of Object.entries(u.loadout ?? {})) link(owner, 'skill', id, slot,slot);
   }
   for (const fx of effects)
     fx.layers.forEach((l, i) => {
       if (l.asset !== 'particles' && !l.asset.startsWith('native:'))
-        link({ kind: 'fx', id: fx.id }, 'fx', l.asset, `第 ${i + 1} 层`);
+        link({ kind: 'fx', id: fx.id }, 'fx', l.asset, `第 ${i + 1} 层`,String(i));
     });
+  for(const obj of project?.objects??[])if(obj.kind==='skill'&&obj.id!==obj.base)link({kind:'skill',id:obj.id},'skill',obj.base,'继承模板');
+  for(const m of project?.models??[])for(const a of m.motions)link({kind:'motion',id:a.id},'model',m.id,'所属骨架');
+  for(const m of project?.motions??[]){
+    link({kind:'motion',id:m.id},'model',m.target,'目标骨架');
+    link({kind:'motion',id:m.id},'motion',m.source,'源动作');
+  }
   return links;
 }

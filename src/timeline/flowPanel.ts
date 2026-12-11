@@ -1,5 +1,5 @@
 ﻿import type { SkillAxis } from './axis';
-import { triggerLabels, type SkillFlow } from './flows';
+import { triggerLabels,flowAssetId, type SkillFlow } from './flows';
 import { allClasses, allEnemies } from '../core/registry';
 import { abilityName, className } from '../ui/content';
 import { definition } from './preview';
@@ -86,7 +86,7 @@ export function installFlowPanel(
     list.replaceChildren(
       ...items.map(({ flow: f }, i) => new Option(`${f.name} · ${names.get(f.owner) ?? f.owner}`, String(i))),
     );
-    const n = preferred ? items.findIndex((e) => e.flow.name === preferred) : -1;
+    const n = preferred ? items.findIndex((e) => flowAssetId(e.root,e.flow,e.index)===preferred||e.flow.name === preferred) : -1;
     if (items.length) list.selectedIndex = Math.max(0, n);
     detail();
   }
@@ -111,10 +111,10 @@ export function installFlowPanel(
       find('output').textContent = (e as Error).message;
     }
   };
-  function open(query = '') {
+  function open(query = '', exact?:string) {
     showWorkspace('flow');
     search.value = query;
-    refresh();
+    refresh(exact);
   }
   return open;
 }

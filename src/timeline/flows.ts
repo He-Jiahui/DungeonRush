@@ -2,6 +2,7 @@ import type { AbilityDef, Entity, IWorld } from '../core/types';
 export type FlowTrigger = 'attack' | 'wounded' | 'interrupt' | 'defend' | 'escape' | 'encounter';
 /** A rotation belongs to one loadout or encounter phase; all IDs are standard combat abilities. */
 export interface SkillFlow {
+  id?:string;
   edges?: FlowEdge[];
   owner: string;
   name: string;
@@ -10,6 +11,7 @@ export interface SkillFlow {
   steps: string[];
   window: number;
 }
+export const flowAssetId=(root:string,flow:SkillFlow,index:number)=>flow.id??`${root}#${index}`;
 export interface FlowEdge {
   from: string;
   to: string;

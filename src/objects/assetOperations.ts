@@ -15,6 +15,7 @@ export function replaceReferences(p: ProjectConfig, from: AssetRef, to: string) 
     }
     if (a.rules?.comboNext) a.rules.comboNext = swap('skill', a.rules.comboNext);
     for (const f of a.flows ?? []) {
+      f.owner=swap('unit',f.owner);
       f.steps = f.steps.map((id) => swap('skill', id));
       for (const edge of f.edges ?? []) {
         edge.from = swap('skill', edge.from);
@@ -33,6 +34,7 @@ export function replaceReferences(p: ProjectConfig, from: AssetRef, to: string) 
     event(a.events);
   }
   p.axes.forEach(axis);
+  for(const m of p.motions??[]){m.source=swap('motion',m.source);m.target=swap('model',m.target);}
   for (const o of p.objects) {
     if (o.kind === 'skill') {
       o.base = swap('skill', o.base);
