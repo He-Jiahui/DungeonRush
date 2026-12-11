@@ -49,6 +49,15 @@ test('overlapping wavefronts retain independent terrain vertices across reuse',(
   assert.notEqual(positions[0],positions[1]);
   assert.deepEqual(positions.map(p=>[p.getX(0),p.getZ(0)]),[[0,2],[9,3]]);
   assert.ok(Math.abs(positions[1].getY(0)-1.61)<1e-5);
+  for(const group of scene.children) {
+    const [edge,body,echo]=group.children as Mesh[];
+    assert.ok(body.renderOrder<edge.renderOrder && edge.renderOrder<echo.renderOrder);
+    for(const mesh of [edge,body,echo]){
+      assert.ok(mesh.frustumCulled);
+      const vertices=mesh.geometry.getAttribute('position'),sphere=mesh.geometry.boundingSphere!;
+      for(let i=0;i<vertices.count;i++) assert.ok(sphere.containsPoint(new Vector3().fromBufferAttribute(vertices,i)));
+    }
+  }
   fx.reset();
   assert.equal(scene.children.length,0);
   fx.dispose();
