@@ -1,5 +1,6 @@
 import nativeRows from '../data/skill-axes';
-import { hasEnemy,hasClass } from '../core/registry';
+import { hasEnemy,hasClass,hasAbility,hasStatusDef } from '../core/registry';
+import {checkStatusAssets} from './statusAsset';
 import type {ClassKey} from '../core/types';
 import {sourceModel} from './modelCatalog';
 import {validateNativeMotion} from '../timeline/assets';
@@ -32,6 +33,7 @@ export function validateProject(config: ProjectConfig) {
     gearIds.add(t.id);
   }
   const extraIds=new Set(config.objects.filter(o=>o?.kind==='skill').map(o=>o.id));
+  checkStatusAssets(config.statuses??[],hasStatusDef,id=>hasAbility(id)||extraIds.has(id));
   const unitObjects=new Map(config.objects.flatMap(o=>o.kind==='unit'?[[o.id,o] as const]:[]));
   const unitFamily=(id:string)=>{
     const base=unitObjects.get(id)?.base??id;

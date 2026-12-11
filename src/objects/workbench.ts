@@ -21,7 +21,7 @@ import { iconArt } from '../ui/iconArt';
 import { abilityName } from '../ui/content';
 import { axes, type SkillAxis } from '../timeline/axis';
 import { parts } from '../timeline/assets';
-import { getAbility, hasAbility } from '../core/registry';
+import { getAbility, hasAbility,allStatuses } from '../core/registry';
 import { storeObjects } from './store';
 import { fxEditor } from './fxEditor';
 import {emitterModules} from './emitterStack';
@@ -275,6 +275,7 @@ export function objectFields(
     const v = owner[key];
     if (v === undefined) return;
     const title = labels[key] ?? key;
+    if(typeof v==='string'&&key==='status'){assetReference(host,{kind:'status',id:v,label:'状态效果',choices:allStatuses().map(s=>[s.id,s.name]),compact:true,replace:id=>{owner[key]=id;changed();}});return;}
     if(typeof v==='string'&&(key==='enemyId'||key==='impactFx')){
       const kind=key==='enemyId'?'unit':'fx';
       const ids=kind==='unit'?[...units().values()].filter(u=>!u.player).map(u=>({id:u.id,name:u.name,kind} as const)):fxIds().map(id=>({id,name:fxObject(id)?.name??id,kind} as const));

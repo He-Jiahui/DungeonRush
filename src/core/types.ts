@@ -771,6 +771,9 @@ export interface ResolvedShape {
 // ───────────────────────────── statuses ─────────────────────────────
 
 export interface StatusDef {
+  authoredModifiers?:import('../objects/statusAsset').StatusModifier[];
+  tickRefresh?:boolean;
+  aura?:boolean;
   grantCue?:'bloom'|'vow';
   guardSurface?:'front'|'covered'|'sanctuary';
   pattern?: string;
@@ -808,7 +811,7 @@ export interface StatusDef {
   /** default duration in seconds (Infinity allowed for auras) */
   duration: number;
   maxStacks?: number;
-  refresh?: 'replace' | 'extend';
+  refresh?: 'replace' | 'extend' | 'keep';
   mods?: StatMod[];
   /** periodic damage to the holder; amount scales from the applier's stats */
   dot?: { interval: number; amount: Scaling; school?: School };
@@ -836,6 +839,7 @@ export interface StatusDef {
   tags?: string[];
 }
 export interface StatusInstance {
+  modifierTimers?:number[];
   gearSource?:'set'|'special';gearMods?:StatMod[];
   /** End of the stagger-earned portion of a Bared window, in simulation time. */
   breakUntil?: number;
@@ -913,6 +917,7 @@ export interface Brain {
 export type BrainFactory = (self: Entity, world: IWorld, params: Record<string, number | string | boolean>) => Brain;
 
 export interface Entity {
+  level?:number;
   flowHint?:{id:string;until:number};
   summonWarnings?:SummonWarning[];
   fixation?:{targetId:number; until:number; abilityId:string; castId?:number}|null;
@@ -1063,6 +1068,7 @@ export interface SpawnOpts {
 
 /** everything the sim needs to spawn a party member; produced by meta.buildMemberSpec */
 export interface PartyMemberSpec {
+  level?:number;
   sealEquipment?:{level:number;reinforced:number};
   gearBuild?:import('../data/gear/build').PowerBuild;
   specId?: string;

@@ -4,6 +4,7 @@ import type { GameObject } from './catalog';
 
 /** Only native axes live here. A custom skill owns its axis in its object definition. */
 export interface ProjectConfig {
+  statuses?:import('./statusAsset').StatusAsset[];
   replacements?: AssetReplacement[];
   motionAssets?:import('../timeline/assets').NativeMotionRecord[];
   modelAssets?:import('./modelCatalog').ModelRecord[];

@@ -1455,3 +1455,4 @@ body[data-page=battle]>main{display:none}body[data-page=battle] #assetPageHost{d
 .replacement-body aside {max-height:48vh;overflow:auto}
 .replacement-body aside label {display:grid;gap:4px;margin:8px 0}
 .replacement-body aside details {margin:12px 0;overflow-wrap:anywhere}
+body[data-page=status]>main{display:none}body[data-page=status] #assetPageHost{display:block;overflow:auto}.status-workspace{max-width:960px;margin:12px auto}.status-workspace header{display:flex;align-items:center;justify-content:space-between;gap:12px}.status-columns{display:grid;grid-template-columns:minmax(180px,1fr) minmax(260px,2fr);gap:12px}.status-columns aside,.status-columns article{background:var(--toolbar);padding:10px;margin-bottom:8px}.status-workspace label{display:grid;align-items:center;grid-template-columns:1fr minmax(76px,45%);gap:8px;min-height:30px}.status-workspace input,.status-workspace select{min-width:0}.status-workspace output{color:#e4b878}

@@ -49,7 +49,8 @@ export function assetLinks(axes: SkillAxis[], units: UnitObject[], effects: FxOb
     function visit(v: unknown, key: string) {
       if (!v || typeof v !== 'object') return;
       for (const [field, child] of Object.entries(v)) {
-        if (field === 'impactFx' && typeof child === 'string') link(owner, 'fx', child, '命中特效', key);
+        if(field==='status'&&typeof child==='string')link(owner,'status',child,'状态效果',key);
+        else if (field === 'impactFx' && typeof child === 'string') link(owner, 'fx', child, '命中特效', key);
         else if (field === 'enemyId' && typeof child === 'string')
           link(owner, 'unit', child, '召唤单位', key);
         else visit(child, key);
@@ -78,6 +79,7 @@ export function assetLinks(axes: SkillAxis[], units: UnitObject[], effects: FxOb
     const owner:AssetRef={kind:'battle',id:item.id};
     function walk(v:unknown){
       if(!v||typeof v!=='object')return;
+      if('status' in v&&typeof v.status==='string')link(owner,'status',v.status,'状态效果');
       if('impactFx' in v&&typeof v.impactFx==='string')link(owner,'fx',v.impactFx,'命中特效');
       if('enemyId' in v&&typeof v.enemyId==='string')link(owner,'unit',v.enemyId,'召唤单位');
       Object.values(v).forEach(walk);
@@ -91,5 +93,6 @@ export function assetLinks(axes: SkillAxis[], units: UnitObject[], effects: FxOb
     link({kind:'motion',id:m.id},'model',m.target,'目标骨架');
     link({kind:'motion',id:m.id},'motion',m.source,'源动作');
   }
+  for(const s of project?.statuses??[])for(const m of s.authoredModifiers??[])if(m.mode==='periodic'&&(m.action==='skill'||m.action==='status'))link({kind:'status',id:s.id},m.action,m[m.action],'周期触发');
   return links;
 }

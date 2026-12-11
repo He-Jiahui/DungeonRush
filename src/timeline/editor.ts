@@ -1,3 +1,7 @@
+import {statusPage} from '../objects/statusPage';
+import {allStatuses} from '../core/registry';
+import {statusName} from '../ui/content';
+import {statusAssets,readStatusAsset,storeStatusAsset} from '../objects/statusLibrary';
 import { installFlowPanel } from './flowPanel';
 import { editPhase, moveAxisItems, trimAxisItem, type Edge } from './timingEdits';
 import { detailsFilter, installEditorMenus, installOutline } from './editorChrome';
@@ -1481,6 +1485,7 @@ function suite(): ProjectConfig {
     axes: nativeAxes.map((row) => drafts.get(row.id) ?? bySkill.get(row.id) ?? baseline.get(row.id)!),
     ...(activeProject.replacements?.length?{replacements:structuredClone(activeProject.replacements)}:{}),
     objects,
+    ...(statusAssets.size?{statuses:structuredClone([...statusAssets.values()])}:{}),
     ...(equipmentTemplates.size?{equipment:[...equipmentTemplates.values()].map(v=>structuredClone(v))}:{}),
     ...(equipmentReplacements.size?{equipmentReplacements:[...equipmentReplacements.values()].map(v=>structuredClone(v))}:{}),
     ...(importedModels.size?{models:[...importedModels.values()]}:{}),
@@ -1543,6 +1548,7 @@ function assetEntries(): AssetEntry[] {
     for(const a of m.motions)list.push({kind:'motion',id:a.id,name:a.name,folder:m.name});
   }
   for(const e of battles.values())list.push({kind:'battle',id:e.id,name:e.name,folder:'战斗事件'});
+  for(const d of allStatuses())list.push({kind:'status',id:d.id,name:statusAssets.get(d.id)?.name??statusName(d.id),folder:d.aura||d.tags?.includes('aura')?'光环':d.dot||d.authoredModifiers?.some(m=>m.mode==='periodic'&&m.action==='damage')?'持续伤害':d.hot?'持续治疗':d.kind==='buff'?'正面效果':'负面效果'});
   for(const it of ITEM_BASES)list.push({kind:'gear',id:it.id,name:it.name,folder:it.slot});
   return list;
 }
@@ -1596,6 +1602,9 @@ function openAsset(r:AssetRef, key?:string) {
     }
   }
   else if(r.kind==='flow'){openFlow('',entry.id);if(key)[...document.querySelectorAll<HTMLButtonElement>('.flow-graph [data-state]')].find(n=>n.dataset.state===key)?.click();}
+  else if(r.kind==='status'){
+    document.body.dataset.page='status';statusPage(assetPageHost,r.id,name=>document.dispatchEvent(new CustomEvent('dr-document-dirty',{detail:{kind:'status',id:r.id,name}})));
+  }
   else if(r.kind==='battle'){
     document.body.dataset.page='battle';
     battlePage(assetPageHost,r.id,()=>document.dispatchEvent(new CustomEvent('dr-document-dirty',{detail:{kind:'battle',id:r.id,name:battles.get(r.id)!.name}})),()=>{
@@ -1731,6 +1740,7 @@ const drawer=contentBrowser({entries:assetEntries,open:openAsset,starred:r=>star
       for(const [label,value] of [['名称',r.name],['资产 ID',r.id],['目录',r.folder??'内容']]){const row=document.createElement('p');row.textContent=`${label}　${value}`;d.append(row);}
       d.append(command('编辑属性',()=>{d.close();openAsset(r);}),command('查看引用',()=>{d.close();showLinks(r);}));
     }],['查看引用',()=>showLinks(r)]];
+    if(r.kind==='status')actions.push(['克隆',()=>{const original=readStatusAsset(r.id);const copy={...original,id:'st.custom.'+unique(),name:original.name+' 副本'};storeStatusAsset(copy);refresh();openAsset({kind:'status',id:copy.id});dirtyTabs.add('status/'+copy.id);paintTabs();}]);
     if(r.kind==='battle'){
       const value=battles.get(r.id)!;
       actions.push(['克隆',()=>{const copy={...structuredClone(value),id:'event.'+unique(),name:r.name+' 副本'};storeBattle(copy);refresh();openAsset({kind:'battle',id:copy.id});}],
@@ -1812,6 +1822,7 @@ contentDock.querySelector('.drawer-commands')!.append(command('导入 GLB',()=>g
 contentDock.querySelector('.drawer-commands')!.append(command('＋ 添加',()=>{
   const d=dialogPage('新建资产');
   d.append(command('技能',()=>{d.close();createSkill(axis,id=>openAsset({kind:'skill',id}));}),
+    command('状态效果',()=>{d.close();askValues('新建状态',[['名称','新状态']],([name])=>{const id='st.custom.'+unique();storeStatusAsset({id,name,description:'',kind:'buff',duration:5});drawer.filter('status');openAsset({kind:'status',id});dirtyTabs.add('status/'+id);paintTabs();});}),
     command('特效',()=>{d.close();openObject('fx');el('objNew').click();}),
     command('单位',()=>{d.close();openObject('unit');el('objNew').click();}),
     command('连招状态机',()=>{d.close();showWorkspace('skill');

@@ -438,7 +438,7 @@ function memberSpec(cls: ClassKey,b:Build,isPlayer:boolean,index:SpecIndex=0,ids
     const borrow=powers.specials.find(s=>s.id==='sp.resource.borrowed-hands');if(borrow&&[loadout.a1,loadout.a2,loadout.a3,loadout.a4].includes(a.id)){if(spec.pool.includes(a.id))a.cost=(a.cost??0)*(1+.1*borrow.factor);else a.cooldown/=1+.2*borrow.factor;}
   }return a;});
   return {
-    sealEquipment:sealEquipment(b.gear),
+    level:b.level,sealEquipment:sealEquipment(b.gear),
     ...(powers?{gearBuild:powers}:{}),classId: b.cls.id,
     classKey: b.cls.key,
     specId:spec.id,role:spec.role,

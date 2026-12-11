@@ -1,3 +1,4 @@
+import {modifierAmount,type StatusModifier} from '../objects/statusAsset';
 import {clearFlow,graphHit} from '../timeline/flows';
 import {unitObject} from '../objects/catalog';
 import {applyGrowth} from '../objects/curve';
@@ -17,7 +18,7 @@ import type { Msg } from '../i18n/types';
 import type { TallySignal } from '../core/types';
 import { applyStatMods, defaultStats, ARMOR_CAP } from '../core/stats';
 import { getAbility, getBrainFactory, getClass, getEnemy, getStatus, hasAbility, hasBrain, hasClass } from '../core/registry';
-import { makeRng, turnToward, yawOf, yawTo, clamp } from '../core/math';
+import { makeRng, vdist, turnToward, yawOf, yawTo, clamp } from '../core/math';
 import { TUNING } from '../core/tuning';
 import type {
   AbilityDef, AbilityState, AimInput, DamageOpts, DungeonLayout, EffectCtx, EffectDef, Entity, FeelTier, ForecastBlow, ForecastLoss, IWorld,
@@ -365,6 +366,7 @@ export class World implements IWorld {
   spawnPartyMember(spec: PartyMemberSpec, pos: Vec2, yaw = 0): Entity {
     const stats = applyStatMods(spec.stats, []);
     const e = this.baseEntity(spec.isPlayer ? 'player' : 'companion', 'party', spec.classId, spec.name, stats, pos, yaw, 0.45);
+    e.level=spec.level??1;
     e.gearBuild=spec.gearBuild;
     e.damageMods = spec.damageMods?.slice();
     e.role = spec.role;
@@ -398,6 +400,7 @@ export class World implements IWorld {
     base.power *= dmgMult;
     base = applyStatMods(base, opts.extraMods ?? []);
     const e = this.baseEntity('enemy', opts.summonTeam??'hostile', def.id, def.name, base, pos, opts.yaw ?? 0, def.radius*(opts.tags?.includes('rank.great')?1.35:1));
+    e.level=this.depth;
     e.tier = def.tier;
     e.custom.band = bandOf(this.depth);
     e.traits = def.traits;
@@ -460,6 +463,10 @@ export class World implements IWorld {
       const def = getStatus(s.id);
       if(s.gearMods){mods??=[];for(let i=0;i<s.stacks;i++)mods.push(...s.gearMods);}
       if(s.id==='sp.party.door-left-ajar'||s.id==='galecarver.rainpost.set'&&!s.gearSource){mods??=[];const owner=s.srcId===null?null:this.getEntity(s.srcId);mods.push({stat:'damageTakenMult',mul:1-(s.id.startsWith('sp.')?.08*powerFactor(owner,'door-left-ajar'):.10*(owner?.gearBuild?.crown??1))});}
+      for(const op of def.authoredModifiers??[])if(op.mode==='continuous'){
+        const value=modifierAmount(op.amount,e,s);
+        (mods??=[]).push(op.operation==='add'?{stat:op.stat,add:value}:{stat:op.stat,mul:value});
+      }
       if (!def.mods || def.mods.length === 0) continue;
       mods ??= [];
       for (let k = 0; k < s.stacks; k++) for (const m of def.mods) mods.push(m);
@@ -545,8 +552,8 @@ export class World implements IWorld {
     let inst = target.statuses.find((s) => s.id === statusId);
     if (inst) {
       if (def.refresh === 'extend' && dur <= inst.timeLeft) return inst;
-      inst.timeLeft = dur;
-      inst.duration = dur;
+      if(def.refresh!=='keep'){inst.timeLeft=dur;inst.duration=dur;}
+      if(def.tickRefresh){inst.modifierTimers=undefined;inst.tickLeft=def.dot?.interval??def.hot?.interval??0;}
       inst.stacks = Math.min(max, inst.stacks + add);
       inst.srcId = srcId;
     } else {
@@ -558,7 +565,7 @@ export class World implements IWorld {
     else this.statusCasts.delete(inst);
     this.snapshotPeriodic(target, def, src, amountMult, abilityId);
     if(def.onApply&&src)this.applyEffects(src,def.onApply,{target,abilityId:def.id});
-    if (def.mods?.length||isGearId(statusId)) this.recomputeStats(target);
+    if (def.mods?.length||def.authoredModifiers?.length||isGearId(statusId)) this.recomputeStats(target);
     this.deriveFlags(target);
     if (def.taunt && src && target.team === 'hostile') this.liftThreatToTop(target, src.id);
     this.emit({ type: 'statusApplied', id: target.id, statusId, srcId, stacks: inst.stacks, duration: dur });
@@ -602,7 +609,7 @@ export class World implements IWorld {
     }
     this.rt(target).snaps.delete(statusId);
     const def = getStatus(statusId);
-    if (def.mods?.length||isGearId(statusId)) this.recomputeStats(target);
+    if (def.mods?.length||def.authoredModifiers?.length||isGearId(statusId)) this.recomputeStats(target);
     this.deriveFlags(target);
     this.emit({ type: 'statusRemoved', id: target.id, statusId, expired });
     if (target.alive && target.team === 'party' && hardControl(def) && previous.srcId !== target.id) this.applyStatus(target,'st.cc_grace',{duration:this.partyMode==='solo'?8:6});
@@ -639,7 +646,19 @@ export class World implements IWorld {
       }
       const periodic = def.dot ?? def.hot;
       const sustained = periodic && s.srcId !== null && this.byId.get(s.srcId)?.statuses.some(buff=>getStatus(buff.id).sustainPeriodic?.status===s.id);
+      const activeTime=Math.max(0,Math.min(dt,sustained?dt:s.timeLeft));
       if (!sustained) s.timeLeft -= dt;
+      if(def.authoredModifiers?.length){
+        if(def.authoredModifiers.some(op=>op.mode==='continuous'&&op.amount.perSecond!==0))this.recomputeStats(e);
+        const timers=s.modifierTimers??=def.authoredModifiers.map(op=>op.mode==='periodic'?op.interval:0);
+        for(const [i,op] of def.authoredModifiers.entries())if(op.mode==='periodic'){
+          timers[i]=(timers[i]??op.interval)-activeTime*this.timerRate(s.srcId,'status',s.id);
+          while(timers[i]<=1e-6&&e.alive&&e.statuses.includes(s)){
+            timers[i]+=op.interval;
+            this.withCast(this.statusCasts.get(s),()=>this.pulseModifier(e,s,op));
+          }
+        }
+      }
       if (periodic && periodic.interval > 0) {
         s.tickLeft -= dt*this.timerRate(s.srcId,'status',s.id);
         while (s.tickLeft <= 1e-6 && e.alive && e.statuses.includes(s)) {
@@ -659,6 +678,23 @@ export class World implements IWorld {
     }
   }
 
+  private pulseModifier(holder:Entity,s:StatusInstance,op:Extract<StatusModifier,{mode:'periodic'}>){
+    const source=(s.srcId===null?undefined:this.byId.get(s.srcId))??holder;
+    const amount=modifierAmount(op.amount,holder,s);
+    const targets=op.target==='holder'?[holder]:this.entities.filter(t=>t.alive&&t!==holder&&
+      (t.team===holder.team)===(op.target==='allies')&&vdist(t.pos,holder.pos)<=op.radius);
+    for(const target of targets){
+      if(!target.alive)continue;
+      if(op.action==='damage')this.damageInternal(source,target,Math.max(0,amount),{statusId:s.id,school:'physical',dot:true,raw:true,canCrit:false});
+      else if(op.action==='heal')this.healInternal(source,target,Math.max(0,amount),{statusId:s.id,hot:true,raw:true,canCrit:false});
+      else if(op.action==='resource')target.resource=clamp(target.resource+amount,0,target.stats.maxResource);
+      else if(op.action==='status'&&op.status)this.applyStatus(target,op.status,{srcId:source.id});
+      else if(op.action==='skill'&&op.skill){
+        const skill=getAbility(op.skill);
+        this.applyEffects(source,skill.effects,{target,abilityId:skill.id,statusId:s.id,origin:{...holder.pos},aimPoint:{...target.pos},amountMult:Math.max(0,amount)});
+      }
+    }
+  }
   private periodicTick(e: Entity, s: StatusInstance, def: StatusDef): void {
     const per = this.rt(e).snaps.get(s.id) ?? 0;
     let amount = per * s.stacks;
