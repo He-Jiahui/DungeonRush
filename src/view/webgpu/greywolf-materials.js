@@ -83,10 +83,10 @@ export function greywolfMaterial(source, object) {
     material.map=source.map;
     material.emissive=source.emissive;
     material.opacityNode=reference('opacity','float',source);
-    material.roughness=.84;
+    material.roughness=.87;
     // Blend the lit diffuse with its hand-painted albedo before adding specular and hit emission.
-    material.backdropNode=diffuseColor.rgb.mul(.74);
-    material.backdropAlphaNode=float(.22);
+    material.backdropNode=diffuseColor.rgb.mul(.88);
+    material.backdropAlphaNode=float(.42);
     return material;
   }
   if(source.name==='gw_sky' || source.name==='gw_sky_env')return skyMaterial(source);
