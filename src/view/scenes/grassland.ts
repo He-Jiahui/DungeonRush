@@ -148,6 +148,7 @@ export function grassland(
       cells.set(key, group);
     }
     const card = treeCard(type, d);
+    const farTiles: T.InstancedMesh[] = [];
     for (const rows of cells.values()) {
       const center = new T.Vector3();
       for (const matrix of rows) center.add(new T.Vector3().setFromMatrixPosition(matrix));
@@ -155,18 +156,30 @@ export function grassland(
       const lod = new T.LOD();
       lod.position.copy(center);
       root.add(lod);
+      const farLevel = native ? new T.InstancedMesh(card.g, card.m, rows.length) : new T.Group();
+      if (farLevel instanceof T.InstancedMesh) {
+        // Store the far instances in field coordinates before recentering the
+        // detailed trees. LOD still controls this tile's visibility and hysteresis.
+        rows.forEach((matrix, i) => farLevel.setMatrixAt(i, matrix));
+        farLevel.computeBoundingSphere();
+        farLevel.layers.disableAll();
+        farTiles.push(farLevel);
+      }
       for (const matrix of rows) {
         matrix.elements[12] -= center.x;
         matrix.elements[13] -= center.y;
         matrix.elements[14] -= center.z;
       }
-      const a = new T.Group(),
-        b = new T.Group();
+      const a = new T.Group();
       const trees = batch(a, geo, lm, rows);
       if (trees) trees.name = 'Golden trees';
-      batch(b, card.g, card.m, rows, false);
+      if (farLevel instanceof T.Group) batch(farLevel, card.g, card.m, rows, false);
       lod.addLevel(a, 0);
-      lod.addLevel(b, 65, 0.12);
+      lod.addLevel(farLevel, 65, 0.12);
+    }
+    if (farTiles.length) {
+      const capacity = farTiles.reduce((sum, tile) => sum + tile.count, 0);
+      cropBatch(root, d, card.g, card.m, 'Golden distant trees', capacity, false).tiles.push(...farTiles);
     }
   }
   const noise = bakeNoise();

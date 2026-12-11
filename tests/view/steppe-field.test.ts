@@ -8,9 +8,60 @@ import { isDroveWagon } from '../../src/view/scenes/drove-camp';
 import { campEdge, cropCover, droveTrack, steppeHeight } from '../../src/view/scenes/steppe-land';
 import { grassMid } from '../../src/view/scenes/wheat.js';
 import { cropBatch, crops } from '../../src/view/scenes/crops';
+import { grassland } from '../../src/view/scenes/grassland';
+import { qualityProfile } from '../../src/view/quality';
 import { Disposer } from '../../src/view/util';
 
 const layout = buildLayout('dg.steppe', 7);
+
+test('distant tree batches follow the original LOD switches, tree positions and camera bounds', () => {
+  const owner = new Disposer(), native = new T.Group(), original = new T.Group();
+  const settings = qualityProfile('low');
+  for (const root of [native, original]) {
+    grassland(layout, root, owner, {value:0}, new T.Vector3(1, 1, 0), settings, root === native);
+    root.updateMatrixWorld(true);
+  }
+  const lods = (root:T.Group) => root.children.filter((o):o is T.LOD=>o instanceof T.LOD);
+  const cells = lods(original), selectors = lods(native);
+  const batches = native.children.filter((o):o is T.InstancedMesh=>o.name==='Golden distant trees');
+  assert.equal(cells.length, selectors.length);
+  assert.ok(cells.length > batches.length && batches.length > 0);
+  const camera = new T.PerspectiveCamera(60, 1.5, .1, 250);
+  const frustum = new T.Frustum();
+  const local = new T.Matrix4(), world = new T.Matrix4();
+  let drawn = 0;
+  for (const distance of [100, 67, 61, 54, 63, 80]) {
+    camera.position.copy(cells[0].position).add(new T.Vector3(0, 4, distance));
+    camera.lookAt(cells[0].position);
+    camera.updateMatrixWorld();
+    frustum.setFromProjectionMatrix(new T.Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+    for (const cell of [...cells,...selectors]) cell.update(camera);
+    const expected:number[][] = [];
+    for (const [i,cell] of cells.entries()) {
+      const level = cell.levels[1].object;
+      assert.equal(selectors[i].levels[1].object.visible, level.visible);
+      const tile = level.children[0] as T.InstancedMesh;
+      if (!level.visible || !frustum.intersectsObject(tile)) continue;
+      for (let j=0;j<tile.count;j++) {
+        tile.getMatrixAt(j,local);
+        expected.push(world.multiplyMatrices(tile.matrixWorld,local).toArray());
+      }
+    }
+    let index=0;
+    for (const mesh of batches) {
+      mesh.onBeforeRender({} as T.WebGLRenderer,new T.Scene(),camera,mesh.geometry,mesh.material as T.Material,native);
+      for (let i=0;i<mesh.count;i++) {
+        mesh.getMatrixAt(i,local);
+        assert.ok(local.elements.every((v,j)=>Math.abs(v-expected[index][j])<.0001));
+        index++;
+      }
+    }
+    assert.equal(index,expected.length);
+    drawn+=index;
+  }
+  assert.ok(drawn>0);
+  owner.dispose();
+});
 
 test('stone-ring turf submits only the visible transforms with its original material color', () => {
   const root = new T.Group(), owner = new Disposer();
