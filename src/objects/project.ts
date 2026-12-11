@@ -4,6 +4,7 @@ import type { GameObject } from './catalog';
 
 /** Only native axes live here. A custom skill owns its axis in its object definition. */
 export interface ProjectConfig {
+  equipment?: import('../data/items').EquipmentTemplate[];
   version: 1;
   axes: SkillAxis[];
   objects: GameObject[];

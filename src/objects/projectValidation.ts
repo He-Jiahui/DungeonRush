@@ -3,11 +3,21 @@ import { hasEnemy } from '../core/registry';
 import { validateAxis } from '../timeline/validate';
 import { checkObjects } from './check';
 import type { ProjectConfig } from './project';
+import { isAttribute } from '../data/gear/attributes';
+import { GRADE_ORDER,SLOT_WEIGHT } from '../data/gear/budget';
 
 export function validateProject(config: ProjectConfig) {
   if (!config || config.version !== 1 || !Array.isArray(config.axes) || !Array.isArray(config.objects))
     throw Error('项目格式无效');
   const ids = new Set(nativeRows.map((a) => a.id));
+  const gearIds=new Set<string>();
+  for(const t of config.equipment??[]){
+    const d=t.drop;
+    if(!t.id||gearIds.has(t.id)||!t.name?.trim()||!Object.hasOwn(SLOT_WEIGHT,t.slot)||!d||
+      ![d.minDepth,d.maxDepth,d.weight].every(Number.isFinite)||d.minDepth<1||d.maxDepth<d.minDepth||d.weight<0||
+      !['any','0','2','4'].includes(d.source)||(t.grade&&!GRADE_ORDER.includes(t.grade))||t.lines?.some(a=>!isAttribute(a)))throw Error('装备模板或掉落条件无效 '+t.id);
+    gearIds.add(t.id);
+  }
   const extraIds=new Set(config.objects.filter(o=>o?.kind==='skill').map(o=>o.id));
   const fx = new Set(config.objects.filter((o) => o?.kind === 'fx').map((o) => o.id));
   for (const axis of config.axes) {

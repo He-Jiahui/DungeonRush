@@ -5,7 +5,7 @@ import { specsFor, specOf } from '../core/specs';
 import { GRADE, setBaseLevel, LEGACY_GRADE, SLOT_WEIGHT, dropLevel, drawGrade, gradeWeights } from '../data/gear/budget';
 import { MAX_REFINEMENT } from '../data/gear/attributes';
 import { rollLines, mainPool, valueLines, shownLevel } from '../data/gear/lines';
-import { gradedItem } from '../data/items';
+import { gradedItem,equipmentTemplates } from '../data/items';
 /**
  * Equipment rules: equip / unequip, shard upgrades, salvage, gear score and loot rolls.
  * Inventory holds unequipped items only; equipped items live in RoleProgress.gear.
@@ -330,7 +330,20 @@ export function rollLoot(p: Profile, rng: Rng, req: LootRequest): Item[] {
     const specId=req.specId??specOf({classKey:req.cls,spec:p.roles[req.cls].spec??0}).id;
     const set=grade==='green'?pickSet(rng,req.cls,specId,role,own):undefined;
     const slot=set?missingSlot(rng,p,set,items):rng.pick(grade==='orange'||grade==='gold'?[...GEAR_SLOTS,'weapon','relic'] as GearSlot[]:GEAR_SLOTS);
-    const base=rng.pick(basesFor(role,slot));
+    const pool=basesFor(role,slot);
+    const authoredDrop=pool.some(b=>equipmentTemplates.has(b.id));
+    let base;
+    if(authoredDrop){
+      const weighted=pool.map(b=>{
+        const t=equipmentTemplates.get(b.id),d=t?.drop;
+        const eligible=!d || (req.depth>=d.minDepth&&req.depth<=d.maxDepth&&(d.source==='any'||Number(d.source)===(req.sources?.[i]??0))&&(!t?.grade||grade===t.grade));
+        return {b,w:eligible?(d?.weight??1):0};
+      }).filter(v=>v.w>0);
+      if(!weighted.length)continue;
+      let roll=rng.next()*weighted.reduce((sum,v)=>sum+v.w,0);
+      base=(weighted.find(v=>(roll-=v.w)<0)??weighted[weighted.length-1]).b;
+    }else base=rng.pick(pool);
+    const template=equipmentTemplates.get(base.id);
     const kit = rng.chance(GRADE[grade].perkChance)
       ? rng.pick(perkPoolFor(base, own ? req.cls : undefined)).id
       : undefined;
@@ -340,11 +353,14 @@ export function rollLoot(p: Profile, rng: Rng, req: LootRequest): Item[] {
         specsFor(getClass(cls)).find((s) => s.role === role))
       : undefined;
     const lines = rollLines(rng, slot, role, grade, schoolMix(cls, spec?.index ?? 0), kit);
+      if(template?.lines?.length)for(const [index,attr] of template.lines.slice(0,lines.length).entries())lines[index]={attr,q:lines[index].q};
     if(set&&!lines.some(l=>l.attr===set.setLine.attr))lines[1]={attr:set.setLine.attr,q:lines[1].q};
     const budget = set ? setBaseLevel(p.roles[setClass(set)].level) + GRADE.green.ilvlBonus
       : dropLevel(req.depth, req.sealUpgrade ?? 0, req.sources?.[i] ?? 0, grade);
     const item=gradedItem(newUid(rng,taken),base,grade,budget,lines);
     if(set){item.setId=set.id;item.cls=setClass(set);}else fillSpecials(item,role,spec?.id,rng);
+      if(template?.specialId && SPECIALS.some(s=>s.id===template.specialId&&s.grades.some(g=>g===grade)))item.specials=[{id:template.specialId,roll:1}];
+      if(template?.setId && grade==='green'&&set?.id===template.setId)item.setId=template.setId;
     item.name=powerName(item);items.push(item);
   }
   return items;

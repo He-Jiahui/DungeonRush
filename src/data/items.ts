@@ -82,6 +82,15 @@ export interface ItemBase {
   /** secondary stats this base can roll, most fitting first */
   secondaries: StatKey[];
 }
+export interface EquipmentTemplate extends ItemBase {
+  drop: { minDepth:number; maxDepth:number; weight:number; source:'any'|'0'|'2'|'4' };
+  grade?: import('./gear/budget').Grade;
+  lines?: import('./gear/attributes').AttrKey[];
+  specialId?:string;
+  setId?:string;
+}
+import {activeProject} from '../objects/project';
+export const equipmentTemplates = new Map<string,EquipmentTemplate>();
 
 export const ITEM_BASES: ItemBase[] = [
   // weapons
@@ -112,6 +121,12 @@ for(const slot of ['helm','grips','boots','signet'] as const) {
 }
 for (const b of ITEM_BASES) for (const stat of [b.main, ...b.secondaries]) validateStatMod({stat, add: 1}, true);
 const BASES_BY_ID = new Map(ITEM_BASES.map((b) => [b.id, b] as const));
+export function installEquipment(t:EquipmentTemplate){
+  const index=ITEM_BASES.findIndex(b=>b.id===t.id);
+  if(index<0)ITEM_BASES.push(t);else ITEM_BASES[index]=t;
+  BASES_BY_ID.set(t.id,t);equipmentTemplates.set(t.id,t);
+}
+for(const t of activeProject.equipment??[])installEquipment(t);
 export function getItemBase(id: string): ItemBase | undefined {
   return BASES_BY_ID.get(id);
 }

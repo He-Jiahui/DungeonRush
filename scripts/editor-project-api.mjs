@@ -105,6 +105,7 @@ export function projectApi({
       version: 1,
       axes: base.axes.map((a) => {const o=overrides.get(a.id);return o?{...o,rules:o.rules??a.rules,flows:o.flows??a.flows}:a;}),
       objects: stored.objects ?? base.objects,
+      ...(stored.equipment?.length ? {equipment:stored.equipment} : {}),
     };
     const body = JSON.stringify(project);
     return { base, body, revision: tag(body) };
@@ -177,6 +178,7 @@ export function projectApi({
             version: 1,
             axes: axes.filter((a, i) => JSON.stringify(a) !== JSON.stringify(s.base.axes[i])),
             objects: JSON.stringify(objects) === JSON.stringify(s.base.objects) ? null : objects,
+            ...(candidate.equipment?.length ? {equipment:candidate.equipment} : {}),
           };
           const tmp = file + '.' + randomUUID() + '.tmp';
           try {
@@ -185,7 +187,7 @@ export function projectApi({
           } finally {
             await unlink(tmp).catch(() => {});
           }
-          send(200, { saved: true }, { ETag: tag(JSON.stringify({ version: 1, axes, objects })) });
+          send(200, { saved: true }, { ETag: tag(JSON.stringify({ version: 1, axes, objects,...(overlay.equipment ? {equipment:overlay.equipment} : {}) })) });
         });
       } finally {
         writing = false;

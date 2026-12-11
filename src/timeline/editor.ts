@@ -4,7 +4,8 @@ import { assetLinks } from './assetLinks';
 import { units } from '../objects/install';
 import { iconArt } from '../ui/iconArt';
 import { modelPage } from './modelPage';
-import { ITEM_BASES } from '../data/items';
+import { ITEM_BASES,equipmentTemplates } from '../data/items';
+import { gearPage } from '../objects/gearPage';
 import { assetReference } from './assetReference';
 import { showWorkspace } from './workspace';
 import { motionThumb } from '../objects/modelStage';
@@ -1374,6 +1375,7 @@ function suite(): ProjectConfig {
     version: 1,
     axes: nativeAxes.map((row) => drafts.get(row.id) ?? bySkill.get(row.id) ?? baseline.get(row.id)!),
     objects,
+    ...(equipmentTemplates.size?{equipment:[...equipmentTemplates.values()].map(v=>structuredClone(v))}:{}),
   };
 }
 setupObjects({
@@ -1443,8 +1445,7 @@ function openAsset(r:AssetRef, key?:string) {
     if(m)void modelPage(assetPageHost,m,r.kind==='motion'?r.id:undefined).catch(report);
   } else {
     document.body.dataset.page='gear'; const item=ITEM_BASES.find(x=>x.id===r.id)!;
-    const h=document.createElement('h2');h.textContent=item.name;assetPageHost.append(h,iconArt('item.'+item.id,item.icon));
-    const p=document.createElement('p');p.textContent=[item.slot,item.role,item.main,...item.secondaries].filter(Boolean).join(' · ');assetPageHost.append(p);
+    gearPage(assetPageHost,item,()=>{status('装备草稿已修改');drawer.refresh();},id=>openAsset({kind:'gear',id}));
   }
 }
 function showLinks(r:AssetEntry) {
