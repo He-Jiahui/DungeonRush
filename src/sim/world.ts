@@ -1299,10 +1299,10 @@ export class World implements IWorld {
   // ───────────── abilities / effects / hazards ─────────────
 
   canUse(e: Entity, abilityId: string): UseCheck {
-    return checkUse(this, e, abilityId, undefined).check;
+    return checkUse(this, e, currentAsset('skill',abilityId), undefined).check;
   }
   tryUseAbility(e: Entity, abilityId: string, aim?: AimInput): boolean {
-    return startAbility(this, e, abilityId, aim);
+    return startAbility(this, e, currentAsset('skill',abilityId), aim);
   }
   applyEffects(caster: Entity, effects: EffectDef[], ctx: Partial<EffectCtx> = {}): void {
     const origin = ctx.origin ?? { x: caster.pos.x, z: caster.pos.z };
@@ -1620,3 +1620,4 @@ export class World implements IWorld {
     }
   }
 }
+import {currentAsset} from '../objects/project';

@@ -19,9 +19,9 @@ import { ITEM_BASES,equipmentTemplates } from '../data/items';
 import { gearPage } from '../objects/gearPage';
 import {gearPowers} from '../data/gear/powers';
 import {importModel,importedModels,modelServer} from '../objects/importedModel';
-import {activeProject} from '../objects/project';
+import {activeProject,currentAsset} from '../objects/project';
 import {bakedMotions} from '../objects/motionData';
-import {replaceReferences} from '../objects/assetOperations';
+import {replaceReferences,builtInAsset} from '../objects/assetOperations';
 import {askValues} from '../objects/workbench';
 import {previewObjectDrafts} from '../objects/workbench';
 import {installEquipment,gearIconId,equipmentReplacements,getItemBase} from '../data/items';
@@ -71,6 +71,7 @@ import { CLIPS } from '../view/anim';
 import { CORE_CASTS, CLASS_CASTS, CORE_RELEASES, CLASS_RELEASES } from '../view/presets';
 import { enemyLooks } from '../art/actorModels';
 import type { EffectDef, Settings } from '../core/types';
+import { CLASS_ROLE,type ClassKey } from '../core/types';
 const el = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 const input = (id: string) => el<HTMLInputElement>(id),
   select = (id: string) => el<HTMLSelectElement>(id);
@@ -89,7 +90,7 @@ const sockets = {
 };
 const snap = (s: number) => Math.max(0, Math.round(s * 60) / 60);
 const pretty = (v: unknown) => JSON.stringify(v, null, 2) + '\n';
-let axis = structuredClone(axes.get('tank.slam')!),
+let axis = structuredClone(axes.get(currentAsset('skill','tank.slam'))!),
   selected = 'timing',
   asset = 'slash',
   frame = 0,
@@ -122,7 +123,7 @@ function skillList() {
     select('skills'),
     [...baseline.keys()]
       .filter(
-        (id) => (!g || category(id) === g) && `${id} ${abilityName(definition(id))}`.toLowerCase().includes(q),
+        (id) => currentAsset('skill',id)===id && (!g || category(id) === g) && `${id} ${abilityName(definition(id))}`.toLowerCase().includes(q),
       )
       .map((id) => [id, `${abilityName(definition(id))} · ${id}`]),
     axis.id,
@@ -1424,7 +1425,7 @@ el('skillPack').onclick = () => {
   }
 };
 const openFlow = installFlowPanel(
-  () => [...baseline.keys()].map((id) => drafts.get(id) ?? baseline.get(id)!),
+  () => [...baseline.keys()].filter(id=>currentAsset('skill',id)===id).map((id) => drafts.get(id) ?? baseline.get(id)!),
   (root, index, flow) => {
     const next = structuredClone(drafts.get(root) ?? baseline.get(root)!);
     next.flows![index] = flow;
@@ -1478,6 +1479,7 @@ function suite(): ProjectConfig {
   return {
     version: 1,
     axes: nativeAxes.map((row) => drafts.get(row.id) ?? bySkill.get(row.id) ?? baseline.get(row.id)!),
+    ...(activeProject.replacements?.length?{replacements:structuredClone(activeProject.replacements)}:{}),
     objects,
     ...(equipmentTemplates.size?{equipment:[...equipmentTemplates.values()].map(v=>structuredClone(v))}:{}),
     ...(equipmentReplacements.size?{equipmentReplacements:[...equipmentReplacements.values()].map(v=>structuredClone(v))}:{}),
@@ -1523,6 +1525,7 @@ let drawerUnits:ReturnType<typeof unitCatalog>;
 function assetEntries(): AssetEntry[] {
   const list: AssetEntry[] = [];
   for (const [id,base] of baseline) {
+    if(currentAsset('skill',id)!==id)continue;
     const a=drafts.get(id)??base;
     list.push({kind:'skill',id,name:a.display?.name??(a.rules?.name!==base.rules?.name?a.rules?.name??abilityName(definition(id)):abilityName({...definition(id),display:undefined})),folder:category(id)});
     for (const [i,f] of (a.flows??[]).entries()) list.push({kind:'flow',id:flowAssetId(id,f,i),name:f.name,folder:f.owner});
@@ -1623,8 +1626,12 @@ function removeAsset(r:AssetEntry) {
   const p=suite(),uses=assetLinks(p.axes.concat(p.objects.flatMap(o=>o.kind==='skill'?[o.axis]:[])),[...unitCatalog().values()],p.objects.filter(o=>o.kind==='fx'),p)
     .filter(l=>refKey(l.ref)===refKey(r)&&refKey(l.owner)!==refKey(r));
   const d=dialogPage(`删除 ${r.name}`);const info=document.createElement('p');
+  const native=builtInAsset(p,r);
+  const legacy=p.replacements?.filter(row=>row.to.kind===r.kind&&row.to.id===r.id)??[];
   info.textContent=uses.length?`还有 ${uses.length} 处引用，请先选择替换资产。`:'此资产没有其他使用位置。';d.append(info);
   for(const l of uses){const row=document.createElement('div');row.textContent=l.owner.id+' · '+l.field;d.append(row);}
+  for(const l of legacy){const row=document.createElement('div');row.textContent='历史引用 · '+l.from.id;d.append(row);}
+  if(native)d.append('旧存档和游戏内置引用将使用选定的替代资产。');
   const commit=async(replacement?:string)=>{
     const copy=structuredClone(p);
     if(replacement && r.kind!=='gear'){
@@ -1636,6 +1643,7 @@ function removeAsset(r:AssetEntry) {
     if(replacement){
       try{replaceReferences(copy,r,replacement);}
       catch(error){info.textContent=String(error);return;}
+      if(native&&(r.kind==='skill'||r.kind==='unit'||r.kind==='fx'))(copy.replacements??=[]).push({from:{kind:r.kind,id:r.id},to:{kind:r.kind,id:replacement}});
     }
     copy.objects=copy.objects.filter(o=>o.id!==r.id||o.kind!==r.kind);
     if(r.kind==='gear'){
@@ -1669,8 +1677,12 @@ function removeAsset(r:AssetEntry) {
   const equipment=r.kind==='gear'?getItemBase(r.id):undefined;
   if(equipment)d.append('选择替代模板后，新掉落和初始装备使用该模板。已获得装备按原词条和强化档位读取。');
   if(runtimeMotion)d.append('此动作属于内置动作库。请选择同类骨架动作承接游戏中的默认播放。');
-  d.append(command(uses.length||runtimeMotion||equipment?'替换全部引用并删除…':'删除资产',()=>{
-    if(!uses.length&&!runtimeMotion&&!equipment)void commit();else chooseAsset('选择替换资产',assetEntries().filter(a=>a.kind===r.kind&&a.id!==r.id&&(!equipment||compatibleEquipment(equipment,getItemBase(a.id)!))&&(!runtimeMotion||
+  const needsReplacement=uses.length||runtimeMotion||equipment||native||legacy.length;
+  const unit=r.kind==='unit'?unitCatalog().get(r.id):undefined;
+  d.append(command(needsReplacement?'替换全部引用并删除…':'删除资产',()=>{
+    if(!needsReplacement)void commit();else chooseAsset('选择替换资产',assetEntries().filter(a=>a.kind===r.kind&&a.id!==r.id&&
+      (!unit||drawerUnits.get(a.id)?.player===unit.player&&(!unit.player||CLASS_ROLE[unit.base as ClassKey]===CLASS_ROLE[drawerUnits.get(a.id)!.base as ClassKey]))&&
+      (r.kind!=='skill'||r.id.startsWith('beat.')===a.id.startsWith('beat.'))&&(!equipment||compatibleEquipment(equipment,getItemBase(a.id)!))&&(!runtimeMotion||
       (hasNativeMotion(a.id)&&nativeSource(a.id)!==r.id&&nativeMotionFamily(nativeSource(a.id))===nativeMotionFamily(r.id)))),a=>void commit(a.id));
   }));
 }
@@ -1765,8 +1777,7 @@ const drawer=contentBrowser({entries:assetEntries,open:openAsset,starred:r=>star
         refresh();
       });
     }]);
-    if((r.kind==='motion'&&(editableMotion||hasNativeMotion(r.id)))||r.kind==='model'||r.kind==='gear'||
-       projectObjects().some(o=>o.id===r.id&&o.kind===r.kind&&(o.kind==='fx'||o.base!==o.id)))actions.push(['删除',()=>removeAsset(r)]);
+    if((r.kind==='motion'&&(editableMotion||hasNativeMotion(r.id)))||['model','gear','skill','unit','fx'].includes(r.kind))actions.push(['删除',()=>removeAsset(r)]);
     actions.push([starred(refKey(r))?'取消收藏':'收藏',()=>{favorite(refKey(r));refresh();}]);menu(ev,actions);
   }});
 configureReferences({open:openAsset,locate:drawer.locate,icon:studioIcon});

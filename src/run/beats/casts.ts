@@ -1,6 +1,7 @@
 import type { AbilityDef, Entity, IWorld } from '../../core/types';
 
 import {applyAxis} from '../../timeline/axis';
+import {currentAsset} from '../../objects/project';
 
 function roomCast(id:string, name:string, castTime:number, color:number): AbilityDef {
   return { id, name, description:name, castTime, recovery:.25, cooldown:0, range:0,
@@ -20,6 +21,7 @@ export const roomCastById = new Map(roomCasts.map(def => [def.id,def]));
 
 /** Objective calls use the normal cast/interrupt machinery. A room-local definition avoids editing the shared enemy kit. */
 export function call(w: IWorld, e: Entity, id: string, seconds?: number) {
+  id=currentAsset('skill',id);
   if (e.action || !e.alive || e.stunned || e.silenced) return false;
   const base = roomCastById.get(id);
   if (!base) throw Error('Unknown objective cast ' + id);

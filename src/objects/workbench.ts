@@ -31,6 +31,7 @@ import {battles,storeBattle,type BattleLibrary} from './battleAssets';
 import {editorModels,modelMotions} from './modelLibrary';
 import {previewReplacement} from './modelReplacement';
 import {sourceModel} from './modelCatalog';
+import {currentAsset} from './project';
 import {packModels,readPackage} from './modelPackage';
 import {assetReference} from '../timeline/assetReference';
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -41,7 +42,7 @@ export const fxIds = () => [
     ...Object.keys(accents),
     ...[...authored.values()].filter((o) => o.kind === 'fx').map((o) => o.id),
   ]),
-];
+].filter(id=>currentAsset('fx',id)===id);
 const thumbnails = new Map<string, string>(),
   stamps = new Map<string, string>(),
   pending = new Map<string, Promise<string>>();
@@ -597,7 +598,7 @@ function draw() {
       bones.add(new Option('自动映射',''));for(const bone of joints)bones.add(new Option(bone,bone));
       bones.value=o.socketBones?.[key]??'';bones.onchange=()=>{const mapping=o.socketBones??={};if(bones.value)mapping[key]=bones.value;else delete mapping[key];changed();};
     }
-    const skills:[string,string][]=[...axes.keys()].filter(hasAbility).map(id=>[id,abilityName(getAbility(id))]);
+    const skills:[string,string][]=[...axes.keys()].filter(id=>hasAbility(id)&&currentAsset('skill',id)===id).map(id=>[id,abilityName(getAbility(id))]);
     slot('添加技能','skill','',skills,id=>{if(!o.abilities.includes(id))o.abilities.push(id);});
     for(const [key,id] of Object.entries(o.loadout??{}))slot(key,'skill',id,skills,id=>{Object.assign(o.loadout!,{[key]:id});if(!o.abilities.includes(id))o.abilities.push(id);});
     const motions=modelMotions(o);

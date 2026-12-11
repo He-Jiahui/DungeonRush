@@ -1,10 +1,8 @@
 import { authored, unitObject, type UnitObject, type GameObject } from './catalog';
 import {
-  getAbility,
+  abilityTemplate,enemyTemplate,classTemplate,
   hasAbility,
-  getClass,
   hasClass,
-  getEnemy,
   hasEnemy,
   registerAbilities,
   registerClasses,
@@ -22,6 +20,7 @@ import {
 } from '../core/types';
 import { axes, applyAxis } from '../timeline/axis';
 import {sourceModel} from './modelCatalog';
+import {currentAsset} from './project';
 export function unitFrom(d: ClassDef | EnemyDef): UnitObject {
   const player = 'key' in d;
   return {
@@ -51,6 +50,7 @@ export function units() {
     }),
   );
   for (const o of authored.values()) if (o.kind === 'unit') data.set(o.id, o);
+  for (const id of data.keys()) if(currentAsset('unit',id)!==id)data.delete(id);
   return data;
 }
 export function installObject(o: GameObject) {
@@ -58,14 +58,14 @@ export function installObject(o: GameObject) {
   if (o.kind === 'skill') {
     if(o.axis.rules)o.axis.rules={...o.axis.rules,name:o.name};
     axes.set(o.id, o.axis);
-    const def = applyAxis({ ...structuredClone(getAbility(o.base)), id: o.id, name: o.name }, o.axis);
-    if (hasAbility(o.id)) Object.assign(getAbility(o.id), def);
+    const def = applyAxis({ ...structuredClone(abilityTemplate(o.base)), id: o.id, name: o.name }, o.axis);
+    if (hasAbility(o.id)) Object.assign(abilityTemplate(o.id), def);
     else registerAbilities([def]);
     return;
   }
   if (o.player) {
     const key = o.id as ClassKey,
-      base = getClass(o.base as ClassKey),
+      base = classTemplate(o.base as ClassKey),
       d = structuredClone(base);
     const loadout = { ...d.loadout, ...o.loadout };
     Object.assign(d, {
@@ -101,7 +101,7 @@ export function installObject(o: GameObject) {
         defaultLoadout: s.defaultLoadout.map(replace),
       };
     });
-    if (hasClass(key)) Object.assign(getClass(key), d);
+    if (hasClass(key)) Object.assign(classTemplate(key), d);
     else {
       if (!CLASS_KEYS.includes(key)) (CLASS_KEYS as ClassKey[]).push(key);
       Object.assign(CLASS_ROLE, { [key]: base.role });
@@ -109,7 +109,7 @@ export function installObject(o: GameObject) {
       registerClasses([d]);
     }
   } else {
-    const base = getEnemy(o.base);
+    const base = enemyTemplate(o.base);
     const d = {
       ...structuredClone(base),
       id: o.id,
@@ -121,7 +121,7 @@ export function installObject(o: GameObject) {
       brainParams: o.brainParams,
       abilities: [...o.abilities],
     };
-    if (hasEnemy(o.id)) Object.assign(getEnemy(o.id), d);
+    if (hasEnemy(o.id)) Object.assign(enemyTemplate(o.id), d);
     else registerEnemies([d]);
   }
 }

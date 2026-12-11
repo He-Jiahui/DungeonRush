@@ -5,6 +5,7 @@
  */
 import type { AbilityDef, AffixDef, BrainFactory, ClassDef, ClassKey, CustomEffectFn, EnemyDef, StatusDef } from './types';
 import {applyAxis} from '../timeline/axis';
+import {currentAsset} from '../objects/project';
 import { validateDamageCopy } from './damageContent';
 import { CLASS_KEYS } from './types';
 
@@ -35,18 +36,21 @@ export const registerCustomEffect = (id: string, fn: CustomEffectFn): void => pu
 export const registerClasses = (defs: ClassDef[]): void => defs.forEach((d) => { d.talents.forEach(t => validateDamageCopy(t, false, id => statuses.get(id))); put(classes, 'class', d.key, d); });
 export const registerAffixes = (defs: AffixDef[]): void => defs.forEach((d) => { validateDamageCopy(d); put(affixes, 'affix', d.id, d); });
 
-export const getAbility = (id: string): AbilityDef => get(abilities, 'ability', id);
+export const abilityTemplate = (id: string): AbilityDef => get(abilities, 'ability', id);
+export const getAbility = (id: string): AbilityDef => abilityTemplate(currentAsset('skill',id));
 export const hasAbility = (id: string): boolean => abilities.has(id);
 export const getStatus = (id: string): StatusDef => get(statuses, 'status', id);
 export const hasStatusDef = (id: string): boolean => statuses.has(id);
-export const getEnemy = (id: string): EnemyDef => get(enemies, 'enemy', id);
+export const enemyTemplate = (id: string): EnemyDef => get(enemies, 'enemy', id);
+export const getEnemy = (id: string): EnemyDef => enemyTemplate(currentAsset('unit',id));
 export const hasEnemy = (id: string): boolean => enemies.has(id);
 export const getBrainFactory = (id: string): BrainFactory => get(brains, 'brain', id);
 export const hasBrain = (id: string): boolean => brains.has(id);
 export const customDelivery = (id: string) => customEffects.get(id)?.delivery;
 export const getCustomEffect = (id: string): CustomEffectFn => get(customEffects, 'custom effect', id);
 /** a Role is a valid key: it names the founding class of that seat */
-export const getClass = (key: ClassKey): ClassDef => get(classes, 'class', key);
+export const classTemplate = (key: ClassKey): ClassDef => get(classes, 'class', key);
+export const getClass = (key: ClassKey): ClassDef => classTemplate(currentAsset('unit',key) as ClassKey);
 export const hasClass = (key: ClassKey): boolean => classes.has(key);
 export const getAffix = (id: string): AffixDef => get(affixes, 'affix', id);
 

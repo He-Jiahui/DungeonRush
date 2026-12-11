@@ -389,6 +389,25 @@ try {
   const retired=JSON.parse(await readFile(file)).equipmentReplacements;
   assert.equal(retired.find(r=>r.previous.id===initialWeapon).to.id,gearCopy);
   console.log('Native gear deletion redirected the real starter slot and persisted its legacy roll definition');
+  for(const [kind,oldId,nextId] of [['skill','tank.slam',id],['unit','mage','dps'],['fx','slash','ring']]){
+    await filter.selectOption(kind);await search.fill(oldId);
+    await p.locator(`.drawer-grid [data-asset="${kind}/${oldId}"]`).click({button:'right'});
+    await p.locator('#objectMenu').getByRole('button',{name:'删除',exact:true}).click();
+    await p.getByRole('button',{name:'替换全部引用并删除…'}).click();
+    const choices=p.locator('dialog[open]').last();
+    await choices.getByRole('searchbox').fill(nextId);
+    const candidate=choices.locator('.studio-choices button').filter({hasText:new RegExp(nextId.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'$')}).first();
+    await Promise.all([p.waitForNavigation({waitUntil:'domcontentloaded'}),candidate.click()]);
+    await p.locator('#outlineRows summary').first().waitFor();
+    await p.locator('#drawerToggle').click();
+    await filter.selectOption(kind);await search.fill(oldId);
+    assert.equal(await p.locator(`.drawer-grid [data-asset="${kind}/${oldId}"]`).count(),0);
+    await p.locator('#save').click();
+    await p.waitForFunction(()=>document.querySelector('#status').textContent.includes('已保存'));
+    const record=JSON.parse(await readFile(file)).replacements.find(r=>r.from.kind===kind&&r.from.id===oldId);
+    assert.deepEqual(record.to,{kind,id:nextId});
+    console.log('Saved native asset replacement',kind,oldId,nextId);
+  }
   assert.deepEqual(errors, []);
 } finally {
   await browser.close();

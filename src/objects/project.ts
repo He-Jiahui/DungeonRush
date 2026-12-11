@@ -4,6 +4,7 @@ import type { GameObject } from './catalog';
 
 /** Only native axes live here. A custom skill owns its axis in its object definition. */
 export interface ProjectConfig {
+  replacements?: AssetReplacement[];
   motionAssets?:import('../timeline/assets').NativeMotionRecord[];
   modelAssets?:import('./modelCatalog').ModelRecord[];
   battleAssets?:import('./battleAssets').BattleLibrary;
@@ -16,6 +17,11 @@ export interface ProjectConfig {
   axes: SkillAxis[];
   objects: GameObject[];
 }
+export type ReplaceableKind = 'skill'|'unit'|'fx';
+export interface AssetReplacement {
+  from: {kind:ReplaceableKind;id:string};
+  to: {kind:ReplaceableKind;id:string};
+}
 export interface ImportedModel {id:string;name:string;hash:string;bones?:string[];motions:{id:string;name:string;duration:number}[]}
 /** Embedded animation IDs end with their immutable GLB animation index. */
 export function embeddedClipIndex(modelId:string, motionId:string) {
@@ -26,6 +32,14 @@ export function embeddedClipIndex(modelId:string, motionId:string) {
 }
 export type ProjectOverlay = Omit<ProjectConfig, 'objects'> & { objects: GameObject[] | null };
 export let activeProject: ProjectOverlay = embedded as ProjectOverlay;
+let replacements = indexReplacements(activeProject.replacements);
+function indexReplacements(rows: AssetReplacement[] = []) {
+  return new Map(rows.map(r => [r.from.kind+'/'+r.from.id,r.to.id]));
+}
+export function currentAsset(kind:ReplaceableKind,id:string) {
+  return replacements.size ? replacements.get(kind+'/'+id) ?? id : id;
+}
 export function selectProject(project: ProjectOverlay) {
   activeProject = project;
+  replacements = indexReplacements(project.replacements);
 }

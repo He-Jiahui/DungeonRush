@@ -14,6 +14,7 @@ export interface AssetLink {
 }
 export function assetLinks(axes: SkillAxis[], units: UnitObject[], effects: FxObject[], project?:ProjectConfig) {
   const links: AssetLink[] = [];
+  const replacements=new Map(project?.replacements?.map(r=>[r.from.kind+'/'+r.from.id,r.to.id]));
   function link(
     owner: AssetRef,
     kind: AssetRef['kind'],
@@ -21,7 +22,10 @@ export function assetLinks(axes: SkillAxis[], units: UnitObject[], effects: FxOb
     field: string,
     clip?: string,
   ) {
-    if (id) links.push({ owner, ref: { kind, id }, field, clip });
+    if (!id||replacements.has(owner.kind+'/'+owner.id))return;
+    const target=replacements.get(kind+'/'+id)??id;
+    if(field==='继承模板'&&owner.kind===kind&&owner.id===target)return;
+    links.push({ owner, ref: { kind, id:target }, field, clip });
   }
   const gearReplacements=new Map((project?.equipmentReplacements??[]).map(r=>[r.previous.id,r]));
   for(const role of ROLES){
@@ -39,6 +43,7 @@ export function assetLinks(axes: SkillAxis[], units: UnitObject[], effects: FxOb
     for(const [index,f] of (a.flows??[]).entries()){
       const flow:AssetRef={kind:'flow',id:flowAssetId(a.id,f,index)};
       link(owner,'flow',flow.id,'连招状态机');
+      if(units.some(u=>u.id===f.owner))link(flow,'unit',f.owner,'连招所有者');
       for(const id of f.steps)link(flow,'skill',id,'状态',id);
     }
     function visit(v: unknown, key: string) {

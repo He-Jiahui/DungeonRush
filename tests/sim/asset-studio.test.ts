@@ -33,7 +33,34 @@ import {newProfile} from '../../src/meta/profile';
 import {rollLoot,equip} from '../../src/meta/gear';
 import {buildMemberSpec,computeStats} from '../../src/meta/progression';
 import {makeRng} from '../../src/core/math';
+import {activeProject,selectProject,type ProjectConfig} from '../../src/objects/project';
+import {getClass,getEnemy} from '../../src/core/registry';
+import {fxObject} from '../../src/objects/catalog';
+import {validateProject} from '../../src/objects/projectValidation';
+import nativeAxes from '../../src/data/skill-axes';
 installContent();
+test('retired native IDs resolve at runtime and sibling skill clones keep an available inheritance template',()=>{
+  const saved=activeProject;
+  const axis=structuredClone(axes.get('tank.slam')!);
+  const clone=(id:string)=>({kind:'skill' as const,version:1 as const,id,base:axis.id,name:id,axis:{...structuredClone(axis),flows:[],id}});
+  const a=clone('custom.a'),b=clone('custom.b');
+  const project:ProjectConfig={version:1,axes:structuredClone(nativeAxes),objects:[a,b]};
+  replaceReferences(project,{kind:'skill',id:axis.id},a.id);
+  assert.equal(a.base,axis.id);assert.equal(b.base,axis.id);
+  project.replacements=[{from:{kind:'skill',id:axis.id},to:{kind:'skill',id:a.id}}];
+  validateProject(project);
+  try{
+    selectProject({...saved,replacements:[
+      {from:{kind:'fx',id:'slash'},to:{kind:'fx',id:'ring'}},
+      {from:{kind:'unit',id:'mage'},to:{kind:'unit',id:'dps'}},
+      {from:{kind:'skill',id:'tank.slam'},to:{kind:'skill',id:'tank.ult'}},
+    ]});
+    assert.equal(getAbility('tank.slam').id,'tank.ult');
+    assert.equal(getClass('mage').key,'dps');
+    assert.equal(fxObject('slash')?.id,'ring');
+    assert.equal(getEnemy('mob.ember.crusher').id,'mob.ember.crusher');
+  }finally{selectProject(saved);}
+});
 test('model variants share their source rig, and cloned motions retain the source skeleton compatibility',()=>{
   const records=new Map<string,ModelRecord>([['model.copy',{id:'model.copy',name:'Copy',source:{kind:'model',id:'mage'}}]]);
   assert.equal(sourceModel('model.copy',records),'mage');

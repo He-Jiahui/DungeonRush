@@ -7,6 +7,8 @@ import { validateAxis } from '../timeline/validate';
 import { checkObjects } from './check';
 import type { ProjectConfig } from './project';
 import { embeddedClipIndex } from './project';
+import { accents,captured,partTimes } from './catalog';
+import { CLASS_ROLE } from '../core/types';
 import { isAttribute } from '../data/gear/attributes';
 import { GRADE_ORDER,SLOT_WEIGHT } from '../data/gear/budget';
 import {SETS,SPECIALS} from '../data/gear/powers';
@@ -30,6 +32,22 @@ export function validateProject(config: ProjectConfig) {
     gearIds.add(t.id);
   }
   const extraIds=new Set(config.objects.filter(o=>o?.kind==='skill').map(o=>o.id));
+  const unitObjects=new Map(config.objects.flatMap(o=>o.kind==='unit'?[[o.id,o] as const]:[]));
+  const unitFamily=(id:string)=>{
+    const base=unitObjects.get(id)?.base??id;
+    return hasClass(base as ClassKey)?CLASS_ROLE[base as ClassKey]:hasEnemy(base)?'enemy':undefined;
+  };
+  const redirects=config.replacements??[];
+  const retiredRefs=new Set(redirects.map(r=>r.from.kind+'/'+r.from.id));
+  if(retiredRefs.size!==redirects.length)throw Error('重复的资产替换记录');
+  const nativeFx=(id:string)=>[accents,captured,partTimes].some(table=>Object.hasOwn(table,id));
+  for(const {from,to} of redirects){
+    if(from.kind!==to.kind||retiredRefs.has(to.kind+'/'+to.id))throw Error('资产替换循环或类型不匹配');
+    const valid=from.kind==='skill'?ids.has(from.id)&&(ids.has(to.id)||extraIds.has(to.id))&&from.id.startsWith('beat.')===to.id.startsWith('beat.'):
+      from.kind==='unit'?!!unitFamily(from.id)&&unitFamily(from.id)===unitFamily(to.id):
+      from.kind==='fx'&&nativeFx(from.id)&&(nativeFx(to.id)||config.objects.some(o=>o.kind==='fx'&&o.id===to.id));
+    if(!valid)throw Error('替代资产不存在或不兼容 '+from.id+' → '+to.id);
+  }
   const retired=checkEquipmentReplacements(config.equipmentReplacements??[],equipmentCatalog(config.equipment??[]));
   for(const id of retired.keys())if(gearIds.has(id))throw Error('装备同时出现在当前模板和删除记录中 '+id);
   const fx = new Set(config.objects.filter((o) => o?.kind === 'fx').map((o) => o.id));

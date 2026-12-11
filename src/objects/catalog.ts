@@ -1,5 +1,5 @@
 import schoolAccents from './accents.json';
-import {activeProject} from './project';
+import {activeProject,currentAsset} from './project';
 import records from './library';
 import captures from './captures.json';
 import type { ClassDef, EnemyDef } from '../core/types';
@@ -100,10 +100,12 @@ export const partTimes: Record<string, number> = {
 export const frame = (): Frame => ({ t: 0, position: [0, 0, 0], rotation: [0, 0, 0], scale: 1 });
 export const accents=schoolAccents as unknown as Record<string,FxObject>;
 export function fxObject(id: string): FxObject | undefined {
-  return (authored.get('fx/' + id) as FxObject | undefined)??(Object.hasOwn(accents,id)?accents[id]:undefined);
+  const target=currentAsset('fx',id);
+  return (authored.get('fx/' + target) as FxObject | undefined)??(Object.hasOwn(accents,target)?accents[target]:undefined)
+    ?? (target!==id ? makeFx(target,'native:'+target) : undefined);
 }
 export function unitObject(id: string): UnitObject | undefined {
-  return authored.get('unit/' + id) as UnitObject | undefined;
+  return authored.get('unit/' + currentAsset('unit',id)) as UnitObject | undefined;
 }
 export function sourceDuration(id: string) {
   id = id.replace(/^native:/, '');
