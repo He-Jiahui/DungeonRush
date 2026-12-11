@@ -24,18 +24,19 @@ export const fxIds = () => [
   ...new Set([
     ...Object.keys(parts),
     ...Object.keys(captured),
+    ...Object.keys(accents),
     ...[...authored.values()].filter((o) => o.kind === 'fx').map((o) => o.id),
   ]),
 ];
 const thumbnails = new Map<string, string>(),
   stamps = new Map<string, string>(),
   pending = new Map<string, Promise<string>>();
-export async function thumb(id: string) {
+export async function thumb(id: string, regenerate = false) {
   const fx = fxObject(id);
-  if (!fx) return captured[id]?.thumb ?? `objects/thumbs/${id}.webp`;
-  const stamp = JSON.stringify(dependencyPack(fx));
+  if (!fx && !regenerate && !thumbnails.has(id)) return captured[id]?.thumb ?? `objects/thumbs/${id}.webp`;
+  const stamp = fx ? JSON.stringify(dependencyPack(fx)) : id;
   const key = id + stamp;
-  if (stamps.get(id) === stamp && thumbnails.has(id)) return thumbnails.get(id)!;
+  if (!regenerate && stamps.get(id) === stamp && thumbnails.has(id)) return thumbnails.get(id)!;
   const existing = pending.get(key);
   if (existing) return existing;
   const job = animatedThumb(id)

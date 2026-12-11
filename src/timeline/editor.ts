@@ -1,4 +1,6 @@
 import { installFlowPanel } from './flowPanel';
+import { assetReference } from './assetReference';
+import { motionThumb } from '../objects/modelStage';
 import { trackDialog, laneColors } from './trackDialog';
 import { axisTracks, trackOf, itemKind, trackKindNames, type AxisTrack, type TrackKind } from './axis';
 import type { SkillFlow } from './flows';
@@ -31,7 +33,7 @@ import { recipe, effectNames, selectionNames, schools, shape as makeShape } from
 import { anchors, axes, clipTime, eventTime, type SkillAxis, type AxisClip, type BattleKey } from './axis';
 import { motionAssets, parts, spells, compatibleMotion } from './assets';
 import { validateAxis } from './validate';
-import { category, definition, modelFor, Preview, type Scenario } from './preview';
+import { category, definition, modelForSkill, Preview, type Scenario } from './preview';
 import { createCanvasView } from '../view';
 import { abilityName } from '../ui/content';
 import { CLIPS } from '../view/anim';
@@ -236,18 +238,18 @@ function clock() {
 }
 const assetsPerPage = 8;
 let assetPage = 0;
+function choicesFor(kind: string): [string, string][] {
+  if (kind === 'fx') return fxIds().map((k) => [k, fxObject(k)?.name ?? parts[k as keyof typeof parts] ?? k]);
+  if (kind === 'battle') return Object.entries(effects);
+  const model = modelForSkill(axis.id);
+  return entries(Object.keys(motionAssets).filter((k) => compatibleMotion(k, model.visual.archetype, enemyLooks.get(model.model))));
+}
+function thumbnail(kind: string, id: string, refresh = false) {
+  return kind === 'fx' ? thumb(id, refresh) : motionThumb(modelForSkill(axis.id), id, refresh);
+}
 function assets() {
-  const kind = select('kind').value,
-    query = input('searchAsset').value.toLowerCase();
-  let items: [string, string][];
-  if (kind === 'fx') items = fxIds().map((k) => [k, fxObject(k)?.name ?? parts[k as keyof typeof parts] ?? k]);
-  else if (kind === 'battle') items = Object.entries(effects);
-  else {
-    const visual = modelFor(axis.id);
-    const enemy = allEnemies().find((e) => e.abilities.includes(axis.id));
-    const look = enemy ? enemyLooks.get(enemy.id) : undefined;
-    items = entries(Object.keys(motionAssets).filter((k) => compatibleMotion(k, visual.archetype, look)));
-  }
+  const kind = select('kind').value, query = input('searchAsset').value.toLowerCase();
+  let items = choicesFor(kind);
   if (input('favorites').checked) items = items.filter(([k]) => starred(k));
   items = items.filter(([k, v]) => (k + v).toLowerCase().includes(query));
   const pages = Math.ceil(items.length / assetsPerPage);
@@ -276,14 +278,14 @@ function assets() {
       name.className = 'asset-name';
       name.textContent = v;
       b.append(name);
-      if (kind === 'fx') {
+      if (kind !== 'battle') {
         b.classList.add('fxCard');
         const img = document.createElement('img');
         img.draggable = false;
         img.loading = 'lazy';
         img.alt = '';
         b.prepend(img);
-        void thumb(k)
+        void thumbnail(kind, k)
           .then((url) => {
             if (img.isConnected) img.src = url;
           })
@@ -292,7 +294,7 @@ function assets() {
           fx = fxObject(k);
         time.textContent =
           (fx?.loop ? '循环 · ' : '') +
-          sourceDuration(k).toFixed(2) +
+          (kind === 'motion' ? motionAssets[k as keyof typeof motionAssets].duration : sourceDuration(k)).toFixed(2) +
           ' s' +
           (fx?.tail ? ' + ' + fx.tail + ' s 拖尾' : '') +
           (starred(k) ? ' ★' : '');
@@ -733,12 +735,27 @@ function fields() {
     e = axis.events.find((v) => v.key === selected);
   const clip = (a: SkillAxis) => a.clips.find((v) => v.key === selected)!;
   const event = (a: SkillAxis) => a.events.find((v) => v.key === selected)!;
+  function reference(label: string, kind: 'fx' | 'motion', id: string, choices: [string,string][], replace: (key: string) => void) {
+    assetReference(panel, {
+      label, kind, id, choices, replace, report,
+      thumbnail: (key, force) => thumbnail(kind, key, force),
+      selected: () => select('kind').value === kind ? asset : undefined,
+      locate: (key) => {
+        select('kind').value = kind;
+        input('favorites').checked = false;
+        input('searchAsset').value = key;
+        asset = key;
+        const index = choicesFor(kind).filter(([k,v]) => (k+v).toLowerCase().includes(key.toLowerCase())).findIndex(([k]) => k === key);
+        showAssetPage(Math.max(0, Math.floor(index / assetsPerPage)));
+      },
+    });
+  }
   const item = c ?? e;
   if (item) field('所属轨道', trackOf(axis, item)?.id ?? '',
     axisTracks(axis).filter((t) => t.kind === itemKind(item)).map((t) => [t.id, t.name]),
     (id) => edit((a) => { (c ? clip(a) : event(a)).track = id; activeLane = id; }));
   if (c) {
-    title(c.asset);
+    reference('片段资产', c.kind, c.asset, choicesFor(c.kind), (id) => edit((a) => { clip(a).asset = id; }));
     if (c.kind === 'motion')
       field(
         '过渡曲线',
@@ -976,8 +993,9 @@ function fields() {
     panel.append(details);
   } else if (['source', 'visual', 'base'].includes(selected)) {
     title('基础演出');
-    field(
+    reference(
       '完整法术',
+      'fx',
       axis.source ? axis.source.family + '/' + axis.source.key : '',
       [['', '关闭'], ...entries([...spells.keys()])],
       (s) =>
@@ -998,8 +1016,9 @@ function fields() {
         (s) => edit((a) => (a.source!.placement = s)),
       );
     if (axis.motion)
-      field(
+      reference(
         '武器动作',
+        'motion',
         axis.motion.clip,
         entries([...new Set([...baseline.values()].flatMap((a) => (a.motion ? [a.motion.clip] : [])))]),
         (s) => edit((a) => (a.motion!.clip = s as NonNullable<SkillAxis['motion']>['clip'])),

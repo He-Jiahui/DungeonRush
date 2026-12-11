@@ -1,0 +1,118 @@
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { applyPaintedSurface } from '../art/paintedSurface';
+import type { ClassKey } from '../core/types';
+import { previewMotion } from '../view/characterMotion';
+import { RigLibrary, type RigTemplate } from '../view/rig';
+import type { UnitObject } from './catalog';
+
+type Model = Pick<UnitObject, 'model' | 'player' | 'visual'>;
+const rigs = new RigLibrary();
+let paint: Promise<THREE.Texture> | undefined;
+function paintMap() {
+  return paint ??= new THREE.TextureLoader().loadAsync('./actors/character-paint.webp').then((map) => {
+    map.colorSpace = THREE.SRGBColorSpace;
+    return map;
+  });
+}
+
+/** The inspector and motion thumbnails share the same meshes, material and camera framing. */
+export class ModelStage {
+  readonly renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  readonly canvas = this.renderer.domElement;
+  private scene = new THREE.Scene();
+  private camera = new THREE.PerspectiveCamera(34, 1, 0.01, 300);
+  private controls: OrbitControls;
+  private actor = new THREE.Group();
+  private material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .78, metalness: .025 });
+  private glow = new THREE.MeshBasicMaterial({ vertexColors: true });
+  private skeleton?: THREE.Skeleton;
+  private rig?: RigTemplate;
+  private radius = 1;
+
+  constructor(interactive = true) {
+    this.controls = new OrbitControls(this.camera, this.canvas);
+    this.controls.enabled = interactive;
+    this.controls.enablePan = false;
+    this.controls.addEventListener('change', () => this.render());
+    this.scene.background = new THREE.Color(0x20292b);
+    this.scene.fog = new THREE.FogExp2(0x20292b, .032);
+    this.scene.add(new THREE.GridHelper(60, 120, 0x65716a, 0x3a4646), this.actor);
+    this.scene.add(new THREE.HemisphereLight(0xfff3df, 0x889ba9, 1.8));
+    const light = new THREE.DirectionalLight(0xffe6cc, 2.5);
+    light.position.set(-3, 5, 4);
+    this.scene.add(light);
+    this.material.onBeforeCompile = applyPaintedSurface;
+    this.canvas.setAttribute('aria-label', '角色模型预览');
+  }
+  async show(model: Model) {
+    const texture = await paintMap();
+    this.actor.clear();
+    this.skeleton?.dispose();
+    const rig = this.rig = rigs.get(model.visual, model.player ? '' : model.model,
+      model.player ? model.model as ClassKey : undefined);
+    const bones = rig.bones.map((b) => {
+      const bone = new THREE.Bone();
+      bone.position.copy(b.local);
+      return bone;
+    });
+    rig.bones.forEach((b, i) => (b.parent < 0 ? this.actor : bones[b.parent]).add(bones[i]));
+    const skeleton = this.skeleton = new THREE.Skeleton(bones, rig.inverses);
+    this.material.map = rig.look ? texture : null;
+    this.material.needsUpdate = true;
+    for (const [geometry, material] of [[rig.body, this.material], [rig.glow, this.glow]] as const) {
+      if (!geometry) continue;
+      const mesh = new THREE.SkinnedMesh(geometry, material);
+      mesh.bind(skeleton, new THREE.Matrix4());
+      mesh.frustumCulled = false;
+      this.actor.add(mesh);
+    }
+    const scale = model.visual.scale ?? 1;
+    this.actor.scale.setScalar(scale);
+    rig.body.computeBoundingSphere();
+    const sphere = rig.body.boundingSphere!;
+    this.radius = Math.max(.12, sphere.radius * scale);
+    this.controls.target.copy(sphere.center).multiplyScalar(scale);
+    this.frame();
+  }
+  resize(width: number, height: number) {
+    if (width < 1 || height < 1) return;
+    this.renderer.setSize(width, height, false);
+    this.camera.aspect = width / height;
+    this.camera.updateProjectionMatrix();
+    this.render();
+  }
+  frame() {
+    const distance = this.radius * 3.6 / Math.min(1, this.camera.aspect);
+    this.camera.position.set(.45, .22, 1).normalize().multiplyScalar(distance).add(this.controls.target);
+    this.controls.minDistance = this.radius * 1.2;
+    this.controls.maxDistance = distance * 3;
+    this.controls.update();
+    this.render();
+  }
+  pose(asset: string, phase: number) {
+    if (this.skeleton && this.rig) previewMotion(this.skeleton.bones, this.rig, asset, phase);
+    this.render();
+  }
+  private render() { this.renderer.render(this.scene, this.camera); }
+}
+
+let capture: ModelStage | undefined;
+const pictures = new Map<string, Promise<string>>();
+export function motionThumb(model: Model, asset: string, refresh = false) {
+  const key = JSON.stringify([model.model, model.player, model.visual, asset]);
+  const existing = pictures.get(key);
+  if (existing && !refresh) return existing;
+  // Each request paints and reads its own pose before another job changes the shared stage.
+  const job = captureQueue.then(async () => {
+    capture ??= new ModelStage(false);
+    capture.resize(160, 124);
+    await capture.show(model);
+    capture.pose(asset, .52);
+    return capture.canvas.toDataURL('image/webp', .82);
+  });
+  pictures.set(key, job);
+  captureQueue = job.then(() => {}, () => { pictures.delete(key); });
+  return job;
+}
+let captureQueue = Promise.resolve();

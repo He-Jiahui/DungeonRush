@@ -194,6 +194,15 @@ const animalSets={
   wolf:['wolf_walk','wolf_run','wolf_attack_01'],bull:['bovidae_walk','bovidae_run','bovidae_attack'],
   ram:['bovidae_walk','bovidae_run','bovidae_attack'],mounted:['horse_trot','horse_gallop',null],
 } as const;
+/** Sample a library asset directly in the object editor at a normalized time. */
+export function previewMotion(bones: Bone[], rig: RigTemplate, asset: string, phase: number) {
+  if (!compatibleMotion(asset, rig.archetype, rig.look)) return;
+  const animal = Object.hasOwn(animalClips, asset);
+  const start = !animal && rig.look === 'mounted' ? 18 : 1;
+  const count = animal ? 16 : JOINTS;
+  const joints = bones.slice(start, start + count).map((bone) => bone.quaternion);
+  if (joints.length === count) blend(joints, asset as keyof typeof library, phase, 1);
+}
 export class BeastMotion {
   private phase=0;
   private attackTime=Infinity;

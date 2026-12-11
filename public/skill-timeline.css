@@ -542,3 +542,17 @@ dialog::backdrop {
 }
 .project-server{width:min(490px,94vw);padding:16px}.project-server header,.project-server footer{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.project-server header{min-height:0;padding:0 0 12px;background:none;justify-content:space-between}.project-server label{display:grid;grid-template-columns:82px 1fr;align-items:center;gap:5px;margin:12px 0}.project-server input{min-width:0}.project-server p{font-size:13px;color:var(--soft);overflow-wrap:anywhere}.project-server footer{justify-content:flex-end}
 #flowLibrary{width:min(930px,95vw);padding:16px}#flowLibrary header,.flow-browser{display:flex;gap:15px}#flowLibrary header{justify-content:space-between;align-items:center}.flow-browser aside{width:42%}.flow-browser section{flex:1;min-width:0}.flow-browser aside select,.flow-browser input,.flow-browser textarea,.flow-browser section select{width:100%}.flow-browser label,.flow-browser output{display:block;margin:.55rem 0}.flow-browser ol{padding-left:28px}.flow-browser li{padding:3px 0}.flow-browser section p{color:var(--soft)}#flowNow{color:var(--accent);font-size:12px}@media(max-width:650px){.flow-browser{flex-direction:column}.flow-browser aside{width:100%}.flow-browser aside select{height:105px}}
+.asset-reference { margin: 12px 0; padding: 12px; border: 1px solid var(--line); background: #202724; border-radius: 4px; }
+.asset-reference h3 { margin: 0 0 10px; }
+.reference-summary { display: flex; gap: 10px; align-items: center; }
+.reference-summary img { width: 68px; height: 58px; object-fit: contain; background: #111915; border: 1px solid #3b473e; }
+.reference-summary > div { min-width: 0; }
+.reference-summary :is(small,strong,code) { display: block; overflow-wrap: anywhere; }
+.reference-summary small,.reference-summary code { color: var(--soft); font-size: 11px; }
+.reference-actions { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 10px; }
+.reference-actions button { font-size: 12px; }
+.asset-picker { width: min(440px,95vw); }
+.asset-picker header { min-height: auto; padding: 0 0 10px; justify-content: space-between; background: transparent; }
+.asset-picker input { width: 100%; margin: 10px 0; }
+.pick-list { display: grid; gap: 3px; max-height: 50vh; overflow: auto; }
+.pick-list button { text-align: left; }

@@ -28,10 +28,17 @@ export const definition = (id: string) => (hasAbility(id) ? getAbility(id) : roo
 export const category = (id: string) =>
   players.get(id) ?? (id.startsWith('beat.') ? '房间' : id.startsWith('boss.') ? 'Boss' : '敌人与机制');
 export function modelFor(id: string) {
+  return modelForSkill(id).visual;
+}
+export function modelForSkill(id: string) {
+  const custom = authored.get('skill/' + id);
+  if (custom?.kind === 'skill' && custom.base !== id) id = custom.base;
   const k = players.get(id);
-  return k
-    ? allClasses().find((c) => c.key === k)!.visual
-    : allEnemies().find((e) => e.id === (owners.get(id) ?? 'mob.ember.crusher'))!.visual;
+  const model = k ?? owners.get(id) ?? 'mob.ember.crusher';
+  const unit = authored.get('unit/' + model);
+  if (unit?.kind === 'unit') return unit;
+  return { model, player: !!k, visual: k ? allClasses().find((c) => c.key === k)!.visual :
+    allEnemies().find((e) => e.id === model)!.visual };
 }
 export type Scenario = 'hit' | 'miss' | 'interrupt';
 export class Preview {
