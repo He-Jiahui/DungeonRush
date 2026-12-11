@@ -24,6 +24,7 @@ export function valeSurface(d: Disposer, layer: number | 'architecture' | 'meado
   const pigment = picture(d, 'vale-materials'),
     relief = picture(d, 'vale-relief', true);
   const outdoor = landscape || layer === 'meadow';
+  if (!outdoor) m.userData.valeInterior = { pigment, relief, layer, wet };
   const light = outdoor ? picture(d, 'vale-terrain-light', true) : null;
   if (light) light.flipY = false;
   const rock = layer === 'meadow' ? picture(d, 'vale-cliff') : null;

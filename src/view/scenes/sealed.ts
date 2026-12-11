@@ -10,7 +10,12 @@ import { MeshBuilder, column } from './vale-builder.js';
 import { arcade, lantern, armillary } from './vale-kit.js';
 import { valeSurface } from './vale';
 export function sealedSurface(l: DungeonLayout, d: Disposer, wall: boolean) {
-  if (l.dungeonId === 'dg.reliquary') return valeSurface(d, wall ? 0 : 4, true);
+  if (l.dungeonId === 'dg.reliquary') {
+    const material = valeSurface(d, wall ? 0 : 4, true);
+    // The room uses flat floor quads and translated boxes with separate face normals.
+    material.userData.valeInterior.axisAligned = true;
+    return material;
+  }
   if (l.dungeonId !== 'dg.emberfall') return null;
   const name = wall ? 'golden-brick' : 'golden-ashlar';
   const map = picture(d, name),

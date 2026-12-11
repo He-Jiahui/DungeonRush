@@ -5,6 +5,7 @@ import programs from './generated/combat-programs.json';
 import valeBlade from './generated/vale-blade.json';
 import { shaderKey } from './shader-key';
 import { gunzipSync } from 'fflate';
+import { valeInteriorMaterial } from './vale-interior';
 
 const families=new Map();
 const sourcePrograms=new Map();
@@ -101,6 +102,7 @@ export function authoredBindings(stage, source, objectUniforms) {
 }
 
 export function combatMaterial(source,object) {
+  if(source.userData.valeInterior)return valeInteriorMaterial(source);
   if(source.userData.valeBladeTime)return valeBladeMaterial(source);
   if(!source.isShaderMaterial)return;
   const key=shaderKey(source,object);

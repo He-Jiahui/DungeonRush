@@ -4,7 +4,33 @@ import {BufferGeometry, Float32BufferAttribute, Frustum, Group, InstancedMesh, M
 import {Disposer} from '../../src/view/util';
 import {addTerrainTiles} from '../../src/view/scenes/terrain-tiles';
 import {valeMeadow} from '../../src/view/scenes/vale-meadow';
+import {valeSurface} from '../../src/view/scenes/vale';
+import {sealedSurface} from '../../src/view/scenes/sealed';
+import {combatMaterial} from '../../src/view/webgpu/combat-materials.js';
 import {buildLayout} from '../../src/run';
+
+test('Reliquary walls, paving and fittings bind their authored material layers on WebGPU', () => {
+  const owner = new Disposer(), layout = buildLayout('dg.reliquary', 242);
+  const wall = sealedSurface(layout, owner, true)!;
+  const floor = sealedSurface(layout, owner, false)!;
+  const fittings = valeSurface(owner, 'architecture', true);
+  const wallPaint = wall.userData.valeInterior;
+  assert.equal(wallPaint.layer, 0);
+  assert.equal(floor.userData.valeInterior.layer, 4);
+  assert.equal(fittings.userData.valeInterior.layer, 'architecture');
+  for (const mat of [wall, floor, fittings]) {
+    const paint = mat.userData.valeInterior;
+    assert.equal(paint.pigment, wallPaint.pigment);
+    assert.equal(paint.relief, wallPaint.relief);
+    assert.equal(paint.wet, true);
+    assert.equal(!!paint.axisAligned, mat !== fittings);
+    const native = combatMaterial(mat, new Mesh());
+    assert.ok(native?.colorNode && native.normalNode && native.roughnessNode);
+    assert.equal(!!native.emissiveNode, mat === fittings);
+    native.dispose();
+  }
+  owner.dispose();
+});
 
 test('Crags grass and both flower species keep the visible tile instances after camera turns', () => {
   const original = new Group(), native = new Group(), owner = new Disposer();
