@@ -868,6 +868,8 @@ const CONFORM_OVERSIZE = 8;
 /** one pooled decal; set shape then look every frame it is used */
 export class DecalSlot {
   readonly mesh: THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>;
+  readonly masked: THREE.ShaderMaterial;
+  private clear?: THREE.ShaderMaterial;
   private readonly bounds = new THREE.Sphere();
   private readonly u: Record<string, THREE.IUniform>;
   private style = 0;
@@ -882,7 +884,7 @@ export class DecalSlot {
     time: THREE.IUniform,
     private readonly pool: DecalPool,
   ) {
-    const mat = base.clone();
+    const mat = this.masked = base.clone();
     mat.uniforms.uTime = time;
     Object.assign(mat.uniforms, pool.maskUniforms);
     this.u = mat.uniforms;
@@ -893,6 +895,26 @@ export class DecalSlot {
     });
     this.mesh.visible = false;
     this.mesh.matrixAutoUpdate = true;
+  }
+
+  get unmasked() {
+    if (!this.clear) {
+      this.clear = this.masked.clone();
+      this.clear.fragmentShader = UNMASKED_FRAGMENT;
+      this.clear.uniforms = this.u;
+    }
+    return this.clear;
+  }
+
+  useMask(active: boolean) {
+    const material = active ? this.masked : this.unmasked;
+    material.blending = this.mesh.material.blending;
+    this.mesh.material = material;
+  }
+
+  dispose() {
+    this.clear?.dispose();
+    this.masked.dispose();
   }
 
   /** true while this decal draws on a conformed patch (tests and the dev harness read it) */
@@ -1034,6 +1056,9 @@ export class DecalSlot {
 }
 
 /** immediate-mode decal pool: begin() each frame, next() per decal, end() hides the rest */
+// With no hazards riskAt is exactly 2 everywhere. Leaving the twelve uniform
+// mask entries out of this program also avoids copying them into each fragment.
+const UNMASKED_FRAGMENT = FRAG.replace(RISK_GLSL, 'float riskAt(vec2 world,float pad){return 2.;}');
 const PROFILES: Record<string, [number, number, number]> = {
   'theme.emberfall': [0.5, 0.85, 1],
   'theme.reliquary': [0.34, 0.98, 1],
@@ -1053,7 +1078,10 @@ export class DecalPool {
   };
   setMasks(hazards: readonly { shape: ResolvedShape; priority: number }[]) {
     const u = this.maskUniforms;
+    const wasMasked = u.uMaskCount.value > 0;
     u.uMaskCount.value = Math.min(12, hazards.length);
+    if (wasMasked !== (hazards.length > 0))
+      for (let i = 0; i < this.used; i++) this.slots[i].useMask(hazards.length > 0);
     u.uExtraRisk.value = 2;
     for (let i = 0; i < hazards.length; i++) {
       const { shape: s, priority } = hazards[i];
@@ -1186,6 +1214,7 @@ export class DecalPool {
   next(): DecalSlot | null {
     if (this.used >= this.slots.length) return null;
     const slot = this.slots[this.used++];
+    slot.useMask(this.maskUniforms.uMaskCount.value > 0);
     if (this.used > this.attached) {
       this.parent.add(slot.mesh);
       this.attached = this.used;
@@ -1200,6 +1229,10 @@ export class DecalPool {
     }
   }
   get shaderSample() { return this.slots[0].mesh; }
+  shaderSamples() {
+    const slot = this.slots[0];
+    return [slot.masked, slot.unmasked].map(material => new THREE.Mesh(this.geo, material));
+  }
   /** show every look once so all program variants compile before play */
   warm(): void {
     const c = new THREE.Color(1, 1, 1);
@@ -1213,7 +1246,7 @@ export class DecalPool {
     this.entries.length = 0;
     for (const s of this.slots) {
       s.mesh.removeFromParent();
-      s.mesh.material.dispose();
+      s.dispose();
     }
   }
 }

@@ -12,6 +12,27 @@ import { installTestContent } from '../run/helpers';
 
 installTestContent();
 
+test('pooled decals share live settings across empty, active and overflowing hazard masks', () => {
+  const pool = new DecalPool(new THREE.Group(), 2, { value: 0 });
+  const hazard = { shape: { kind: 'circle' as const, pos: { x: 3, z: 4 }, yaw: 0, radius: 2 }, priority: 0 };
+  pool.begin();
+  const first = pool.next()!;
+  const empty = first.mesh.material;
+  empty.blending = THREE.AdditiveBlending;
+  pool.setMasks(Array(13).fill(hazard));
+  assert.notEqual(first.mesh.material, empty);
+  assert.equal(first.mesh.material.uniforms, empty.uniforms);
+  assert.equal(first.mesh.material.uniforms.uMaskCount.value, 12);
+  assert.equal(first.mesh.material.uniforms.uExtraRisk.value, 0);
+  assert.equal(first.mesh.material.blending, THREE.AdditiveBlending);
+  const second = pool.next()!;
+  assert.equal(second.mesh.material.fragmentShader, first.mesh.material.fragmentShader);
+  pool.setMasks([]);
+  assert.equal(first.mesh.material, empty);
+  assert.equal(second.mesh.material.fragmentShader, empty.fragmentShader);
+  pool.dispose();
+});
+
 test('frustum culling follows the full rotated decal when its origin is off camera', () => {
   const camera = new THREE.OrthographicCamera(-2, 2, 2, -2, .1, 20);
   camera.position.set(0, 10, 0);

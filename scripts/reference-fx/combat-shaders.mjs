@@ -36,6 +36,7 @@ function representative(pool){
   const release=pool.prewarm();
   try {return pool.group.children[0].material;} finally { release(); }
 }
+const [maskedDecal,unmaskedDecal]=new DecalPool(parent,1,time).shaderSamples();
 export const materials={
   ...vegetationShaders,
   ...Object.fromEntries(new SkyView({theme:{},origin:{x:0,z:0},rows:8,cols:8,cell:1},time,new Vector3(1,1,0),0)
@@ -46,7 +47,7 @@ export const materials={
   lanternGlare:buildGlare(lamp,time,disposer,true).material,coneLight:buildCones(lamp,disposer).material,
   shaftLight:buildShafts(lamp,time,disposer).material,spill:buildSpill(lamp,disposer).material,
   emitter:emitterPoints(1).material,
-  decal:new DecalPool(parent,1,time).shaderSample.material,
+  decal:maskedDecal.material, decalUnmasked:unmaskedDecal.material,
   health:new HealthBars(1).mesh.material,overlay:new ScreenOverlay().mesh.material,
   glyph:new GlyphLayer(1,new CanvasTexture()).mesh.material,contact:new ContactLayer(parent).mesh.material,
   ward:createWardBarrierMaterial(),burst:representative(new BurstSystem(parent)),residue:representative(new DecalSystem(parent)),

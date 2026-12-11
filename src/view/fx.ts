@@ -2946,7 +2946,7 @@ export class FxSystem {
   shaderSamples(): THREE.Object3D[] {
     const pools = [this.arcs, this.beams, this.shells, this.pillars, this.charges, this.impacts];
     const samples: THREE.Object3D[] = [
-      ...pools.map(pool => pool.meshes[0]), ...this.cfx.shaderSamples(), this.d.decals.shaderSample,
+      ...pools.map(pool => pool.meshes[0]), ...this.cfx.shaderSamples(), ...this.d.decals.shaderSamples(),
       ...this.nativeTimeline.shaderSamples(), this.axisEffects.emitterSample, this.signatures.shaderSample,
     ];
     if (!this.d.native) samples.push(...this.referenceCasts.shaderSamples());

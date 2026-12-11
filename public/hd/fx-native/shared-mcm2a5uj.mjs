@@ -1,4 +1,4 @@
-import{$a as X,Ab as Ee,Ib as $,L as we,La as Re,N as he,Q as be,Ya as Te,Z as K,_ as Se,_a as Z,d as D,ha as Me,ia as Y,kb as ke,q as ye,qa as Ae,ra as Ce,sa as ze,sb as Fe,w as H,x as j,xa as Pe,xb as De,y as q,yb as Q,zb as Le}from"./shared-irzc5qoh.mjs";import{f as xe}from"./shared-2h2acvzy.mjs";import{Fe as pe,Pg as me,ie as ue}from"./shared-4hymw6e2.mjs";var We={"1i01251.1w0zwan":{name:"grass",vertex:{uniforms:[{name:"uTime",type:"float"},{name:"uWindAttention",type:"vec3"},{name:"uHemiSky",type:"vec3"},{name:"uHemiGround",type:"vec3"},{name:"uHemiI",type:"float"},{name:"uKeyColor",type:"vec3"},{name:"uKeyI",type:"float"},{name:"uKeyDir",type:"vec3"},{name:"uAmbient",type:"float"},{name:"uLush",type:"vec3"},{name:"uDry",type:"vec3"},{name:"uRoot",type:"vec3"},{name:"uSheen",type:"vec3"},{name:"viewMatrix",type:"mat4"},{name:"projectionMatrix",type:"mat4"},{name:"cameraPosition",type:"vec3"}],textures:[],inputs:[{name:"aBlade",type:"vec4"},{name:"aRoot",type:"vec3"},{name:"aShape",type:"vec4"},{name:"aTint",type:"vec4"},{name:"aWarm",type:"vec3"},{name:"position",type:"vec3"}],outputs:[{name:"vFogDepth",type:"float",read:"dr_grass_vertResult.dr_grass_vert_vFogDepth"},{name:"vFogWorld",type:"vec3",read:"dr_grass_vertResult.dr_grass_vert_vFogWorld"},{name:"vCol",type:"vec3",read:"dr_grass_vertResult.dr_grass_vert_vCol"},{name:"vWorld",type:"vec3",read:"dr_grass_vertResult.dr_grass_vert_vWorld"},{name:"vRootY",type:"float",read:"dr_grass_vertResult.dr_grass_vert_vRootY"},{name:"vFlat",type:"float",read:"dr_grass_vertResult.dr_grass_vert_vFlat"}],wgsl:`fn dr_grass_vert(arg_uTime: f32, arg_uWindAttention: vec3f, arg_uHemiSky: vec3f, arg_uHemiGround: vec3f, arg_uHemiI: f32, arg_uKeyColor: vec3f, arg_uKeyI: f32, arg_uKeyDir: vec3f, arg_uAmbient: f32, arg_uLush: vec3f, arg_uDry: vec3f, arg_uRoot: vec3f, arg_uSheen: vec3f, arg_viewMatrix: mat4x4f, arg_projectionMatrix: mat4x4f, arg_cameraPosition: vec3f, in_aBlade: vec4f, in_aRoot: vec3f, in_aShape: vec4f, in_aTint: vec4f, in_aWarm: vec3f, in_position: vec3f) -> vec4f {
+import{$a as X,Ab as Ue,Ib as $,L as we,La as Pe,N as he,Q as be,Ya as Re,Z as K,_ as Se,_a as Y,d as L,ha as Me,ia as Z,kb as Te,q as ye,qa as Ae,ra as ke,sa as Ce,sb as Fe,w as H,x as q,xa as ze,xb as Le,y as j,yb as Q,zb as De}from"./shared-irzc5qoh.mjs";import{f as xe}from"./shared-2h2acvzy.mjs";import{Fe as pe,Pg as me,ie as ue}from"./shared-4hymw6e2.mjs";var Ee={"1i01251.1w0zwan":{name:"grass",vertex:{uniforms:[{name:"uTime",type:"float"},{name:"uWindAttention",type:"vec3"},{name:"uHemiSky",type:"vec3"},{name:"uHemiGround",type:"vec3"},{name:"uHemiI",type:"float"},{name:"uKeyColor",type:"vec3"},{name:"uKeyI",type:"float"},{name:"uKeyDir",type:"vec3"},{name:"uAmbient",type:"float"},{name:"uLush",type:"vec3"},{name:"uDry",type:"vec3"},{name:"uRoot",type:"vec3"},{name:"uSheen",type:"vec3"},{name:"viewMatrix",type:"mat4"},{name:"projectionMatrix",type:"mat4"},{name:"cameraPosition",type:"vec3"}],textures:[],inputs:[{name:"aBlade",type:"vec4"},{name:"aRoot",type:"vec3"},{name:"aShape",type:"vec4"},{name:"aTint",type:"vec4"},{name:"aWarm",type:"vec3"},{name:"position",type:"vec3"}],outputs:[{name:"vFogDepth",type:"float",read:"dr_grass_vertResult.dr_grass_vert_vFogDepth"},{name:"vFogWorld",type:"vec3",read:"dr_grass_vertResult.dr_grass_vert_vFogWorld"},{name:"vCol",type:"vec3",read:"dr_grass_vertResult.dr_grass_vert_vCol"},{name:"vWorld",type:"vec3",read:"dr_grass_vertResult.dr_grass_vert_vWorld"},{name:"vRootY",type:"float",read:"dr_grass_vertResult.dr_grass_vert_vRootY"},{name:"vFlat",type:"float",read:"dr_grass_vertResult.dr_grass_vert_vFlat"}],wgsl:`fn dr_grass_vert(arg_uTime: f32, arg_uWindAttention: vec3f, arg_uHemiSky: vec3f, arg_uHemiGround: vec3f, arg_uHemiI: f32, arg_uKeyColor: vec3f, arg_uKeyI: f32, arg_uKeyDir: vec3f, arg_uAmbient: f32, arg_uLush: vec3f, arg_uDry: vec3f, arg_uRoot: vec3f, arg_uSheen: vec3f, arg_viewMatrix: mat4x4f, arg_projectionMatrix: mat4x4f, arg_cameraPosition: vec3f, in_aBlade: vec4f, in_aRoot: vec3f, in_aShape: vec4f, in_aTint: vec4f, in_aWarm: vec3f, in_position: vec3f) -> vec4f {
 dr_grass_vert_global = dr_grass_vert_DrInputs(arg_uTime, arg_uWindAttention, arg_uHemiSky, arg_uHemiGround, arg_uHemiI, arg_uKeyColor, arg_uKeyI, arg_uKeyDir, arg_uAmbient, arg_uLush, arg_uDry, arg_uRoot, arg_uSheen, arg_viewMatrix, arg_projectionMatrix, arg_cameraPosition);
 dr_grass_vertResult = dr_grass_vert_main(in_aBlade, in_aRoot, in_aShape, in_aTint, in_aWarm, in_position);
 return dr_grass_vertResult.dr_grass_vert_gl_Position;
@@ -10306,6 +10306,2474 @@ fn dr_decal_frag_main(vLocal: vec2<f32>, vGroundXZ: vec2<f32>) -> dr_decal_frag_
     dr_decal_frag_main_1();
     let _e71 = dr_decal_frag_drColor;
     return dr_decal_frag_FragmentOutput(_e71);
+}
+`}},"1ohzk0v.1d2xnuv":{name:"decalUnmasked",vertex:{uniforms:[{name:"uMin",type:"vec2"},{name:"uMax",type:"vec2"},{name:"uConform",type:"float"},{name:"uCenter",type:"vec2"},{name:"uYaw",type:"float"},{name:"uLift",type:"float"},{name:"modelMatrix",type:"mat4"},{name:"viewMatrix",type:"mat4"},{name:"projectionMatrix",type:"mat4"}],textures:[],inputs:[{name:"position",type:"vec3"},{name:"uv",type:"vec2"}],outputs:[{name:"vLocal",type:"vec2",read:"dr_decalUnmasked_vertResult.dr_decalUnmasked_vert_vLocal"},{name:"vGroundXZ",type:"vec2",read:"dr_decalUnmasked_vertResult.dr_decalUnmasked_vert_vGroundXZ"}],wgsl:`fn dr_decalUnmasked_vert(arg_uMin: vec2f, arg_uMax: vec2f, arg_uConform: f32, arg_uCenter: vec2f, arg_uYaw: f32, arg_uLift: f32, arg_modelMatrix: mat4x4f, arg_viewMatrix: mat4x4f, arg_projectionMatrix: mat4x4f, in_position: vec3f, in_uv: vec2f) -> vec4f {
+dr_decalUnmasked_vert_global = dr_decalUnmasked_vert_DrInputs(arg_uMin, arg_uMax, arg_uConform, arg_uCenter, arg_uYaw, arg_uLift, arg_modelMatrix, arg_viewMatrix, arg_projectionMatrix);
+dr_decalUnmasked_vertResult = dr_decalUnmasked_vert_main(in_position, in_uv);
+return dr_decalUnmasked_vertResult.dr_decalUnmasked_vert_gl_Position;
+}
+var<private> dr_decalUnmasked_vertResult: dr_decalUnmasked_vert_VertexOutput;
+struct dr_decalUnmasked_vert_DrInputs {
+    uMin: vec2<f32>,
+    uMax: vec2<f32>,
+    uConform: f32,
+    uCenter: vec2<f32>,
+    uYaw: f32,
+    uLift: f32,
+    modelMatrix: mat4x4<f32>,
+    viewMatrix: mat4x4<f32>,
+    projectionMatrix: mat4x4<f32>,
+}
+
+struct dr_decalUnmasked_vert_VertexOutput {
+    dr_decalUnmasked_vert_vLocal: vec2<f32>,
+    dr_decalUnmasked_vert_vGroundXZ: vec2<f32>,
+    dr_decalUnmasked_vert_gl_Position: vec4<f32>,
+}
+
+var<private> dr_decalUnmasked_vert_position_1: vec3<f32>;
+var<private> dr_decalUnmasked_vert_uv_1: vec2<f32>;
+var<private> dr_decalUnmasked_vert_vLocal: vec2<f32>;
+var<private> dr_decalUnmasked_vert_vGroundXZ: vec2<f32>;
+var<private> dr_decalUnmasked_vert_global: dr_decalUnmasked_vert_DrInputs;
+var<private> dr_decalUnmasked_vert_gl_Position: vec4<f32>;
+
+fn dr_decalUnmasked_vert_main_1() {
+    var l: vec2<f32>;
+    var wp: vec4<f32>;
+    var d: vec2<f32>;
+    var c: f32;
+    var s: f32;
+
+    let _e24 = dr_decalUnmasked_vert_global.uConform;
+    if (_e24 > 0.5f) {
+        {
+            let _e27 = dr_decalUnmasked_vert_position_1;
+            let _e29 = dr_decalUnmasked_vert_global.uCenter;
+            d = (_e27.xz - _e29);
+            let _e32 = dr_decalUnmasked_vert_global.uYaw;
+            c = cos(_e32);
+            let _e35 = dr_decalUnmasked_vert_global.uYaw;
+            s = sin(_e35);
+            let _e38 = d;
+            let _e40 = c;
+            let _e42 = d;
+            let _e44 = s;
+            let _e47 = d;
+            let _e49 = s;
+            let _e51 = d;
+            let _e53 = c;
+            l = vec2<f32>(((_e38.x * _e40) - (_e42.y * _e44)), ((_e47.x * _e49) + (_e51.y * _e53)));
+            let _e57 = dr_decalUnmasked_vert_position_1;
+            let _e59 = dr_decalUnmasked_vert_position_1;
+            let _e61 = dr_decalUnmasked_vert_global.uLift;
+            let _e63 = dr_decalUnmasked_vert_position_1;
+            wp = vec4<f32>(_e57.x, (_e59.y + _e61), _e63.z, 1f);
+        }
+    } else {
+        {
+            let _e67 = dr_decalUnmasked_vert_global.uMin;
+            let _e68 = dr_decalUnmasked_vert_global.uMax;
+            let _e69 = dr_decalUnmasked_vert_uv_1;
+            l = mix(_e67, _e68, _e69);
+            let _e71 = dr_decalUnmasked_vert_global.modelMatrix;
+            let _e72 = l;
+            let _e75 = l;
+            wp = (_e71 * vec4<f32>(_e72.x, 0f, _e75.y, 1f));
+        }
+    }
+    let _e80 = wp;
+    dr_decalUnmasked_vert_vGroundXZ = _e80.xz;
+    let _e82 = l;
+    dr_decalUnmasked_vert_vLocal = _e82;
+    let _e84 = dr_decalUnmasked_vert_global.projectionMatrix;
+    let _e85 = dr_decalUnmasked_vert_global.viewMatrix;
+    let _e87 = wp;
+    dr_decalUnmasked_vert_gl_Position = ((_e84 * _e85) * _e87);
+    return;
+}
+
+fn dr_decalUnmasked_vert_main(position: vec3<f32>, uv: vec2<f32>) -> dr_decalUnmasked_vert_VertexOutput {
+    dr_decalUnmasked_vert_position_1 = position;
+    dr_decalUnmasked_vert_uv_1 = uv;
+    dr_decalUnmasked_vert_main_1();
+    let _e31 = dr_decalUnmasked_vert_vLocal;
+    let _e33 = dr_decalUnmasked_vert_vGroundXZ;
+    let _e35 = dr_decalUnmasked_vert_gl_Position;
+    return dr_decalUnmasked_vert_VertexOutput(_e31, _e33, _e35);
+}
+`},fragment:{uniforms:[{name:"uMin",type:"vec2"},{name:"uMax",type:"vec2"},{name:"uKind",type:"int"},{name:"uShape",type:"vec4"},{name:"uStyle",type:"int"},{name:"uColor",type:"vec3"},{name:"uRim",type:"vec3"},{name:"uProgress",type:"float"},{name:"uAlpha",type:"float"},{name:"uTime",type:"float"},{name:"uPattern",type:"float"},{name:"uSeed",type:"float"},{name:"uHostile",type:"float"},{name:"uSeverity",type:"float"},{name:"uPips",type:"float"},{name:"uFlash",type:"float"},{name:"uFill",type:"float"},{name:"uMotion",type:"float"},{name:"uRankRims",type:"float"},{name:"uProfile",type:"vec3"},{name:"uInkGain",type:"float"},{name:"uVerb",type:"int"},{name:"uSecondary",type:"int"},{name:"uUrgent",type:"float"},{name:"uGapEnd",type:"float"},{name:"uLow",type:"float"}],textures:[],inputs:[{name:"vLocal",type:"vec2"},{name:"vGroundXZ",type:"vec2"}],outputs:[],wgsl:`fn dr_decalUnmasked_frag(arg_uMin: vec2f, arg_uMax: vec2f, arg_uKind: i32, arg_uShape: vec4f, arg_uStyle: i32, arg_uColor: vec3f, arg_uRim: vec3f, arg_uProgress: f32, arg_uAlpha: f32, arg_uTime: f32, arg_uPattern: f32, arg_uSeed: f32, arg_uHostile: f32, arg_uSeverity: f32, arg_uPips: f32, arg_uFlash: f32, arg_uFill: f32, arg_uMotion: f32, arg_uRankRims: f32, arg_uProfile: vec3f, arg_uInkGain: f32, arg_uVerb: i32, arg_uSecondary: i32, arg_uUrgent: f32, arg_uGapEnd: f32, arg_uLow: f32, in_vLocal: vec2f, in_vGroundXZ: vec2f) -> vec4f {
+dr_decalUnmasked_frag_global = dr_decalUnmasked_frag_DrInputs(arg_uMin, arg_uMax, arg_uKind, arg_uShape, arg_uStyle, arg_uColor, arg_uRim, arg_uProgress, arg_uAlpha, arg_uTime, arg_uPattern, arg_uSeed, arg_uHostile, arg_uSeverity, arg_uPips, arg_uFlash, arg_uFill, arg_uMotion, arg_uRankRims, arg_uProfile, arg_uInkGain, arg_uVerb, arg_uSecondary, arg_uUrgent, arg_uGapEnd, arg_uLow);
+let drResult = dr_decalUnmasked_frag_main(in_vLocal, in_vGroundXZ);
+return drResult.dr_decalUnmasked_frag_drColor;
+}
+struct dr_decalUnmasked_frag_DrInputs {
+    uMin: vec2<f32>,
+    uMax: vec2<f32>,
+    uKind: i32,
+    uShape: vec4<f32>,
+    uStyle: i32,
+    uColor: vec3<f32>,
+    uRim: vec3<f32>,
+    uProgress: f32,
+    uAlpha: f32,
+    uTime: f32,
+    uPattern: f32,
+    uSeed: f32,
+    uHostile: f32,
+    uSeverity: f32,
+    uPips: f32,
+    uFlash: f32,
+    uFill: f32,
+    uMotion: f32,
+    uRankRims: f32,
+    uProfile: vec3<f32>,
+    uInkGain: f32,
+    uVerb: i32,
+    uSecondary: i32,
+    uUrgent: f32,
+    uGapEnd: f32,
+    uLow: f32,
+}
+
+struct dr_decalUnmasked_frag_FragmentOutput {
+    dr_decalUnmasked_frag_drColor: vec4<f32>,
+}
+
+var<private> dr_decalUnmasked_frag_vLocal_1: vec2<f32>;
+var<private> dr_decalUnmasked_frag_vGroundXZ_1: vec2<f32>;
+var<private> dr_decalUnmasked_frag_drColor: vec4<f32>;
+var<private> dr_decalUnmasked_frag_global: dr_decalUnmasked_frag_DrInputs;
+
+fn dr_decalUnmasked_frag_riskAt(world: vec2<f32>, pad: f32) -> f32 {
+    var world_1: vec2<f32>;
+    var pad_1: f32;
+
+    world_1 = world;
+    pad_1 = pad;
+    return 2f;
+}
+
+fn dr_decalUnmasked_frag_h21_(p: vec2<f32>) -> f32 {
+    var p_1: vec2<f32>;
+
+    p_1 = p;
+    let _e57 = p_1;
+    p_1 = fract((_e57 * vec2<f32>(123.34f, 456.21f)));
+    let _e63 = p_1;
+    let _e64 = p_1;
+    let _e65 = p_1;
+    p_1 = (_e63 + vec2(dot(_e64, (_e65 + vec2(45.32f)))));
+    let _e72 = p_1;
+    let _e74 = p_1;
+    return fract((_e72.x * _e74.y));
+}
+
+fn dr_decalUnmasked_frag_vnoise(p_2: vec2<f32>) -> f32 {
+    var p_3: vec2<f32>;
+    var i: vec2<f32>;
+    var f: vec2<f32>;
+    var u: vec2<f32>;
+
+    p_3 = p_2;
+    let _e57 = p_3;
+    i = floor(_e57);
+    let _e60 = p_3;
+    f = fract(_e60);
+    let _e63 = f;
+    let _e64 = f;
+    let _e68 = f;
+    u = ((_e63 * _e64) * (vec2(3f) - (2f * _e68)));
+    let _e74 = i;
+    let _e75 = dr_decalUnmasked_frag_h21_(_e74);
+    let _e76 = i;
+    let _e81 = dr_decalUnmasked_frag_h21_((_e76 + vec2<f32>(1f, 0f)));
+    let _e82 = u;
+    let _e85 = i;
+    let _e90 = dr_decalUnmasked_frag_h21_((_e85 + vec2<f32>(0f, 1f)));
+    let _e91 = i;
+    let _e96 = dr_decalUnmasked_frag_h21_((_e91 + vec2<f32>(1f, 1f)));
+    let _e97 = u;
+    let _e100 = u;
+    return mix(mix(_e75, _e81, _e82.x), mix(_e90, _e96, _e97.x), _e100.y);
+}
+
+fn dr_decalUnmasked_frag_fbm(p_4: vec2<f32>) -> f32 {
+    var p_5: vec2<f32>;
+    var a: f32 = 0.5f;
+    var s: f32 = 0f;
+    var i_1: i32 = 0i;
+
+    p_5 = p_4;
+    loop {
+        let _e63 = i_1;
+        if !((_e63 < 4i)) {
+            break;
+        }
+        {
+            let _e70 = s;
+            let _e71 = a;
+            let _e72 = p_5;
+            let _e73 = dr_decalUnmasked_frag_vnoise(_e72);
+            s = (_e70 + (_e71 * _e73));
+            let _e76 = p_5;
+            p_5 = ((_e76 * 2.03f) + vec2(17.1f));
+            let _e82 = a;
+            a = (_e82 * 0.5f);
+        }
+        continuing {
+            let _e67 = i_1;
+            i_1 = (_e67 + 1i);
+        }
+    }
+    let _e85 = s;
+    return _e85;
+}
+
+fn dr_decalUnmasked_frag_ridged(p_6: vec2<f32>) -> f32 {
+    var p_7: vec2<f32>;
+
+    p_7 = p_6;
+    let _e58 = p_7;
+    let _e59 = dr_decalUnmasked_frag_vnoise(_e58);
+    return (1f - abs(((_e59 * 2f) - 1f)));
+}
+
+fn dr_decalUnmasked_frag_cinderBed(p_8: vec2<f32>, clock: f32) -> vec2<f32> {
+    var p_9: vec2<f32>;
+    var clock_1: f32;
+    var wp: vec2<f32>;
+    var warp: vec2<f32>;
+    var q: vec2<f32>;
+    var field: f32;
+    var crack: f32;
+    var speck: f32;
+
+    p_9 = p_8;
+    clock_1 = clock;
+    let _e59 = p_9;
+    wp = (_e59 * 0.93f);
+    let _e63 = wp;
+    let _e66 = dr_decalUnmasked_frag_vnoise((_e63 * 0.5f));
+    let _e67 = wp;
+    let _e74 = dr_decalUnmasked_frag_vnoise(((_e67.yx * 0.5f) + vec2(11.3f)));
+    warp = (vec2<f32>(_e66, _e74) * 1.65f);
+    let _e79 = wp;
+    let _e80 = warp;
+    q = (_e79 + _e80);
+    let _e83 = q;
+    let _e84 = dr_decalUnmasked_frag_vnoise(_e83);
+    let _e87 = q;
+    let _e93 = dr_decalUnmasked_frag_vnoise(((_e87 * 2.13f) + vec2(7.1f)));
+    field = ((((_e84 * 0.73f) + (_e93 * 0.27f)) * 2f) - 1f);
+    let _e105 = field;
+    let _e106 = fwidth(_e105);
+    let _e108 = field;
+    crack = (1f - smoothstep(0.018f, (0.12f + _e106), abs(_e108)));
+    let _e113 = p_9;
+    let _e116 = clock_1;
+    let _e122 = dr_decalUnmasked_frag_vnoise(((_e113 * 6.2f) + vec2<f32>((_e116 * 0.18f), 31.7f)));
+    speck = _e122;
+    let _e124 = crack;
+    let _e125 = speck;
+    return vec2<f32>(_e124, pow(_e125, 9f));
+}
+
+fn dr_decalUnmasked_frag_pressureWake(d: f32, front: f32) -> f32 {
+    var d_1: f32;
+    var front_1: f32;
+    var w: f32;
+    var wave: f32;
+    var wake: f32;
+
+    d_1 = d;
+    front_1 = front;
+    let _e61 = front_1;
+    w = mix(0.08f, 0.028f, _e61);
+    let _e65 = w;
+    let _e66 = w;
+    let _e69 = d_1;
+    let _e70 = front_1;
+    wave = (1f - smoothstep(_e65, (_e66 + 0.07f), abs((_e69 - _e70))));
+    let _e76 = front_1;
+    let _e79 = front_1;
+    let _e80 = d_1;
+    let _e82 = d_1;
+    let _e83 = front_1;
+    wake = ((smoothstep((_e76 - 0.35f), _e79, _e80) * step(_e82, _e83)) * 0.22f);
+    let _e89 = wave;
+    let _e90 = wake;
+    let _e93 = front_1;
+    return ((_e89 + _e90) / (0.55f + _e93));
+}
+
+fn dr_decalUnmasked_frag_ribbonProfile(t: f32, side: f32, seed: f32, clock_2: f32) -> vec3<f32> {
+    var t_1: f32;
+    var side_1: f32;
+    var seed_1: f32;
+    var clock_3: f32;
+    var v: f32;
+    var field_1: f32;
+    var wisp: f32;
+    var fill: f32;
+    var edge: f32;
+    var ends: f32;
+
+    t_1 = t;
+    side_1 = side;
+    seed_1 = seed;
+    clock_3 = clock_2;
+    let _e63 = side_1;
+    v = abs(_e63);
+    let _e66 = t_1;
+    let _e69 = clock_3;
+    let _e73 = side_1;
+    let _e76 = seed_1;
+    let _e81 = dr_decalUnmasked_frag_vnoise(vec2<f32>(((_e66 * 5.4f) - (_e69 * 0.64f)), ((_e73 * 1.8f) + (_e76 * 9.1f))));
+    field_1 = _e81;
+    let _e87 = field_1;
+    wisp = mix(0.43f, 1f, smoothstep(0.15f, 0.78f, _e87));
+    let _e93 = v;
+    fill = pow(max(0f, (1f - _e93)), 0.72f);
+    let _e101 = v;
+    let _e106 = v;
+    edge = (smoothstep(0.5f, 0.83f, _e101) * (1f - smoothstep(0.83f, 1f, _e106)));
+    let _e113 = t_1;
+    let _e118 = t_1;
+    ends = (smoothstep(0f, 0.075f, _e113) * smoothstep(0f, 0.095f, (1f - _e118)));
+    let _e123 = fill;
+    let _e124 = edge;
+    let _e127 = fill;
+    let _e131 = edge;
+    let _e134 = wisp;
+    let _e136 = ends;
+    return vec3<f32>(_e123, _e124, ((((0.21f + (0.61f * _e127)) + (0.37f * _e131)) * _e134) * _e136));
+}
+
+fn dr_decalUnmasked_frag_petalVeins(u_1: f32, v_1: f32) -> f32 {
+    var u_2: f32;
+    var v_2: f32;
+    var rib: f32;
+    var lat: f32;
+
+    u_2 = u_1;
+    v_2 = v_1;
+    let _e62 = v_2;
+    rib = (1f - smoothstep(0f, 0.1f, abs(_e62)));
+    let _e67 = u_2;
+    let _e70 = v_2;
+    lat = (abs((fract(((_e67 * 6f) + (abs(_e70) * 1.4f))) - 0.5f)) * 2f);
+    let _e85 = lat;
+    let _e90 = u_2;
+    let _e96 = u_2;
+    lat = (((1f - smoothstep(0.015f, 0.19f, _e85)) * smoothstep(0f, 0.14f, _e90)) * (1f - smoothstep(0.76f, 1f, _e96)));
+    let _e100 = rib;
+    let _e103 = lat;
+    let _e109 = v_2;
+    return ((_e100 * 0.8f) + ((_e103 * 0.62f) * (1f - smoothstep(0.5f, 0.95f, abs(_e109)))));
+}
+
+fn dr_decalUnmasked_frag_linearZoneBand(d_2: f32, uRadius: f32, uBoundary: f32) -> vec3<f32> {
+    var d_3: f32;
+    var uRadius_1: f32;
+    var uBoundary_1: f32;
+    var uBias: f32 = 0f;
+    var uSoftness: f32 = 0.008f;
+    var uLiner: f32 = 0.012f;
+    var outer: f32;
+    var inner: f32;
+    var aa: f32;
+    var band: f32;
+    var liner: f32;
+    var interior: f32;
+
+    d_3 = d_2;
+    uRadius_1 = uRadius;
+    uBoundary_1 = uBoundary;
+    let _e67 = uRadius_1;
+    let _e68 = uBoundary_1;
+    let _e69 = uBias;
+    outer = (_e67 + (_e68 * _e69));
+    let _e74 = uRadius_1;
+    let _e75 = uBoundary_1;
+    let _e77 = uBias;
+    inner = max(0.01f, (_e74 - (_e75 * (1f - _e77))));
+    let _e83 = d_3;
+    let _e84 = fwidth(_e83);
+    let _e85 = uSoftness;
+    aa = (_e84 + _e85);
+    let _e88 = outer;
+    let _e89 = aa;
+    let _e91 = outer;
+    let _e92 = aa;
+    let _e94 = d_3;
+    let _e96 = inner;
+    let _e97 = aa;
+    let _e99 = inner;
+    let _e100 = aa;
+    let _e102 = d_3;
+    band = (smoothstep((_e88 + _e89), (_e91 - _e92), _e94) * smoothstep((_e96 - _e97), (_e99 + _e100), _e102));
+    let _e107 = uLiner;
+    let _e108 = uLiner;
+    let _e109 = aa;
+    let _e111 = d_3;
+    let _e112 = inner;
+    liner = (1f - smoothstep(_e107, (_e108 + _e109), abs((_e111 - _e112))));
+    let _e118 = inner;
+    let _e119 = aa;
+    let _e121 = inner;
+    let _e122 = aa;
+    let _e124 = d_3;
+    interior = smoothstep((_e118 + _e119), (_e121 - _e122), _e124);
+    let _e127 = band;
+    let _e128 = liner;
+    let _e129 = interior;
+    return vec3<f32>(_e127, _e128, _e129);
+}
+
+fn dr_decalUnmasked_frag_sdBox(p_10: vec2<f32>, b: vec2<f32>) -> f32 {
+    var p_11: vec2<f32>;
+    var b_1: vec2<f32>;
+    var d_4: vec2<f32>;
+
+    p_11 = p_10;
+    b_1 = b;
+    let _e59 = p_11;
+    let _e61 = b_1;
+    d_4 = (abs(_e59) - _e61);
+    let _e64 = d_4;
+    let _e69 = d_4;
+    let _e71 = d_4;
+    return (length(max(_e64, vec2(0f))) + min(max(_e69.x, _e71.y), 0f));
+}
+
+fn dr_decalUnmasked_frag_sdTriangle(p_12: vec2<f32>, p0_: vec2<f32>, p1_: vec2<f32>, p2_: vec2<f32>) -> f32 {
+    var p_13: vec2<f32>;
+    var p0_1: vec2<f32>;
+    var p1_1: vec2<f32>;
+    var p2_1: vec2<f32>;
+    var e0_: vec2<f32>;
+    var e1_: vec2<f32>;
+    var e2_: vec2<f32>;
+    var v0_: vec2<f32>;
+    var v1_: vec2<f32>;
+    var v2_: vec2<f32>;
+    var pq0_: vec2<f32>;
+    var pq1_: vec2<f32>;
+    var pq2_: vec2<f32>;
+    var s_1: f32;
+    var d_5: vec2<f32>;
+
+    p_13 = p_12;
+    p0_1 = p0_;
+    p1_1 = p1_;
+    p2_1 = p2_;
+    let _e63 = p1_1;
+    let _e64 = p0_1;
+    e0_ = (_e63 - _e64);
+    let _e67 = p2_1;
+    let _e68 = p1_1;
+    e1_ = (_e67 - _e68);
+    let _e71 = p0_1;
+    let _e72 = p2_1;
+    e2_ = (_e71 - _e72);
+    let _e75 = p_13;
+    let _e76 = p0_1;
+    v0_ = (_e75 - _e76);
+    let _e79 = p_13;
+    let _e80 = p1_1;
+    v1_ = (_e79 - _e80);
+    let _e83 = p_13;
+    let _e84 = p2_1;
+    v2_ = (_e83 - _e84);
+    let _e87 = v0_;
+    let _e88 = e0_;
+    let _e89 = v0_;
+    let _e90 = e0_;
+    let _e92 = e0_;
+    let _e93 = e0_;
+    pq0_ = (_e87 - (_e88 * clamp((dot(_e89, _e90) / dot(_e92, _e93)), 0f, 1f)));
+    let _e102 = v1_;
+    let _e103 = e1_;
+    let _e104 = v1_;
+    let _e105 = e1_;
+    let _e107 = e1_;
+    let _e108 = e1_;
+    pq1_ = (_e102 - (_e103 * clamp((dot(_e104, _e105) / dot(_e107, _e108)), 0f, 1f)));
+    let _e117 = v2_;
+    let _e118 = e2_;
+    let _e119 = v2_;
+    let _e120 = e2_;
+    let _e122 = e2_;
+    let _e123 = e2_;
+    pq2_ = (_e117 - (_e118 * clamp((dot(_e119, _e120) / dot(_e122, _e123)), 0f, 1f)));
+    let _e132 = e0_;
+    let _e134 = e2_;
+    let _e137 = e0_;
+    let _e139 = e2_;
+    s_1 = sign(((_e132.x * _e134.y) - (_e137.y * _e139.x)));
+    let _e145 = pq0_;
+    let _e146 = pq0_;
+    let _e148 = s_1;
+    let _e149 = v0_;
+    let _e151 = e0_;
+    let _e154 = v0_;
+    let _e156 = e0_;
+    let _e162 = pq1_;
+    let _e163 = pq1_;
+    let _e165 = s_1;
+    let _e166 = v1_;
+    let _e168 = e1_;
+    let _e171 = v1_;
+    let _e173 = e1_;
+    let _e180 = pq2_;
+    let _e181 = pq2_;
+    let _e183 = s_1;
+    let _e184 = v2_;
+    let _e186 = e2_;
+    let _e189 = v2_;
+    let _e191 = e2_;
+    d_5 = min(min(vec2<f32>(dot(_e145, _e146), (_e148 * ((_e149.x * _e151.y) - (_e154.y * _e156.x)))), vec2<f32>(dot(_e162, _e163), (_e165 * ((_e166.x * _e168.y) - (_e171.y * _e173.x))))), vec2<f32>(dot(_e180, _e181), (_e183 * ((_e184.x * _e186.y) - (_e189.y * _e191.x)))));
+    let _e199 = d_5;
+    let _e203 = d_5;
+    return (-(sqrt(_e199.x)) * sign(_e203.y));
+}
+
+fn dr_decalUnmasked_frag_linearAimArrow(p_14: vec2<f32>, uLength: f32, uShaftWidth: f32, uHeadLength: f32, uHeadWidth: f32, uEdge: f32) -> vec2<f32> {
+    var p_15: vec2<f32>;
+    var uLength_1: f32;
+    var uShaftWidth_1: f32;
+    var uHeadLength_1: f32;
+    var uHeadWidth_1: f32;
+    var uEdge_1: f32;
+    var uStart: f32 = 0f;
+    var uRound: f32 = 0f;
+    var uSoftness_1: f32 = 0.008f;
+    var length: f32;
+    var headLen: f32;
+    var headBase: f32;
+    var shaft: f32;
+    var head: f32;
+    var d_6: f32;
+    var aa_1: f32;
+    var body: f32;
+    var outline: f32;
+
+    p_15 = p_14;
+    uLength_1 = uLength;
+    uShaftWidth_1 = uShaftWidth;
+    uHeadLength_1 = uHeadLength;
+    uHeadWidth_1 = uHeadWidth;
+    uEdge_1 = uEdge;
+    let _e73 = uLength_1;
+    let _e74 = uStart;
+    length = max(_e73, (_e74 + 0.05f));
+    let _e79 = uHeadLength_1;
+    let _e80 = length;
+    let _e81 = uStart;
+    headLen = min(_e79, (_e80 - _e81));
+    let _e85 = length;
+    let _e86 = headLen;
+    headBase = (_e85 - _e86);
+    let _e89 = p_15;
+    let _e91 = uStart;
+    let _e92 = headBase;
+    let _e98 = uShaftWidth_1;
+    let _e100 = headBase;
+    let _e101 = uStart;
+    let _e107 = dr_decalUnmasked_frag_sdBox((_e89 - vec2<f32>(0f, ((_e91 + _e92) * 0.5f))), vec2<f32>(_e98, max(0.001f, ((_e100 - _e101) * 0.5f))));
+    shaft = _e107;
+    let _e109 = p_15;
+    let _e110 = uHeadWidth_1;
+    let _e112 = headBase;
+    let _e114 = uHeadWidth_1;
+    let _e115 = headBase;
+    let _e118 = length;
+    let _e120 = dr_decalUnmasked_frag_sdTriangle(_e109, vec2<f32>(-(_e110), _e112), vec2<f32>(_e114, _e115), vec2<f32>(0f, _e118));
+    head = _e120;
+    let _e122 = shaft;
+    let _e123 = head;
+    let _e125 = uRound;
+    d_6 = (min(_e122, _e123) - _e125);
+    let _e128 = d_6;
+    let _e129 = fwidth(_e128);
+    let _e130 = uSoftness_1;
+    aa_1 = (_e129 + _e130);
+    let _e134 = aa_1;
+    let _e136 = aa_1;
+    let _e137 = d_6;
+    body = (1f - smoothstep(-(_e134), _e136, _e137));
+    let _e142 = uEdge_1;
+    let _e143 = uEdge_1;
+    let _e144 = aa_1;
+    let _e146 = d_6;
+    outline = (1f - smoothstep(_e142, (_e143 + _e144), abs(_e146)));
+    let _e151 = body;
+    let _e152 = outline;
+    return vec2<f32>(_e151, _e152);
+}
+
+fn dr_decalUnmasked_frag_linearCastProgress(p_16: vec2<f32>, length_1: f32, uReveal: f32) -> vec2<f32> {
+    var p_17: vec2<f32>;
+    var length_2: f32;
+    var uReveal_1: f32;
+    var uTipGlyphSize: f32 = 0f;
+    var front_2: f32;
+    var sweep: f32;
+    var sweepEdge: f32;
+
+    p_17 = p_16;
+    length_2 = length_1;
+    uReveal_1 = uReveal;
+    let _e63 = uReveal_1;
+    let _e64 = length_2;
+    let _e65 = uTipGlyphSize;
+    front_2 = (_e63 * (_e64 + _e65));
+    let _e69 = front_2;
+    let _e72 = front_2;
+    let _e75 = p_17;
+    sweep = smoothstep((_e69 + 0.25f), (_e72 - 0.15f), _e75.y);
+    let _e81 = p_17;
+    let _e83 = front_2;
+    let _e87 = uReveal_1;
+    sweepEdge = (smoothstep(0.35f, 0f, abs((_e81.y - _e83))) * step(_e87, 0.999f));
+    let _e92 = sweep;
+    let _e93 = sweepEdge;
+    return vec2<f32>(_e92, _e93);
+}
+
+fn dr_decalUnmasked_frag_sq(x: f32) -> f32 {
+    var x_1: f32;
+
+    x_1 = x;
+    let _e57 = x_1;
+    let _e58 = x_1;
+    return (_e57 * _e58);
+}
+
+fn dr_decalUnmasked_frag_bandAt(x_2: f32, c: f32, w_1: f32, aa_2: f32) -> f32 {
+    var x_3: f32;
+    var c_1: f32;
+    var w_2: f32;
+    var aa_3: f32;
+
+    x_3 = x_2;
+    c_1 = c;
+    w_2 = w_1;
+    aa_3 = aa_2;
+    let _e64 = w_2;
+    let _e65 = aa_3;
+    let _e67 = w_2;
+    let _e68 = aa_3;
+    let _e70 = x_3;
+    let _e71 = c_1;
+    return (1f - smoothstep((_e64 - _e65), (_e67 + _e68), abs((_e70 - _e71))));
+}
+
+fn dr_decalUnmasked_frag_polyEdge(fc: f32, ang: f32, n: f32, r: f32) -> f32 {
+    var fc_1: f32;
+    var ang_1: f32;
+    var n_1: f32;
+    var r_1: f32;
+    var k: f32;
+    var sa: f32;
+
+    fc_1 = fc;
+    ang_1 = ang;
+    n_1 = n;
+    r_1 = r;
+    let _e64 = n_1;
+    k = (6.2831855f / _e64);
+    let _e67 = ang_1;
+    let _e68 = k;
+    let _e73 = k;
+    sa = ((_e67 - (floor((_e67 / _e68)) * _e68)) - (_e73 * 0.5f));
+    let _e78 = fc_1;
+    let _e79 = sa;
+    let _e82 = r_1;
+    let _e83 = k;
+    return ((_e78 * cos(_e79)) - (_e82 * cos((_e83 * 0.5f))));
+}
+
+fn dr_decalUnmasked_frag_shapeSd(p_18: vec2<f32>, sd: ptr<function, f32>, fc_2: ptr<function, f32>, d_7: ptr<function, f32>) {
+    var p_19: vec2<f32>;
+    var halfArc: f32;
+    var delta: f32;
+    var local: f32;
+    var local_1: f32;
+    var side_2: f32;
+
+    p_19 = p_18;
+    let _e60 = p_19;
+    (*d_7) = length(_e60);
+    let _e62 = dr_decalUnmasked_frag_global.uKind;
+    if (_e62 == 0i) {
+        {
+            let _e65 = dr_decalUnmasked_frag_global.uShape;
+            let _e67 = (*d_7);
+            (*sd) = (_e65.x - _e67);
+            let _e69 = (*d_7);
+            let _e70 = dr_decalUnmasked_frag_global.uShape;
+            (*fc_2) = (_e69 / max(_e70.x, 0.001f));
+            return;
+        }
+    } else {
+        let _e75 = dr_decalUnmasked_frag_global.uKind;
+        if (_e75 == 1i) {
+            {
+                let _e78 = (*d_7);
+                let _e79 = dr_decalUnmasked_frag_global.uShape;
+                let _e82 = dr_decalUnmasked_frag_global.uShape;
+                let _e84 = (*d_7);
+                (*sd) = min((_e78 - _e79.x), (_e82.y - _e84));
+                let _e87 = (*d_7);
+                let _e88 = dr_decalUnmasked_frag_global.uShape;
+                let _e91 = dr_decalUnmasked_frag_global.uShape;
+                let _e93 = dr_decalUnmasked_frag_global.uShape;
+                (*fc_2) = ((_e87 - _e88.x) / max((_e91.y - _e93.x), 0.001f));
+                return;
+            }
+        } else {
+            let _e99 = dr_decalUnmasked_frag_global.uKind;
+            if (_e99 == 2i) {
+                {
+                    let _e102 = dr_decalUnmasked_frag_global.uShape;
+                    halfArc = _e102.y;
+                    let _e105 = halfArc;
+                    let _e106 = p_19;
+                    let _e108 = p_19;
+                    delta = (_e105 - abs(atan2(_e106.x, _e108.y)));
+                    let _e114 = halfArc;
+                    if (_e114 >= 3.1415f) {
+                        local_1 = 1000f;
+                    } else {
+                        let _e118 = delta;
+                        if (_e118 >= 0f) {
+                            let _e121 = (*d_7);
+                            let _e122 = delta;
+                            local = (_e121 * sin(min(_e122, 1.5708f)));
+                        } else {
+                            let _e127 = (*d_7);
+                            let _e129 = delta;
+                            local = (-(_e127) * sin(min(-(_e129), 1.5708f)));
+                        }
+                        let _e136 = local;
+                        local_1 = _e136;
+                    }
+                    let _e138 = local_1;
+                    side_2 = _e138;
+                    let _e140 = dr_decalUnmasked_frag_global.uShape;
+                    let _e142 = (*d_7);
+                    let _e144 = side_2;
+                    (*sd) = min((_e140.x - _e142), _e144);
+                    let _e146 = (*d_7);
+                    let _e147 = dr_decalUnmasked_frag_global.uShape;
+                    (*fc_2) = (_e146 / max(_e147.x, 0.001f));
+                    return;
+                }
+            } else {
+                {
+                    let _e152 = p_19;
+                    let _e154 = dr_decalUnmasked_frag_global.uShape;
+                    let _e156 = p_19;
+                    let _e160 = dr_decalUnmasked_frag_global.uShape;
+                    let _e164 = p_19;
+                    (*sd) = min(min(_e152.y, (_e154.x - _e156.y)), ((_e160.y * 0.5f) - abs(_e164.x)));
+                    let _e169 = p_19;
+                    let _e171 = dr_decalUnmasked_frag_global.uShape;
+                    (*fc_2) = (_e169.y / max(_e171.x, 0.001f));
+                    return;
+                }
+            }
+        }
+    }
+}
+
+fn dr_decalUnmasked_frag_main_1() {
+    var p_20: vec2<f32>;
+    var sd_1: f32;
+    var fc_3: f32;
+    var d_8: f32;
+    var aa_4: f32;
+    var inside: f32;
+    var col: vec3<f32>;
+    var a_1: f32 = 0f;
+    var enemy: bool;
+    var personal: bool;
+    var progress: f32;
+    var local_2: f32;
+    var local_3: f32;
+    var width: f32;
+    var local_4: f32;
+    var reach: f32;
+    var zone: vec3<f32>;
+    var outline_1: f32;
+    var sweep_1: vec2<f32>;
+    var filled: f32;
+    var front_3: f32;
+    var local_5: f32;
+    var risk: f32;
+    var local_6: f32;
+    var local_7: f32;
+    var fillGain: f32;
+    var local_8: f32;
+    var local_9: f32;
+    var local_10: f32;
+    var inkGain: f32;
+    var local_11: f32;
+    var local_12: f32;
+    var paint: f32;
+    var local_13: f32;
+    var backing: f32;
+    var rim: f32;
+    var q_1: vec2<f32>;
+    var pt: i32;
+    var pat: f32 = 0f;
+    var n_2: f32;
+    var n2_: f32;
+    var facet: f32;
+    var glint: f32;
+    var turn: f32;
+    var clock_4: f32;
+    var local_14: f32;
+    var local_15: f32;
+    var local_16: f32;
+    var local_17: f32;
+    var count: f32;
+    var local_18: f32;
+    var phase: f32;
+    var bed: vec2<f32>;
+    var lobe: f32;
+    var crest: f32;
+    var grain: f32;
+    var local_19: f32;
+    var body_1: f32;
+    var r_2: f32;
+    var rot: mat2x2<f32>;
+    var n_3: f32;
+    var flick: f32;
+    var rr: f32;
+    var bolt: f32;
+    var n_4: f32;
+    var n2_1: f32;
+    var s_2: f32;
+    var ang_2: f32;
+    var rays: f32;
+    var ringIn: f32;
+    var breath: f32;
+    var rr_1: f32;
+    var crack_1: f32;
+    var seam: f32;
+    var beat: f32;
+    var cell: vec2<f32>;
+    var f_1: vec2<f32>;
+    var h: f32;
+    var ang2_: f32;
+    var dir: vec2<f32>;
+    var along: f32;
+    var across: f32;
+    var mark: f32;
+    var rings: f32;
+    var rr_2: f32;
+    var crack_2: f32;
+    var beat_1: f32;
+    var w_3: f32;
+    var band_1: f32;
+    var flash: f32;
+    var wake_1: f32 = 0f;
+    var wakeDist: f32;
+    var ang_3: f32;
+    var pr: f32;
+    var reveal: f32;
+    var wave_1: f32;
+    var bed_1: vec2<f32>;
+    var whorl: f32;
+    var cut: f32;
+    var r0_: f32;
+    var angle: f32;
+    var tail: f32;
+    var w_4: f32;
+    var across_1: f32;
+    var sheath: f32;
+    var nose: f32;
+    var gem: f32;
+    var bevel: f32;
+    var halo: f32;
+    var light: f32;
+    var pin: f32;
+    var ang_4: f32;
+    var turn_1: f32;
+    var pr_1: f32;
+    var local_20: f32;
+    var dir_1: f32;
+    var phase_1: f32;
+    var at: f32;
+    var side_3: f32;
+    var ribbon: vec3<f32>;
+    var body_2: f32;
+    var local_21: f32;
+    var reveal_1: f32;
+    var front_4: f32;
+    var rim_1: f32;
+    var pt_1: i32;
+    var age: f32;
+    var q_2: vec2<f32>;
+    var edge_1: f32;
+    var n_5: f32;
+    var crack_3: f32;
+    var ang_5: f32;
+    var spokes: f32;
+    var frost: f32;
+    var ang_6: f32;
+    var afc: f32;
+    var w_5: f32;
+    var lines: f32;
+    var bed_2: vec2<f32>;
+    var worn: f32;
+    var risk_1: f32;
+    var local_22: f32;
+    var local_23: f32;
+    var angle_1: f32;
+    var width_1: f32;
+    var radius: f32;
+    var zone_1: vec3<f32>;
+    var arc: f32;
+    var arrow: vec2<f32>;
+    var tip: f32;
+    var ang_7: f32;
+    var phase_2: f32;
+    var on: f32;
+    var width_2: f32;
+    var relief: f32;
+    var pip: f32;
+    var f_2: f32;
+    var ang_8: f32;
+    var local_24: f32;
+    var radius_1: f32;
+    var strokeW: f32;
+    var zone_2: vec3<f32>;
+    var rim_2: f32;
+    var mark_1: f32 = 0f;
+    var rimOnly: f32 = 0f;
+    var side_4: f32;
+    var q_3: vec2<f32>;
+    var sh: f32;
+    var outwards: bool;
+    var local_25: f32;
+    var q_4: vec2<f32>;
+    var local_26: f32;
+    var at_1: f32;
+    var local_27: f32;
+    var tip_1: f32;
+    var local_28: f32;
+    var n_6: f32;
+    var id: f32;
+    var phase_3: f32;
+    var pd: f32;
+    var local_29: f32;
+    var local_30: f32;
+    var endY: f32;
+    var cap: f32;
+    var hook: f32;
+    var local_31: f32;
+    var order: f32;
+    var local_32: vec2<f32>;
+    var q_5: vec2<f32>;
+    var dots: f32;
+    var local_33: f32;
+    var q_6: vec2<f32>;
+    var keyline: f32;
+    var ink: f32;
+    var local_34: vec3<f32>;
+    var lip: f32;
+    var shade: f32;
+    var outA: f32;
+    var e: vec2<f32> = vec2(0.001f);
+    var inR: vec2<f32>;
+
+    let _e55 = dr_decalUnmasked_frag_vLocal_1;
+    p_20 = _e55;
+    let _e60 = p_20;
+    dr_decalUnmasked_frag_shapeSd(_e60, (&sd_1), (&fc_3), (&d_8));
+    let _e67 = sd_1;
+    let _e68 = fwidth(_e67);
+    aa_4 = max((_e68 * 0.7f), 0.0001f);
+    let _e74 = aa_4;
+    let _e76 = aa_4;
+    let _e77 = sd_1;
+    inside = smoothstep(-(_e74), _e76, _e77);
+    let _e80 = dr_decalUnmasked_frag_global.uColor;
+    col = _e80;
+    let _e84 = dr_decalUnmasked_frag_global.uStyle;
+    let _e87 = dr_decalUnmasked_frag_global.uStyle;
+    if ((_e84 <= 1i) || (_e87 == 14i)) {
+        {
+            let _e91 = dr_decalUnmasked_frag_global.uStyle;
+            enemy = (_e91 == 0i);
+            let _e95 = dr_decalUnmasked_frag_global.uStyle;
+            personal = (_e95 == 14i);
+            let _e99 = dr_decalUnmasked_frag_global.uProgress;
+            progress = clamp(_e99, 0f, 1f);
+            let _e104 = enemy;
+            let _e105 = personal;
+            if (_e104 || _e105) {
+                local_2 = 0.14f;
+            } else {
+                local_2 = 0.065f;
+            }
+            let _e110 = local_2;
+            let _e111 = personal;
+            if _e111 {
+                local_3 = 3f;
+            } else {
+                local_3 = 1.8f;
+            }
+            let _e115 = local_3;
+            let _e116 = aa_4;
+            width = max(_e110, (_e115 * _e116));
+            let _e121 = dr_decalUnmasked_frag_global.uKind;
+            if (_e121 == 1i) {
+                let _e124 = dr_decalUnmasked_frag_global.uShape;
+                let _e126 = dr_decalUnmasked_frag_global.uShape;
+                local_4 = (_e124.y - _e126.x);
+            } else {
+                let _e129 = dr_decalUnmasked_frag_global.uShape;
+                local_4 = _e129.x;
+            }
+            let _e132 = local_4;
+            reach = max(0.05f, _e132);
+            let _e135 = reach;
+            let _e136 = sd_1;
+            let _e138 = reach;
+            let _e139 = width;
+            let _e140 = dr_decalUnmasked_frag_linearZoneBand((_e135 - _e136), _e138, _e139);
+            zone = _e140;
+            let _e142 = inside;
+            let _e143 = zone;
+            let _e145 = zone;
+            outline_1 = (_e142 * max(_e143.x, (_e145.y * 0.38f)));
+            let _e153 = fc_3;
+            let _e154 = reach;
+            let _e157 = reach;
+            let _e158 = progress;
+            let _e159 = dr_decalUnmasked_frag_linearCastProgress(vec2<f32>(0f, (_e153 * _e154)), _e157, _e158);
+            sweep_1 = _e159;
+            let _e161 = sweep_1;
+            let _e164 = progress;
+            filled = (_e161.x * step(0.0001f, _e164));
+            let _e168 = sweep_1;
+            let _e171 = progress;
+            front_3 = (_e168.y * step(0.005f, _e171));
+            let _e175 = enemy;
+            if _e175 {
+                local_5 = 2f;
+            } else {
+                let _e177 = dr_decalUnmasked_frag_vGroundXZ_1;
+                let _e179 = dr_decalUnmasked_frag_riskAt(_e177, 1f);
+                local_5 = _e179;
+            }
+            let _e181 = local_5;
+            risk = _e181;
+            let _e183 = risk;
+            if (_e183 < 0.5f) {
+                local_7 = 0f;
+            } else {
+                let _e187 = risk;
+                if (_e187 < 1.5f) {
+                    local_6 = 0.48f;
+                } else {
+                    local_6 = 1f;
+                }
+                let _e193 = local_6;
+                local_7 = _e193;
+            }
+            let _e195 = local_7;
+            fillGain = _e195;
+            let _e197 = enemy;
+            if _e197 {
+                local_10 = 1f;
+            } else {
+                let _e199 = risk;
+                if (_e199 < 0.5f) {
+                    local_9 = 0.27f;
+                } else {
+                    let _e203 = risk;
+                    if (_e203 < 1.5f) {
+                        local_8 = 0.55f;
+                    } else {
+                        local_8 = 1f;
+                    }
+                    let _e209 = local_8;
+                    local_9 = _e209;
+                }
+                let _e211 = local_9;
+                local_10 = _e211;
+            }
+            let _e213 = local_10;
+            inkGain = _e213;
+            let _e215 = inside;
+            let _e216 = zone;
+            let _e218 = filled;
+            let _e220 = enemy;
+            if _e220 {
+                local_12 = 0.36f;
+            } else {
+                let _e222 = personal;
+                if _e222 {
+                    local_11 = 0.24f;
+                } else {
+                    local_11 = 0.14f;
+                }
+                let _e226 = local_11;
+                local_12 = _e226;
+            }
+            let _e228 = local_12;
+            let _e230 = front_3;
+            let _e235 = fillGain;
+            paint = ((_e215 * (((_e216.z * _e218) * _e228) + (_e230 * 0.3f))) * _e235);
+            let _e238 = enemy;
+            if !(_e238) {
+                let _e240 = paint;
+                let _e241 = dr_decalUnmasked_frag_global.uFill;
+                paint = (_e240 * _e241);
+            }
+            let _e243 = dr_decalUnmasked_frag_global.uColor;
+            let _e244 = dr_decalUnmasked_frag_global.uRim;
+            let _e245 = outline_1;
+            let _e248 = front_3;
+            let _e249 = dr_decalUnmasked_frag_global.uFill;
+            col = mix(_e243, _e244, vec3(max((_e245 * 0.78f), ((_e248 * _e249) * 0.45f))));
+            let _e256 = paint;
+            let _e257 = outline_1;
+            let _e258 = inkGain;
+            let _e260 = personal;
+            let _e261 = enemy;
+            if (_e260 || _e261) {
+                local_13 = 0.95f;
+            } else {
+                local_13 = 0.6f;
+            }
+            let _e266 = local_13;
+            a_1 = max(_e256, ((_e257 * _e258) * _e266));
+            let _e269 = personal;
+            if _e269 {
+                {
+                    let _e270 = inside;
+                    let _e271 = sd_1;
+                    let _e272 = width;
+                    let _e276 = aa_4;
+                    let _e280 = aa_4;
+                    let _e281 = dr_decalUnmasked_frag_bandAt(_e271, (_e272 * 1.55f), max(0.045f, (_e276 * 1.2f)), _e280);
+                    backing = (_e270 * _e281);
+                    let _e284 = col;
+                    let _e289 = backing;
+                    let _e291 = outline_1;
+                    col = mix(_e284, vec3<f32>(0.008f, 0.028f, 0.03f), vec3((_e289 * (1f - _e291))));
+                    let _e296 = a_1;
+                    let _e297 = backing;
+                    let _e300 = inkGain;
+                    a_1 = max(_e296, ((_e297 * 0.85f) * _e300));
+                }
+            }
+        }
+    } else {
+        let _e303 = dr_decalUnmasked_frag_global.uStyle;
+        let _e306 = dr_decalUnmasked_frag_global.uHostile;
+        if ((_e303 == 2i) && (_e306 < 0.5f)) {
+            {
+                let _e310 = inside;
+                let _e313 = aa_4;
+                let _e316 = aa_4;
+                let _e318 = sd_1;
+                rim = (_e310 * (1f - smoothstep((0.12f - _e313), (0.12f + _e316), _e318)));
+                let _e323 = p_20;
+                let _e324 = dr_decalUnmasked_frag_global.uSeed;
+                q_1 = (_e323 + vec2((_e324 * 17f)));
+                let _e330 = dr_decalUnmasked_frag_global.uPattern;
+                pt = i32((_e330 + 0.5f));
+                let _e337 = pt;
+                if (_e337 == 0i) {
+                    {
+                        let _e340 = q_1;
+                        let _e344 = dr_decalUnmasked_frag_global.uTime;
+                        let _e350 = dr_decalUnmasked_frag_fbm(((_e340 * 0.8f) + vec2<f32>(0f, (-(_e344) * 0.7f))));
+                        n_2 = _e350;
+                        let _e352 = q_1;
+                        let _e355 = dr_decalUnmasked_frag_global.uTime;
+                        let _e358 = dr_decalUnmasked_frag_global.uTime;
+                        let _e363 = dr_decalUnmasked_frag_fbm(((_e352 * 2.1f) - vec2<f32>((_e355 * 0.45f), (_e358 * 0.2f))));
+                        n2_ = _e363;
+                        let _e365 = n_2;
+                        let _e368 = n2_;
+                        pat = clamp((pow(max(((_e365 * 0.75f) + (_e368 * 0.45f)), 0f), 2.4f) * 1.7f), 0f, 1.5f);
+                        let _e381 = dr_decalUnmasked_frag_global.uColor;
+                        let _e384 = dr_decalUnmasked_frag_global.uRim;
+                        let _e387 = pat;
+                        col = mix((_e381 * 0.55f), (_e384 * 1.5f), vec3(clamp(_e387, 0f, 1f)));
+                        let _e395 = pat;
+                        a_1 = (0.26f + (0.32f * clamp(_e395, 0f, 1f)));
+                    }
+                } else {
+                    let _e401 = pt;
+                    if (_e401 == 1i) {
+                        {
+                            let _e404 = q_1;
+                            let _e407 = dr_decalUnmasked_frag_vnoise((_e404 * 1.5f));
+                            facet = (floor((_e407 * 5f)) / 5f);
+                            let _e414 = q_1;
+                            let _e417 = dr_decalUnmasked_frag_global.uTime;
+                            let _e422 = dr_decalUnmasked_frag_vnoise(((_e414 * 7f) + vec2((_e417 * 0.6f))));
+                            glint = (pow(max(_e422, 0f), 10f) * 4f);
+                            let _e430 = dr_decalUnmasked_frag_global.uColor;
+                            let _e433 = dr_decalUnmasked_frag_global.uRim;
+                            let _e436 = facet;
+                            let _e439 = dr_decalUnmasked_frag_global.uRim;
+                            let _e440 = glint;
+                            col = (mix((_e430 * 0.6f), (_e433 * 1.4f), vec3(_e436)) + (_e439 * _e440));
+                            let _e445 = facet;
+                            let _e448 = glint;
+                            a_1 = ((0.26f + (0.16f * _e445)) + (_e448 * 0.3f));
+                        }
+                    } else {
+                        let _e452 = pt;
+                        let _e455 = pt;
+                        let _e459 = pt;
+                        let _e463 = pt;
+                        let _e467 = pt;
+                        if (((((_e452 == 2i) || (_e455 == 5i)) || (_e459 == 7i)) || (_e463 == 11i)) || (_e467 == 13i)) {
+                            {
+                                let _e471 = p_20;
+                                let _e473 = p_20;
+                                turn = (atan2(_e471.x, _e473.y) / 6.283185f);
+                                let _e479 = dr_decalUnmasked_frag_global.uTime;
+                                let _e480 = dr_decalUnmasked_frag_global.uMotion;
+                                clock_4 = (_e479 * _e480);
+                                let _e483 = pt;
+                                if (_e483 == 7i) {
+                                    local_17 = 5f;
+                                } else {
+                                    let _e487 = pt;
+                                    if (_e487 == 11i) {
+                                        local_16 = 8f;
+                                    } else {
+                                        let _e491 = pt;
+                                        if (_e491 == 13i) {
+                                            local_15 = 3f;
+                                        } else {
+                                            let _e495 = pt;
+                                            if (_e495 == 2i) {
+                                                local_14 = 6f;
+                                            } else {
+                                                local_14 = 4f;
+                                            }
+                                            let _e501 = local_14;
+                                            local_15 = _e501;
+                                        }
+                                        let _e503 = local_15;
+                                        local_16 = _e503;
+                                    }
+                                    let _e505 = local_16;
+                                    local_17 = _e505;
+                                }
+                                let _e507 = local_17;
+                                count = _e507;
+                                let _e509 = turn;
+                                let _e510 = count;
+                                let _e512 = clock_4;
+                                let _e513 = pt;
+                                if (_e513 == 11i) {
+                                    local_18 = 0.025f;
+                                } else {
+                                    local_18 = 0.065f;
+                                }
+                                let _e519 = local_18;
+                                phase = fract(((_e509 * _e510) + (_e512 * _e519)));
+                                let _e524 = q_1;
+                                let _e525 = clock_4;
+                                let _e526 = dr_decalUnmasked_frag_cinderBed(_e524, _e525);
+                                bed = _e526;
+                                let _e529 = phase;
+                                lobe = pow(max(0f, sin((_e529 * 3.14159f))), 2f);
+                                let _e537 = fc_3;
+                                let _e540 = lobe;
+                                let _e546 = dr_decalUnmasked_frag_sq(((_e537 - (0.51f + (0.26f * _e540))) / 0.16f));
+                                crest = exp(-(_e546));
+                                let _e550 = q_1;
+                                let _e553 = clock_4;
+                                let _e559 = dr_decalUnmasked_frag_vnoise(((_e550 * 2f) + vec2<f32>((_e553 * 0.16f), 0f)));
+                                grain = _e559;
+                                let _e561 = crest;
+                                let _e564 = grain;
+                                let _e568 = bed;
+                                let _e570 = pt;
+                                if (_e570 == 11i) {
+                                    local_19 = 0.43f;
+                                } else {
+                                    local_19 = 0.15f;
+                                }
+                                let _e576 = local_19;
+                                body_1 = ((_e561 * (0.24f + (0.61f * _e564))) + (_e568.x * _e576));
+                                let _e580 = pt;
+                                if (_e580 == 13i) {
+                                    let _e583 = body_1;
+                                    let _e584 = bed;
+                                    body_1 = (_e583 + (_e584.y * 0.8f));
+                                }
+                                let _e589 = pt;
+                                if (_e589 == 7i) {
+                                    let _e592 = body_1;
+                                    let _e595 = fc_3;
+                                    let _e603 = lobe;
+                                    body_1 = (_e592 + ((0.36f * pow((1f - clamp(_e595, 0f, 1f)), 2f)) * _e603));
+                                }
+                                let _e606 = dr_decalUnmasked_frag_global.uColor;
+                                let _e609 = dr_decalUnmasked_frag_global.uRim;
+                                let _e610 = body_1;
+                                col = mix((_e606 * 0.51f), _e609, vec3(clamp(_e610, 0f, 1f)));
+                                let _e618 = body_1;
+                                a_1 = (0.05f + (0.52f * _e618));
+                            }
+                        } else {
+                            let _e621 = pt;
+                            if (_e621 == 3i) {
+                                {
+                                    let _e624 = dr_decalUnmasked_frag_global.uTime;
+                                    let _e627 = d_8;
+                                    r_2 = ((_e624 * 0.55f) + (_e627 * 0.45f));
+                                    let _e632 = r_2;
+                                    let _e634 = r_2;
+                                    let _e637 = r_2;
+                                    let _e639 = r_2;
+                                    rot = mat2x2<f32>(vec2<f32>(cos(_e632), -(sin(_e634))), vec2<f32>(sin(_e637), cos(_e639)));
+                                    let _e645 = rot;
+                                    let _e646 = q_1;
+                                    let _e650 = dr_decalUnmasked_frag_fbm(((_e645 * _e646) * 0.75f));
+                                    n_3 = _e650;
+                                    let _e654 = n_3;
+                                    pat = smoothstep(0.38f, 0.72f, _e654);
+                                    let _e656 = dr_decalUnmasked_frag_global.uColor;
+                                    let _e659 = dr_decalUnmasked_frag_global.uRim;
+                                    let _e662 = pat;
+                                    col = mix((_e656 * 0.4f), (_e659 * 1.6f), vec3(_e662));
+                                    let _e667 = pat;
+                                    a_1 = (0.34f + (0.36f * _e667));
+                                }
+                            } else {
+                                let _e670 = pt;
+                                if (_e670 == 4i) {
+                                    {
+                                        let _e674 = dr_decalUnmasked_frag_global.uTime;
+                                        let _e678 = dr_decalUnmasked_frag_global.uSeed;
+                                        let _e680 = dr_decalUnmasked_frag_h21_(vec2<f32>(floor((_e674 * 15f)), _e678));
+                                        flick = step(0.35f, _e680);
+                                        let _e683 = q_1;
+                                        let _e686 = dr_decalUnmasked_frag_global.uTime;
+                                        let _e694 = dr_decalUnmasked_frag_ridged(((_e683 * 1.1f) + vec2((floor((_e686 * 9f)) * 3.7f))));
+                                        rr = _e694;
+                                        let _e698 = rr;
+                                        let _e700 = flick;
+                                        bolt = (smoothstep(0.92f, 0.985f, _e698) * _e700);
+                                        let _e703 = dr_decalUnmasked_frag_global.uColor;
+                                        let _e706 = dr_decalUnmasked_frag_global.uRim;
+                                        let _e709 = bolt;
+                                        col = mix((_e703 * 0.55f), (_e706 * 3f), vec3(_e709));
+                                        let _e714 = q_1;
+                                        let _e717 = dr_decalUnmasked_frag_global.uTime;
+                                        let _e720 = dr_decalUnmasked_frag_vnoise(((_e714 * 3f) + vec2(_e717)));
+                                        let _e723 = bolt;
+                                        a_1 = ((0.2f + (0.1f * _e720)) + (_e723 * 0.75f));
+                                    }
+                                } else {
+                                    let _e727 = pt;
+                                    if (_e727 == 8i) {
+                                        {
+                                            let _e730 = q_1;
+                                            let _e733 = dr_decalUnmasked_frag_global.uTime;
+                                            let _e736 = dr_decalUnmasked_frag_global.uTime;
+                                            let _e742 = dr_decalUnmasked_frag_fbm(((_e730 * 0.45f) + vec2<f32>((_e733 * 0.12f), (-(_e736) * 0.08f))));
+                                            n_4 = _e742;
+                                            let _e744 = q_1;
+                                            let _e747 = dr_decalUnmasked_frag_global.uTime;
+                                            let _e750 = dr_decalUnmasked_frag_global.uTime;
+                                            let _e755 = dr_decalUnmasked_frag_fbm(((_e744 * 1.3f) - vec2<f32>((_e747 * 0.2f), (_e750 * 0.05f))));
+                                            n2_1 = _e755;
+                                            let _e757 = n_4;
+                                            let _e760 = n2_1;
+                                            s_2 = clamp(((_e757 * 0.7f) + (_e760 * 0.4f)), 0f, 1f);
+                                            let _e768 = dr_decalUnmasked_frag_global.uColor;
+                                            let _e771 = dr_decalUnmasked_frag_global.uRim;
+                                            let _e772 = s_2;
+                                            col = mix((_e768 * 0.55f), _e771, vec3(_e772));
+                                            let _e777 = s_2;
+                                            a_1 = (0.08f + (0.16f * _e777));
+                                        }
+                                    } else {
+                                        let _e780 = pt;
+                                        if (_e780 == 9i) {
+                                            {
+                                                let _e783 = p_20;
+                                                let _e785 = p_20;
+                                                ang_2 = atan2(_e783.x, _e785.y);
+                                                let _e789 = ang_2;
+                                                let _e792 = dr_decalUnmasked_frag_global.uTime;
+                                                let _e802 = fc_3;
+                                                rays = (pow(abs(cos(((_e789 * 8f) + (_e792 * 0.25f)))), 18f) * smoothstep(0.12f, 0.9f, _e802));
+                                                let _e806 = fc_3;
+                                                let _e811 = dr_decalUnmasked_frag_sq(((_e806 - 0.72f) * 38f));
+                                                ringIn = exp(-(_e811));
+                                                let _e817 = dr_decalUnmasked_frag_global.uTime;
+                                                let _e820 = fc_3;
+                                                breath = (0.5f + (0.5f * sin(((_e817 * 2f) - (_e820 * 6f)))));
+                                                let _e828 = dr_decalUnmasked_frag_global.uColor;
+                                                let _e831 = dr_decalUnmasked_frag_global.uRim;
+                                                let _e834 = rays;
+                                                let _e837 = ringIn;
+                                                col = mix((_e828 * 0.8f), (_e831 * 1.7f), vec3(clamp(((_e834 * 0.6f) + _e837), 0f, 1f)));
+                                                let _e846 = rays;
+                                                let _e850 = ringIn;
+                                                let _e854 = breath;
+                                                a_1 = (((0.1f + (0.2f * _e846)) + (0.38f * _e850)) + (0.06f * _e854));
+                                            }
+                                        } else {
+                                            let _e857 = pt;
+                                            if (_e857 == 10i) {
+                                                {
+                                                    let _e860 = q_1;
+                                                    let _e864 = dr_decalUnmasked_frag_global.uTime;
+                                                    let _e870 = dr_decalUnmasked_frag_ridged(((_e860 * 0.85f) + vec2<f32>(0f, (-(_e864) * 0.25f))));
+                                                    rr_1 = _e870;
+                                                    let _e874 = rr_1;
+                                                    let _e879 = fc_3;
+                                                    crack_1 = (smoothstep(0.86f, 0.96f, _e874) * (1f - smoothstep(0.6f, 0.98f, _e879)));
+                                                    let _e884 = fc_3;
+                                                    let _e889 = dr_decalUnmasked_frag_sq(((_e884 - 0.32f) * 12f));
+                                                    seam = exp(-(_e889));
+                                                    let _e895 = dr_decalUnmasked_frag_global.uTime;
+                                                    let _e898 = fc_3;
+                                                    beat = (0.7f + (0.3f * sin(((_e895 * 5f) - (_e898 * 8f)))));
+                                                    let _e906 = dr_decalUnmasked_frag_global.uColor;
+                                                    let _e909 = dr_decalUnmasked_frag_global.uRim;
+                                                    let _e912 = beat;
+                                                    let _e914 = crack_1;
+                                                    let _e915 = seam;
+                                                    col = mix((_e906 * 0.45f), ((_e909 * 2f) * _e912), vec3(clamp((_e914 + (_e915 * 0.7f)), 0f, 1f)));
+                                                    let _e927 = fc_3;
+                                                    let _e931 = crack_1;
+                                                    let _e934 = seam;
+                                                    let _e938 = beat;
+                                                    a_1 = ((0.16f + (0.12f * (1f - _e927))) + (((_e931 * 0.6f) + (_e934 * 0.4f)) * _e938));
+                                                }
+                                            } else {
+                                                let _e941 = pt;
+                                                if (_e941 == 12i) {
+                                                    {
+                                                        let _e944 = q_1;
+                                                        cell = floor((_e944 * 1.6f));
+                                                        let _e949 = q_1;
+                                                        f_1 = (fract((_e949 * 1.6f)) - vec2(0.5f));
+                                                        let _e957 = cell;
+                                                        let _e958 = dr_decalUnmasked_frag_global.uTime;
+                                                        let _e966 = dr_decalUnmasked_frag_h21_((_e957 + vec2((floor((_e958 * 4f)) * 0.37f))));
+                                                        h = _e966;
+                                                        let _e968 = h;
+                                                        ang2_ = (_e968 * 6.2831855f);
+                                                        let _e972 = ang2_;
+                                                        let _e974 = ang2_;
+                                                        dir = vec2<f32>(cos(_e972), sin(_e974));
+                                                        let _e978 = f_1;
+                                                        let _e979 = dir;
+                                                        along = dot(_e978, _e979);
+                                                        let _e982 = f_1;
+                                                        let _e983 = dir;
+                                                        let _e986 = dir;
+                                                        across = dot(_e982, vec2<f32>(-(_e983.y), _e986.x));
+                                                        let _e991 = along;
+                                                        let _e998 = across;
+                                                        let _e1004 = h;
+                                                        mark = ((step(abs(_e991), 0.22f) * (1f - smoothstep(0.015f, 0.04f, abs(_e998)))) * step(0.45f, _e1004));
+                                                        let _e1010 = fc_3;
+                                                        let _e1013 = dr_decalUnmasked_frag_global.uTime;
+                                                        rings = pow(max((0.5f + (0.5f * cos(((_e1010 * 18f) + (_e1013 * 6f))))), 0f), 14f);
+                                                        let _e1025 = dr_decalUnmasked_frag_global.uColor;
+                                                        let _e1028 = dr_decalUnmasked_frag_global.uRim;
+                                                        let _e1031 = mark;
+                                                        let _e1032 = rings;
+                                                        col = mix((_e1025 * 0.6f), (_e1028 * 1.6f), vec3(clamp((_e1031 + (_e1032 * 0.5f)), 0f, 1f)));
+                                                        let _e1042 = mark;
+                                                        let _e1046 = rings;
+                                                        a_1 = ((0.1f + (_e1042 * 0.5f)) + (_e1046 * 0.18f));
+                                                    }
+                                                } else {
+                                                    {
+                                                        let _e1050 = q_1;
+                                                        let _e1053 = dr_decalUnmasked_frag_ridged((_e1050 * 0.65f));
+                                                        rr_2 = _e1053;
+                                                        let _e1057 = rr_2;
+                                                        crack_2 = smoothstep(0.88f, 0.97f, _e1057);
+                                                        let _e1062 = dr_decalUnmasked_frag_global.uTime;
+                                                        beat_1 = (0.75f + (0.25f * sin((_e1062 * 6f))));
+                                                        let _e1069 = dr_decalUnmasked_frag_global.uColor;
+                                                        let _e1072 = dr_decalUnmasked_frag_global.uRim;
+                                                        let _e1075 = beat_1;
+                                                        let _e1077 = crack_2;
+                                                        col = mix((_e1069 * 0.35f), ((_e1072 * 2.2f) * _e1075), vec3(_e1077));
+                                                        let _e1081 = crack_2;
+                                                        a_1 = (0.24f + (_e1081 * 0.7f));
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+                let _e1085 = inside;
+                let _e1086 = a_1;
+                let _e1090 = rim;
+                a_1 = (((_e1085 * _e1086) * 0.85f) + (_e1090 * 0.9f));
+                let _e1094 = col;
+                let _e1097 = dr_decalUnmasked_frag_global.uRim;
+                let _e1100 = dr_decalUnmasked_frag_global.uHostile;
+                let _e1103 = rim;
+                col = mix((_e1094 * 0.8f), (_e1097 * mix(1.1f, 1.6f, _e1100)), vec3(_e1103));
+            }
+        } else {
+            let _e1106 = dr_decalUnmasked_frag_global.uStyle;
+            if (_e1106 == 3i) {
+                {
+                    let _e1109 = dr_decalUnmasked_frag_global.uShape;
+                    w_3 = max(_e1109.y, 0.001f);
+                    let _e1114 = d_8;
+                    let _e1115 = dr_decalUnmasked_frag_global.uShape;
+                    let _e1118 = w_3;
+                    let _e1120 = dr_decalUnmasked_frag_sq(((_e1114 - _e1115.x) / _e1118));
+                    band_1 = exp(-(_e1120));
+                    let _e1125 = dr_decalUnmasked_frag_global.uProgress;
+                    let _e1134 = dr_decalUnmasked_frag_global.uShape;
+                    let _e1140 = d_8;
+                    flash = (pow((1f - clamp(_e1125, 0f, 1f)), 5f) * (1f - smoothstep(0f, max((_e1134.x * 0.7f), 0.2f), _e1140)));
+                    let _e1147 = dr_decalUnmasked_frag_global.uProgress;
+                    if (_e1147 < 0.999f) {
+                        {
+                            let _e1150 = dr_decalUnmasked_frag_global.uShape;
+                            let _e1152 = d_8;
+                            let _e1154 = w_3;
+                            wakeDist = ((_e1150.x - _e1152) / max((_e1154 * 4f), 0.22f));
+                            let _e1164 = wakeDist;
+                            let _e1169 = wakeDist;
+                            let _e1175 = p_20;
+                            let _e1178 = dr_decalUnmasked_frag_vnoise((_e1175 * 2f));
+                            wake_1 = ((smoothstep(-0.1f, 0.25f, _e1164) * (1f - smoothstep(0.25f, 1f, _e1169))) * (0.17f + (0.34f * _e1178)));
+                        }
+                    }
+                    let _e1182 = band_1;
+                    let _e1185 = flash;
+                    let _e1189 = wake_1;
+                    a_1 = (((_e1182 * 0.85f) + (_e1185 * 0.3f)) + _e1189);
+                    let _e1191 = dr_decalUnmasked_frag_global.uColor;
+                    let _e1194 = band_1;
+                    let _e1198 = dr_decalUnmasked_frag_global.uRim;
+                    let _e1199 = flash;
+                    col = ((_e1191 * (1f + (0.8f * _e1194))) + ((_e1198 * _e1199) * 0.4f));
+                }
+            } else {
+                let _e1204 = dr_decalUnmasked_frag_global.uStyle;
+                if (_e1204 == 4i) {
+                    {
+                        let _e1207 = p_20;
+                        let _e1209 = p_20;
+                        ang_3 = atan2(_e1207.x, _e1209.y);
+                        let _e1213 = dr_decalUnmasked_frag_global.uProgress;
+                        pr = clamp(_e1213, 0f, 1f);
+                        let _e1219 = pr;
+                        let _e1222 = pr;
+                        let _e1225 = fc_3;
+                        reveal = (1f - smoothstep((_e1219 - 0.03f), (_e1222 + 0.02f), _e1225));
+                        let _e1229 = fc_3;
+                        let _e1230 = pr;
+                        let _e1231 = dr_decalUnmasked_frag_pressureWake(_e1229, _e1230);
+                        wave_1 = _e1231;
+                        let _e1233 = p_20;
+                        let _e1234 = dr_decalUnmasked_frag_global.uSeed;
+                        let _e1237 = dr_decalUnmasked_frag_global.uTime;
+                        let _e1238 = dr_decalUnmasked_frag_global.uMotion;
+                        let _e1240 = dr_decalUnmasked_frag_cinderBed((_e1233 + vec2(_e1234)), (_e1237 * _e1238));
+                        bed_1 = _e1240;
+                        let _e1244 = ang_3;
+                        let _e1247 = fc_3;
+                        let _e1251 = dr_decalUnmasked_frag_global.uTime;
+                        let _e1252 = dr_decalUnmasked_frag_global.uMotion;
+                        whorl = (0.5f + (0.5f * cos((((_e1244 * 5f) + (_e1247 * 9f)) - ((_e1251 * _e1252) * 0.65f)))));
+                        let _e1263 = whorl;
+                        let _e1266 = bed_1;
+                        cut = smoothstep(0.38f, 0.86f, ((_e1263 * 0.5f) + (_e1266.x * 0.5f)));
+                        let _e1273 = dr_decalUnmasked_frag_global.uColor;
+                        let _e1276 = dr_decalUnmasked_frag_global.uRim;
+                        let _e1277 = cut;
+                        let _e1280 = wave_1;
+                        col = mix((_e1273 * 0.45f), _e1276, vec3(clamp(((_e1277 * 0.69f) + (_e1280 * 0.52f)), 0f, 1f)));
+                        let _e1289 = inside;
+                        let _e1290 = reveal;
+                        let _e1292 = cut;
+                        let _e1295 = wave_1;
+                        a_1 = ((_e1289 * _e1290) * ((_e1292 * 0.43f) + (min(_e1295, 1f) * 0.57f)));
+                    }
+                } else {
+                    let _e1302 = dr_decalUnmasked_frag_global.uStyle;
+                    if (_e1302 == 5i) {
+                        {
+                            let _e1305 = dr_decalUnmasked_frag_global.uShape;
+                            r0_ = _e1305.x;
+                            let _e1308 = p_20;
+                            let _e1310 = p_20;
+                            angle = atan2(_e1308.x, _e1310.y);
+                            let _e1314 = angle;
+                            let _e1315 = dr_decalUnmasked_frag_global.uTime;
+                            let _e1316 = dr_decalUnmasked_frag_global.uMotion;
+                            tail = fract((((_e1314 + ((_e1315 * _e1316) * 1.2f)) - 0.7854f) / 1.570796f));
+                            let _e1327 = r0_;
+                            w_4 = clamp((_e1327 * 0.25f), 0.17f, 0.43f);
+                            let _e1334 = d_8;
+                            let _e1335 = r0_;
+                            let _e1338 = w_4;
+                            let _e1340 = tail;
+                            let _e1346 = w_4;
+                            across_1 = (((_e1334 - _e1335) + ((0.2f * _e1338) * sin((_e1340 * 3.14159f)))) / _e1346);
+                            let _e1349 = across_1;
+                            let _e1351 = across_1;
+                            let _e1354 = tail;
+                            let _e1363 = tail;
+                            sheath = (exp(((-(_e1349) * _e1351) * (2.1f + (_e1354 * 3f)))) * (1f - smoothstep(0.12f, 0.92f, _e1363)));
+                            let _e1368 = tail;
+                            nose = ((fract((_e1368 + 0.5f)) - 0.5f) / 0.095f);
+                            let _e1380 = nose;
+                            let _e1382 = across_1;
+                            gem = (1f - smoothstep(0.8f, 1f, (abs(_e1380) + abs(_e1382))));
+                            let _e1391 = across_1;
+                            let _e1392 = nose;
+                            bevel = smoothstep(-0.08f, 0.08f, (_e1391 - (_e1392 * 0.36f)));
+                            let _e1400 = nose;
+                            let _e1402 = nose;
+                            let _e1405 = across_1;
+                            let _e1407 = across_1;
+                            halo = exp((((-2f * _e1400) * _e1402) - ((2.5f * _e1405) * _e1407)));
+                            let _e1412 = tail;
+                            let _e1415 = across_1;
+                            let _e1419 = dr_decalUnmasked_frag_vnoise(vec2<f32>((_e1412 * 5f), (_e1415 * 1.7f)));
+                            light = _e1419;
+                            let _e1421 = d_8;
+                            let _e1422 = r0_;
+                            let _e1426 = dr_decalUnmasked_frag_sq(((_e1421 - _e1422) / 0.035f));
+                            pin = exp(-(_e1426));
+                            let _e1430 = sheath;
+                            let _e1433 = light;
+                            let _e1437 = halo;
+                            let _e1441 = gem;
+                            let _e1445 = pin;
+                            a_1 = ((((_e1430 * (0.43f + (0.27f * _e1433))) + (_e1437 * 0.26f)) + (_e1441 * 0.76f)) + (_e1445 * 0.13f));
+                            let _e1449 = dr_decalUnmasked_frag_global.uColor;
+                            let _e1452 = dr_decalUnmasked_frag_global.uRim;
+                            let _e1453 = sheath;
+                            let _e1456 = gem;
+                            col = mix((_e1449 * 0.29f), _e1452, vec3(((_e1453 * 0.5f) + (_e1456 * 0.46f))));
+                            let _e1462 = col;
+                            let _e1463 = dr_decalUnmasked_frag_global.uRim;
+                            let _e1471 = gem;
+                            let _e1472 = bevel;
+                            col = mix(_e1462, mix(_e1463, vec3<f32>(0.91f, 0.85f, 0.64f), vec3(0.51f)), vec3((_e1471 * _e1472)));
+                        }
+                    } else {
+                        let _e1476 = dr_decalUnmasked_frag_global.uStyle;
+                        if (_e1476 == 7i) {
+                            {
+                                let _e1479 = p_20;
+                                let _e1481 = p_20;
+                                ang_4 = atan2(_e1479.x, _e1481.y);
+                                let _e1485 = ang_4;
+                                turn_1 = fract(((_e1485 / 6.283185f) + 0.5f));
+                                let _e1492 = dr_decalUnmasked_frag_global.uProgress;
+                                pr_1 = clamp(_e1492, 0f, 1f);
+                                let _e1497 = dr_decalUnmasked_frag_global.uSeed;
+                                if (fract((_e1497 * 0.37f)) > 0.5f) {
+                                    local_20 = 1f;
+                                } else {
+                                    local_20 = -1f;
+                                }
+                                let _e1507 = local_20;
+                                dir_1 = _e1507;
+                                let _e1509 = turn_1;
+                                let _e1512 = dr_decalUnmasked_frag_global.uTime;
+                                let _e1513 = dr_decalUnmasked_frag_global.uMotion;
+                                let _e1517 = dir_1;
+                                phase_1 = fract(((_e1509 * 3f) + (((_e1512 * _e1513) * 0.11f) * _e1517)));
+                                let _e1524 = phase_1;
+                                at = (0.66f + (0.15f * sin((_e1524 * 6.283185f))));
+                                let _e1531 = fc_3;
+                                let _e1532 = at;
+                                side_3 = ((_e1531 - _e1532) / 0.2f);
+                                let _e1537 = phase_1;
+                                let _e1538 = side_3;
+                                let _e1543 = dr_decalUnmasked_frag_global.uSeed;
+                                let _e1544 = dr_decalUnmasked_frag_global.uTime;
+                                let _e1545 = dr_decalUnmasked_frag_global.uMotion;
+                                let _e1547 = dr_decalUnmasked_frag_ribbonProfile(_e1537, clamp(_e1538, -1f, 1f), _e1543, (_e1544 * _e1545));
+                                ribbon = _e1547;
+                                let _e1549 = ribbon;
+                                let _e1554 = side_3;
+                                body_2 = (_e1549.z * (1f - smoothstep(0.7f, 1f, abs(_e1554))));
+                                let _e1560 = pr_1;
+                                if (_e1560 >= 0.999f) {
+                                    local_21 = 1f;
+                                } else {
+                                    let _e1565 = pr_1;
+                                    let _e1568 = pr_1;
+                                    let _e1571 = turn_1;
+                                    local_21 = (1f - smoothstep((_e1565 - 0.01f), (_e1568 + 0.01f), _e1571));
+                                }
+                                let _e1575 = local_21;
+                                reveal_1 = _e1575;
+                                let _e1580 = turn_1;
+                                let _e1581 = pr_1;
+                                let _e1586 = pr_1;
+                                let _e1592 = fc_3;
+                                front_4 = (((1f - smoothstep(0f, 0.04f, abs((_e1580 - _e1581)))) * step(_e1586, 0.995f)) * smoothstep(0.56f, 0.83f, _e1592));
+                                let _e1596 = fc_3;
+                                let _e1601 = dr_decalUnmasked_frag_sq(((_e1596 - 0.95f) * 36f));
+                                rim_1 = exp(-(_e1601));
+                                let _e1605 = dr_decalUnmasked_frag_global.uColor;
+                                let _e1608 = dr_decalUnmasked_frag_global.uRim;
+                                let _e1611 = body_2;
+                                let _e1614 = front_4;
+                                let _e1616 = rim_1;
+                                col = mix((_e1605 * 0.55f), (_e1608 * 1.25f), vec3(clamp((((_e1611 * 0.7f) + _e1614) + (_e1616 * 0.3f)), 0f, 1f)));
+                                let _e1625 = inside;
+                                let _e1626 = reveal_1;
+                                let _e1627 = body_2;
+                                let _e1630 = rim_1;
+                                let _e1635 = front_4;
+                                a_1 = (_e1625 * ((_e1626 * ((_e1627 * 0.9f) + (_e1630 * 0.36f))) + (_e1635 * 0.7f)));
+                            }
+                        } else {
+                            let _e1640 = dr_decalUnmasked_frag_global.uStyle;
+                            if (_e1640 == 8i) {
+                                {
+                                    let _e1643 = dr_decalUnmasked_frag_global.uPattern;
+                                    pt_1 = i32((_e1643 + 0.5f));
+                                    let _e1648 = dr_decalUnmasked_frag_global.uProgress;
+                                    age = clamp(_e1648, 0f, 1f);
+                                    let _e1653 = p_20;
+                                    let _e1654 = dr_decalUnmasked_frag_global.uSeed;
+                                    q_2 = (_e1653 + vec2((_e1654 * 11f)));
+                                    let _e1663 = fc_3;
+                                    edge_1 = (1f - smoothstep(0.55f, 1f, _e1663));
+                                    let _e1667 = pt_1;
+                                    if (_e1667 == 0i) {
+                                        {
+                                            let _e1670 = q_2;
+                                            let _e1673 = dr_decalUnmasked_frag_fbm((_e1670 * 1.1f));
+                                            n_5 = _e1673;
+                                            let _e1677 = q_2;
+                                            let _e1680 = dr_decalUnmasked_frag_ridged((_e1677 * 0.9f));
+                                            let _e1683 = age;
+                                            crack_3 = (smoothstep(0.86f, 0.97f, _e1680) * pow((1f - _e1683), 2f));
+                                            let _e1693 = dr_decalUnmasked_frag_global.uRim;
+                                            let _e1696 = crack_3;
+                                            col = mix(vec3<f32>(0.03f, 0.025f, 0.02f), (_e1693 * 2.2f), vec3(_e1696));
+                                            let _e1699 = edge_1;
+                                            let _e1702 = n_5;
+                                            let _e1706 = crack_3;
+                                            let _e1709 = edge_1;
+                                            a_1 = ((_e1699 * (0.5f + (0.25f * _e1702))) + ((_e1706 * 0.8f) * _e1709));
+                                        }
+                                    } else {
+                                        let _e1712 = pt_1;
+                                        if (_e1712 == 1i) {
+                                            {
+                                                let _e1715 = p_20;
+                                                let _e1717 = p_20;
+                                                ang_5 = atan2(_e1715.x, _e1717.y);
+                                                let _e1721 = ang_5;
+                                                let _e1724 = dr_decalUnmasked_frag_global.uSeed;
+                                                let _e1732 = fc_3;
+                                                spokes = (pow(abs(cos(((_e1721 * 7f) + _e1724))), 30f) * smoothstep(0.1f, 0.8f, _e1732));
+                                                let _e1738 = q_2;
+                                                let _e1741 = dr_decalUnmasked_frag_fbm((_e1738 * 2.2f));
+                                                frost = smoothstep(0.35f, 0.8f, _e1741);
+                                                let _e1744 = dr_decalUnmasked_frag_global.uColor;
+                                                let _e1745 = dr_decalUnmasked_frag_global.uRim;
+                                                let _e1748 = frost;
+                                                let _e1751 = spokes;
+                                                col = mix(_e1744, (_e1745 * 1.4f), vec3(clamp(((_e1748 * 0.6f) + _e1751), 0f, 1f)));
+                                                let _e1758 = edge_1;
+                                                let _e1761 = frost;
+                                                let _e1765 = spokes;
+                                                let _e1768 = edge_1;
+                                                a_1 = ((_e1758 * (0.18f + (0.3f * _e1761))) + ((_e1765 * 0.55f) * _e1768));
+                                            }
+                                        } else {
+                                            {
+                                                let _e1771 = p_20;
+                                                let _e1773 = p_20;
+                                                ang_6 = atan2(_e1771.x, _e1773.y);
+                                                let _e1777 = fc_3;
+                                                let _e1778 = fwidth(_e1777);
+                                                afc = max(_e1778, 0.0001f);
+                                                let _e1783 = dr_decalUnmasked_frag_global.uShape;
+                                                w_5 = max((0.04f / max(_e1783.x, 1f)), 0.01f);
+                                                let _e1791 = fc_3;
+                                                let _e1793 = w_5;
+                                                let _e1794 = afc;
+                                                let _e1795 = dr_decalUnmasked_frag_bandAt(_e1791, 0.9f, _e1793, _e1794);
+                                                let _e1796 = fc_3;
+                                                let _e1797 = ang_6;
+                                                let _e1800 = dr_decalUnmasked_frag_polyEdge(_e1796, _e1797, 4f, 0.88f);
+                                                let _e1802 = w_5;
+                                                let _e1803 = afc;
+                                                let _e1804 = dr_decalUnmasked_frag_bandAt(_e1800, 0f, _e1802, _e1803);
+                                                let _e1805 = fc_3;
+                                                let _e1810 = fc_3;
+                                                let _e1811 = ang_6;
+                                                let _e1816 = dr_decalUnmasked_frag_polyEdge(_e1810, (_e1811 + 0.7854f), 4f, 0.88f);
+                                                let _e1818 = w_5;
+                                                let _e1819 = afc;
+                                                let _e1820 = dr_decalUnmasked_frag_bandAt(_e1816, 0f, _e1818, _e1819);
+                                                let _e1821 = fc_3;
+                                                lines = ((_e1795 + (_e1804 * step(_e1805, 0.88f))) + (_e1820 * step(_e1821, 0.88f)));
+                                                let _e1827 = dr_decalUnmasked_frag_global.uRim;
+                                                col = (_e1827 * 1.6f);
+                                                let _e1830 = lines;
+                                                let _e1834 = age;
+                                                let _e1837 = age;
+                                                let _e1843 = fc_3;
+                                                a_1 = (clamp(_e1830, 0f, 1f) * smoothstep((_e1834 * 1.1f), ((_e1837 * 1.1f) + 0.1f), ((1f - _e1843) + 0.05f)));
+                                            }
+                                        }
+                                    }
+                                    let _e1849 = a_1;
+                                    let _e1850 = inside;
+                                    a_1 = (_e1849 * _e1850);
+                                }
+                            } else {
+                                let _e1852 = dr_decalUnmasked_frag_global.uStyle;
+                                if (_e1852 == 13i) {
+                                    {
+                                        let _e1855 = p_20;
+                                        let _e1857 = dr_decalUnmasked_frag_cinderBed(_e1855, 0f);
+                                        bed_2 = _e1857;
+                                        let _e1861 = fc_3;
+                                        let _e1866 = fc_3;
+                                        worn = (smoothstep(0.15f, 0.62f, _e1861) * (1f - smoothstep(0.65f, 0.99f, _e1866)));
+                                        let _e1871 = dr_decalUnmasked_frag_vGroundXZ_1;
+                                        let _e1873 = dr_decalUnmasked_frag_riskAt(_e1871, 1f);
+                                        risk_1 = _e1873;
+                                        let _e1875 = dr_decalUnmasked_frag_global.uColor;
+                                        let _e1878 = dr_decalUnmasked_frag_global.uRim;
+                                        let _e1880 = bed_2;
+                                        col = mix((_e1875 * 0.42f), _e1878, vec3((0.3f * _e1880.x)));
+                                        let _e1885 = inside;
+                                        let _e1886 = worn;
+                                        let _e1890 = bed_2;
+                                        let _e1895 = risk_1;
+                                        if (_e1895 < 0.5f) {
+                                            local_23 = 0f;
+                                        } else {
+                                            let _e1899 = risk_1;
+                                            if (_e1899 < 1.5f) {
+                                                local_22 = 0.4f;
+                                            } else {
+                                                local_22 = 1f;
+                                            }
+                                            let _e1905 = local_22;
+                                            local_23 = _e1905;
+                                        }
+                                        let _e1907 = local_23;
+                                        a_1 = (((_e1885 * _e1886) * (0.12f + (0.42f * _e1890.x))) * _e1907);
+                                    }
+                                } else {
+                                    let _e1909 = dr_decalUnmasked_frag_global.uStyle;
+                                    if (_e1909 == 12i) {
+                                        {
+                                            let _e1912 = sd_1;
+                                            let _e1915 = aa_4;
+                                            let _e1916 = dr_decalUnmasked_frag_bandAt(_e1912, 0.075f, 0.05f, _e1915);
+                                            let _e1917 = p_20;
+                                            let _e1921 = aa_4;
+                                            let _e1922 = dr_decalUnmasked_frag_bandAt(_e1917.y, 0f, 0.05f, _e1921);
+                                            let _e1923 = inside;
+                                            a_1 = max(_e1916, (_e1922 * _e1923));
+                                            let _e1926 = dr_decalUnmasked_frag_global.uRim;
+                                            col = _e1926;
+                                        }
+                                    } else {
+                                        let _e1927 = dr_decalUnmasked_frag_global.uStyle;
+                                        if (_e1927 == 11i) {
+                                            {
+                                                let _e1930 = inside;
+                                                let _e1932 = p_20;
+                                                let _e1934 = p_20;
+                                                a_1 = ((_e1930 * step(0.7f, fract(((_e1932.x + _e1934.y) * 1.5f)))) * 0.55f);
+                                                let _e1944 = dr_decalUnmasked_frag_global.uColor;
+                                                col = _e1944;
+                                            }
+                                        } else {
+                                            let _e1945 = dr_decalUnmasked_frag_global.uStyle;
+                                            if (_e1945 == 10i) {
+                                                {
+                                                    let _e1948 = p_20;
+                                                    let _e1950 = p_20;
+                                                    angle_1 = abs(atan2(_e1948.x, (_e1950.y + 0.000001f)));
+                                                    let _e1958 = aa_4;
+                                                    width_1 = max(0.045f, (_e1958 * 1.6f));
+                                                    let _e1964 = dr_decalUnmasked_frag_global.uShape;
+                                                    radius = max(0.15f, _e1964.x);
+                                                    let _e1968 = d_8;
+                                                    let _e1969 = radius;
+                                                    let _e1970 = width_1;
+                                                    let _e1973 = dr_decalUnmasked_frag_linearZoneBand(_e1968, _e1969, (_e1970 * 2f));
+                                                    zone_1 = _e1973;
+                                                    let _e1975 = zone_1;
+                                                    let _e1980 = angle_1;
+                                                    arc = (_e1975.x * (1f - smoothstep(1.02f, 1.13f, _e1980)));
+                                                    let _e1985 = p_20;
+                                                    let _e1987 = radius;
+                                                    let _e1992 = radius;
+                                                    let _e1995 = radius;
+                                                    let _e1998 = radius;
+                                                    let _e2001 = radius;
+                                                    let _e2004 = width_1;
+                                                    let _e2007 = dr_decalUnmasked_frag_linearAimArrow((_e1985 - vec2<f32>(0f, (_e1987 * 0.46f))), (_e1992 * 0.5f), (_e1995 * 0.055f), (_e1998 * 0.24f), (_e2001 * 0.18f), (_e2004 * 0.45f));
+                                                    arrow = _e2007;
+                                                    let _e2009 = arrow;
+                                                    let _e2013 = arrow;
+                                                    tip = max((_e2009.x * 0.85f), _e2013.y);
+                                                    let _e2017 = inside;
+                                                    let _e2018 = arc;
+                                                    let _e2021 = tip;
+                                                    let _e2022 = dr_decalUnmasked_frag_global.uPattern;
+                                                    a_1 = (_e2017 * max((_e2018 * 0.83f), (_e2021 * _e2022)));
+                                                    let _e2026 = dr_decalUnmasked_frag_global.uRim;
+                                                    col = _e2026;
+                                                }
+                                            } else {
+                                                let _e2027 = dr_decalUnmasked_frag_global.uStyle;
+                                                if (_e2027 == 9i) {
+                                                    {
+                                                        let _e2030 = p_20;
+                                                        let _e2032 = p_20;
+                                                        ang_7 = atan2(_e2030.x, _e2032.y);
+                                                        let _e2036 = ang_7;
+                                                        let _e2042 = dr_decalUnmasked_frag_global.uSeed;
+                                                        phase_2 = fract((((_e2036 / 6.283185f) + 0.5f) * max(2f, _e2042)));
+                                                        let _e2049 = phase_2;
+                                                        let _e2054 = phase_2;
+                                                        on = (smoothstep(0.18f, 0.29f, _e2049) * (1f - smoothstep(0.91f, 1f, _e2054)));
+                                                        let _e2059 = dr_decalUnmasked_frag_global.uShape;
+                                                        width_2 = clamp((_e2059.x * 0.2f), 0.025f, 0.2f);
+                                                        let _e2069 = width_2;
+                                                        let _e2070 = sd_1;
+                                                        let _e2071 = width_2;
+                                                        relief = (1f - smoothstep(0.01f, _e2069, abs((_e2070 - _e2071))));
+                                                        let _e2077 = dr_decalUnmasked_frag_global.uPattern;
+                                                        let _e2081 = p_20;
+                                                        let _e2083 = dr_decalUnmasked_frag_global.uShape;
+                                                        pip = (_e2077 * (1f - smoothstep(0.045f, 0.085f, length((_e2081 - vec2<f32>(0f, (_e2083.x - 0.21f)))))));
+                                                        let _e2094 = dr_decalUnmasked_frag_global.uColor;
+                                                        let _e2097 = dr_decalUnmasked_frag_global.uRim;
+                                                        let _e2100 = relief;
+                                                        col = mix((_e2094 * 0.39f), _e2097, vec3((0.32f + (0.68f * _e2100))));
+                                                        let _e2105 = on;
+                                                        let _e2106 = inside;
+                                                        let _e2108 = relief;
+                                                        let _e2112 = phase_2;
+                                                        let _e2116 = pip;
+                                                        a_1 = max((((_e2105 * _e2106) * _e2108) * (0.51f + (0.36f * _e2112))), _e2116);
+                                                    }
+                                                } else {
+                                                    {
+                                                        let _e2119 = fc_3;
+                                                        f_2 = (1f - clamp(_e2119, 0f, 1f));
+                                                        let _e2125 = f_2;
+                                                        let _e2126 = f_2;
+                                                        a_1 = (_e2125 * _e2126);
+                                                        let _e2128 = dr_decalUnmasked_frag_global.uColor;
+                                                        col = (_e2128 * 1.4f);
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+    let _e2131 = a_1;
+    a_1 = clamp(_e2131, 0f, 1f);
+    let _e2135 = dr_decalUnmasked_frag_global.uHostile;
+    if (_e2135 > 0.5f) {
+        {
+            let _e2138 = p_20;
+            let _e2140 = p_20;
+            ang_8 = atan2(_e2138.x, _e2140.y);
+            let _e2145 = dr_decalUnmasked_frag_global.uKind;
+            if (_e2145 == 1i) {
+                let _e2148 = dr_decalUnmasked_frag_global.uShape;
+                local_24 = _e2148.y;
+            } else {
+                let _e2150 = dr_decalUnmasked_frag_global.uShape;
+                local_24 = _e2150.x;
+            }
+            let _e2153 = local_24;
+            radius_1 = max(0.2f, _e2153);
+            let _e2158 = dr_decalUnmasked_frag_global.uUrgent;
+            let _e2162 = dr_decalUnmasked_frag_global.uRankRims;
+            let _e2165 = aa_4;
+            strokeW = max(((0.22f + (0.06f * _e2158)) + (0.018f * _e2162)), (_e2165 * 3.6f));
+            let _e2170 = radius_1;
+            let _e2171 = sd_1;
+            let _e2173 = radius_1;
+            let _e2174 = strokeW;
+            let _e2175 = dr_decalUnmasked_frag_linearZoneBand((_e2170 - _e2171), _e2173, _e2174);
+            zone_2 = _e2175;
+            let _e2177 = inside;
+            let _e2178 = zone_2;
+            let _e2181 = zone_2;
+            rim_2 = (_e2177 * max(_e2178.x, (0.38f * _e2181.y)));
+            let _e2191 = dr_decalUnmasked_frag_global.uStyle;
+            if (_e2191 == 2i) {
+                {
+                    let _e2194 = inside;
+                    a_1 = (_e2194 * 0.24f);
+                    let _e2197 = dr_decalUnmasked_frag_global.uColor;
+                    col = _e2197;
+                }
+            }
+            let _e2198 = dr_decalUnmasked_frag_global.uVerb;
+            if (_e2198 == 1i) {
+                {
+                    let _e2201 = ang_8;
+                    let _e2203 = dr_decalUnmasked_frag_global.uShape;
+                    side_4 = abs((abs(_e2201) - _e2203.y));
+                    let _e2208 = side_4;
+                    let _e2211 = d_8;
+                    let _e2212 = radius_1;
+                    let _e2216 = aa_4;
+                    let _e2217 = dr_decalUnmasked_frag_bandAt(_e2211, (_e2212 * 0.6f), 0.15f, _e2216);
+                    mark_1 = (step(_e2208, 0.06f) * _e2217);
+                }
+            }
+            let _e2219 = dr_decalUnmasked_frag_global.uVerb;
+            if (_e2219 == 2i) {
+                {
+                    rimOnly = 1f;
+                    let _e2223 = d_8;
+                    let _e2224 = radius_1;
+                    let _e2227 = dr_decalUnmasked_frag_global.uProgress;
+                    let _e2232 = aa_4;
+                    let _e2233 = dr_decalUnmasked_frag_bandAt(_e2223, (_e2224 * (1.6f - (0.6f * _e2227))), 0.05f, _e2232);
+                    mark_1 = _e2233;
+                    let _e2234 = p_20;
+                    let _e2236 = radius_1;
+                    q_3 = (_e2234 / vec2(max(0.3f, (_e2236 * 0.27f))));
+                    let _e2243 = q_3;
+                    let _e2248 = q_3;
+                    let _e2252 = q_3;
+                    let _e2255 = q_3;
+                    sh = max((abs(_e2243.x) - 0.68f), max((_e2248.y - 0.8f), ((-(_e2252.y) + (abs(_e2255.x) * 0.7f)) - 0.75f)));
+                    let _e2266 = mark_1;
+                    let _e2267 = sh;
+                    let _e2270 = aa_4;
+                    let _e2271 = dr_decalUnmasked_frag_bandAt(_e2267, 0f, 0.1f, _e2270);
+                    mark_1 = max(_e2266, _e2271);
+                    let _e2273 = mark_1;
+                    let _e2274 = q_3;
+                    let _e2277 = q_3;
+                    let _e2284 = aa_4;
+                    let _e2285 = dr_decalUnmasked_frag_bandAt(_e2274.x, (0.13f * sin((_e2277.y * 6f))), 0.07f, _e2284);
+                    let _e2286 = q_3;
+                    mark_1 = max(_e2273, (_e2285 * step(abs(_e2286.y), 0.63f)));
+                }
+            }
+            let _e2293 = dr_decalUnmasked_frag_global.uVerb;
+            let _e2296 = dr_decalUnmasked_frag_global.uVerb;
+            let _e2300 = dr_decalUnmasked_frag_global.uVerb;
+            if (((_e2293 == 3i) || (_e2296 == 4i)) || (_e2300 == 5i)) {
+                {
+                    let _e2304 = dr_decalUnmasked_frag_global.uVerb;
+                    outwards = (_e2304 == 3i);
+                    let _e2308 = outwards;
+                    if _e2308 {
+                        let _e2311 = dr_decalUnmasked_frag_global.uProgress;
+                        local_25 = (1f - step(0.8f, _e2311));
+                    } else {
+                        local_25 = 1f;
+                    }
+                    let _e2316 = local_25;
+                    rimOnly = _e2316;
+                    let _e2317 = p_20;
+                    q_4 = abs(_e2317);
+                    let _e2320 = q_4;
+                    let _e2322 = q_4;
+                    let _e2325 = q_4;
+                    let _e2327 = q_4;
+                    q_4 = vec2<f32>(min(_e2320.x, _e2322.y), max(_e2325.x, _e2327.y));
+                    let _e2331 = outwards;
+                    if _e2331 {
+                        let _e2332 = radius_1;
+                        local_26 = (_e2332 + 0.49f);
+                    } else {
+                        let _e2335 = radius_1;
+                        local_26 = (_e2335 * 0.75f);
+                    }
+                    let _e2339 = local_26;
+                    at_1 = _e2339;
+                    let _e2341 = at_1;
+                    let _e2342 = outwards;
+                    if _e2342 {
+                        local_27 = -1f;
+                    } else {
+                        local_27 = 1f;
+                    }
+                    let _e2347 = local_27;
+                    let _e2348 = q_4;
+                    tip_1 = (_e2341 + (_e2347 * _e2348.x));
+                    let _e2353 = q_4;
+                    let _e2355 = tip_1;
+                    let _e2357 = aa_4;
+                    let _e2358 = dr_decalUnmasked_frag_bandAt(_e2353.y, _e2355, 0.065f, _e2357);
+                    let _e2359 = q_4;
+                    let _e2362 = radius_1;
+                    mark_1 = (_e2358 * step(_e2359.x, min(0.38f, (_e2362 * 0.22f))));
+                    let _e2368 = outwards;
+                    if !(_e2368) {
+                        {
+                            let _e2370 = dr_decalUnmasked_frag_global.uVerb;
+                            if (_e2370 == 5i) {
+                                local_28 = 1f;
+                            } else {
+                                local_28 = 5f;
+                            }
+                            let _e2376 = local_28;
+                            n_6 = _e2376;
+                            let _e2378 = ang_8;
+                            let _e2383 = n_6;
+                            id = floor((((_e2378 + 3.14159f) / 6.28318f) * _e2383));
+                            let _e2387 = ang_8;
+                            let _e2392 = n_6;
+                            phase_3 = (fract((((_e2387 + 3.14159f) / 6.28318f) * _e2392)) - 0.5f);
+                            let _e2398 = phase_3;
+                            let _e2401 = radius_1;
+                            let _e2403 = n_6;
+                            let _e2405 = d_8;
+                            let _e2406 = radius_1;
+                            pd = length(vec2<f32>((((_e2398 * 6.28318f) * _e2401) / _e2403), ((_e2405 - _e2406) + 0.27f)));
+                            let _e2413 = mark_1;
+                            let _e2414 = id;
+                            let _e2415 = dr_decalUnmasked_frag_global.uPips;
+                            if (_e2414 < _e2415) {
+                                let _e2420 = pd;
+                                local_29 = (1f - smoothstep(0.1f, 0.15f, _e2420));
+                            } else {
+                                let _e2423 = pd;
+                                let _e2426 = aa_4;
+                                let _e2427 = dr_decalUnmasked_frag_bandAt(_e2423, 0.12f, 0.035f, _e2426);
+                                local_29 = _e2427;
+                            }
+                            let _e2429 = local_29;
+                            mark_1 = max(_e2413, _e2429);
+                        }
+                    }
+                }
+            }
+            let _e2431 = dr_decalUnmasked_frag_global.uVerb;
+            if (_e2431 == 6i) {
+                {
+                    rimOnly = 1f;
+                    rim_2 = 0f;
+                    let _e2436 = sd_1;
+                    let _e2439 = aa_4;
+                    let _e2440 = dr_decalUnmasked_frag_bandAt(_e2436, 0.09f, 0.07f, _e2439);
+                    let _e2442 = ang_8;
+                    let _e2446 = ang_8;
+                    let _e2453 = dr_decalUnmasked_frag_global.uProgress;
+                    mark_1 = ((_e2440 * step(0.524f, abs(_e2442))) * step(((_e2446 + 3.14159f) / 6.28318f), (1f - (0.82f * _e2453))));
+                }
+            }
+            let _e2458 = dr_decalUnmasked_frag_global.uVerb;
+            let _e2461 = dr_decalUnmasked_frag_global.uKind;
+            let _e2465 = dr_decalUnmasked_frag_global.uGapEnd;
+            if (((_e2458 == 8i) && (_e2461 == 3i)) && (_e2465 != 0f)) {
+                {
+                    let _e2469 = dr_decalUnmasked_frag_global.uGapEnd;
+                    if (_e2469 > 0f) {
+                        let _e2472 = dr_decalUnmasked_frag_global.uShape;
+                        local_30 = (_e2472.x + 0.18f);
+                    } else {
+                        local_30 = -0.18f;
+                    }
+                    let _e2479 = local_30;
+                    endY = _e2479;
+                    let _e2481 = p_20;
+                    let _e2483 = endY;
+                    let _e2485 = aa_4;
+                    let _e2486 = dr_decalUnmasked_frag_bandAt(_e2481.y, _e2483, 0.065f, _e2485);
+                    let _e2487 = p_20;
+                    let _e2490 = dr_decalUnmasked_frag_global.uShape;
+                    cap = (_e2486 * step(abs(_e2487.x), (_e2490.y * 0.43f)));
+                    let _e2497 = p_20;
+                    let _e2500 = dr_decalUnmasked_frag_global.uShape;
+                    let _e2505 = aa_4;
+                    let _e2506 = dr_decalUnmasked_frag_bandAt(abs(_e2497.x), (_e2500.y * 0.43f), 0.065f, _e2505);
+                    let _e2507 = p_20;
+                    let _e2509 = endY;
+                    let _e2511 = dr_decalUnmasked_frag_global.uGapEnd;
+                    hook = (_e2506 * step(abs(((_e2507.y - _e2509) - (_e2511 * 0.13f))), 0.13f));
+                    let _e2520 = cap;
+                    let _e2521 = hook;
+                    mark_1 = max(_e2520, _e2521);
+                }
+            } else {
+                let _e2523 = dr_decalUnmasked_frag_global.uVerb;
+                if (_e2523 == 8i) {
+                    {
+                        let _e2526 = dr_decalUnmasked_frag_global.uKind;
+                        if (_e2526 == 1i) {
+                            let _e2529 = d_8;
+                            let _e2531 = dr_decalUnmasked_frag_global.uShape;
+                            let _e2537 = aa_4;
+                            let _e2538 = dr_decalUnmasked_frag_bandAt(_e2529, max(0.1f, (_e2531.x - 0.19f)), 0.065f, _e2537);
+                            let _e2540 = ang_8;
+                            local_31 = (_e2538 * step(0.3f, fract((_e2540 * 1.27f))));
+                        } else {
+                            let _e2546 = p_20;
+                            let _e2549 = dr_decalUnmasked_frag_global.uShape;
+                            let _e2556 = aa_4;
+                            let _e2557 = dr_decalUnmasked_frag_bandAt(abs(_e2546.x), ((_e2549.y * 0.5f) + 0.18f), 0.065f, _e2556);
+                            let _e2559 = p_20;
+                            local_31 = (_e2557 * step(0.6f, fract((_e2559.y * 0.22f))));
+                        }
+                        let _e2567 = local_31;
+                        mark_1 = _e2567;
+                    }
+                }
+            }
+            let _e2568 = dr_decalUnmasked_frag_global.uVerb;
+            if (_e2568 == 9i) {
+                {
+                    rimOnly = 1f;
+                    rim_2 = 0f;
+                    let _e2573 = sd_1;
+                    let _e2576 = aa_4;
+                    let _e2577 = dr_decalUnmasked_frag_bandAt(_e2573, 0.12f, 0.06f, _e2576);
+                    let _e2579 = fc_3;
+                    mark_1 = (_e2577 * step(0.45f, _e2579));
+                }
+            }
+            let _e2582 = dr_decalUnmasked_frag_global.uVerb;
+            let _e2585 = dr_decalUnmasked_frag_global.uSecondary;
+            if ((_e2582 == 10i) || (_e2585 == 10i)) {
+                {
+                    let _e2591 = dr_decalUnmasked_frag_global.uSeed;
+                    rimOnly = (1f - step(0f, _e2591));
+                    let _e2594 = dr_decalUnmasked_frag_global.uSeed;
+                    order = abs(_e2594);
+                    let _e2597 = dr_decalUnmasked_frag_global.uKind;
+                    if (_e2597 == 3i) {
+                        let _e2600 = p_20;
+                        let _e2602 = dr_decalUnmasked_frag_global.uShape;
+                        let _e2607 = p_20;
+                        let _e2609 = dr_decalUnmasked_frag_global.uShape;
+                        local_32 = vec2<f32>((_e2600.y - (_e2602.x * 0.52f)), ((_e2607.x - (_e2609.y * 0.5f)) + 0.26f));
+                    } else {
+                        let _e2617 = p_20;
+                        let _e2619 = p_20;
+                        let _e2621 = radius_1;
+                        local_32 = vec2<f32>(_e2617.x, ((_e2619.y - _e2621) + 0.28f));
+                    }
+                    let _e2627 = local_32;
+                    q_5 = _e2627;
+                    let _e2632 = q_5;
+                    dots = (1f - smoothstep(0.1f, 0.16f, length(_e2632)));
+                    let _e2637 = order;
+                    if (_e2637 > 1f) {
+                        let _e2640 = dots;
+                        let _e2644 = q_5;
+                        dots = max(_e2640, (1f - smoothstep(0.1f, 0.16f, length((_e2644 - vec2<f32>(0.38f, 0f))))));
+                    }
+                    let _e2653 = order;
+                    if (_e2653 > 2f) {
+                        let _e2656 = dots;
+                        let _e2660 = q_5;
+                        dots = max(_e2656, (1f - smoothstep(0.1f, 0.16f, length((_e2660 - vec2<f32>(-0.38f, 0f))))));
+                    }
+                    let _e2670 = mark_1;
+                    let _e2671 = dots;
+                    mark_1 = max(_e2670, _e2671);
+                }
+            }
+            let _e2673 = dr_decalUnmasked_frag_global.uVerb;
+            if (_e2673 == 11i) {
+                {
+                    rimOnly = 1f;
+                    rim_2 = 0f;
+                    let _e2678 = d_8;
+                    let _e2679 = radius_1;
+                    let _e2680 = dr_decalUnmasked_frag_global.uProgress;
+                    let _e2683 = aa_4;
+                    let _e2684 = dr_decalUnmasked_frag_bandAt(_e2678, (_e2679 * _e2680), 0.08f, _e2683);
+                    mark_1 = (_e2684 * 0.5f);
+                }
+            }
+            let _e2687 = a_1;
+            let _e2688 = dr_decalUnmasked_frag_global.uFill;
+            a_1 = (_e2687 * _e2688);
+            let _e2690 = dr_decalUnmasked_frag_global.uUrgent;
+            let _e2693 = dr_decalUnmasked_frag_vGroundXZ_1;
+            let _e2695 = dr_decalUnmasked_frag_riskAt(_e2693, 0f);
+            if ((_e2690 < 0.5f) && (_e2695 < 0.5f)) {
+                let _e2699 = a_1;
+                a_1 = (_e2699 * 0.7f);
+            }
+            let _e2702 = rimOnly;
+            if (_e2702 > 0.5f) {
+                {
+                    a_1 = 0f;
+                }
+            }
+            let _e2706 = dr_decalUnmasked_frag_global.uLow;
+            let _e2709 = dr_decalUnmasked_frag_global.uVerb;
+            let _e2713 = dr_decalUnmasked_frag_global.uSecondary;
+            if (((_e2706 > 0.5f) || (_e2709 == 7i)) || (_e2713 == 7i)) {
+                {
+                    let _e2717 = p_20;
+                    let _e2719 = dr_decalUnmasked_frag_global.uKind;
+                    if (_e2719 == 3i) {
+                        let _e2723 = dr_decalUnmasked_frag_global.uShape;
+                        local_33 = (0.5f * _e2723.x);
+                    } else {
+                        local_33 = 0f;
+                    }
+                    let _e2728 = local_33;
+                    q_6 = (_e2717 - vec2<f32>(0f, _e2728));
+                    let _e2732 = mark_1;
+                    let _e2733 = inside;
+                    let _e2734 = q_6;
+                    let _e2737 = q_6;
+                    let _e2742 = aa_4;
+                    let _e2743 = dr_decalUnmasked_frag_bandAt(_e2734.y, (0.18f - abs(_e2737.x)), 0.06f, _e2742);
+                    let _e2748 = q_6;
+                    mark_1 = max(_e2732, ((_e2733 * _e2743) * (1f - smoothstep(0.27f, 0.37f, abs(_e2748.x)))));
+                }
+            }
+            let _e2755 = dr_decalUnmasked_frag_global.uVerb;
+            let _e2758 = dr_decalUnmasked_frag_global.uVerb;
+            let _e2762 = dr_decalUnmasked_frag_global.uVerb;
+            if (((_e2755 != 6i) && (_e2758 != 9i)) && (_e2762 != 11i)) {
+                {
+                    let _e2766 = inside;
+                    let _e2767 = sd_1;
+                    let _e2768 = strokeW;
+                    let _e2770 = aa_4;
+                    let _e2774 = aa_4;
+                    let _e2778 = aa_4;
+                    let _e2779 = dr_decalUnmasked_frag_bandAt(_e2767, (_e2768 + max(0.065f, _e2770)), max(0.075f, (_e2774 * 1.35f)), _e2778);
+                    keyline = (_e2766 * _e2779);
+                    let _e2782 = col;
+                    let _e2787 = keyline;
+                    col = mix(_e2782, vec3<f32>(0.018f, 0.006f, 0.008f), vec3(_e2787));
+                    let _e2790 = a_1;
+                    let _e2791 = keyline;
+                    a_1 = max(_e2790, (_e2791 * 0.97f));
+                }
+            }
+            let _e2795 = rim_2;
+            let _e2796 = mark_1;
+            ink = max(_e2795, _e2796);
+            let _e2799 = col;
+            let _e2800 = dr_decalUnmasked_frag_global.uVerb;
+            if (_e2800 == 6i) {
+                local_34 = vec3<f32>(0.35f, 0.92f, 1f);
+            } else {
+                let _e2807 = dr_decalUnmasked_frag_global.uRim;
+                local_34 = _e2807;
+            }
+            let _e2809 = local_34;
+            let _e2810 = ink;
+            col = mix(_e2799, _e2809, vec3(_e2810));
+            let _e2813 = col;
+            let _e2818 = rim_2;
+            let _e2819 = dr_decalUnmasked_frag_global.uUrgent;
+            col = mix(_e2813, vec3<f32>(1f, 0.68f, 0.36f), vec3(((_e2818 * _e2819) * 0.36f)));
+            let _e2825 = col;
+            let _e2827 = dr_decalUnmasked_frag_global.uInkGain;
+            let _e2828 = ink;
+            col = (_e2825 * mix(1f, _e2827, _e2828));
+            let _e2831 = a_1;
+            let _e2832 = ink;
+            a_1 = max(_e2831, (_e2832 * 0.96f));
+            let _e2837 = inside;
+            let _e2840 = aa_4;
+            let _e2841 = aa_4;
+            let _e2846 = sd_1;
+            lip = ((1f - _e2837) * (1f - smoothstep(_e2840, ((_e2841 * 2.5f) + 0.035f), -(_e2846))));
+            let _e2852 = dr_decalUnmasked_frag_global.uVerb;
+            if (_e2852 == 6i) {
+                let _e2855 = lip;
+                let _e2857 = ang_8;
+                let _e2860 = ang_8;
+                let _e2867 = dr_decalUnmasked_frag_global.uProgress;
+                lip = (_e2855 * (step(0.524f, abs(_e2857)) * step(((_e2860 + 3.14159f) / 6.28318f), (1f - (0.82f * _e2867)))));
+            }
+            let _e2873 = dr_decalUnmasked_frag_global.uVerb;
+            if (_e2873 == 11i) {
+                lip = 0f;
+            }
+            let _e2877 = lip;
+            let _e2878 = dr_decalUnmasked_frag_global.uProfile;
+            shade = (_e2877 * _e2878.y);
+            let _e2882 = a_1;
+            let _e2883 = shade;
+            let _e2885 = a_1;
+            outA = (_e2882 + (_e2883 * (1f - _e2885)));
+            let _e2890 = col;
+            let _e2891 = a_1;
+            let _e2897 = shade;
+            let _e2900 = a_1;
+            let _e2904 = outA;
+            col = (((_e2890 * _e2891) + ((vec3<f32>(0.012f, 0.008f, 0.008f) * _e2897) * (1f - _e2900))) / vec3(max(_e2904, 0.0001f)));
+            let _e2909 = outA;
+            a_1 = _e2909;
+        }
+    }
+    let _e2913 = dr_decalUnmasked_frag_global.uMin;
+    let _e2914 = e;
+    let _e2916 = dr_decalUnmasked_frag_vLocal_1;
+    let _e2918 = dr_decalUnmasked_frag_vLocal_1;
+    let _e2919 = dr_decalUnmasked_frag_global.uMax;
+    let _e2920 = e;
+    inR = (step((_e2913 - _e2914), _e2916) * step(_e2918, (_e2919 + _e2920)));
+    let _e2925 = a_1;
+    let _e2926 = inR;
+    let _e2928 = inR;
+    a_1 = (_e2925 * (_e2926.x * _e2928.y));
+    let _e2932 = col;
+    let _e2933 = a_1;
+    let _e2934 = dr_decalUnmasked_frag_global.uAlpha;
+    dr_decalUnmasked_frag_drColor = vec4<f32>(_e2932.x, _e2932.y, _e2932.z, (_e2933 * _e2934));
+    return;
+}
+
+fn dr_decalUnmasked_frag_main(vLocal: vec2<f32>, vGroundXZ: vec2<f32>) -> dr_decalUnmasked_frag_FragmentOutput {
+    dr_decalUnmasked_frag_vLocal_1 = vLocal;
+    dr_decalUnmasked_frag_vGroundXZ_1 = vGroundXZ;
+    dr_decalUnmasked_frag_main_1();
+    let _e63 = dr_decalUnmasked_frag_drColor;
+    return dr_decalUnmasked_frag_FragmentOutput(_e63);
 }
 `}},"1251zli.1m8yxep":{name:"health",vertex:{uniforms:[{name:"viewMatrix",type:"mat4"},{name:"projectionMatrix",type:"mat4"}],textures:[],inputs:[{name:"iPos",type:"vec3"},{name:"iData",type:"vec4"},{name:"iMisc",type:"vec4"},{name:"iFlags",type:"vec3"},{name:"position",type:"vec3"}],outputs:[{name:"flags",type:"vec3",read:"dr_health_vertResult.dr_health_vert_flags"},{name:"vXY",type:"vec2",read:"dr_health_vertResult.dr_health_vert_vXY"},{name:"vData",type:"vec4",read:"dr_health_vertResult.dr_health_vert_vData"},{name:"vMisc",type:"vec4",read:"dr_health_vertResult.dr_health_vert_vMisc"}],wgsl:`fn dr_health_vert(arg_viewMatrix: mat4x4f, arg_projectionMatrix: mat4x4f, in_iPos: vec3f, in_iData: vec4f, in_iMisc: vec4f, in_iFlags: vec3f, in_position: vec3f) -> vec4f {
 dr_health_vert_global = dr_health_vert_DrInputs(arg_viewMatrix, arg_projectionMatrix);
@@ -21709,7 +24177,7 @@ fn dr_foeGlow_frag_main(vUv: vec3<f32>, vCol: vec3<f32>, vShape: vec2<f32>) -> d
     let _e17 = dr_foeGlow_frag_drColor;
     return dr_foeGlow_frag_FragmentOutput(_e17);
 }
-`}}};var Ve=new Map;function Ie(e){let _=Ve.get(e);if(_!==void 0)return _;let r=2166136261;for(let n=0;n<e.length;n++)e.charCodeAt(n)!==13&&(r=Math.imul(r^e.charCodeAt(n),16777619));return _=(r>>>0).toString(36),Ve.set(e,_),_}function Ge(e,_){return[Ie(e.vertexShader),Ie(e.fragmentShader),...Object.entries(e.defines??{}).sort(([r],[n])=>r.localeCompare(n)).flat(),..._?.isInstancedMesh&&e.vertexShader.includes("USE_INSTANCING")?["instanced"]:[]].join(".")}var s=Uint8Array,M=Uint16Array,l_=Int32Array,Ne=new s([0,0,0,0,0,0,0,0,1,1,1,1,2,2,2,2,3,3,3,3,4,4,4,4,5,5,5,5,0,0,0,0]),Oe=new s([0,0,0,0,1,1,2,2,3,3,4,4,5,5,6,6,7,7,8,8,9,9,10,10,11,11,12,12,13,13,0,0]),f_=new s([16,17,18,0,8,7,9,6,10,5,11,4,12,3,13,2,14,1,15]),Be=function(e,_){for(var r=new M(31),n=0;n<31;++n)r[n]=_+=1<<e[n-1];for(var t=new l_(r[30]),n=1;n<30;++n)for(var l=r[n];l<r[n+1];++l)t[l]=l-r[n]<<5|n;return{b:r,r:t}},Ue=Be(Ne,2),He=Ue.b,v_=Ue.r;He[28]=258,v_[258]=28;var je=Be(Oe,0),o_=je.b,P_=je.r,_e=new M(32768);for(f=0;f<32768;++f)w=(f&43690)>>1|(f&21845)<<1,w=(w&52428)>>2|(w&13107)<<2,w=(w&61680)>>4|(w&3855)<<4,_e[f]=((w&65280)>>8|(w&255)<<8)>>1;var w,f,R=(function(e,_,r){for(var n=e.length,t=0,l=new M(_);t<n;++t)e[t]&&++l[e[t]-1];var d=new M(_);for(t=1;t<_;++t)d[t]=d[t-1]+l[t-1]<<1;var g;if(r){g=new M(1<<_);var v=15-_;for(t=0;t<n;++t)if(e[t])for(var c=t<<4|e[t],o=_-e[t],a=d[e[t]-1]++<<o,i=a|(1<<o)-1;a<=i;++a)g[_e[a]>>v]=c}else for(g=new M(n),t=0;t<n;++t)e[t]&&(g[t]=_e[d[e[t]-1]++]>>15-e[t]);return g}),T=new s(288);for(f=0;f<144;++f)T[f]=8;var f;for(f=144;f<256;++f)T[f]=9;var f;for(f=256;f<280;++f)T[f]=7;var f;for(f=280;f<288;++f)T[f]=8;var f,qe=new s(32);for(f=0;f<32;++f)qe[f]=5;var f;var i_=R(T,9,1);var d_=R(qe,5,1),J=function(e){for(var _=e[0],r=1;r<e.length;++r)e[r]>_&&(_=e[r]);return _},p=function(e,_,r){var n=_/8|0;return(e[n]|e[n+1]<<8)>>(_&7)&r},ee=function(e,_){var r=_/8|0;return(e[r]|e[r+1]<<8|e[r+2]<<16)>>(_&7)},g_=function(e){return(e+7)/8|0},c_=function(e,_,r){return(_==null||_<0)&&(_=0),(r==null||r>e.length)&&(r=e.length),new s(e.subarray(_,r))};var s_=["unexpected EOF","invalid block type","invalid length/literal","invalid distance","stream finished","no stream handler",,"no callback","invalid UTF-8 data","extra field too long","date not in range 1980-2099","filename too long","stream finishing","invalid zip data"],m=function(e,_,r){var n=new Error(_||s_[e]);if(n.code=e,Error.captureStackTrace&&Error.captureStackTrace(n,m),!r)throw n;return n},u_=function(e,_,r,n){var t=e.length,l=n?n.length:0;if(!t||_.f&&!_.l)return r||new s(0);var d=!r,g=d||_.i!=2,v=_.i;d&&(r=new s(t*3));var c=function(ge){var ce=r.length;if(ge>ce){var se=new s(Math.max(ce*2,ge));se.set(r),r=se}},o=_.f||0,a=_.p||0,i=_.b||0,y=_.l,k=_.d,A=_.m,C=_.n,E=t*8;do{if(!y){o=p(e,a,1);var W=p(e,a+1,3);if(a+=3,W)if(W==1)y=i_,k=d_,A=9,C=5;else if(W==2){var G=p(e,a,31)+257,te=p(e,a+10,15)+4,ae=G+p(e,a+5,31)+1;a+=14;for(var z=new s(ae),N=new s(19),u=0;u<te;++u)N[f_[u]]=p(e,a+u*3,7);a+=te*3;for(var le=J(N),e_=(1<<le)-1,__=R(N,le,1),u=0;u<ae;){var fe=__[p(e,a,e_)];a+=fe&15;var x=fe>>4;if(x<16)z[u++]=x;else{var b=0,F=0;for(x==16?(F=3+p(e,a,3),a+=2,b=z[u-1]):x==17?(F=3+p(e,a,7),a+=3):x==18&&(F=11+p(e,a,127),a+=7);F--;)z[u++]=b}}var ve=z.subarray(0,G),h=z.subarray(G);A=J(ve),C=J(h),y=R(ve,A,1),k=R(h,C,1)}else m(1);else{var x=g_(a)+4,V=e[x-4]|e[x-3]<<8,I=x+V;if(I>t){v&&m(0);break}g&&c(i+V),r.set(e.subarray(x,I),i),_.b=i+=V,_.p=a=I*8,_.f=o;continue}if(a>E){v&&m(0);break}}g&&c(i+131072);for(var r_=(1<<A)-1,n_=(1<<C)-1,O=a;;O=a){var b=y[ee(e,a)&r_],S=b>>4;if(a+=b&15,a>E){v&&m(0);break}if(b||m(2),S<256)r[i++]=S;else if(S==256){O=a,y=null;break}else{var oe=S-254;if(S>264){var u=S-257,P=Ne[u];oe=p(e,a,(1<<P)-1)+He[u],a+=P}var B=k[ee(e,a)&n_],U=B>>4;B||m(3),a+=B&15;var h=o_[U];if(U>3){var P=Oe[U];h+=ee(e,a)&(1<<P)-1,a+=P}if(a>E){v&&m(0);break}g&&c(i+131072);var ie=i+oe;if(i<h){var de=l-h,t_=Math.min(h,ie);for(de+i<0&&m(3);i<t_;++i)r[i]=n[de+i]}for(;i<ie;++i)r[i]=r[i-h]}}_.l=y,_.p=O,_.b=i,_.f=o,y&&(o=1,_.m=A,_.d=k,_.n=C)}while(!o);return i!=r.length&&d?c_(r,0,i):r.subarray(0,i)};var p_=new s(0);var m_=function(e){(e[0]!=31||e[1]!=139||e[2]!=8)&&m(6,"invalid gzip data");var _=e[3],r=10;_&4&&(r+=(e[10]|e[11]<<8)+2);for(var n=(_>>3&1)+(_>>4&1);n>0;n-=!e[r++]);return r+(_&2)},x_=function(e){var _=e.length;return(e[_-4]|e[_-3]<<8|e[_-2]<<16|e[_-1]<<24)>>>0};function Ke(e,_){var r=m_(e);return r+8>e.length&&m(6,"invalid gzip data"),u_(e.subarray(r,-8),{i:2},_&&_.out||new s(x_(e)),_&&_.dictionary)}var y_=typeof TextDecoder<"u"&&new TextDecoder,w_=0;try{y_.decode(p_,{stream:!0}),w_=1}catch{}var L=new Map,$e=new Map,h_=new Set(["linear","ext","avatar","extended","hand"]);function E_(e){if(!h_.has(e))return Promise.resolve(!1);if(!L.has(e)){let _=async()=>{let r=await fetch(new URL(`${e}-wgsl.json.gz`,import.meta.url));if(!r.ok)throw Error(`Native spell programs ${e}: HTTP ${r.status}`);let n=new Uint8Array(await r.arrayBuffer()),{programs:t,stages:l}=JSON.parse(new TextDecoder().decode(n[0]===31&&n[1]===139?Ke(n):n));for(let[d,[g,v]]of Object.entries(t))$e.set(d,{name:"spell",vertex:l[g],fragment:l[v]});return!0};L.set(e,_().catch(r=>{throw L.delete(e),r}))}return L.get(e)}var Ye=new WeakMap,b_=D((e,_)=>{let r=_.object.instanceMatrix,n=Ye.get(r);n||(n=new me(r.array,16),Ye.set(r,n));let t=[0,4,8,12].map(l=>K(n,"vec4",16,l));return t[0].onObjectUpdate(()=>{n.version=r.version}),Y(...t)}),Ze={modelMatrix:ze,viewMatrix:q,modelViewMatrix:Ce,normalMatrix:Ae,projectionMatrix:j,cameraPosition:H,drViewportSize:X},re=new WeakMap,Je=new ue(new Uint8Array([0,0,0,0]),1,1);Je.needsUpdate=!0;var S_=new pe(1,1),M_=$(`fn foliageDepth(p:vec3f,root:f32,flat:f32,eye:vec3f,view:mat4x4f,proj:mat4x4f)->f32 {
+`}}};var Ve=new Map;function We(e){let _=Ve.get(e);if(_!==void 0)return _;let n=2166136261;for(let r=0;r<e.length;r++)e.charCodeAt(r)!==13&&(n=Math.imul(n^e.charCodeAt(r),16777619));return _=(n>>>0).toString(36),Ve.set(e,_),_}function Ie(e,_){return[We(e.vertexShader),We(e.fragmentShader),...Object.entries(e.defines??{}).sort(([n],[r])=>n.localeCompare(r)).flat(),..._?.isInstancedMesh&&e.vertexShader.includes("USE_INSTANCING")?["instanced"]:[]].join(".")}var s=Uint8Array,M=Uint16Array,l_=Int32Array,Ge=new s([0,0,0,0,0,0,0,0,1,1,1,1,2,2,2,2,3,3,3,3,4,4,4,4,5,5,5,5,0,0,0,0]),Ne=new s([0,0,0,0,1,1,2,2,3,3,4,4,5,5,6,6,7,7,8,8,9,9,10,10,11,11,12,12,13,13,0,0]),f_=new s([16,17,18,0,8,7,9,6,10,5,11,4,12,3,13,2,14,1,15]),Be=function(e,_){for(var n=new M(31),r=0;r<31;++r)n[r]=_+=1<<e[r-1];for(var t=new l_(n[30]),r=1;r<30;++r)for(var l=n[r];l<n[r+1];++l)t[l]=l-n[r]<<5|r;return{b:n,r:t}},Oe=Be(Ge,2),He=Oe.b,v_=Oe.r;He[28]=258,v_[258]=28;var qe=Be(Ne,0),o_=qe.b,z_=qe.r,_e=new M(32768);for(f=0;f<32768;++f)w=(f&43690)>>1|(f&21845)<<1,w=(w&52428)>>2|(w&13107)<<2,w=(w&61680)>>4|(w&3855)<<4,_e[f]=((w&65280)>>8|(w&255)<<8)>>1;var w,f,P=(function(e,_,n){for(var r=e.length,t=0,l=new M(_);t<r;++t)e[t]&&++l[e[t]-1];var d=new M(_);for(t=1;t<_;++t)d[t]=d[t-1]+l[t-1]<<1;var c;if(n){c=new M(1<<_);var v=15-_;for(t=0;t<r;++t)if(e[t])for(var g=t<<4|e[t],o=_-e[t],a=d[e[t]-1]++<<o,i=a|(1<<o)-1;a<=i;++a)c[_e[a]>>v]=g}else for(c=new M(r),t=0;t<r;++t)e[t]&&(c[t]=_e[d[e[t]-1]++]>>15-e[t]);return c}),R=new s(288);for(f=0;f<144;++f)R[f]=8;var f;for(f=144;f<256;++f)R[f]=9;var f;for(f=256;f<280;++f)R[f]=7;var f;for(f=280;f<288;++f)R[f]=8;var f,je=new s(32);for(f=0;f<32;++f)je[f]=5;var f;var i_=P(R,9,1);var d_=P(je,5,1),J=function(e){for(var _=e[0],n=1;n<e.length;++n)e[n]>_&&(_=e[n]);return _},p=function(e,_,n){var r=_/8|0;return(e[r]|e[r+1]<<8)>>(_&7)&n},ee=function(e,_){var n=_/8|0;return(e[n]|e[n+1]<<8|e[n+2]<<16)>>(_&7)},c_=function(e){return(e+7)/8|0},g_=function(e,_,n){return(_==null||_<0)&&(_=0),(n==null||n>e.length)&&(n=e.length),new s(e.subarray(_,n))};var s_=["unexpected EOF","invalid block type","invalid length/literal","invalid distance","stream finished","no stream handler",,"no callback","invalid UTF-8 data","extra field too long","date not in range 1980-2099","filename too long","stream finishing","invalid zip data"],m=function(e,_,n){var r=new Error(_||s_[e]);if(r.code=e,Error.captureStackTrace&&Error.captureStackTrace(r,m),!n)throw r;return r},u_=function(e,_,n,r){var t=e.length,l=r?r.length:0;if(!t||_.f&&!_.l)return n||new s(0);var d=!n,c=d||_.i!=2,v=_.i;d&&(n=new s(t*3));var g=function(ce){var ge=n.length;if(ce>ge){var se=new s(Math.max(ge*2,ce));se.set(n),n=se}},o=_.f||0,a=_.p||0,i=_.b||0,y=_.l,T=_.d,A=_.m,k=_.n,U=t*8;do{if(!y){o=p(e,a,1);var E=p(e,a+1,3);if(a+=3,E)if(E==1)y=i_,T=d_,A=9,k=5;else if(E==2){var I=p(e,a,31)+257,te=p(e,a+10,15)+4,ae=I+p(e,a+5,31)+1;a+=14;for(var C=new s(ae),G=new s(19),u=0;u<te;++u)G[f_[u]]=p(e,a+u*3,7);a+=te*3;for(var le=J(G),e_=(1<<le)-1,__=P(G,le,1),u=0;u<ae;){var fe=__[p(e,a,e_)];a+=fe&15;var x=fe>>4;if(x<16)C[u++]=x;else{var b=0,F=0;for(x==16?(F=3+p(e,a,3),a+=2,b=C[u-1]):x==17?(F=3+p(e,a,7),a+=3):x==18&&(F=11+p(e,a,127),a+=7);F--;)C[u++]=b}}var ve=C.subarray(0,I),h=C.subarray(I);A=J(ve),k=J(h),y=P(ve,A,1),T=P(h,k,1)}else m(1);else{var x=c_(a)+4,V=e[x-4]|e[x-3]<<8,W=x+V;if(W>t){v&&m(0);break}c&&g(i+V),n.set(e.subarray(x,W),i),_.b=i+=V,_.p=a=W*8,_.f=o;continue}if(a>U){v&&m(0);break}}c&&g(i+131072);for(var n_=(1<<A)-1,r_=(1<<k)-1,N=a;;N=a){var b=y[ee(e,a)&n_],S=b>>4;if(a+=b&15,a>U){v&&m(0);break}if(b||m(2),S<256)n[i++]=S;else if(S==256){N=a,y=null;break}else{var oe=S-254;if(S>264){var u=S-257,z=Ge[u];oe=p(e,a,(1<<z)-1)+He[u],a+=z}var B=T[ee(e,a)&r_],O=B>>4;B||m(3),a+=B&15;var h=o_[O];if(O>3){var z=Ne[O];h+=ee(e,a)&(1<<z)-1,a+=z}if(a>U){v&&m(0);break}c&&g(i+131072);var ie=i+oe;if(i<h){var de=l-h,t_=Math.min(h,ie);for(de+i<0&&m(3);i<t_;++i)n[i]=r[de+i]}for(;i<ie;++i)n[i]=n[i-h]}}_.l=y,_.p=N,_.b=i,_.f=o,y&&(o=1,_.m=A,_.d=T,_.n=k)}while(!o);return i!=n.length&&d?g_(n,0,i):n.subarray(0,i)};var p_=new s(0);var m_=function(e){(e[0]!=31||e[1]!=139||e[2]!=8)&&m(6,"invalid gzip data");var _=e[3],n=10;_&4&&(n+=(e[10]|e[11]<<8)+2);for(var r=(_>>3&1)+(_>>4&1);r>0;r-=!e[n++]);return n+(_&2)},x_=function(e){var _=e.length;return(e[_-4]|e[_-3]<<8|e[_-2]<<16|e[_-1]<<24)>>>0};function Ke(e,_){var n=m_(e);return n+8>e.length&&m(6,"invalid gzip data"),u_(e.subarray(n,-8),{i:2},_&&_.out||new s(x_(e)),_&&_.dictionary)}var y_=typeof TextDecoder<"u"&&new TextDecoder,w_=0;try{y_.decode(p_,{stream:!0}),w_=1}catch{}var D=new Map,$e=new Map,h_=new Set(["linear","ext","avatar","extended","hand"]);function U_(e){if(!h_.has(e))return Promise.resolve(!1);if(!D.has(e)){let _=async()=>{let n=await fetch(new URL(`${e}-wgsl.json.gz`,import.meta.url));if(!n.ok)throw Error(`Native spell programs ${e}: HTTP ${n.status}`);let r=new Uint8Array(await n.arrayBuffer()),{programs:t,stages:l}=JSON.parse(new TextDecoder().decode(r[0]===31&&r[1]===139?Ke(r):r));for(let[d,[c,v]]of Object.entries(t))$e.set(d,{name:"spell",vertex:l[c],fragment:l[v]});return!0};D.set(e,_().catch(n=>{throw D.delete(e),n}))}return D.get(e)}var Ze=new WeakMap,b_=L((e,_)=>{let n=_.object.instanceMatrix,r=Ze.get(n);r||(r=new me(n.array,16),Ze.set(n,r));let t=[0,4,8,12].map(l=>K(r,"vec4",16,l));return t[0].onObjectUpdate(()=>{r.version=n.version}),Z(...t)}),Ye={modelMatrix:Ce,viewMatrix:j,modelViewMatrix:ke,normalMatrix:Ae,projectionMatrix:q,cameraPosition:H,drViewportSize:X},ne=new WeakMap,Je=new ue(new Uint8Array([0,0,0,0]),1,1);Je.needsUpdate=!0;var S_=new pe(1,1),M_=$(`fn foliageDepth(p:vec3f,root:f32,flat:f32,eye:vec3f,view:mat4x4f,proj:mat4x4f)->f32 {
   var hit=p;
   if(flat>.5 && eye.y>p.y+.02) {
     let y=root+.004+max(p.y-root,0.)*.03;
@@ -21717,4 +24185,4 @@ fn dr_foeGlow_frag_main(vUv: vec3<f32>, vCol: vec3<f32>, vShape: vec2<f32>) -> d
   }
   let clip=proj*view*vec4f(hit,1.);
   return clamp(clip.z/clip.w,0.,1.);
-}`),ne=class extends xe{setupPosition(_){this.useSourceSkin&&_.object.isSkinnedMesh&&super.setupPosition(_)}};function Xe(e){return re.has(e)||re.set(e,$(e.wgsl)),re.get(e)}function Qe(e,_,r){let n={};for(let t of e.uniforms){let l="arg_"+t.name;if(r?.[t.name]){n[l]=r[t.name];continue}if(t.name==="instanceMatrix"){n[l]=b_();continue}if(Ze[t.name]){n[l]=Ze[t.name];continue}let d=_.uniforms[t.name];if(!d){let v={float:he,int:Se,vec2:Q,vec3:Le,vec4:Ee,mat3:Me,mat4:Y}[t.type](0);if(!t.count)n[l]=v;else for(let c=0;c<t.count;c++)n[`${l}_${c}`]=v;continue}let g=v=>Fe(v(),v()?.isColor?"color":t.type).onRenderUpdate(v);if(!t.count)n[l]=g(()=>d.value);else for(let v=0;v<t.count;v++)n[`${l}_${v}`]=g(()=>d.value[v])}for(let[t,l]of e.textures.entries()){let d=_.uniforms[l.name],g=l.depth?S_:Je,v=ke(d.value??g),c=l.type==="sampler2DShadow",o=(c?v.compare(0):l.loadOnly?v:v.gather(0)).onRenderUpdate(()=>d.value??g);n[`drTex${t}`]=o,l.loadOnly||(n[`drSampler${t}`]=c?Te(o):o)}return n}function W_(e,_){if(!e.isShaderMaterial)return;let r=Ge(e,_),n=We[r]??$e.get(r);if(n)return A_(n,e)}function A_(e,_,r){let{vertex:n,fragment:t}=e,l=new ne;l.useSourceSkin=n.inputs.some(o=>o.name==="drSkinnedPosition"),l.name="Dungeon "+e.name;let d=Qe(n,_,r),g=Qe(t,_,r);for(let o of n.inputs){let a={drSkinnedPosition:Re,drSkinnedNormal:Pe}[o.name];d["in_"+o.name]=o.name==="instanceColor"?D((i,y)=>K(y.object.instanceColor,"vec3"))():a??ye(o.name,o.type)}let v=new Map(n.outputs.map(o=>[o.name,De(o.type,"drV_"+o.name)])),c=new Map(v);c.set("drWindowXY",Q(Z.x,X.y.sub(Z.y))),c.set("drFront",be.select(1,0));for(let o of t.inputs)g["in_"+o.name]=c.get(o.name);return l.vertexNode=D(()=>{let o=Xe(n)(d).toVar("drClip");for(let a of n.outputs)v.get(a.name).assign(we(a.read,a.type));return o})(),l.fragmentNode=Xe(t)(g),e.groundDepth&&(l.depthNode=M_({p:v.get("vWorld"),root:v.get("vRootY"),flat:v.get("vFlat"),eye:H,view:q,proj:j})),l}function V_(e,_){for(let r of["transparent","depthTest","depthWrite","depthFunc","colorWrite","side","forceSinglePass","blending","blendSrc","blendDst","blendEquation","blendSrcAlpha","blendDstAlpha","blendEquationAlpha","polygonOffset","polygonOffsetFactor","polygonOffsetUnits","toneMapped","fog","visible"])e[r]=_[r]}export{Ke as a,E_ as b,Qe as c,W_ as d,A_ as e,V_ as f};
+}`),re=class extends xe{setupPosition(_){this.useSourceSkin&&_.object.isSkinnedMesh&&super.setupPosition(_)}};function Xe(e){return ne.has(e)||ne.set(e,$(e.wgsl)),ne.get(e)}function Qe(e,_,n){let r={};for(let t of e.uniforms){let l="arg_"+t.name;if(n?.[t.name]){r[l]=n[t.name];continue}if(t.name==="instanceMatrix"){r[l]=b_();continue}if(Ye[t.name]){r[l]=Ye[t.name];continue}let d=_.uniforms[t.name];if(!d){let v={float:he,int:Se,vec2:Q,vec3:De,vec4:Ue,mat3:Me,mat4:Z}[t.type](0);if(!t.count)r[l]=v;else for(let g=0;g<t.count;g++)r[`${l}_${g}`]=v;continue}let c=v=>Fe(v(),v()?.isColor?"color":t.type).onRenderUpdate(v);if(!t.count)r[l]=c(()=>d.value);else for(let v=0;v<t.count;v++)r[`${l}_${v}`]=c(()=>d.value[v])}for(let[t,l]of e.textures.entries()){let d=_.uniforms[l.name],c=l.depth?S_:Je,v=Te(d.value??c),g=l.type==="sampler2DShadow",o=(g?v.compare(0):l.loadOnly?v:v.gather(0)).onRenderUpdate(()=>d.value??c);r[`drTex${t}`]=o,l.loadOnly||(r[`drSampler${t}`]=g?Re(o):o)}return r}function E_(e,_){if(!e.isShaderMaterial)return;let n=Ie(e,_),r=Ee[n]??$e.get(n);if(r)return A_(r,e)}function A_(e,_,n){let{vertex:r,fragment:t}=e,l=new re;l.useSourceSkin=r.inputs.some(o=>o.name==="drSkinnedPosition"),l.name="Dungeon "+e.name;let d=Qe(r,_,n),c=Qe(t,_,n);for(let o of r.inputs){let a={drSkinnedPosition:Pe,drSkinnedNormal:ze}[o.name];d["in_"+o.name]=o.name==="instanceColor"?L((i,y)=>K(y.object.instanceColor,"vec3"))():a??ye(o.name,o.type)}let v=new Map(r.outputs.map(o=>[o.name,Le(o.type,"drV_"+o.name)])),g=new Map(v);g.set("drWindowXY",Q(Y.x,X.y.sub(Y.y))),g.set("drFront",be.select(1,0));for(let o of t.inputs)c["in_"+o.name]=g.get(o.name);return l.vertexNode=L(()=>{let o=Xe(r)(d).toVar("drClip");for(let a of r.outputs)v.get(a.name).assign(we(a.read,a.type));return o})(),l.fragmentNode=Xe(t)(c),e.groundDepth&&(l.depthNode=M_({p:v.get("vWorld"),root:v.get("vRootY"),flat:v.get("vFlat"),eye:H,view:j,proj:q})),l}function V_(e,_){for(let n of["transparent","depthTest","depthWrite","depthFunc","colorWrite","side","forceSinglePass","blending","blendSrc","blendDst","blendEquation","blendSrcAlpha","blendDstAlpha","blendEquationAlpha","polygonOffset","polygonOffsetFactor","polygonOffsetUnits","toneMapped","fog","visible"])e[n]=_[n]}export{Ke as a,U_ as b,Qe as c,E_ as d,A_ as e,V_ as f};
