@@ -9,6 +9,7 @@ import { resolve, sep } from 'node:path';
 const probe=(await build({stdin:{resolveDir:process.cwd(),contents:`
 import * as T from 'three';
 import {DecalPool,DS} from './src/view/decals';
+import {lanternAtlasMaterial} from './src/view/scenes/lantern';
 import {GlyphLayer} from './src/view/billboards';
 import {ContactLayer} from './src/view/vfx/contactLayer';
 import {objectiveMaterial} from './src/view/vfx/objectiveMaterial';
@@ -81,13 +82,32 @@ window.capture=async({kind,progress,blocked,style,masked=true,additive=false})=>
   pool.end();
   return read();
 };
-async function read(){
+const atlasBytes=new Uint8Array(8*8*4);
+for(let i=0;i<64;i++)atlasBytes.set([16+(i%8)*30,16+Math.floor(i/8)*30,160,255],4*i);
+const townMap=new T.DataTexture(atlasBytes,8,8);
+townMap.needsUpdate=true;
+const townMat=lanternAtlasMaterial(townMap),townGeo=new T.PlaneGeometry(2,2);
+const vertexCount=townGeo.attributes.position.count;
+townGeo.setAttribute('aLayer',new T.Float32BufferAttribute(new Float32Array(vertexCount),1));
+townGeo.setAttribute('color',new T.Float32BufferAttribute(Array.from({length:vertexCount},()=>[1,.5,1,.5]).flat(),4));
+for(let i=0;i<vertexCount;i++)townGeo.attributes.uv.setXY(i,2.5,-1.5);
+const townScene=new T.Scene(),townCamera=new T.OrthographicCamera(-1,1,1,-1,.1,10);
+townCamera.position.z=2;townCamera.updateMatrixWorld();townScene.background=new T.Color(0);
+townScene.add(new T.Mesh(townGeo,townMat));
+window.townSample=async(layer,tint)=>{
+  townGeo.attributes.aLayer.array.fill(layer);townGeo.attributes.aLayer.needsUpdate=true;
+  townMat.color.setScalar(tint);townMat.transparent=true;
+  const pixels=atob(await read(townScene,townCamera));
+  const middle=(Math.floor(height/2)*width+Math.floor(width/2))*3;
+  return [...pixels.slice(middle,middle+3)].map(c=>c.charCodeAt(0));
+};
+async function read(drawScene=scene,lens=camera){
   let pixels;
   if(frame){
-    frame.draw(scene,camera,()=>{});
+    frame.draw(drawScene,lens,()=>{});
     pixels=await renderer.readRenderTargetPixelsAsync(target,0,0,width,height);
   }else{
-    renderer.setRenderTarget(target);renderer.render(scene,camera);
+    renderer.setRenderTarget(target);renderer.render(drawScene,lens);
     pixels=new Uint16Array(width*height*4);
     renderer.readRenderTargetPixels(target,0,0,width,height,pixels);
   }
@@ -172,6 +192,12 @@ try {
     }
   }
   assert.deepEqual(await pages[1].evaluate(()=>window.contexts),['webgpu']);
+  for(const [layer,tint] of [[0,1],[27,1],[49,.31],[63,1]]){
+    const expected=[(16+layer%8*30)*.5,(16+Math.floor(layer/8)*30)*.25,80].map(v=>v*tint);
+    const samples=await Promise.all(pages.map(page=>page.evaluate(([l,t])=>window.townSample(l,t),[layer,tint])));
+    for(const rgb of samples)assert.ok(rgb.every((v,i)=>Math.abs(v-expected[i])<2),
+      'Town atlas '+JSON.stringify({layer,tint,expected,rgb}));
+  }
   for (const masked of [false,true]) for (const additive of [false,true]) {
     await pages[1].evaluate(args=>window.capture(args),
       {kind:'circle',progress:.8,blocked:false,style:'placement',masked,additive});

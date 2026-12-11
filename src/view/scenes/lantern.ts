@@ -13,6 +13,14 @@ import { payload, routeDetail } from './route-detail';
 const BURNER_Y = 4.205;
 export const CITADEL_LAMP_Y = 3.88;
 
+// The bake stores the LanternTown material number on each vertex. Use the same
+// gradient before wrapping for both renderers to preserve the facade's mip levels.
+export const lanternAtlasSample = /* glsl */ `
+  vec2 layerCell = vec2(mod(vLayer, 8.), floor(vLayer / 8.));
+  vec2 local = clamp(fract(vMapUv), .002, .998);
+  vec4 townTexel = textureGrad(map, (layerCell + local) / 8., dFdx(vMapUv) / 8., dFdy(vMapUv) / 8.);
+`;
+
 async function readTown(signal: AbortSignal) {
   const r = await fetch('./hd/tallowgate/lantern.mesh.gz', { signal });
   if (!r.ok || !r.body) throw Error(`LanternTown bake: HTTP ${r.status}`);
@@ -60,14 +68,9 @@ async function readTown(signal: AbortSignal) {
   }
   return result;
 }
-export function lanternTown(l: DungeonLayout, root: T.Group, d: Disposer, time: T.IUniform, high = false) {
-  if (typeof window === 'undefined') return;
-  wetPaving(l, root, d, time);
-  const abort = new AbortController();
-  d.add({ dispose: () => abort.abort() });
-  const tile = picture(d, 'lantern-materials');
-  tile.flipY = false;
-  const mat = d.add(new T.MeshBasicMaterial({ map: tile, vertexColors: true, side: T.DoubleSide }));
+export function lanternAtlasMaterial(tile: T.Texture) {
+  const mat = new T.MeshBasicMaterial({ map: tile, vertexColors: true, side: T.DoubleSide });
+  mat.userData.lanternAtlas = true;
   mat.onBeforeCompile = (s) => {
     s.vertexShader =
       'attribute float aLayer;varying float vLayer;\n' +
@@ -76,10 +79,20 @@ export function lanternTown(l: DungeonLayout, root: T.Group, d: Disposer, time: 
       'varying float vLayer;\n' +
       s.fragmentShader.replace(
         '#include <map_fragment>',
-        `vec2 layerCell=vec2(mod(vLayer,8.),floor(vLayer/8.));
-      vec2 local=clamp(fract(vMapUv),.002,.998);diffuseColor*=textureGrad(map,(layerCell+local)/8.,dFdx(vMapUv)/8.,dFdy(vMapUv)/8.);`,
+        `${lanternAtlasSample}\ndiffuseColor *= townTexel;`,
       );
   };
+  return mat;
+}
+
+export function lanternTown(l: DungeonLayout, root: T.Group, d: Disposer, time: T.IUniform, high = false) {
+  if (typeof window === 'undefined') return;
+  wetPaving(l, root, d, time);
+  const abort = new AbortController();
+  d.add({ dispose: () => abort.abort() });
+  const tile = picture(d, 'lantern-materials');
+  tile.flipY = false;
+  const mat = d.add(lanternAtlasMaterial(tile));
   const glass = d.add(mat.clone());
   glass.transparent = true;
   glass.depthWrite = false;

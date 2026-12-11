@@ -12,6 +12,7 @@ await build({stdin:{resolveDir:process.cwd(),contents:`
 import {CanvasTexture,Group,Vector3} from 'three';
 import {DecalPool} from './src/view/decals';
 export {valeBladePose} from './src/view/scenes/vale-meadow';
+export {lanternAtlasSample} from './src/view/scenes/lantern';
 import {GlyphLayer,HealthBars} from './src/view/billboards';
 import {ContactLayer} from './src/view/vfx/contactLayer';
 import {createWardBarrierMaterial} from './src/view/vfx/upstream/linear-extended/materials/WardBarrierMaterial.js';
@@ -56,7 +57,7 @@ export const materials={
     .map(([name,pool])=>[name,pool(parent,1,time).meshes[0].material])),
   charge:chargePool(parent,time).meshes[0].material, impact:impactPool(parent,time).meshes[0].material,
 };`},platform:'node',format:'cjs',bundle:true,outfile:file});
-const {materials,valeBladePose,FOG_PARS_VERTEX,FOG_VERTEX,FOG_PARS_FRAGMENT,FOG_FRAGMENT}=createRequire(import.meta.url)(file);
+const {materials,valeBladePose,lanternAtlasSample,FOG_PARS_VERTEX,FOG_VERTEX,FOG_PARS_FRAGMENT,FOG_FRAGMENT}=createRequire(import.meta.url)(file);
 const programs={};
 for (const [name,material] of Object.entries({...materials,...worldShaders()})) {
   for(const instanced of material.vertexShader.includes('USE_INSTANCING')?[false,true]:[false]){
@@ -110,5 +111,10 @@ const valeBlade=materialStage('valeBlade','vert',`
   void main(){vec3 transformed=position;${valeBladePose}
     gl_Position=vec4(rootPosition+transformed,1.);}`);
 writeFileSync(`${directory}/vale-blade.json`,JSON.stringify(valeBlade)+'\n');
+const lanternAtlas=materialStage('lanternAtlas','frag',`
+  uniform sampler2D map; varying vec2 vMapUv; varying float vLayer;
+  void main(){${lanternAtlasSample}
+    gl_FragColor=townTexel;}`);
+writeFileSync(`${directory}/lantern-atlas.json`,JSON.stringify(lanternAtlas)+'\n');
 writeFileSync(`${directory}/combat-programs.json`,JSON.stringify(programs)+'\n');
 console.log(`Compiled ${Object.keys(programs).length} native combat programs`);

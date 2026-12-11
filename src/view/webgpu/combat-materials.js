@@ -1,8 +1,9 @@
 import { DataTexture, DepthTexture, InstancedInterleavedBuffer, MeshBasicNodeMaterial, MeshLambertNodeMaterial } from 'three/webgpu';
 import { Fn, attribute, cameraPosition, cameraProjectionMatrix, cameraViewMatrix, expression, float, frontFacing, int, instancedDynamicBufferAttribute, mat3, mat4, modelNormalMatrix, modelViewMatrix,
-  modelWorldMatrix, normalLocal, positionGeometry, positionLocal, positionWorld, samplerComparison, screenCoordinate, screenSize, texture, transformNormalToView, uniform, varyingProperty, vec2, vec3, vec4, wgslFn } from 'three/tsl';
+  modelWorldMatrix, normalLocal, positionGeometry, positionLocal, positionWorld, reference, samplerComparison, screenCoordinate, screenSize, texture, transformNormalToView, uniform, varyingProperty, vec2, vec3, vec4, wgslFn } from 'three/tsl';
 import programs from './generated/combat-programs.json';
 import valeBlade from './generated/vale-blade.json';
+import lanternAtlas from './generated/lantern-atlas.json';
 import { shaderKey } from './shader-key';
 import { gunzipSync } from 'fflate';
 import { valeInteriorMaterial } from './vale-interior';
@@ -102,6 +103,15 @@ export function authoredBindings(stage, source, objectUniforms) {
 }
 
 export function combatMaterial(source,object) {
+  if(source.userData.lanternAtlas && source.map){
+    const material=new MeshBasicNodeMaterial({side:source.side,vertexColors:source.vertexColors});
+    material.name='LanternTown atlas';
+    const args=authoredBindings(lanternAtlas,{uniforms:{map:{value:source.map}}});
+    const texel=nativeStage(lanternAtlas)({...args,in_vMapUv:attribute('uv','vec2'),in_vLayer:attribute('aLayer','float')});
+    material.colorNode=vec4(uniform(source.color),1).mul(texel);
+    material.opacityNode=reference('opacity','float',source);
+    return material;
+  }
   if(source.userData.valeInterior)return valeInteriorMaterial(source);
   if(source.userData.valeBladeTime)return valeBladeMaterial(source);
   if(!source.isShaderMaterial)return;
