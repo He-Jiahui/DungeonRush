@@ -132,7 +132,7 @@ export class ParticleSystem {
     geo.setAttribute('aC', this.c);
     geo.setAttribute('aD', this.d);
     geo.setAttribute('aE', this.e);
-    geo.instanceCount = capacity;
+    geo.instanceCount = 0;
     quad.dispose();
     const mat = new THREE.ShaderMaterial({
       vertexShader: VERT,
@@ -161,6 +161,7 @@ export class ParticleSystem {
   ): void {
     if (!Number.isFinite(x + y + z + vx + vy + vz)) return;
     const i = this.head;
+    this.mesh.geometry.instanceCount = Math.max(this.mesh.geometry.instanceCount, i + 1);
     this.alive.add(i);
     this.classes[i] = this.priority;
     this.head = (this.head + 1) % this.cap;
@@ -277,8 +278,18 @@ export class ParticleSystem {
       }
     if (dirty) this.visible.needsUpdate = true;
   }
-  /** upload only the slots written since the last flush */
+  /** Update the draw range and upload the slots written since the last flush. */
   flush(): void {
+    // Trim only the tail so alpha-blended particles keep their original ring order.
+    // Match the shader's float precision at the final visible frame.
+    const geometry = this.mesh.geometry;
+    const now = Math.fround(this.time.value);
+    while (geometry.instanceCount > 0) {
+      const w = (geometry.instanceCount - 1) * 4 + 3;
+      const life = this.b.array[w];
+      if (life > 0 && Math.fround(now - this.a.array[w]) <= life) break;
+      geometry.instanceCount--;
+    }
     if (this.dirtyFrom < 0) return;
     const start = this.dirtyFrom;
     const count = this.dirtyCount;
@@ -305,6 +316,7 @@ export class ParticleSystem {
 
   /** forget all live particles (session change) */
   clear(): void {
+    this.mesh.geometry.instanceCount = 0;
     (this.b.array as Float32Array).fill(0);
     this.b.clearUpdateRanges();
     this.b.needsUpdate = true;
