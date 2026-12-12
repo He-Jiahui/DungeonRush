@@ -42,6 +42,22 @@ const silent = () => {};
 const far = new THREE.DataTexture(new Uint8Array([255,255,255,255]),1,1);
 far.needsUpdate = true;
 
+// Cryo paints these static masks at 2K independently of the baked frost image.
+// Keep the shared texture and sampler, but shrink its backing before the first upload.
+function fitFrostMask(texture) {
+  const image = texture?.image;
+  if (!texture?.isCanvasTexture || !image?.ownerDocument || image.width <= 1024 || !image.height) return;
+  const canvas = image.ownerDocument.createElement('canvas');
+  canvas.width = 1024;
+  canvas.height = Math.max(1, Math.round(image.height * canvas.width / image.width));
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return;
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(image,0,0,canvas.width,canvas.height);
+  texture.image = canvas;
+  texture.needsUpdate = true;
+}
+
 // The source modules use Math.random for geometry and particle emission. Run their synchronous
 // work with a cast-local stream so other players' casts and asynchronous loading don't advance it.
 export class SpellRandom {
@@ -107,6 +123,10 @@ export class SourceSpell {
       }
     } else {
       this.effect = this.manager.cast(this.origin,this.forward,distance,this.key);
+      if (this.family === 'shots' && this.key === 'cryo') {
+        fitFrostMask(this.effect?._textures?.dendriteMap);
+        fitFrostMask(this.effect?._textures?.domeFernMap);
+      }
       if (this.family === 'linear' && this.key === 'meteor' && this.effect?.rock?.isInstancedMesh) {
         this.effect.rock.userData.spellInstanceDraw = 'MeteorDebris';
       }
