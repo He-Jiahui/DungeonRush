@@ -52,6 +52,14 @@ export const nativeGoldenPlugin={
         };
       }`};
     });
+    api.onLoad({filter:/golden-line[/\\]src[/\\]water[/\\]index\.js$/},async({path})=>{
+      // The standalone r187 player inherits Object3D.dispose. Our r185 water meshes
+      // only own their geometry, which the segment already disposes separately.
+      const source=await readFile(path,'utf8');
+      const call='.mesh.dispose()';
+      if(source.split(call).length!==2)throw Error('Unexpected Golden Line water segment cleanup');
+      return {contents:source.replace(call,'.mesh.dispose?.()'),loader:'js'};
+    });
     api.onLoad({filter:/golden-line[/\\]src[/\\]render[/\\]atmosphere\.js$/},async({path})=>({
       contents:(await readFile(path,'utf8')).replace('    refreshEnvironment,','    refreshEnvironment, dispose(){envTarget?.dispose();pmrem.dispose();},'),loader:'js',
     }));

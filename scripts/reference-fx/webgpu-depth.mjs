@@ -182,6 +182,25 @@ async function pixels(blocked){
   for(let i=0;i<data.length;i+=4)if(data[i]||data[i+1]||data[i+2])count++;
   return count;
 }
+window.checkGoldenWater=async()=>{
+  const {openGoldenLine}=await import('/hd/fx-native/goldenline.mjs');
+  const line=await openGoldenLine(frame.renderer,new AbortController().signal,()=>{});
+  try{
+    const {scene,streamer,world,dungeon}=line.ride;
+    const water=scene.children.filter(mesh=>mesh.name==='water');
+    const disposed=water.map(()=>0);
+    let materialDisposed=false;
+    water.forEach((mesh,i)=>{
+      mesh.geometry.addEventListener('dispose',()=>disposed[i]++);
+      mesh.material.addEventListener('dispose',()=>{materialDisposed=true;});
+    });
+    // Seek beyond the entire initial streaming range, then draw the next frame.
+    streamer.setFocus(world.track.zOfS(dungeon.state.sFront)+20000);
+    dungeon.step(1/60);
+    dungeon.render();
+    return {disposed,detached:water.every(mesh=>!mesh.parent),materialDisposed};
+  }finally{line.dispose();}
+};
 window.checkValeFloor=async()=>{
   const {openNativeVale}=await import('/hd/fx-native/unsungvale.mjs');
   let discardDepth=false,showWater=true,readback,onlySurface;
@@ -343,6 +362,7 @@ try {
   assert.equal(emitter.newPipelines,0);
   console.log({softParticleEyeDepth:distances});
   for(const [i,expected] of [3,17,1000].entries())assert.ok(Math.abs(distances[i]-expected)<.04);
+  const golden=process.argv.includes('--golden-water');
   const vale=process.argv.includes('--vale-floor');
   const flora=process.argv.includes('--vale-flora');
   const shadows=process.argv.includes('--vale-shadows');
@@ -357,13 +377,20 @@ try {
     assert.ok(result.overlap>=20 && result.changed>=10 && result.newError<result.oldError);
     assert.equal(result.occludedLeaks,0);
   }
-  const selected=process.argv.slice(2).filter(arg=>!['--msaa','--vale-floor','--vale-flora','--vale-shadows','--ritual-floor','--court-floors','--heel-stone','--warning-cues'].includes(arg));
+  const selected=process.argv.slice(2).filter(arg=>!['--msaa','--golden-water','--vale-floor','--vale-flora','--vale-shadows','--ritual-floor','--court-floors','--heel-stone','--warning-cues'].includes(arg));
   const families=selected.length ? selected : Object.keys(casts);
   const tests=[];
   for(const family of families)for(const [key,id,placement] of casts[family]){
     // These two fixtures exercise an ordinary release. The others explicitly exercise their authored timeline layer.
     const baseCast=id==='tank.br.mill'||id==='mage.ss.well';
     tests.push([id,family,key,baseCast?undefined:placement]);
+  }
+  if(golden){
+    const result=await page.evaluate(()=>window.checkGoldenWater());
+    console.log({goldenWater:result});
+    assert.ok(result.disposed.length>0,'Expected a live water segment at the starting lake');
+    assert.ok(result.disposed.every(count=>count===1));
+    assert.ok(result.detached && !result.materialDisposed);
   }
   if(vale){
     const report=await page.evaluate(()=>window.checkValeFloor());
@@ -395,7 +422,7 @@ try {
     assert.ok(result.above>12 && (result.withoutStone??result.withoutFloorDepth)>0);
     assert.equal(result.covered,0);
   }
-  const catalogue=selected.length||!(vale||flora||shadows||ritual||courts||monument||cues);
+  const catalogue=selected.length||!(golden||vale||flora||shadows||ritual||courts||monument||cues);
   for(const test of catalogue?tests:[]){
     const result=await page.evaluate(args=>window.check(...args),test);
     console.log(result);
