@@ -74,10 +74,37 @@ function driveRide(ride:NativeRide,key:THREE.DirectionalLight,sky:THREE.Hemisphe
   };
 }
 
-export function nativeGoldenLine(content:THREE.Scene,frame:NativeFrame,effects:(camera:THREE.PerspectiveCamera)=>void):StandaloneScene{
+/** The ride has already drawn the meadow when combat starts. Restore the
+ * walkable floor depth underneath its blades, then let actors write their
+ * normal silhouettes before drawing transparent combat cues. */
+export function goldenLineFloor(layout:DungeonLayout, native:boolean) {
+  const positions:number[]=[];
+  const indices:number[]=[];
+  for(let z=0;z<layout.rows;z++) for(let x=0;x<layout.cols;x++) {
+    const i=z*layout.cols+x;
+    positions.push(x+.5,layout.elevation?.[i]??0,z+.5);
+    if(x+1<layout.cols && z+1<layout.rows && [i,i+1,i+layout.cols,i+layout.cols+1].every(j=>!layout.solid[j]))
+      indices.push(i,i+layout.cols,i+1,i+1,i+layout.cols,i+layout.cols+1);
+  }
+  const geometry=new THREE.BufferGeometry();
+  geometry.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
+  geometry.setIndex(indices);
+  geometry.computeVertexNormals();
+  const mat=new THREE.MeshStandardMaterial({color:0x857746,polygonOffset:true,polygonOffsetFactor:2,polygonOffsetUnits:2});
+  if (native) {
+    mat.colorWrite=false;
+    mat.depthFunc=THREE.GreaterDepth;
+  }
+  const ground=new THREE.Mesh(geometry,mat);
+  ground.renderOrder=-1000;
+  return ground;
+}
+
+export function nativeGoldenLine(layout:DungeonLayout,content:THREE.Scene,frame:NativeFrame,effects:(camera:THREE.PerspectiveCamera)=>void):StandaloneScene{
   const abort=new AbortController(), lens=new THREE.PerspectiveCamera();
   const sun=new THREE.DirectionalLight(),sky=new THREE.HemisphereLight();
-  content.add(sun,sun.target,sky);
+  const ground = goldenLineFloor(layout, true);
+  content.add(ground,sun,sun.target,sky);
   let entryTarget:THREE.RenderTarget|undefined;
   let draw:ReturnType<typeof driveRide>|undefined,close:(()=>void)|undefined;
   const overlay=(target:THREE.RenderTarget,source:THREE.PerspectiveCamera)=>{
@@ -111,7 +138,10 @@ export function nativeGoldenLine(content:THREE.Scene,frame:NativeFrame,effects:(
       draw?.(camera,dt,t);
     },
     resize(){/* driveRide updates the source lens and cascades as the game camera changes. */},
-    dispose(){abort.abort();close?.();content.remove(sun,sun.target,sky);sun.dispose();sky.dispose();}
+    dispose(){
+      abort.abort();close?.();content.remove(ground,sun,sun.target,sky);
+      ground.geometry.dispose();ground.material.dispose();sun.dispose();sky.dispose();
+    }
   };
 }
 
@@ -134,21 +164,8 @@ export function createGoldenLineScene(layout:DungeonLayout, content:THREE.Scene,
   let native: Backdrop | undefined, drawRide:ReturnType<typeof driveRide>|undefined;
   let graphics:StandaloneGraphics|undefined;
   let fxaa:CanvasFxaa|undefined;
-  const positions:number[]=[];
-  const indices:number[]=[];
-  for(let z=0;z<layout.rows;z++) for(let x=0;x<layout.cols;x++) {
-    const i=z*layout.cols+x;
-    positions.push(x+.5,layout.elevation?.[i]??0,z+.5);
-    if(x+1<layout.cols && z+1<layout.rows && [i,i+1,i+layout.cols,i+layout.cols+1].every(j=>!layout.solid[j]))
-      indices.push(i,i+layout.cols,i+1,i+1,i+layout.cols,i+layout.cols+1);
-  }
-  const geometry=new THREE.BufferGeometry();
-  geometry.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
-  geometry.setIndex(indices);
-  geometry.computeVertexNormals();
-  const mat=new THREE.MeshStandardMaterial({color:0x857746,polygonOffset:true,polygonOffsetFactor:2,polygonOffsetUnits:2});
-  const ground=new THREE.Mesh(geometry,mat);
-  ground.renderOrder=-1000;
+  const ground = goldenLineFloor(layout, false);
+  const {geometry, material:mat} = ground;
   const key=new THREE.DirectionalLight(0xffe5ba,2.2), sky=new THREE.HemisphereLight(0xdde4ef,0xb9a578,1.3);
   key.position.set(40,30,65);
   content.add(ground,key,sky,key.target);

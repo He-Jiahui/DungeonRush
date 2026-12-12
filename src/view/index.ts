@@ -306,7 +306,7 @@ class View implements IView {
       if(L.dungeonId==='scene.lanterntown'){
         this.standaloneScene=nativeLanternTown(this.scene,frame,this.appliedQuality,camera=>this.fx?.drawNativeSpells(frame,camera));
       }else if(L.dungeonId==='scene.golden-line'){
-        this.standaloneScene=nativeGoldenLine(this.scene,frame,camera=>this.fx?.drawNativeSpells(frame,camera));
+        this.standaloneScene=nativeGoldenLine(L,this.scene,frame,camera=>this.fx?.drawNativeSpells(frame,camera));
       }else if(L.dungeonId==='scene.unsung-vale'){
         this.standaloneScene=nativeUnsungVale(this.scene,frame,this.appliedQuality,camera=>this.fx?.drawNativeSpells(frame,camera));
       }else if(L.dungeonId==='scene.stonehenge-solstice'||L.dungeonId==='scene.night-watch'){

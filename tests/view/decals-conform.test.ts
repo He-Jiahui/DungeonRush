@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import type { DungeonLayout } from '../../src/core/types';
 import { buildLayout } from '../../src/run/layout';
 import { groundOf, groundY } from '../../src/view/ground';
+import { goldenLineFloor } from '../../src/view/scenes/golden-line';
 import {
   DK, DS, DecalPool, buildConformGrid, conformHeightAt, cullConformIndices, drawnFloorAt, floorModel, floorVariesUnder, rectBox, shapeRect,
   type Box, type ConformGrid, type ShapeRect,
@@ -12,6 +13,25 @@ import { installTestContent } from '../run/helpers';
 
 installTestContent();
 
+test('Golden Line replaces foreground grass depth on walkable floor before drawing actors', () => {
+  const layout = buildLayout('scene.golden-line', 241);
+  const floor = goldenLineFloor(layout, true);
+  const fallback = goldenLineFloor(layout, false);
+  assert.equal(floor.material.colorWrite, false);
+  assert.equal(floor.material.depthWrite, true);
+  assert.equal(floor.material.depthFunc, THREE.GreaterDepth);
+  assert.equal(floor.material.transparent, false);
+  assert.ok(floor.renderOrder < new THREE.Group().renderOrder);
+  assert.ok(floor.geometry.index!.count > 0);
+  assert.equal(fallback.material.depthFunc, THREE.LessEqualDepth);
+  assert.deepEqual(floor.geometry.index!.array, fallback.geometry.index!.array);
+  for (const index of floor.geometry.index!.array) assert.ok(!layout.solid[index]);
+  for (const mesh of [floor, fallback]) {
+    mesh.geometry.dispose();
+    mesh.material.dispose();
+  }
+});
+
 test('entry samples cover both blend modes before a hazard changes the decal mask', () => {
   const pool = new DecalPool(new THREE.Group(), 1, {value:0});
   const samples = pool.shaderSamples();
@@ -19,7 +39,7 @@ test('entry samples cover both blend modes before a hazard changes the decal mas
   for (const fragment of [active.masked.fragmentShader, active.unmasked.fragmentShader]) {
     const variants = samples.filter(mesh => mesh.material.fragmentShader === fragment);
     assert.deepEqual(variants.map(({material}) => [material.blending, material.depthTest]), [
-      [THREE.NormalBlending, true], [THREE.AdditiveBlending, true], [THREE.NormalBlending, false],
+      [THREE.NormalBlending, true], [THREE.AdditiveBlending, true],
     ]);
     for (const {material} of variants) {
       assert.equal(material.uniforms.uMasks, pool.maskUniforms.uMasks);
@@ -33,7 +53,7 @@ test('entry samples cover both blend modes before a hazard changes the decal mas
   pool.dispose();
 });
 
-test('telegraphs and placement ignore grass depth through mask changes and reset when reused', () => {
+test('telegraphs and placement keep actor depth through mask changes and reset when reused', () => {
   const pool = new DecalPool(new THREE.Group(), 1, {value:0});
   const color = new THREE.Color();
   const hazard = {shape:{kind:'circle' as const, pos:{x:0,z:0}, yaw:0, radius:3}, priority:0};
@@ -52,7 +72,7 @@ test('telegraphs and placement ignore grass depth through mask changes and reset
     const mesh = draw(style, {hostile:true});
     for (const masks of [[hazard], []]) {
       pool.setMasks(masks);
-      assert.equal(mesh.material.depthTest, false);
+      assert.equal(mesh.material.depthTest, true);
       assert.equal(mesh.material.depthWrite, false);
       assert.equal(mesh.userData.afterSourceSpells, true);
     }
