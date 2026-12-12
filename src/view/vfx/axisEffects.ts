@@ -2,6 +2,7 @@ import type {ClarityGovernor} from '../clarity';
 import {PropagationLayer} from './propagationLayer';
 import {EffectMasks} from './materialMasks';
 import {CastSurfaces,isCastSurface} from './castSurfaces';
+import {CastLight} from './castLight';
 import {FlightWake,projectileFlightY} from './flightWake';
 import {playerSignature} from '../signatureLayer';
 import {hashStr} from '../util';
@@ -61,7 +62,9 @@ export class AxisEffects {
   ) {
     const camera=d.camera?.camera??source.viewCamera;
     this.propagation=new PropagationLayer(d.parent,floor,camera);
-    this.surfaces=new CastSurfaces(d.parent,floor,camera);
+    const light=d.camera && new CastLight(d.parent,d.camera.camera,d.settings(),
+      (p,r)=>(this.clarity?.overlap(p,r)??2)===2,()=>{if(d.renderer)d.renderer.shadowMap.needsUpdate=true;});
+    this.surfaces=new CastSurfaces(d.parent,floor,camera,light);
     // Native pipelines include blend state. Warm the pigment and light draws at entry.
     this.pigmentSample.material.blending=THREE.NormalBlending;
     this.emitterSample.add(this.pigmentSample);
@@ -189,10 +192,10 @@ export class AxisEffects {
     }
     for (const pool of Object.values(this.pools ?? {})) pool.begin();
     const settings=this.d.settings(),quota=settings.fxDensity==='essential'?8:settings.quality==='low'?14:30;
-    this.surfaces.begin(dt,settings);
+    const theme=w.layout?.theme;
+    this.surfaces.begin(dt,settings,theme);
     // Keep school hues recognizable. Pigment borrows a little sky and ground colour;
     // luminous cores keep the caster's palette. The object editor uses a neutral stage.
-    const theme=w.layout?.theme;
     if(theme)this.bounce.setHex(theme.key).lerp(this.groundTint.setHex(theme.floor),.35).multiplyScalar(.46).addScalar(.54);
     else this.bounce.setRGB(1,1,1);
     let emitted=0;

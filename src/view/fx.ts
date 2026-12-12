@@ -192,7 +192,7 @@ export class FxSystem {
 
   constructor(readonly d: FxDeps) {
     this.contacts=new ContactLayer(d.parent);
-    this.fragments=new ImpactFragments(d.parent);
+    this.fragments=new ImpactFragments(d.parent,(x,z)=>this.ground(x,z));
     this.referenceCasts = new ReferenceCasts(d.parent, (x,z) => this.ground(x,z), this.clarity,d.camera.camera);
     this.axisEffects=new AxisEffects(d,this.referenceCasts,(x,z)=>this.ground(x,z),this.clarity);
     this.nativeTimeline=new ReferenceTimeline(d.parent,(x,z)=>this.ground(x,z),this.axisEffects.surfaces);
@@ -542,7 +542,7 @@ export class FxSystem {
                 }
                 const count=this.d.settings().quality==='low'?Math.min(5,timeline.fragments):timeline.fragments;
                 this.fragments.burst(x,stone?floor+.22:p.y,z,yaw,stone,
-                  stone?0xd09c68:(look?.color??SCHOOL_COLOR[ev.school]),count,ev.castId??ev.targetId,this.ground);
+                  stone?C3.setHex(world.layout.theme.floor).lerp(WHITE,.18).getHex():(look?.color??SCHOOL_COLOR[ev.school]),count,ev.castId??ev.targetId);
                 if(stone){
                   this.shock(x,z,size*.68,0xe6aa64,.42,.19,0,gain);
                   this.shock(x,z,size*.83,0xab764c,.50,.13,.075,gain*.72);
@@ -627,7 +627,7 @@ export class FxSystem {
           this.shell(x,p.y,z,.62,SHIELD_COLOR,.3,true,light);
         } else if (ev.phase === 'break') {
           this.contacts.spawn('frost',p.x,p.y,p.z,2.25,.32,light,2);
-          this.fragments.burst(p.x,p.y,p.z,0,false,SHIELD_COLOR,8,ev.targetId,this.ground);
+          this.fragments.burst(p.x,p.y,p.z,0,false,SHIELD_COLOR,8,ev.targetId);
           A.burst(p.x,p.y,p.z,C1.setHex(SHIELD_COLOR).multiplyScalar(light),8,3.1,SHARD,{radius,up:.18});
         } else if(ev.phase==='gain') {
           this.contacts.spawn('shield',p.x,p.y,p.z,2.2,.44,light,2);

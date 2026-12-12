@@ -1,8 +1,10 @@
 import * as T from 'three';
-import type { School, Settings } from '../../core/types';
+import type { School, Settings, ThemeDef } from '../../core/types';
+import { atmosphereLook, atmosphereOpacity } from '../atmosphere';
 import type { GroundFn } from '../ground';
 import { beadRow, castFilm, filmRow, filmV, fleckRow } from './castFilm';
 import type { FlightWake } from './flightWake';
+import type { CastLight } from './castLight';
 
 export type SurfaceKind = 'slash'|'ring'|'charge';
 type DrawKind=SurfaceKind|'impact';
@@ -40,7 +42,12 @@ class Surface {
     this.geometry.setIndex(this.indices);this.geometry.setDrawRange(0,0);
     const options={map,vertexColors:true,transparent:true,depthWrite:false,side:T.DoubleSide,forceSinglePass:true};
     const material=kind==='ring'?new T.MeshLambertMaterial({...options,emissiveMap:map}):new T.MeshBasicMaterial(options);
-    if(kind==='charge')material.blending=T.AdditiveBlending;
+    if(kind==='charge'){
+      material.blending=T.AdditiveBlending;
+      // Additive emission loses energy in haze. Adding the scene's fog colour to
+      // each overlapping filament would instead make the haze itself brighter.
+      material.fog=false;
+    }
     this.mesh=new T.Mesh(this.geometry,material);
     this.mesh.name='Timeline '+kind+' surface';this.mesh.renderOrder=kind==='slash'?30:kind==='ring'?33:32;
     this.mesh.receiveShadow=kind==='ring';this.mesh.frustumCulled=false;
@@ -148,7 +155,7 @@ class Surface {
     }
     this.strip(0,n,2);
   }
-  private charge(pose:T.Object3D,s:SurfaceStyle,row:number){
+  private charge(pose:T.Object3D,s:SurfaceStyle,row:number,previewWash:boolean){
     const center=pose.position,k=Math.abs(pose.scale.x), t=s.phase;
     const radius=k*(s.wake ? .36 : .27+.27*smooth(t,0,.83)),floor=this.ground(center.x,center.z), height=center.y-floor;
     const motion=s.reducedMotion?0:t,seed=(s.seed%17)*.37;
@@ -178,8 +185,8 @@ class Surface {
       this.vertex(this.v,x,y,beadRow,s,1.78,.30,contact);
     }
     this.tri(base,base+1,base+2); this.tri(base+1,base+3,base+2);
-    // A diffuse reflection on nearby stone. No sharp perimeter mistaken for a second warning.
-    if(s.spill&&height>=-.03&&height<1.65&&s.school!=='physical'){
+    // The isolated object preview has an unlit grid in place of game receivers.
+    if(previewWash&&s.spill&&height>=-.03&&height<1.65&&s.school!=='physical'){
       const base=this.verts, r=Math.min(1.05,.28+.38*height+radius), gain=.21*(1-smooth(height,.25,1.65));
       for(let y=0;y<3;y++)for(let x=0;x<3;x++){
         this.v.set(center.x+(x-1)*r,0,center.z+(y-1)*r);
@@ -221,18 +228,18 @@ class Surface {
     }
     this.tri(base,base+1,base+2);this.tri(base+1,base+3,base+2);
   }
-  draw(pose:T.Object3D,style:SurfaceStyle,camera?:T.Camera){
+  draw(pose:T.Object3D,style:SurfaceStyle,camera?:T.Camera,previewWash=false,transmission=1){
     this.verts=this.faces=0;this.cameraPosition=camera?.position;
     this.peak=Math.max(style.color.r,style.color.g,style.color.b);
     const row=filmRow(style.school),m=this.mesh.material;
-    m.opacity=Math.min(1,Math.max(0,style.gain));
+    m.opacity=Math.min(1,Math.max(0,style.gain))*transmission;
     if(m instanceof T.MeshLambertMaterial)m.emissive.copy(style.color).multiplyScalar(.26);
     if(this.kind==='ring')this.ring(pose,style,row);
     else if(this.kind==='slash')this.slash(pose,style,row);
     else {
       if(camera){this.right.setFromMatrixColumn(camera.matrixWorld,0);this.up.setFromMatrixColumn(camera.matrixWorld,1);this.eye.subVectors(camera.position,pose.position).normalize();}
       else{this.right.set(1,0,0);this.up.copy(localUp);this.eye.set(0,0,1);}
-      if(this.kind==='impact')this.impact(pose,style,row);else this.charge(pose,style,row);
+      if(this.kind==='impact')this.impact(pose,style,row);else this.charge(pose,style,row,previewWash);
     }
     this.geometry.setDrawRange(0,this.faces);
     for(const attr of [this.positions,this.colors,this.uv,this.normals,this.indices]){
@@ -251,7 +258,9 @@ export class CastSurfaces {
   private readonly used={slash:0,ring:0,charge:0,impact:0};
   private readonly hits:Hit[]=[];
   private film?:T.DataTexture;
-  constructor(private parent:T.Object3D, private floor:GroundFn,private camera?:T.Camera){}
+  private theme?:ThemeDef;
+  private air?:ReturnType<typeof atmosphereLook>;
+  constructor(private parent:T.Object3D, private floor:GroundFn,private camera?:T.Camera, private light?:CastLight){}
   hit(x:number,y:number,z:number,yaw:number,school:School,color:number,size:number,gain:number,stone:boolean,life:number,seed:number){
     const old=this.hits.find(h=>h.age>=h.life);
     if(!old && this.hits.length>=capacities.impact)return;
@@ -261,7 +270,9 @@ export class CastSurfaces {
     h.age=0;h.life=life;h.pose.position.set(x,y,z);h.pose.rotation.y=yaw;h.pose.scale.setScalar(size);h.pose.updateMatrix();
     h.style.color.setHex(color);Object.assign(h.style,{school,gain,grounded:stone,seed});
   }
-  begin(dt=0,settings?:Settings){
+  begin(dt=0,settings?:Settings,theme?:ThemeDef){
+    if(this.theme!==theme){this.theme=theme;this.air=theme?atmosphereLook(theme):undefined;}
+    if(settings)this.light?.begin(dt,settings);else this.light?.clear();
     this.used.slash=this.used.ring=this.used.charge=this.used.impact=0;
     for(const h of this.hits){
       if(h.age>=h.life)continue;
@@ -280,10 +291,20 @@ export class CastSurfaces {
     const i=this.used[kind];if(i>=capacities[kind]||style.gain<=0||Math.abs(pose.scale.x)<1e-5)return false;
     const surface=this.slot(kind,i);
     this.used[kind]++;if(!surface.mesh.parent)this.parent.add(surface.mesh);
-    surface.draw(pose,style,this.camera);return true;
+    let transmission=1;
+    if(kind==='charge'||kind==='impact'){
+      const p=pose.position, floor=this.floor(p.x,p.z);
+      this.light?.offer(kind,pose,style,floor);
+      if(kind==='charge'&&this.air&&this.camera){
+        const eye=this.camera.position;
+        transmission=1-atmosphereOpacity(this.air,floor+this.air.heightBase,eye.y,p.y,eye.distanceTo(p)).opacity;
+      }
+    }
+    surface.draw(pose,style,this.camera,!this.light,transmission);
+    return true;
   }
-  end(){for(const kind of ['slash','ring','charge','impact'] as const){const slots=this.slots[kind];
+  end(){this.light?.end();for(const kind of ['slash','ring','charge','impact'] as const){const slots=this.slots[kind];
     for(let i=this.used[kind];i<slots.length&&slots[i].mesh.parent;i++)slots[i].mesh.removeFromParent();}}
   clear(){for(const hit of this.hits)hit.age=hit.life;this.begin();this.end();}
-  dispose(){for(const slots of Object.values(this.slots))for(const slot of slots)slot.dispose();this.film?.dispose();}
+  dispose(){this.light?.dispose();for(const slots of Object.values(this.slots))for(const slot of slots)slot.dispose();this.film?.dispose();}
 }
