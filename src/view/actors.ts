@@ -7,6 +7,7 @@ import {poseBaked} from '../objects/retargetMotion';
 import {axes as importedAxes,liveClips as activeClips,clipTime as startTime,phaseTime as actionTime} from '../timeline/axis';
 import { applyPaintedSurface } from '../art/paintedSurface';
 import { characterRelief, floorBounce } from './characterRelief';
+import { addFootContacts } from './footContact';
 import { axisPose, BeastMotion, CharacterMotion } from './characterMotion';
 import { ClothMotion } from './cloth';
 import { ActorContour, contourBudget, contourPigment, type ContourMode } from './actorContour';
@@ -343,6 +344,10 @@ export class ActorView {
     if(this.nativeRig?.joints!==joints)this.nativeRig={joints,scale,hipY:joints.hips?.position.y??0};
   }
   clearNativeMotion():void {this.nativeRig=null;this.nativeFocus=undefined;this.outline.setSource(this.imported?.root ?? this.body);}
+  footContacts(target: THREE.InstancedMesh, ground: GroundFn) {
+    if (this.imported || !this.body.castShadow || this.tilt.position.y > .1) return;
+    addFootContacts(target, this.tpl, this.bones, this.nativeRig?.joints, this.group.scale.x, this.gy, ground);
+  }
   socket(which: 'handR' | 'handL' | 'head', out: THREE.Vector3): THREE.Vector3 {
     const name=unitObject(this.definitionId)?.socketBones?.[which];
     const bound=name&&this.imported?.bones.find(b=>b.name===name);
@@ -762,6 +767,8 @@ class GhostPool {
   }
 }
 
+const BODY_SHADOWS = 160, CONTACT_ACTORS = 12;
+
 /** owns every entity's visual; reads the world, never writes it */
 export class ActorManager {
   readonly views = new Map<number, ActorView>();
@@ -780,6 +787,7 @@ export class ActorManager {
   private readonly frost = () => this.frostMap ??= artMap(this.artOwner, 'overlay.frost');
   readonly ghosts: GhostPool;
   private readonly blobs: THREE.InstancedMesh;
+  private bodyShadows = 0;
   private readonly blobTex: THREE.CanvasTexture;
   private readonly seen = new Set<number>();
   private started = false;
@@ -802,9 +810,13 @@ export class ActorManager {
     this.guardLiveryBudget = settings.quality === 'low' || scale <= .8 ? 0 : settings.quality === 'high' && scale >= .99 ? 6 : 3;
     const mode: ContourMode = settings.actorContour ?? 'soft';
     let budget = contourBudget(settings.quality, scale, mode);
+    // The pose and camera are final here, including replacement guards. Share the
+    // visibility and priority pass, but contacts remain independent of the ink switch.
+    let contacts = this.low || scale <= .8 ? 0 : settings.quality === 'high' && scale >= .99 ? CONTACT_ACTORS : 4;
+    this.blobs.count = this.bodyShadows;
     for (const outline of this.outlined) outline.hide();
     this.outlined.length = 0;
-    if (!budget) return;
+    if (!budget && !contacts) return;
     const candidates = this.contourCandidates;
     candidates.length = 0;
     this.contourFrustum.setFromProjectionMatrix(_m.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse), camera.coordinateSystem);
@@ -823,8 +835,14 @@ export class ActorManager {
       candidates.push({actor,entity:e,priority,distance});
     }
     candidates.sort((a,b) => a.priority - b.priority || a.distance - b.distance || a.actor.id - b.actor.id);
-    for (const {actor,entity} of candidates) {
-      if (!budget) break;
+    for (const {actor,entity,distance} of candidates) {
+      if (contacts && distance < (actor.topH() * 7) ** 2) {
+        const count = this.blobs.count;
+        actor.footContacts(this.blobs, this.ground);
+        if (this.blobs.count > count) contacts--;
+      }
+      if (!budget && !contacts) break;
+      if (!budget) continue;
       const pigment = contourPigment(actor.id === player.id, entity.team, entity.tier);
       budget -= actor.outline.show(mode,pigment,actor.topH(),budget);
       this.outlined.push(actor.outline);
@@ -844,7 +862,7 @@ export class ActorManager {
     this.blobTex = makeRadialTexture(64, 1.6);
     const blobGeo = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
     const blobMat = new THREE.MeshBasicMaterial({ map: this.blobTex, color: 0x000000, transparent: true, opacity: 0.55, depthWrite: false });
-    this.blobs = new THREE.InstancedMesh(blobGeo, blobMat, 160);
+    this.blobs = new THREE.InstancedMesh(blobGeo, blobMat, BODY_SHADOWS + 2 * CONTACT_ACTORS);
     this.blobs.frustumCulled = false;
     this.blobs.renderOrder = 2;
     this.blobs.count = 0;
@@ -858,6 +876,7 @@ export class ActorManager {
   reset(): void {
     for (const v of this.views.values()) v.dispose();
     this.views.clear();
+    this.blobs.count = this.bodyShadows = 0;
     this.outlined.length = this.contourCandidates.length = 0;
     this.ghosts.clear();
     this.started = false;
@@ -947,7 +966,7 @@ export class ActorManager {
         }
       }
 
-      if (v.body.castShadow && v.group.visible && blobCount < 160) {
+      if (v.body.castShadow && v.group.visible && blobCount < BODY_SHADOWS) {
         const r = Math.max(0.35, e.radius) * 2.6 * (v.tpl.archetype === 'floater' || v.tpl.archetype === 'swarm' ? 0.8 : 1);
         _m.compose(_v.set(v.x, v.gy + 0.012, v.z), _q.identity(), _s.set(r, 1, r));
         this.blobs.setMatrixAt(blobCount++, _m);
@@ -980,7 +999,7 @@ export class ActorManager {
         }
       }
     }
-    this.blobs.count = blobCount;
+    this.blobs.count = this.bodyShadows = blobCount;
     this.blobs.instanceMatrix.needsUpdate = true;
     for (const [id, v] of this.views) {
       if (!this.seen.has(id)) {
@@ -997,6 +1016,7 @@ export class ActorManager {
     this.ghosts.dispose();
     this.artOwner.dispose();
     this.blobs.removeFromParent();
+    this.blobs.dispose();
     this.blobs.geometry.dispose();
     (this.blobs.material as THREE.Material).dispose();
     this.blobTex.dispose();
