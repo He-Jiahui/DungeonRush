@@ -327,7 +327,7 @@ class View implements IView {
       this.referenceScene = new GreyWolfScene(this.scene, native?.renderer ?? this.renderer!, L, this.appliedQuality,
         this.postShaders, this.fx?.shaderSamples() ?? [],native,
         native ? camera=>this.fx?.drawNativeSpells(native,camera) : undefined,this.settings?.textureDetail);
-      if(native && (L.dungeonId==='dg.crags' || L.dungeonId==='dg.reliquary')){
+      if(native && (L.dungeonId==='dg.crags' || L.dungeonId==='dg.reliquary' || L.dungeonId==='dg.steppe')){
         const sun=this.referenceScene.gfx.scene.getObjectByName('sun') as THREE.DirectionalLight | undefined;
         if(sun?.isDirectionalLight)native.shaftSun=sun;
       }
