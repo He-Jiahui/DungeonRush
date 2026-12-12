@@ -26,12 +26,17 @@ try {
     const issues = [];
     page.on('pageerror', e => issues.push(e.message));
     await page.route('**/build/main.js', route => route.fulfill({contentType:'text/javascript',body:fixture.outputFiles[0].text}));
-    await page.addInitScript(() => {
+    const quality = width === 1280 ? 'high' : 'low';
+    await page.addInitScript(quality => {
       const items=['wpn.wardmaul','arm.sunwovenrobe','chm.keen','rlc.chalice'];
       const inventory=items.map((baseId,i)=>({uid:`icon-fixture-${i}`,baseId,ilvl:18+i,rarity:['common','rare','epic','mythic'][i]}));
-      localStorage.setItem('dungeonrush.profile.v1',JSON.stringify({version:1,inventory,shards:82,roles:{mage:{level:8}},lastClass:'mage'}));
-    });
+      localStorage.setItem('dungeonrush.profile.v1',JSON.stringify({version:1,inventory,shards:82,roles:{mage:{level:8}},lastClass:'mage',
+        settings:{quality,deviceQuality:false}}));
+    },quality);
+    const originals = [];
+    page.on('request', request => { if (/\/hd\/ui-(skills|status)\//.test(request.url())) originals.push(request.url()); });
     await page.goto(url);
+    await page.waitForFunction(()=>window.__omGame?.getState().phase==='hub');
     const hub = tab => page.evaluate(tab=>window.__omGame.sendAction('hubSelect',{tab,classKey:'mage',spec:1}),tab);
     const shot = async (name,selector) => {
       const target=page.locator(selector).first(); await target.waitFor({state:'visible'});
@@ -48,12 +53,18 @@ try {
     await page.locator('.dr-pool summary').first().click();await shot('spec-pool','.dr-pool[open] .dr-tip-body');
     await hub('talents');await shot('talents','.dr-talent');
     await hub('gear');assert.equal(await page.locator('.dr-inv-grid .dr-item').count(),4);await shot('gear','.dr-inv-grid');
+    assert.deepEqual(originals, []);
     await page.evaluate(()=>window.__omGame.sendAction('startRun',{classKey:'mage',spec:1,partyMode:'solo',seed:248}));
     await page.locator('.dr-enter').click();
     await page.evaluate(()=>{
       const s=window.captureApp.session;
-      for (const id of ['st.ignited','st.bared']) s.world.applyStatus(s.player,id,{duration:24,stacks:2});
+      for (const id of ['st.ignited','st.bared','st.src.courtyard.pace']) s.world.applyStatus(s.player,id,{duration:24,stacks:2});
     });
+    const edition = quality === 'high' ? 'original' : 'base';
+    await page.locator(`.dr-hud .dr-slot .dr-art[data-edition="${edition}"]`).first().waitFor();
+    await page.locator(`.dr-player-st [data-icon="status.st.ignited"][data-edition="${edition}"]`).waitFor();
+    await page.locator('.dr-player-st [data-icon="status.st.src.courtyard.pace"][data-loaded]').waitFor();
+    assert.equal(originals.length, quality === 'high' ? 5 : 0);
     await shot('hud','.dr-slot-basic');
     await page.evaluate(()=>{
       const app=window.captureApp;
@@ -63,11 +74,15 @@ try {
     });
     await shot('results-loot','.dr-loot-card');assert.deepEqual(issues,[]);await page.close();
   }
-  const page=await browser.newPage();
-  await page.route('**/atlas_skills.webp',r=>r.abort());
-  await page.route('**/hd/ui-skills/**',r=>r.abort());
-  await page.goto(url);await page.getByRole('tab',{name:'Class Skills',exact:true}).click();
-  await page.waitForFunction(()=>document.querySelector('.dr-kit-icon .dr-art')?.textContent?.trim());
-  assert.ok(await page.locator('.dr-role-card img').first().evaluate(el=>el.complete && el.naturalWidth>0));
-  console.log('Desktop/narrow captures complete; a failed skill atlas restored the legacy icon while the class atlas stayed visible.');
+  for (const offline of [false,true]) {
+    const page=await browser.newPage();
+    await page.route('**/atlas_skills.webp',r=>r.abort());
+    if (offline) await page.route('**/hd/ui-skills/**',r=>r.abort());
+    await page.goto(url);await page.locator('[data-k="tab-skills"]').click();
+    if (offline) await page.waitForFunction(()=>[...document.querySelectorAll('.dr-kit-icon .dr-art')].some(el=>el.textContent.trim()));
+    else await page.locator('.dr-kit-icon [data-edition="original"]').first().waitFor();
+    assert.ok(await page.locator('.dr-role-card img').first().evaluate(el=>el.complete && el.naturalWidth>0));
+    await page.close();
+  }
+  console.log('Desktop and narrow icons, HD request budgets, original recovery and offline glyphs verified.');
 } finally {await browser?.close();server.kill();}

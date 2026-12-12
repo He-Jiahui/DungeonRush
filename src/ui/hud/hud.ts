@@ -94,6 +94,8 @@ export class Hud {
 
   bind(session: ISessionView): void {
     this.bound = session;
+    const settings = this.ctx.app.profile.settings;
+    this.el.toggleAttribute('data-hd-icons', settings.quality === 'high' && settings.textureDetail !== 'compact');
     this.player.bind(session);
     this.runPanel.bind(session);
     const bossId = session.run.bossId;

@@ -13,6 +13,14 @@ const icons: Record<string, {atlas: string; x: number; y: number; w: number; h: 
 const atlases: Record<string, {w: number; h: number}> = manifest.atlases;
 const provenance = JSON.parse(readFileSync(new URL('../../assets/icons/PROVENANCE.json', import.meta.url), 'utf8'));
 
+test('every base atlas ships as a WebP under 256 KB', () => {
+  for (const atlas of Object.keys(atlases)) {
+    const bytes = readFileSync(new URL(`../../assets/icons/${atlas}.webp`, import.meta.url));
+    assert.equal(bytes.toString('ascii', 8, 12), 'WEBP', atlas);
+    assert.ok(bytes.length < 256_000, `${atlas}: ${bytes.length} bytes`);
+  }
+});
+
 test('the optional UI editions reproduce the original skill and status WebPs',()=>{
   for(const [name,count,sha] of [
     ['skills',3,'51faa6d1dd97104ed03e87eb2a4ef3b6cc2cdf0eda99a37a1247de296760e7ff'],

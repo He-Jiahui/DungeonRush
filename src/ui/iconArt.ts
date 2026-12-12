@@ -64,14 +64,15 @@ export function iconArt(id: string, fallback: string | (() => Node) = ''): HTMLS
     el.dataset.loaded = 'true';
     el.dataset.edition = source === url ? 'base' : 'original';
   };
-  // Show the local atlas immediately while the original arrives. A slow base
-  // decode must never replace an original that is already on screen.
-  const original = kind ? originalAtlas(kind) : Promise.resolve(undefined);
-  void original.then(source=>{if(source) apply(source);});
-  void load(url).then(async ok=>{
-    if(el.dataset.edition === 'original') return;
-    if(ok) apply(url);
-    else if(!await original) el.replaceChildren(typeof fallback === 'function' ? fallback() : fallback);
+  // The icon has been mounted by the time the decode settles. Keep the full
+  // sheets out of menus and compact HUDs unless the base image failed.
+  void load(url).then(async ok => {
+    if (ok) apply(url);
+    if (kind && (!ok || el.closest('[data-hd-icons]'))) {
+      const original = await originalAtlas(kind);
+      if (original) return apply(original);
+    }
+    if (!ok) el.replaceChildren(typeof fallback === 'function' ? fallback() : fallback);
   });
   return el;
 }
