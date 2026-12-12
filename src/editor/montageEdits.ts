@@ -1,5 +1,6 @@
 import type {Notify,Segment,SkillMontage} from '../montage/model';
 import {sectionEnd} from '../montage/model';
+import {releaseTime,setEffectStart,trimEffect} from './clipTiming';
 
 export const frame=(s:number)=>Math.round(s*60);
 export const items=(m:SkillMontage)=>[...m.notifies,...m.slots.flatMap(s=>s.segments)];
@@ -17,11 +18,48 @@ export function moveBoundary(m:SkillMontage,i:number,to:number,ripple:boolean){
   const warp=(s:number)=>s>=start?s+diff:Math.min(s,t);
   for(const n of items(m)){
     if('on' in n&&n.on)continue;
+    if('class'in n&&n.fx){
+      setEffectStart(m,n,warp(n.at+Number(n.params?.delay??0)));
+      continue;
+    }
     const at=warp(n.at);
     if(n.duration!==undefined)n.duration=Math.max(0,warp(n.at+n.duration)-at);
     n.at=at;
   }
-  for(const c of m.curves??[])for(const key of c.keys)key.x=warp(key.x);
+  for(const c of m.curves??[]){
+    for(const key of c.keys)key.x=warp(key.x);
+    c.keys=c.keys.filter((k,i)=>!c.keys[i+1]||k.x<c.keys[i+1].x);
+  }
+}
+
+/** Remove time, including the last recovery span. Keep the zero-length boundary for graph references. */
+export function collapsePhase(m:SkillMontage,id:string){
+  const i=m.sections.findIndex(s=>s.id===id);if(i<0)return;
+  const section=m.sections[i],end=sectionEnd(m,i);
+  if(section.tag==='channel'){
+    m.notifies=m.notifies.filter(n=>!(n.class==='Pulse'&&n.at>=section.start&&n.at<end)&&n.on?.event!=='pulse');
+  }
+  // An end boundary makes a final phase follow exactly the same ripple rules as a middle phase.
+  const last=i===m.sections.length-1;
+  if(last)m.sections.push({id:'',name:'',start:end});
+  moveBoundary(m,i+1,section.start,true);
+  if(last)m.sections.pop();
+  if(section.tag==='windup')delete section.minSeconds;
+}
+
+export function deleteLane(m:SkillMontage,lane:string){
+  const gone=new Set<string>();
+  for(const n of m.notifies){
+    if(n.track===lane)gone.add(n.key);
+    if(n.payload)n.payload=n.payload.filter(p=>{
+      if(p.track===lane||gone.has(n.key)){gone.add(p.key);return false;}
+      return true;
+    });
+  }
+  m.notifies=m.notifies.filter(n=>n.track!==lane);
+  for(const n of m.notifies)if(n.on?.source&&gone.has(n.on.source))delete n.on.source;
+  m.slots=m.slots.filter(s=>s.id!==lane);
+  m.tracks=m.tracks.filter(t=>t.id!==lane);
 }
 export function snapDelta(m:SkillMontage,main:Notify|Segment,keys:Set<string>,delta:number,edge:Handle,tolerance:number){
   const anchor=main.at+(edge==='end'?main.duration??0:0);
@@ -31,10 +69,18 @@ export function snapDelta(m:SkillMontage,main:Notify|Segment,keys:Set<string>,de
   return move;
 }
 export function moveItems(m:SkillMontage,keys:Set<string>,handle:Handle,seconds:number,destination?:string){
+  const release=releaseTime(m);
   const moving=items(m).filter(n=>keys.has(n.key));
   const shift=Math.max(seconds,-Math.min(...moving.map(n=>n.at)));
   for(const n of moving){
     const duration=n.duration??0;
+    if('class'in n && n.fx){
+      if(handle==='move'){
+        setEffectStart(m,n,n.at+Number(n.params?.delay??0)+shift);
+        if(m.tracks.some(t=>t.id===destination))n.track=destination!;
+      }else if(handle==='start'||handle==='end')trimEffect(m,n,handle,seconds);
+      continue;
+    }
     if(handle==='move'){
       n.at+=shift;
       if('class'in n){
@@ -67,6 +113,16 @@ export function moveItems(m:SkillMontage,keys:Set<string>,handle:Handle,seconds:
     }
     if('class'in n&&!n.on)m.length=Math.max(m.length,n.at+(n.duration??0));
     else if('asset'in n)m.length=Math.max(m.length,n.at);
+  }
+  const delta=releaseTime(m)-release;
+  if(delta)for(const n of m.notifies){
+    if(n.on||keys.has(n.key))continue;
+    if(n.fx&&n.params?.trigger==='release')setEffectStart(m,n,n.at+Number(n.params.delay??0)+delta);
+    else if(n.key==='$release'||n.params?.phase==='release'){
+      n.at=Math.max(0,n.at+delta);
+      delete n.section;
+      m.length=Math.max(m.length,n.at+(n.duration??0));
+    }
   }
 }
 export function removeSection(m:SkillMontage,id:string){

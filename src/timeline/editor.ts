@@ -11,7 +11,7 @@ import type {NotifyClass} from '../montage/model';
 import {montageDetails} from '../editor/montageDetails';
 import {montageTimeline} from '../editor/montageTimeline';
 import {addSection,chooseCue,copy,paste,remove,track,insertAsset,type Studio} from '../editor/montageCommands';
-import {item} from '../editor/montageEdits';
+import {collapsePhase,deleteLane,item} from '../editor/montageEdits';
 import {inspectData} from '../objects/dataInspector';
 import {worldContent,sceneAsset,saveWorldAsset,nativeSceneId} from '../objects/worldContent';
 import {scenePage} from '../objects/scenePage';
@@ -29,9 +29,8 @@ import { editorAxis, editTracks, laneKeys, removeItems, removeLane, removePhase,
 import { detailsFilter, installEditorMenus, installOutline } from './editorChrome';
 import {skillProperties} from './skillProperties';
 import { jsonSheet } from './jsonSheet';
-import {channelNames, localTime, recordKey, sampleChannel, type Channel} from './automation';
-import {automationControls, drawCurveTrack} from './curveTrack';
-import {retimeKeys,trimKeys} from './automation';
+import {clipDetails,clipEnvelope,syncClipFields} from '../editor/clipDetails';
+import {studioMontage,effectEnd} from '../editor/clipTiming';
 import { currentObject, editObjectJSON } from '../objects/workbench';
 import {installContextMenus} from './contextMenus';
 import {battles,storeBattle,eraseBattle} from '../objects/battleAssets';
@@ -332,6 +331,7 @@ function tick(now: number) {
   if (playing) playbackRequest = requestAnimationFrame(tick);
 }
 function clock() {
+  syncClipFields(frame);
   if(activeFlow?.edges){
     const debug=preview.graphFrame;
     for(const b of document.querySelectorAll<HTMLElement>('.flow-graph [data-state]'))b.classList.toggle('running',b.dataset.state===debug?.state);
@@ -374,17 +374,13 @@ let activeLane = '';
 const formations=new Map<string,Formation>();
 let multi = new Set<string>();
 const windowLabels={link:'连段取消窗口',dodge:'闪避取消窗口',buffer:'输入缓冲窗口'};
-const defaultWindows={'buffer-span':'buffer',link:'link',dodge:'dodge'} as const;
-function defaultWindow(key:string) {
-  return Object.hasOwn(defaultWindows,key) ? defaultWindows[key as keyof typeof defaultWindows] : undefined;
-}
 const skillViews = new Map<string,{selected:string;frame:number;undo:SkillAxis[];redo:SkillAxis[];activeLane:string;camera:ReturnType<Preview['cameraPose']>;zoom:string}>();
 function studio():Studio{
-  const parent=nativeAxes.find(a=>a.id===axis.id),value=asMontage(axis);
-  return {value,parent:parent&&asMontage(parent),selected,multi,frame,end:Math.ceil(endTime()*60),entries:assetEntries,open:openAsset,error:report,
+  const parent=nativeAxes.find(a=>a.id===axis.id),{value,finish}=studioMontage(axis);
+  return {value,parent:parent&&asMontage(parent),selected,multi,frame,end:Math.ceil(Math.max(endTime(),effectEnd(value)+.2)*60),entries:assetEntries,open:openAsset,error:report,
     edit(op,key){
       try{
-        const m=structuredClone(value);op(m);
+        const m=structuredClone(value);op(m);finish(m);
         const next=axisProjection(m);
         if(key){selected=key;multi.clear();}
         change(next);
@@ -401,13 +397,28 @@ function studio():Studio{
       stop();previewAxis=axisProjection(m);currentPreview().load(previewAxis);seek(0);play();
     }};
 }
+function selectionInfo(h:Studio){
+  const lane=[...h.value.tracks,...h.value.slots].find(t=>h.selected==='lane:'+t.id);
+  const phase=h.value.sections.find(s=>s.tag&&s.id===s.tag&&h.selected===s.tag+'-span');
+  return {lane,phase};
+}
 function fields(){
-  const h=studio();montageDetails(el('fields'),h);
+  const h=studio(),{lane,phase}=selectionInfo(h);
+  montageDetails(el('fields'),phase?{...h,selected:'section:'+phase.id}:h);
+  clipDetails(el('fields'),h);
   el<HTMLButtonElement>('copy').disabled=!item(h.value,selected);
-  el<HTMLButtonElement>('del').disabled=!item(h.value,selected)&&!selected.startsWith('section:');
+  const del=el<HTMLButtonElement>('del');
+  del.disabled=!lane&&!phase&&!item(h.value,selected)&&!selected.startsWith('section:');
+  del.textContent=lane?'删除轨道':phase?'删除阶段':'删除片段';
+  if(lane){
+    const nav=el('fields').querySelector('nav')!;
+    nav.prepend(command(lane.muted?'启用轨道':'静音轨道',()=>h.edit(m=>{
+      const row=[...m.tracks,...m.slots].find(t=>t.id===lane.id)!;row.muted=!row.muted;
+    })),command('删除轨道',()=>del.click()));
+  }
 }
 function lanes(){
-  const h=studio();input('scrub').max=String(h.end);montageTimeline(el('lanes'),h);clock();
+  const h=studio();input('scrub').max=String(h.end);montageTimeline(el('lanes'),h);clipEnvelope(el('lanes'),h);clock();
 }
 function render() {
   el('skillId').textContent = axis.id;
@@ -419,7 +430,16 @@ function render() {
   el<HTMLButtonElement>('redo').disabled = !redo.length;
 }
 el('copy').onclick=()=>{const h=studio();copy(h);paste(h);};
-el('del').onclick=()=>remove(studio());
+el('del').onclick=()=>{
+  const h=studio(),{lane,phase}=selectionInfo(h);
+  if(lane){
+    const count='segments'in lane?lane.segments.length:h.value.notifies.filter(n=>n.track===lane.id).length;
+    if(count&&!confirm(`删除「${lane.name}」及其 ${count} 个片段？`))return;
+    h.edit(m=>deleteLane(m,lane.id),'skill');
+  }else if(phase){
+    if(confirm('移除阶段时长并把后续片段前移？阶段内的事件将移动到边界。'))h.edit(m=>collapsePhase(m,phase.id),'skill');
+  }else remove(h);
+};
 el('addTrack').onclick=()=>track(studio());
 el('addSection').onclick=()=>addSection(studio());
 for(const k of ['addNotify','addState'])el(k).onclick=()=>{
@@ -1031,6 +1051,7 @@ document.addEventListener('dr-model-source',e=>{
   catch(error){report(error);}
 });
 installContextMenus(drawer.locate,openAsset);
+document.addEventListener('dr-favorite-change',()=>{drawer.refresh();document.dispatchEvent(new Event('dr-project-saved'));});
 document.addEventListener('dr-asset-created',e=>{activeProject.motions=[...bakedMotions.values()];const r=(e as CustomEvent<AssetRef>).detail;if(r)dirtyTabs.add(refKey(r));drawer.refresh();paintTabs();status('重定向动作草稿已更新');});
 el('drawerToggle').onclick=()=>drawer.show(!document.body.classList.contains('drawer-open'));
 el('formation').onclick=()=>formationEditor(formations.get(axis.id),preview.distance,assetEntries().filter(r=>r.kind==='unit'),f=>{
@@ -1096,14 +1117,13 @@ function editCurrentJSON() {
   const page = document.body.dataset.page;
   if(page==='flow')return el('flowJson').click();
   const r = opened.get(tabKey);
-  if (page === 'skill') return jsonSheet({kind:'skill',id:axis.id}, axis, v => {
-    validateAxis(v);
-    edit(a => {
-      for (const key of Object.keys(a)) Reflect.deleteProperty(a,key);
-      Object.assign(a,v);
-      multi.clear();
-      selected = 'skill';
-    },true);
+  if (page === 'skill') return jsonSheet({kind:'skill',id:axis.id}, asMontage(axis), v => {
+    const source=v as SkillAsset;
+    if(source.version!==1&&source.version!==2)throw Error('未知技能版本');
+    validateSkill(source);
+    multi.clear();
+    selected='skill';
+    change(axisProjection(asMontage(source)));
   }, fileDownload);
   const obj = currentObject();
   if (obj && (page === 'unit' || page === 'fx' || page === 'stats'))

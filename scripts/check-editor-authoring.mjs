@@ -47,12 +47,16 @@ try {
   await p.goto(url, { waitUntil: 'domcontentloaded' });
   await p.locator('#outlineRows summary').first().waitFor();
   assert.equal(await p.locator('#editorMenus summary').count(),7);
-  assert.equal(await p.locator('#editorToolbar nav button').count(),7);
+  for(const title of ['对象','蒙太奇','触发器','特效','连招图','导入管理器','对象管理器','Buff','场景','关卡','装备','模型','JSON']){
+    assert.equal(await p.locator('#editorToolbar nav').getByRole('button',{name:title,exact:true}).count(),1,title);
+  }
   await p.locator('#contentTree [data-ref="skill/tank.slam"]').dblclick();
   await p.keyboard.press('Control+d');
   assert.ok(await p.locator('body.raw-fields').count());
   await p.keyboard.press('Control+d');
   async function cooldown(seconds) {
+    const skillSettings=p.locator('#fields').getByRole('button',{name:'技能属性',exact:true});
+    if(await skillSettings.isVisible())await skillSettings.click();
     const row=p.locator('#fields .field-row[data-field-key=cooldown]').first();
     if(!await row.isVisible())await row.locator('..').locator('summary').first().click();
     await row.dblclick();

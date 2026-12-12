@@ -831,7 +831,10 @@ code {
 button.keyframe {padding:0;width:22px;height:22px;color:#9fbcd5}
 button.keyframe.at-key {color:#ffbf5b}
 button.keyframe[aria-pressed=true],.automation-controls button[aria-pressed=true] {background:#882d30;color:white}
-.automation-controls {padding:5px;background:#1b1c1e;border-left:2px solid #599edd}
+.automation-controls {padding:5px;background:#1b1c1e;color:#f1f4fa;border-left:2px solid #599edd}
+.automation-controls .curve-editor,.automation-controls label{color:#f1f4fa}
+.automation-controls button[aria-pressed=true],button.keyframe[aria-pressed=true] {color:white;background:#882d30}
+.lane .block .repeat-start {position:absolute;top:0;bottom:0;width:1px;background:#ceddf69c;pointer-events:none}
 .automation-controls>div,.curve-point {display:flex;gap:4px;flex-wrap:wrap;align-items:center}
 .curve-point :is(input,select) {width:62px!important;min-width:0;flex:1}
 .lane[data-row=cancels] .block {min-width:35px;border-left:2px solid #dca760}

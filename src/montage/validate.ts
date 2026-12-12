@@ -1,6 +1,9 @@
 import { battles, type BattleAsset } from '../objects/battleAssets';
 import { fxObject } from '../objects/catalog';
 import { checkCurve } from '../objects/curve';
+import { checkAutomation } from '../timeline/automation';
+import { maxFxCount } from '../timeline/axis';
+import { fxClip } from './projection';
 import { hasNativeMotion, parts, spells } from '../timeline/assets';
 import { nativeClasses, ordered, owner, sectionEnd, successor, type NativeClass, type NotifyClass,
   type SkillMontage, type ValueType } from './model';
@@ -169,6 +172,11 @@ export function validateMontage(raw: unknown, assets: MontageAssets = {}): asser
     if (n.class === 'Fx') {
       const id = n.fx?.asset;
       requireValue(id && (Object.hasOwn(parts, id) || spells.has(id) || fxObject(id) || assets.fx?.has(id)), '未知特效: ' + id);
+      const clip=fxClip(n,0);
+      requireValue(Number.isFinite(clip.duration)&&clip.duration>=0&&clip.speed>0&&clip.trim>=0&&
+        Number.isInteger(clip.count??1)&&(clip.count??1)>=1&&(clip.count??1)<=maxFxCount&&
+        (clip.interval??0)>=0&&Number.isFinite(clip.at),'特效片段时长、数量或速度无效 · '+n.key);
+      try{checkAutomation(clip);}catch(e){throw Error('特效包络无效 · '+n.key+' · '+String(e));}
     }
     for (const p of n.payload ?? []) {
       requireValue(!p.track || lanes.has(p.track), '未知效果轨道: ' + p.track);
