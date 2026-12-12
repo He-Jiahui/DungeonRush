@@ -10,7 +10,7 @@ import {volumeEditor} from './volumeEditor';
 import {statusPage} from '../objects/statusPage';
 import {allStatuses,getStatus,hasStatusDef} from '../core/registry';
 import {statusName} from '../ui/content';
-import {statusAssets,readStatusAsset,storeStatusAsset} from '../objects/statusLibrary';
+import {statusAssets,readStatusAsset,storeStatusAsset,nativeStatus} from '../objects/statusLibrary';
 import { installFlowPanel } from './flowPanel';
 import { editPhase, minimumRecovery, moveAxisItems, setClipDuration, trimAxisItem, type Edge } from './timingEdits';
 import { editorAxis, editTracks, laneKeys, removeItems, removeLane, removePhase, splitRepeats } from './trackEdits';
@@ -1856,6 +1856,14 @@ function openAsset(r:AssetRef, key?:string) {
     openObject(r.kind,r.id);
     if(key&&r.kind==='fx'){const layer=el('objectProperties').querySelector<HTMLSelectElement>('[aria-label="选择发射器"]');if(layer){layer.selectedIndex=Number(key);layer.dispatchEvent(new Event('change'));layer.focus();}}
     if(key&&r.kind==='unit'){
+      const state=[...el('objectProperties').querySelectorAll('button')];
+      const obj=currentObject();
+      if(obj?.kind==='unit'&&(obj.lifecycle?.states.some(s=>s.id===key)||obj.animation?.states.some(s=>s.id===key))){
+        const title=obj.lifecycle?.states.some(s=>s.id===key)?'敌人生命周期':'动作动画状态机';
+        state.find(b=>b.textContent===title)?.click();
+        document.querySelector<HTMLButtonElement>('.machine-map [data-state="'+CSS.escape(key)+'"] button')?.click();
+        return;
+      }
       if(key.startsWith('starter/')){
         [...el('objectProperties').querySelectorAll('button')].find(b=>b.textContent==='属性与成长曲线')?.click();
         assetPageHost.querySelector('.stat-workspace')?.dispatchEvent(new CustomEvent('dr-starter-slot',{detail:key.slice(8)}));
@@ -1866,7 +1874,12 @@ function openAsset(r:AssetRef, key?:string) {
     }
   }
   else if(r.kind==='flow'){openFlow('',entry.id);if(key)[...document.querySelectorAll<HTMLButtonElement>('.flow-graph [data-state]')].find(n=>n.dataset.state===key)?.click();}
-  else if(r.kind==='scene'||r.kind==='dungeon'){document.body.dataset.page=r.kind;(r.kind==='scene'?scenePage:dungeonPage)(assetPageHost,r.id,name=>document.dispatchEvent(new CustomEvent('dr-document-dirty',{detail:{kind:r.kind,id:r.id,name}})));}
+  else if(r.kind==='scene'||r.kind==='dungeon'){
+    document.body.dataset.page=r.kind;
+    const changed=(name:string)=>document.dispatchEvent(new CustomEvent('dr-document-dirty',{detail:{kind:r.kind,id:r.id,name}}));
+    if(r.kind==='scene')scenePage(assetPageHost,r.id,changed,key);
+    else dungeonPage(assetPageHost,r.id,changed);
+  }
   else if(r.kind==='status'){
     document.body.dataset.page='status';statusPage(assetPageHost,r.id,name=>document.dispatchEvent(new CustomEvent('dr-document-dirty',{detail:{kind:'status',id:r.id,name}})));
   }
@@ -1934,6 +1947,11 @@ function removeAsset(r:AssetEntry) {
       if(native&&(r.kind==='skill'||r.kind==='unit'||r.kind==='fx'))(copy.replacements??=[]).push({from:{kind:r.kind,id:r.id},to:{kind:r.kind,id:replacement}});
     }
     copy.objects=copy.objects.filter(o=>o.id!==r.id||o.kind!==r.kind);
+    if(r.kind==='status')copy.statuses=copy.statuses?.filter(s=>s.id!==r.id);
+    if(copy.worldContent){
+      if(r.kind==='scene')copy.worldContent.scenes=copy.worldContent.scenes.filter(s=>s.id!==r.id);
+      if(r.kind==='dungeon')copy.worldContent.dungeons=copy.worldContent.dungeons.filter(s=>s.id!==r.id);
+    }
     if(r.kind==='gear'){
       const old=getItemBase(r.id),next=replacement&&getItemBase(replacement);
       if(!old||!next||!compatibleEquipment(old,next)){info.textContent='请选择同部位且原职业可以穿戴的替代装备';return;}
@@ -2084,17 +2102,24 @@ const drawer=contentBrowser({entries:assetEntries,open:openAsset,starred:r=>star
     if(r.kind==='skill') actions.push(['克隆',()=>createSkill(drafts.get(r.id)??baseline.get(r.id)!,id=>openAsset({kind:'skill',id}))]);
     if(r.kind==='unit'||r.kind==='fx')actions.push(['克隆',()=>{openAsset(r);el('objClone').click();}]);
     if(r.kind==='gear')actions.push(['克隆',()=>{openAsset(r);[...assetPageHost.querySelectorAll('button')].find(b=>b.textContent==='克隆装备')?.click();}]);
-    if(['skill','unit','fx','gear','model'].includes(r.kind))actions.push(['重命名',()=>{
+    if(['skill','unit','fx','gear','model','status','scene','dungeon'].includes(r.kind))actions.push(['重命名',()=>{
       askValues('资产显示名称',[['名称',r.name]],([name])=>{
         if(!name.trim())throw Error('名称不能为空');
         if(r.kind==='skill'){openAsset(r);edit(a=>{(a.display??={}).name=name;if(a.rules)a.rules.name=name;});const o=authored.get('skill/'+r.id);if(o)o.name=name;}
         else if(r.kind==='gear'){const g=ITEM_BASES.find(g=>g.id===r.id)!;installEquipment({...g,...equipmentTemplates.get(r.id),name,drop:equipmentTemplates.get(r.id)?.drop??{minDepth:1,maxDepth:50,weight:1,source:'any'}});}
         else if(r.kind==='model'){const m=importedModels.get(r.id);if(m)m.name=name;else putModel({...modelRecords.get(r.id),id:r.id,name});}
+        else if(r.kind==='status'||r.kind==='scene'||r.kind==='dungeon'){
+          if(r.kind==='status')storeStatusAsset({...readStatusAsset(r.id),name});
+          else saveWorldAsset({...(r.kind==='scene'?sceneAsset(r.id):worldContent().dungeons.find(d=>d.id===r.id)!),name});
+          dirtyTabs.add(refKey(r));openAsset({...r,name} as AssetEntry);paintTabs();
+        }
         else {openAsset(r);const n=el('objectProperties').querySelector<HTMLInputElement>('input');if(n){n.value=name;n.dispatchEvent(new Event('change'));}}
         refresh();
       });
     }]);
-    if((r.kind==='motion'&&(editableMotion||hasNativeMotion(r.id)))||['model','gear','skill','unit','fx'].includes(r.kind))actions.push(['删除',()=>removeAsset(r)]);
+    if((r.kind==='motion'&&(editableMotion||hasNativeMotion(r.id)))||['model','gear','skill','unit','fx','dungeon'].includes(r.kind)||
+       r.kind==='scene'&&!BLUEPRINTS.some(b=>nativeSceneId(b.info.id)===r.id)||
+       r.kind==='status'&&statusAssets.has(r.id)&&!nativeStatus(r.id))actions.push(['删除',()=>removeAsset(r)]);
     actions.push([starred(refKey(r))?'取消收藏':'收藏',()=>{favorite(refKey(r));refresh();}]);menu(ev,actions);
   }});
 configureReferences({open:openAsset,locate:drawer.locate,icon:studioIcon,name:referenceName});

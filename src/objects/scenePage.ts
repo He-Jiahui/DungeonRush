@@ -11,10 +11,15 @@ import {sceneAsset,type SceneRule,type SceneAction,type SceneCondition} from './
 import {worldHistory} from './worldHistory';
 const views=new Map<string,{tab:string;region:string;rule:string;wave:string;point?:string}>();
 const uid=()=>globalThis.crypto?.randomUUID?.()??Math.random().toString(36).slice(2);
-export function scenePage(host:HTMLElement,id:string,dirty:(name:string)=>void){
+export function scenePage(host:HTMLElement,id:string,dirty:(name:string)=>void,focus?:string){
   const view=views.get(id)??{tab:'区域',region:'',rule:'',wave:''};views.set(id,view);
   const initial=sceneAsset(id),layout=buildLayout(initial.source,242),base=getBlueprint(initial.source);
   const grid=new Grid(layout);
+  if(focus){
+    if(initial.placements?.some(p=>p.id===focus)){view.tab='放置单位';view.point=focus;}
+    else if(initial.waves.some(p=>p.id===focus)){view.tab='怪物波次';view.wave=focus;}
+    else if(initial.rules.some(p=>p.id===focus)){view.tab='触发器';view.rule=focus;}
+  }
   function render(){
     const draft=structuredClone(sceneAsset(id));
     host.innerHTML='<section class="world-editor"><header><h2></h2><nav></nav></header><div class="world-columns"><section class="scene-map"><div></div><small>金色标记为队伍出生点</small></section><section class="world-fields"></section></div></section>';

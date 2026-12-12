@@ -7,7 +7,30 @@ import {installObject,unitFrom} from '../../src/objects/install';
 import {checkObjects} from '../../src/objects/check';
 import {arena,ability,member,run} from './helpers';
 import {stepMachine,animationPhase,checkMachine,type Machine} from '../../src/objects/stateMachine';
+import {replaceReferences} from '../../src/objects/assetOperations';
+import {assetLinks} from '../../src/timeline/assetLinks';
+import type {ProjectConfig} from '../../src/objects/project';
 installContent();
+test('reference locations and replacements include phase nodes, motion nodes, point spawns, events and dungeon penalties',()=>{
+  const o=unitFrom(getEnemy('mob.ember.crusher'));
+  o.lifecycle={initial:'phase',states:[{id:'phase',name:'Phase',skill:{kind:'skill',id:'tank.slam'}}],edges:[]};
+  o.animation={initial:'pose',states:[{id:'pose',name:'Pose',motion:{kind:'motion',id:'idle'}}],edges:[]};
+  const data:ProjectConfig={version:1,objects:[o],axes:[],worldContent:{
+    scenes:[{id:'room',name:'room',regions:[],source:'dg.emberfall',waves:[],
+      placements:[{id:'point',name:'Guard',unit:{kind:'unit',id:'guard'},x:0,z:1,yaw:180,inCombat:false,onStart:true}],
+      rules:[{id:'rule',name:'After',once:true,event:{kind:'clear',wave:'point'},conditions:[],actions:[{kind:'status',status:'old'}]}]}],
+    dungeons:[{id:'route',name:'Room',description:'',timeLimit:60,stages:['room'],difficulty:[],penalties:[{depth:3,status:'old'}]}]}};
+  const links=()=>assetLinks([],[o],[],data);
+  for(const [kind,id,key] of [['skill','tank.slam','phase'],['motion','idle','pose'],['unit','guard','point'],['status','old','rule']] as const){
+    assert.ok(links().some(l=>l.ref.kind===kind&&l.ref.id===id&&l.clip===key));
+    replaceReferences(data,{kind,id},id+'.new');
+    assert.ok(!links().some(l=>l.ref.kind===kind&&l.ref.id===id),kind);
+    assert.ok(links().some(l=>l.ref.kind===kind&&l.ref.id===id+'.new'&&l.clip===key));
+  }
+  replaceReferences(data,{kind:'scene',id:'room'},'room2');
+  assert.deepEqual(data.worldContent!.dungeons[0].stages,['room2']);
+  assert.equal(data.worldContent!.scenes[0].name,'room');
+});
 test('animation graph handles speed, priority, any-state holds and timed fades',()=>{
   const m:Machine={initial:'idle',states:['idle','move','hit'].map(id=>({id,name:id})),edges:[
     {from:'idle',to:'move',when:'moving',value:2,priority:1,blend:.15},
