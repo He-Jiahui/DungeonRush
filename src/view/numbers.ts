@@ -68,6 +68,7 @@ export class FloatingText {
   private clock = 0;
   readonly budget = new NumberBudget();
   reduceMotion = false;
+  shaderSamples() { return this.pool.map(slot => slot.sprite); }
   hit(h: NumberHit, mode: Settings['numberMode']) {
     this.budget.submit(h, mode);
   }

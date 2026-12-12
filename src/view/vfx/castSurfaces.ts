@@ -322,8 +322,11 @@ export class CastSurfaces {
   private slot(kind:DrawKind,i:number){
     return this.slots[kind][i]??(this.slots[kind][i]=new Surface(kind,this.film??=castFilm(),this.floor));
   }
-  /** Generate the shared film and expose one mesh per material variant during scene preparation. */
-  shaderSamples(){return (['ring','charge','slash'] as const).map(kind=>this.slot(kind,0).mesh);}
+  /** A WebGPU draw owns its geometry buffers, even when its pipeline is shared. */
+  shaderSamples(full=false){
+    return (['ring','charge','slash','impact'] as const).flatMap(kind=>
+      Array.from({length:full ? capacities[kind] : 1},(_,i)=>this.slot(kind,i).mesh));
+  }
   draw(kind:DrawKind,pose:T.Object3D,style:SurfaceStyle){
     const i=this.used[kind];if(i>=capacities[kind]||style.gain<=0||Math.abs(pose.scale.x)<1e-5)return false;
     const surface=this.slot(kind,i);

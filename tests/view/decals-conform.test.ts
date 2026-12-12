@@ -110,6 +110,12 @@ test('entry samples cover both blend modes before a hazard changes the decal mas
   active.mesh.material.blending = THREE.AdditiveBlending;
   assert.equal(samples[1].material.blending, THREE.NormalBlending);
   assert.equal(pool.shaderSamples(), samples);
+  const projected = pool.shaderSamples(true).slice(samples.length);
+  assert.equal(projected.length, 4);
+  for (const mesh of projected) {
+    assert.equal(mesh.geometry.index, null);
+    assert.deepEqual(Object.keys(mesh.geometry.attributes).sort(), ['position', 'uv']);
+  }
   pool.dispose();
 });
 

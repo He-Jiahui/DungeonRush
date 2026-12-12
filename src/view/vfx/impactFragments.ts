@@ -60,7 +60,7 @@ export class ImpactFragments {
       p.stone=stone;p.resting=false;
     }
   }
-  update(dt:number,camera?:THREE.PerspectiveCamera,screenHeight=0,contactShadows=true){
+  update(dt:number,camera?:THREE.PerspectiveCamera,screenHeight=0,contactShadows=true,primeShadows=false){
     const pixelScale=(camera?.projectionMatrix.elements[5]??0)*screenHeight;
     for(const batch of this.batches)batch.mesh.count=batch.pixels=0;
     this.contacts.reset();
@@ -102,7 +102,8 @@ export class ImpactFragments {
     this.contacts.end();
     for(const {mesh,coarse,near,pixels} of this.batches){
       mesh.geometry=fractureLOD(pixels,mesh.geometry===near,mesh.count)?near:coarse;
-      mesh.castShadow=mesh.count>0;
+      // Zero instances during native entry: select the shadow variant without drawing chips.
+      mesh.castShadow=mesh.count>0 || primeShadows;
       if(mesh.count){mesh.instanceMatrix.needsUpdate=true;mesh.instanceColor!.needsUpdate=true;}
     }
   }

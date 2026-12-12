@@ -88,6 +88,19 @@ async function measure({seconds,burst,profile}) {
   }));
   let f,slot;
   const origins={};
+  if(profile){
+    const renderer=v.native.renderer,render=renderer.renderObject;
+    renderer.renderObject=function(object,scene,camera,geometry,material,...rest){
+      const i=f?.compile.length??0,n=f?.buffers??0;
+      const result=render.call(this,object,scene,camera,geometry,material,...rest);
+      if(f && (i!==f.compile.length||n!==f.buffers)){
+        const key=[scene.overrideMaterial?.type,material?.name||material?.type,object.name,object.parent?.name,geometry?.attributes?.position?.count].join(':');
+        for(let j=i;j<f.compile.length;j++)f.compile[j].push(key);
+        if(f.buffers!==n)origins['object '+key]=(origins['object '+key]??0)+f.buffers-n;
+      }
+      return result;
+    };
+  }
   for(const key of ['beginRenderPass','beginComputePass']){
     const proto=GPUCommandEncoder.prototype,original=proto[key];
     proto[key]=function(desc){

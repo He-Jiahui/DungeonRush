@@ -150,6 +150,31 @@ test('native entry collects Grey Wolf surface variants and restores culling befo
   await ready;
 });
 
+test('native entry links transparent contacts on beauty alone and restores even on failure', async () => {
+  const modulePath = '../../public/hd/fx-native/frame.mjs';
+  const { NativeFrame } = await import(modulePath);
+  const textures = ['beauty', 'velocity'], world = {textures};
+  const surfaces = {graph: 'MRT', beauty: ['beauty']};
+  let target:unknown = 'screen', mrt:string|null = 'original';
+  const calls:unknown[] = [];
+  const renderer = {
+    getRenderTarget: () => target, setRenderTarget: (t:unknown) => {target=t;},
+    getMRT: () => mrt, setMRT: (m:string|null) => {mrt=m;},
+    opaque: true, transparent: true,
+    async compileAsync() {
+      assert.equal(target, world);
+      calls.push([mrt,renderer.opaque,renderer.transparent,world.textures]);
+      if (!mrt) throw Error('failed link');
+    },
+  };
+  const frame = {world, surfaces, renderer, syncShadows(){}, resizeTarget(){},
+    submit: (_scene:Scene, fn:()=>Promise<void>) => fn()};
+  await assert.rejects(NativeFrame.prototype.prepare.call(frame,new Scene(),new PerspectiveCamera()),/failed link/);
+  assert.deepEqual(calls,[['MRT',true,false,textures],[null,false,true,surfaces.beauty]]);
+  assert.equal(world.textures,textures);
+  assert.deepEqual([target,mrt,renderer.opaque,renderer.transparent],['screen','original',true,true]);
+});
+
 test('every linked variant is reflected once, with the real camera mask and target restored between polls', async () => {
   const scene = new Scene(), camera = new PerspectiveCamera(), mesh = new Mesh();
   mesh.visible = false;

@@ -82,6 +82,35 @@ export class AxisEffects {
     this.pigmentSample.material.blending=THREE.NormalBlending;
     this.emitterSample.add(this.pigmentSample);
   }
+  prepareEmitters(ids: readonly string[]) {
+    // Reserve one frame's existing quota, prioritizing the player's area contacts.
+    // Do not preallocate arbitrary user textures or large editor emitters.
+    const assets = new Map<string, NonNullable<Leaf['emitter']>>();
+    for (const id of ids) {
+      const m = viewMontage(id);
+      if (!m) continue;
+      for (const entry of viewFx(m).events) {
+        if (entry.trigger !== 'hit') continue;
+        for (const {emitter:e} of expandFx(entry)) {
+          if (!e || !e.texture.startsWith('builtin:') || e.rate*e.life+e.burst>256) continue;
+          assets.set(`${e.texture}:${Math.ceil(e.rate*e.life)+e.burst}`, e);
+        }
+      }
+    }
+    const variants=[...assets.values()];
+    if (variants.length) for (let i=this.spare.length; i<30; i++) {
+      this.spare.push(new AuthoredParticles(variants[i%variants.length],0,this.masks));
+    }
+  }
+  shaderSamples(full:boolean) {
+    // The view can be constructed with menu settings and rebound at another tier.
+    // Match the shadow sampler count of the first real cast before compiling.
+    this.radiance?.begin(0,this.d.settings());
+    const samples:THREE.Object3D[]=[this.emitterSample,...this.surfaces.shaderSamples(full)];
+    if(this.dust)samples.push(this.dust.mesh);
+    for(const p of this.spare)samples.push(p.group);
+    return samples;
+  }
   handle(e: SimEvent, w: WorldView, age = 0, only?: string, preview?: AxisClip[], resolve = fxObject) {
     if(e.type==='skillLink'||e.type==='skillWave'){this.propagation.handle(e,!!this.d.settings().reduceFlash);return;}
     if (e.type === 'objectFx') {
@@ -395,8 +424,9 @@ export class AxisEffects {
       else if (q.particles) {
         q.particles.group.removeFromParent();
         const cap = this.d.settings().quality==='low' ? 14 : 30;
-        if (this.spare.length < cap) this.spare.push(q.particles);
-        else q.particles.dispose();
+        // A full list of unused loadout variants must not starve a new effect.
+        if (this.spare.length >= cap) this.spare.shift()!.dispose();
+        this.spare.push(q.particles);
       }
     }
     this.cues.length=n;

@@ -1152,6 +1152,7 @@ export class DecalPool {
   private readonly geo = new THREE.PlaneGeometry(1, 1);
   private readonly base: THREE.ShaderMaterial;
   private warmMeshes?: THREE.Mesh<THREE.PlaneGeometry, THREE.ShaderMaterial>[];
+  private warmProjection?: THREE.BufferGeometry;
   /** floor height lookup of the bound layout (decals are placed on it) */
   ground: GroundFn = () => 0;
   /** the bound layout: with elevation, decals over uneven floor are drawn on conformed patches */
@@ -1287,7 +1288,7 @@ export class DecalPool {
     }
   }
   get shaderSample() { return this.slots[0].mesh; }
-  shaderSamples() {
+  shaderSamples(native=false) {
     if (!this.warmMeshes) {
       this.warmMeshes = [];
       // Warm both blend modes with and without hazard masks.
@@ -1304,7 +1305,14 @@ export class DecalPool {
         }
       }
     }
-    return this.warmMeshes;
+    if (!native) return this.warmMeshes;
+    // r185 keys the pipeline by all attributes, even unused normals. Terrain
+    // projections are unindexed triangles with positions and UVs only.
+    if (!this.warmProjection) {
+      this.warmProjection = this.geo.toNonIndexed();
+      this.warmProjection.deleteAttribute('normal');
+    }
+    return [...this.warmMeshes,...this.warmMeshes.map(m=>new THREE.Mesh(this.warmProjection,m.material))];
   }
   /** show every look once so all program variants compile before play */
   warm(): void {
@@ -1314,6 +1322,7 @@ export class DecalPool {
   }
   dispose(): void {
     for (const mesh of this.warmMeshes ?? []) mesh.material.dispose();
+    this.warmProjection?.dispose();
     this.floor?.clear();
     this.geo.dispose();
     this.base.dispose();

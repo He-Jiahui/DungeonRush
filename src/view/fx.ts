@@ -314,6 +314,8 @@ export class FxSystem {
   }
 
   async prewarmLoadout(ids:readonly string[], companionIds:readonly string[] = []) {
+    if (this.d.native && this.d.settings().quality==='high' && this.d.settings().fxDensity!=='essential')
+      this.axisEffects.prepareEmitters(ids);
     await Promise.all([this.fragments.setDetail(this.d.settings()),this.referenceCasts.prepareLoadout(ids,this.d.renderer,this.d.native,companionIds)]);
   }
   prewarmPreview(ids:readonly string[]) { return this.referenceCasts.preparePreview(ids); }
@@ -1943,7 +1945,8 @@ export class FxSystem {
     const settings=this.d.settings(), detail=settings.quality!=='low' && settings.fxDensity!=='essential';
     this.fragments.setDetail(settings);
     this.fragments.update(simDt,detail?this.d.camera.camera:undefined,(this.d.renderer??this.d.native?.renderer)?.domElement.height,
-      settings.dynamicShadows!=='off' && !this.clarity.hazards.length && this.clarity.attention.state!=='hush');
+      settings.dynamicShadows!=='off' && !this.clarity.hazards.length && this.clarity.attention.state!=='hush',
+      !!this.d.native && detail && realDt===0 && simDt===0);
     this.nativeTimeline.update(simDt,world,this.d.actors,!!this.d.settings().reduceFlash,this.axisEffects.paintedFlights);
     this.signatures.update(simDt, this.focus, this.clarity, this.d.settings());
     this.alertBudget = Math.min(6, this.alertBudget + realDt * 8);
@@ -2987,10 +2990,11 @@ export class FxSystem {
   shaderSamples(): THREE.Object3D[] {
     const pools = [this.arcs, this.beams, this.shells, this.pillars, this.charges, this.impacts];
     const samples: THREE.Object3D[] = [
-      ...pools.map(pool => pool.meshes[0]), ...this.cfx.shaderSamples(), ...this.d.decals.shaderSamples(),
-      ...this.nativeTimeline.shaderSamples(), ...this.axisEffects.surfaces.shaderSamples(), this.axisEffects.emitterSample, this.signatures.shaderSample,
+      ...pools.map(pool => pool.meshes[0]), ...this.cfx.shaderSamples(), ...this.d.decals.shaderSamples(!!this.d.native),
+      ...this.nativeTimeline.shaderSamples(), ...this.axisEffects.shaderSamples(!!this.d.native && this.d.settings().quality==='high'), this.signatures.shaderSample,
     ];
     if (!this.d.add.mesh.visible) samples.push(this.d.add.mesh);
+    if (this.d.native) samples.push(this.d.norm.mesh, this.contacts.mesh, ...this.d.numbers.shaderSamples());
     if (!this.d.native) samples.push(...this.referenceCasts.shaderSamples());
     const projectile = this.projFree.at(-1);
     if (projectile) samples.push(projectile.group);

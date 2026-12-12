@@ -244,7 +244,7 @@ export class NativeFrame {
     let deferred=false;
     try {
       scene.traverseVisible(object => {
-        prepareSceneObject(this.renderer,object);
+        prepareSceneObject(this.renderer,object,!!camera);
         const mesh = object as Mesh;
         if(!spell)motionSkin(mesh,!!this.surfaces);
         const source = mesh.material;
@@ -309,7 +309,7 @@ export class NativeFrame {
     for(const root of samples)root.traverse(object=>{
       const mesh=object as Mesh;
       const points='isPoints' in object && (mesh.material as ShaderMaterial)?.vertexShader?.includes('gl_PointSize');
-      if((!mesh.isMesh && !points) || !mesh.material || Array.isArray(mesh.material))return;
+      if((!mesh.isMesh && !points && !('isSprite' in object)) || !mesh.material || Array.isArray(mesh.material))return;
       const material=this.material(mesh.material,mesh);
       // Detached timeline surfaces already use native materials. Their first
       // cast still needs a pipeline even when there is no shader conversion.
@@ -343,11 +343,19 @@ export class NativeFrame {
       this.renderer.setRenderTarget(target);
       const r=this.renderer, compile=()=>this.submit(scene,()=>r.compileAsync(scene,camera));
       if(!scenePass && this.surfaces){
-        const original=r.getMRT(), transparent=r.transparent;
+        const original=r.getMRT(), transparent=r.transparent, opaque=r.opaque;
+        const textures=target.textures;
         r.setMRT(this.surfaces.graph);r.transparent=false;
+        // Match draw(): transparent hits, labels and emitters use beauty alone.
         // r185 consults the live MRT and target after yielding between programs.
-        try {await compile();}
-        finally {r.setMRT(original);r.transparent=transparent;}
+        try {
+          await compile();
+          r.setMRT(null);target.textures=this.surfaces.beauty;
+          r.opaque=false;r.transparent=transparent;
+          await compile();
+        } finally {
+          target.textures=textures;r.setMRT(original);r.transparent=transparent;r.opaque=opaque;
+        }
       } else ready=compile();
     } finally {
       for(const mesh of offscreenSurfaces)mesh.frustumCulled=true;
@@ -500,7 +508,7 @@ export class NativeFrame {
         afterOpaque?.();
         if(opaqueMRT || afterOpaque)r.opaque=false;
         r.render(scene,camera);
-      },false,false,this.hasVisibleSpells?.()!==false);
+      },false,false,this.hasVisibleSpells?.()!==false,camera);
       r.opaque=opaque;
       this.depthReady=false;
       effects();

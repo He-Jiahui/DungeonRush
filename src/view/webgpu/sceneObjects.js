@@ -7,7 +7,7 @@ const primed = new WeakSet();
 
 // The gameplay graph is shared with the r180 renderer. The spell backend is
 // pinned to r185 and keys light implementations by constructor identity.
-export function prepareSceneObject(renderer, object) {
+export function prepareSceneObject(renderer, object, drawing = true) {
   if (!object.matrixWorld.determinantAffine) object.matrixWorld.determinantAffine = object.matrixWorld.determinant;
   const library=renderer.library;
   if (object.isLight && !library.getLightNodeClass(object.constructor)) {
@@ -18,7 +18,9 @@ export function prepareSceneObject(renderer, object) {
   // replaces the sampled depth allocation mid-draw when the first cast lands.
   if (object.isSpotLight && object.castShadow && !object.shadow.autoUpdate && !primed.has(object.shadow)) {
     object.shadow.needsUpdate = true;
-    primed.add(object.shadow);
+    // A compile can visit the light before the first render. CastLight.clear
+    // cancels its refresh while idle, so only a draw may consume the prime.
+    if (drawing) primed.add(object.shadow);
   }
   // r180 remaps the sun's clip-space Z from [-1,1]. The native shadow camera already
   // projects to [0,1]. Use the renderer's matrix update on the same fitted shadow camera.
