@@ -120,3 +120,18 @@ test('only an admitted flight replaces the generic glow; a capped, trimmed or ex
   assert.equal(layers.paintedFlights.size,0);assert.equal(lit(),8);
   layers.reset();timeline.reset();assert.equal(lit(),0);layers.dispose();timeline.dispose();
 });
+
+test('a delayed flash crossed by one slow frame is presented once, then retired',()=>{
+  installContent();
+  const w=new World(makeTestLayout(30,30),242), actor=w.spawnPartyMember(makeTestMemberSpec('tank'),{x:6,z:6});
+  const root=new Group(),time={value:0},looks=new LookCache();
+  const deps={parent:root,time,looks,settings:defaultSettings,actors:{get:()=>undefined}} as unknown as FxDeps;
+  const layer=new AxisEffects(deps,{} as ReferenceCasts,()=>0);
+  const clip={...impactClip('slash'),at:.01,duration:.02,blend:.005};
+  layer.handle({type:'abilityRelease',id:actor.id,abilityId:'tank.slam',yaw:0,pos:actor.pos,aimPoint:actor.pos,feel:'small'},w,0,undefined,[clip]);
+  layer.update(.05,w,actor.id);
+  assert.ok(root.getObjectByName('Timeline slash surface'));
+  layer.update(.016,w,actor.id);
+  assert.equal(root.getObjectByName('Timeline slash surface'),undefined);
+  layer.dispose();
+});
