@@ -64,7 +64,7 @@ try {
             quality,
             enemyDist: 9,
           });
-          await h.sceneryReady();
+          await Promise.all([h.sceneryReady(), h.view.entryReady()]);
           const s = h.session,
             p = s.player,
             w = s.world;
