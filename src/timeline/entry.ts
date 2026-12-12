@@ -1,11 +1,12 @@
 ﻿import { bootConnection } from '../objects/connection';
 import { WebGPUStartupError } from '../view/renderCanvas';
-import { t } from '../i18n';
+// Locale data imports gameplay registries. Load those only after the project has been selected.
 await bootConnection();
 try {
   await import('./editor');
 } catch (error) {
   if (!(error instanceof WebGPUStartupError)) throw error;
+  const { t } = await import('../i18n');
   const dialog = document.createElement('dialog');
   dialog.setAttribute('role', 'alertdialog');
   dialog.setAttribute('aria-labelledby', 'gpu-title');
