@@ -9,6 +9,9 @@ import type { DungeonLayout } from '../../core/types';
 import type { Disposer } from '../util';
 import { terrainApron } from './apron';
 import { addTerrainTiles } from './terrain-tiles';
+import { cragsWay, CRAGS_LAKE_Y } from './crags-way';
+import { cragsGround } from './crags-ground';
+import { valueNoise } from '../util';
 import { generateTree, buildWood, buildLeaves } from './vale-trees.js';
 import { picture, batch, pose, prewarmOnEntry } from './assets';
 import { groundOf } from '../ground';
@@ -19,23 +22,19 @@ import { citadel, tuningSpire, pavilion, arcade, viaduct, tower, cliffTiers } fr
 
 /** World-space triplanar stone, paving on horizontal ashlar, brass inlays, slate and stained glass.
  * The offline atlas carries the actual TextureForge pigment and relief of all eight architecture layers. */
-export function valeSurface(d: Disposer, layer: number | 'architecture' | 'meadow', wet = false, landscape = false) {
+export function valeSurface(d: Disposer, layer: number | 'architecture', wet = false, outdoor = false) {
   const m = d.add(new T.MeshStandardMaterial({ roughness: 0.86, side: T.DoubleSide }));
   const pigment = picture(d, 'vale-materials'),
     relief = picture(d, 'vale-relief', true);
-  const outdoor = landscape || layer === 'meadow';
-  if (!outdoor) m.userData.valeInterior = { pigment, relief, layer, wet };
+  m.userData.valeInterior = { pigment, relief, layer, wet };
   const light = outdoor ? picture(d, 'vale-terrain-light', true) : null;
   if (light) light.flipY = false;
-  const rock = layer === 'meadow' ? picture(d, 'vale-cliff') : null;
-  if (rock) rock.wrapS = rock.wrapT = T.RepeatWrapping;
   const vars = 'varying vec3 vSite; varying vec3 vSiteNormal; varying float vSiteLayer;';
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, {
       siteAtlas: { value: pigment },
       siteRelief: { value: relief },
       siteLight: { value: light },
-      cliff: { value: rock },
     });
     s.vertexShader =
       (layer === 'architecture' ? 'attribute float aMat;' : '') +
@@ -48,27 +47,21 @@ export function valeSurface(d: Disposer, layer: number | 'architecture' | 'meado
       #ifdef USE_INSTANCING
       sitePos=instanceMatrix*sitePos;
       #endif
-      vSite=(modelMatrix*sitePos).xyz;vSiteNormal=normalize(mat3(modelMatrix)*objectNormal);vSiteLayer=${layer === 'architecture' ? 'aMat' : layer === 'meadow' ? '8.' : Number(layer).toFixed(1)};`,
+      vSite=(modelMatrix*sitePos).xyz;vSiteNormal=normalize(mat3(modelMatrix)*objectNormal);vSiteLayer=${layer === 'architecture' ? 'aMat' : layer.toFixed(1)};`,
       );
     s.fragmentShader =
       vars +
-      `uniform sampler2D siteAtlas,siteRelief,siteLight,cliff;
+      `uniform sampler2D siteAtlas,siteRelief,siteLight;
       vec3 siteSample(sampler2D tex,float layer,vec2 uv){vec2 cells=vec2(4.,3.);vec2 cell=vec2(mod(layer,4.),2.-floor(layer/4.));return textureGrad(tex,(cell+clamp(fract(uv),.003,.997))/cells,dFdx(uv)/cells,dFdy(uv)/cells).rgb;}
       ` +
       s.fragmentShader
         .replace(
           '#include <map_fragment>',
           `float siteId=floor(vSiteLayer+.5);vec3 n=normalize(vSiteNormal);vec3 w=pow(abs(n),vec3(5.));w/=w.x+w.y+w.z;vec3 p=vSite/${layer === 'architecture' ? '3.8' : '4.0'};
-      float top=${layer === 'meadow' ? '10.' : '(siteId==0.?4.:siteId)'};
+      float top=siteId==0.?4.:siteId;
       vec3 a=siteSample(siteAtlas,siteId,p.zy)*w.x+siteSample(siteAtlas,siteId,p.xy)*w.z+siteSample(siteAtlas,top,p.xz)*w.y;
       vec3 bx=siteSample(siteRelief,siteId,p.zy),bz=siteSample(siteRelief,siteId,p.xy),by=siteSample(siteRelief,top,p.xz);
       vec3 slopes=(vec3(0.,bx.g,bx.r)-vec3(0.,.5,.5))*w.x+(vec3(bz.r,bz.g,0.)-vec3(.5,.5,0.))*w.z+(vec3(by.r,0.,by.g)-vec3(.5,0.,.5))*w.y;
-      ${
-        layer === 'meadow'
-          ? `vec3 macroX=texture2D(cliff,vSite.zy/39.).rgb,macroZ=texture2D(cliff,vSite.xy/39.).rgb;
-      a=macroX*siteSample(siteAtlas,8.,p.zy)*2.*w.x+macroZ*siteSample(siteAtlas,8.,p.xy)*2.*w.z+siteSample(siteAtlas,10.,p.xz)*w.y;`
-          : ''
-      }
       diffuseColor.rgb*=a;`,
         )
         .replace(
@@ -99,7 +92,7 @@ export function valeSurface(d: Disposer, layer: number | 'architecture' | 'meado
   m.customProgramCacheKey = () => `vale-${layer}-${wet}-${outdoor}`;
   return m;
 }
-export function valeLandscape(l: DungeonLayout, root: T.Group, d: Disposer, time: T.IUniform, high = false, native = false) {
+export function valeLandscape(l: DungeonLayout, root: T.Group, d: Disposer, time: T.IUniform, high = false, native = false, compact = false) {
   const floor = groundOf(l);
   const pos: number[] = [],
     idx: number[] = [];
@@ -146,15 +139,31 @@ export function valeLandscape(l: DungeonLayout, root: T.Group, d: Disposer, time
       if (u < zs.length - 1 && v < xs.length - 1)
         idx.push(i, i + 1, i + zs.length, i + 1, i + zs.length + 1, i + zs.length);
     }
+  const way=cragsWay(l),wear=new Uint8Array((pos.length/3)*4),shade=new Float32Array(pos.length/3);
+  for(let i=0,j=0;i<pos.length;i+=3,j+=4){
+    const x=pos[i],z=pos[i+2],drift=.62*valueNoise(x*.054,z*.054)+.38*valueNoise(x*.17+3,z*.17);
+    wear[j]=Math.round(255*way.trail(x,z));wear[j+1]=Math.round(255*way.paving(x,z));wear[j+2]=Math.round(255*drift);
+    wear[j+3]=Math.round(255*way.moisture(x,pos[i+1],z));
+    const k=i/3, xi=Math.floor(k/zs.length), zi=k%zs.length;
+    const block=(other:number,span:number)=>Math.min(1,Math.max(0,(pos[3*other+1]-pos[i+1])/span));
+    let blocked=0;
+    if(xi>=3)blocked+=block(k-3*zs.length,x-xs[xi-3]);
+    if(xi+3<xs.length)blocked+=block(k+3*zs.length,xs[xi+3]-x);
+    if(zi>=3)blocked+=block(k-3,z-zs[zi-3]);
+    if(zi+3<zs.length)blocked+=block(k+3,zs[zi+3]-z);
+    shade[k]=Math.min(1,.50*blocked);
+  }
   const geo = new T.BufferGeometry();
   geo.setAttribute('position', new T.Float32BufferAttribute(pos, 3));
   geo.setIndex(idx);
   geo.computeVertexNormals();
-  addTerrainTiles(root,d,geo,zs.length,valeSurface(d,'meadow'),'Vale terrain',true);
+  geo.setAttribute('cragWear',new T.BufferAttribute(wear,4,true));
+  geo.setAttribute('cragShade',new T.BufferAttribute(shade,1));
+  addTerrainTiles(root,d,geo,zs.length,cragsGround(d,l.cols,l.rows,compact),'Vale terrain',true);
   const waterSurface = lakeMaterial(d, time);
   const water = new T.Mesh(d.add(new T.PlaneGeometry(1850, 1850)), waterSurface);
   water.rotation.x = -Math.PI / 2;
-  water.position.set(80, sy(0), 150);
+  water.position.set(80, CRAGS_LAKE_Y, 150);
   root.add(water);
   const pool = l.props.find(prop=>prop.kind==='fountain')!;
   const poolY = floor(pool.pos.x,pool.pos.z)+.08;
@@ -269,15 +278,31 @@ export function valeLandscape(l: DungeonLayout, root: T.Group, d: Disposer, time
     else continue;
     put(b, p.pos.x, floor(p.pos.x, p.pos.z), p.pos.z, p.kind === 'statue' ? 0.44 : 0.85, p.yaw);
   }
+  // The metre-grid vertices and their attributes are shared by all terrain tiles. Bake crown contact
+  // into the indirect-light channel before the first upload; direct sunlight still casts moving shadows.
+  const offset=xs.indexOf(0)*zs.length+zs.indexOf(0);
+  function rootShade(x:number,z:number,r:number) {
+    for(let ix=Math.max(0,Math.ceil(x-r));ix<=Math.min(l.cols,x+r);ix++)
+      for(let iz=Math.max(0,Math.ceil(z-r));iz<=Math.min(l.rows,z+r);iz++){
+        const k=offset+ix*zs.length+iz,t=Math.max(0,1-((ix-x)**2+(iz-z)**2)/(r*r));
+        shade[k]=Math.max(shade[k],.87*t*t);
+      }
+  }
   // The original forest keeps lowland greens and groups its red maple and blossom crowns at the rim.
   for (const [j, species] of ['ember', 'blossom', 'great'].entries()) {
     const tree = generateTree(species, species === 'great' ? 4 : 73 + j * 17),
       matrices: T.Matrix4[] = [];
     if (species === 'great') {
-      // Great tree in the far skyline: use the same distance scale as the Lattice.
-      matrices.push(
-        pose(50 + (1480 + 70) * 0.13, (236 - 6 - 210.4) * 0.13, 18 - (2750 + 512) * 0.13, 0.6 + Math.PI / 2, 0.13),
-      );
+      // The skyline and gameplay valley use different horizontal scales. Seat the giant tree on
+      // an actual dry vertex near its sightline instead of leaving its trunk suspended over the lake.
+      const tx=50+(1480+70)*.13,tz=18-(2750+512)*.13;
+      let best=Infinity,rootAt=-1;
+      for(let k=0;k<pos.length;k+=3){
+        if(pos[k+1]<CRAGS_LAKE_Y+1)continue;
+        const dx=pos[k]-tx,dz=pos[k+2]-tz,dist=dx*dx+dz*dz;
+        if(dist<best){best=dist;rootAt=k;}
+      }
+      if(rootAt>=0)matrices.push(pose(pos[rootAt],pos[rootAt+1]-.24,pos[rootAt+2],.6+Math.PI/2,.13));
     } else
       for (const [cx, cz] of [
         [27, 26],
@@ -297,6 +322,7 @@ export function valeLandscape(l: DungeonLayout, root: T.Group, d: Disposer, time
             z = cz + Math.sin(a) * (4 + i * 1.5),
             ix = Math.floor(z) * l.cols + Math.floor(x);
           if (l.tiles[ix] === 1 || h(x, z) < sy(0) + 1) continue;
+          rootShade(x,z,Math.max(2,tree.crownRadius*(.63+i*.065)*.76));
           matrices.push(pose(x, h(x, z) - 0.1, z, a, 0.63 + i * 0.065));
         }
     const bark = d.add(new T.MeshStandardMaterial({ color: 0x655957, roughness: 0.95 }));
@@ -319,6 +345,16 @@ export function valeLandscape(l: DungeonLayout, root: T.Group, d: Disposer, time
         ['uv', 2],
       ] as const)
         g.setAttribute(key, new T.BufferAttribute(data[key], size));
+      if ('leaf' in data && data.leaf instanceof Float32Array) {
+        const leaf=data.leaf,colors=new Uint8Array((leaf.length/2)*3);
+        for(let v=0;v<leaf.length;v+=2){
+          const i=v/2*3, shade=1-.49*leaf[v], sun=leaf[v+1];
+          colors[i]=Math.round(255*shade*(.88+.12*sun));
+          colors[i+1]=Math.round(255*shade*(.80+.18*sun));
+          colors[i+2]=Math.round(255*shade*(.89+.10*(1-sun)));
+        }
+        g.setAttribute('color',new T.BufferAttribute(colors,3,true));canopy.vertexColors=true;
+      }
       g.setIndex(new T.BufferAttribute(data.index, 1));
       const foliage = batch(root, g, k ? canopy : bark, matrices);
       if (k && foliage) foliage.name = 'Vale trees';

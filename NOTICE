@@ -160,6 +160,8 @@ CC0 1.0. See LICENSES/CC0-Kenney-Board-Game-Icons.txt.
 
 Astra illustrations: generated for DungeonRush through Niuma. These are original project art, not third-party or CC0 assets. Source and generation records are in assets/generated/astra/MANIFEST.json; runtime crops and hashes are in assets/astra-runtime/provenance.json.
 
+Shriven Crags ground (public/hd/crags-textures/gorge-*.webp): meadow, moss and abbey flagstone albedos were generated for DungeonRush, with procedural relief. Three photographed materials come from Poly Haven under CC0 (https://polyhaven.com/license): Stony Dirt Path by eye-candy.xyz (https://polyhaven.com/a/stony_dirt_path), Brown Mud 03 by Rob Tuytel (https://polyhaven.com/a/brown_mud_03), and Rock Face 03 by Dario Barresi and Rico Cilliers (https://polyhaven.com/a/rock_face_03). Originals and channel provenance: assets/render-quality-t840u/TEXTURES.md.
+
 Reference ports and optional HD packs
 -------------------------------------
 The Drove Road treeline additionally samples StarKnightt/golden-line at 956bb2fe3ecd.

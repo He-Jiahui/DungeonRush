@@ -8,7 +8,7 @@ type CaveAsset='gob_warrior'|'gob_archer'|'gob_mage'|'gob_bolas'|'gob_axeman'|'s
 type Role='guard'|'archer'|'chief'|'dummy';
 export const dungeonEnvironments: Readonly<Record<string,readonly [Costume,string]>> = {
   'dg.steppe':['classic','ashwind'], 'dg.tallowgate':['classic','courtyard'], 'dg.emberfall':['classic','sunken_bell_mine'],
-  'dg.crags':['youming','huangquan'], 'dg.reliquary':['youming','huangquan'], 'dg.moonwake':['youming','yanluo'],
+  'dg.crags':['youming','crags'], 'dg.reliquary':['youming','huangquan'], 'dg.moonwake':['youming','yanluo'],
 };
 export type FoePresentation={asset:CaveAsset}|{role:Role;form?:'niutou'|'mamian';costume:Costume;look?:'mine_skeleton'};
 const guards:Record<string,Role>={

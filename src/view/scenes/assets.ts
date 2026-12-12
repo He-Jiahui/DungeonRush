@@ -18,7 +18,7 @@ export function track<T>(job: Promise<T>): Promise<T> {
 export async function sceneryReady() {
   await Promise.all([...pending]);
 }
-export function picture(d: Disposer, name: string, data = false) {
+export function picture(d: Disposer, name: string, data = false, fallback?: string) {
   let cache = maps.get(d);
   if (!cache) maps.set(d, (cache = new Map()));
   const old = cache.get(name);
@@ -28,11 +28,14 @@ export function picture(d: Disposer, name: string, data = false) {
   t.colorSpace = data ? THREE.NoColorSpace : THREE.SRGBColorSpace;
   t.anisotropy = 4;
   if (typeof Image !== 'undefined') {
-    const img = new Image();
     void track((async()=>{
-      const id=texturePacks.get(name);
-      img.src=id?await textureUrl(id,name):`./scenes/${name}.webp`;
-      await img.decode();
+      async function decode(key:string){
+        const img=new Image(),id=texturePacks.get(key);
+        img.src=id?await textureUrl(id,key):`./scenes/${key}.webp`;
+        await img.decode();return img;
+      }
+      let img:HTMLImageElement;
+      try{img=await decode(name);}catch(error){if(!fallback)throw error;img=await decode(fallback);}
       if(t.userData.detailImage)return;
       t.image=img;
       t.needsUpdate=true;

@@ -25,17 +25,19 @@ const fieldSoil=wgslFn(`fn fieldSoil(p:vec3f, slope:f32, mask:vec4f, field:vec3f
   let rock=mix(vec3f(.14,.132,.10),vec3f(.275,.258,.20),smoothstep(.22,.83,face.g+.09*face.a));
   earth=mix(earth,rock*(.9+.18*broad.r),1.-smoothstep(.4,.88,slope));
   earth=mix(earth,vec3f(.043,.035,.03)*(.65+n2.b),1.-smoothstep(.67,1.65,length(at-vec2f(44,24))+(n2.r-.5)*.5));
-  return mix(earth,mix(turf,vec3f(.27,.25,.19),.65*smoothstep(.65,.82,n8.r*.48+n2.g*.52)),ward)*mix(vec3f(1),vec3f(.57,.61,.66),mask.w);
+  let mown=mix(turf,vec3f(.27,.25,.19),.65*smoothstep(.65,.82,n8.r*.48+n2.g*.52));
+  let scuff=mix(vec3f(.10,.081,.049),vec3f(.24,.201,.14),n8.r)*(.79+.4*grain.g);
+  return mix(earth,mix(mown,scuff,.78*tread),ward)*mix(vec3f(1),vec3f(.57,.61,.66),mask.w);
 }`);
 
-const poseCrop=wgslFn(`fn poseCrop(matrix:mat4x4f,p:vec3f,tan:vec3f,blade:vec4f,eye:vec3f,clock:f32,range:vec3f)->vec3f {
+const cropWind=wgslFn(`fn cropWind(r:vec2f,t:f32)->f32 {return sin(dot(r,vec2f(.16,.095))-t*1.42+1.5*sin(r.y*.085-t*.63));}`);
+const poseCrop=wgslFn(`fn poseCrop(matrix:mat4x4f,p:vec3f,tan:vec3f,blade:vec4f,eye:vec3f,clock:f32,range:vec3f,wave:f32)->vec3f {
   let ctr=matrix[3].xyz;
   let delta=eye-ctr; let dist=max(length(delta),.01); let H=length(matrix[1].xyz);
   let rot=mat3x3f(normalize(matrix[0].xyz),vec3f(0,1,0),normalize(matrix[2].xyz));
   let side=cross(normalize(rot*tan+vec3f(0,.0001,0)),delta/dist);
   let px=min(.031,dist*.00064);
   let width=select(max(abs(blade.x)*.82,px),abs(blade.x)*.76*clamp(px/.016,1.,1.65),blade.z>.5);
-  let wave=sin(dot(ctr.xz,vec2f(.16,.095))-clock*1.42+1.5*sin(ctr.z*.085-clock*.63));
   let bend=(.085+.073*wave+.014*sin(clock*4.4+blade.w*31.))*blade.y*blade.y*H;
   let offset=side/max(length(side),.05)*sign(blade.x)*width+vec3f(bend*.86,-bend*bend*.55/max(H,.12),bend*.51);
   let radius=length(delta.xz); let rnd=fract(sin(dot(ctr.xz,vec2f(.742,1.137)))*437.51);
@@ -57,7 +59,7 @@ const shadeCrop=wgslFn(`fn shadeCrop(b:vec4f,tex:vec4f,soil:vec3f,ctr:vec3f,eye:
 const turfPose=wgslFn(`fn turfPose(m:mat4x4f,p:vec3f,t:f32)->vec3f {
   let root=m[3].xz; let g=.5+.5*sin(dot(root,vec2f(.76,.65))*.045-t*.6+sin(dot(root,vec2f(.65,.76))*.07+t*.13)*1.7);
   let ripple=sin(dot(root,vec2f(.76,.65))*.9-t*2.6); let k=p.y*p.y;
-  return (m*vec4f(p.x*.20+k*(g*.35+.07*ripple),p.y,p.z*k*.24,1)).xyz;
+  return (m*vec4f(p,1)).xyz+vec3f(.83,-.075,.55)*length(m[1].xyz)*k*(.06+.24*g+.045*ripple);
 }`);
 
 const crownColor=wgslFn(`fn crownColor(tex:vec4f,data:vec4f,bark:vec3f,at:vec3f)->vec4f {
@@ -120,13 +122,16 @@ export function steppeMaterial(source) {
       const blade=attribute('aBlade','vec4');
       // The standard vertex prelude already bound instanceColor to this varying.
       const soil=varyingProperty('vec3','vInstanceColor');
-      mat.positionNode=poseCrop({matrix,p,tan:attribute('aTan','vec3'),blade,eye:cameraPosition,clock:clock(s.time),range:uniform(s.range)});
+      const time=clock(s.time),wave=cropWind({r:matrix.element(3).xz,t:time}).toVar('earWind');
+      mat.positionNode=poseCrop({matrix,p,tan:attribute('aTan','vec3'),blade,eye:cameraPosition,clock:time,range:uniform(s.range),wave});
       mat.colorNode=shadeCrop({b:blade,tex:texture(source.map,uv()),soil,ctr:root,eye:cameraPosition,wheat:float(+s.wheat)});
       mat.depthNode=onFloor(root.y,soil.r.greaterThanEqual(0).select(1,0));
-      mat.normalNode=transformNormalToView(vec3(.27,.93,.22).normalize());
+      // Tilt the diffuse normal with the same gust that bends the head. Real scene shadows still occlude it.
+      const lean=blade.y.clamp().mul(wave).mul(.34).add(.23);
+      mat.normalNode=transformNormalToView(varying(vec3(lean.mul(.86),.93,lean.mul(.51)).normalize()));
     } else {
       mat.positionNode=turfPose({m:matrix,p,t:clock(s.time)});
-      mat.colorNode=uniform(source.color).mul(p.y.mul(.62).add(.67));
+      mat.colorNode=uniform(source.color).mul(p.y.mix(vec3(.47,.63,.60),vec3(1.35,1.22,.96)));
       mat.normalNode=transformNormalToView(vec3(.22,.96,.17).normalize());
       mat.depthNode=onFloor(root.y,float(1));
     }

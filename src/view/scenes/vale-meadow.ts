@@ -5,6 +5,7 @@ import type { DungeonLayout } from '../../core/types';
 import { type Disposer, hash2 } from '../util';
 import { picture, batch, pose } from './assets';
 import { cropBatch } from './crops';
+import { cragsWay } from './crags-way';
 // Both renderers use the same Unsung Vale blade deformation and pigmentation.
 export const valeBladePose = /* glsl */ `
     vec2 xz=rootPosition.xz;float bi=position.z,t=position.y,rr=fract(sin(dot(xz,vec2(.31,.17))+bi*7.1)*173.3),yaw=rr*6.283;vec2 dir=vec2(cos(yaw),sin(yaw));float height=.13+.24*rr+.3*rr*rr*rr;
@@ -69,13 +70,16 @@ export function valeMeadow(
     { name: 'Vale lupins', geometry: fg, material: flowers[0] },
     { name: 'Vale poppies', geometry: fg, material: flowers[1] },
   ].map(plant => ({...plant, tiles: [] as T.InstancedMesh[]}));
+  const way=cragsWay(l);
   for (let z0 = 0; z0 < l.rows; z0 += 24)
     for (let x0 = 0; x0 < l.cols; x0 += 24) {
       const grass: T.Matrix4[] = [],
         fl: T.Matrix4[][] = [[], []];
       for (let k = 0; k < 310; k++) {
-        const x = x0 + hash2(k, z0 + 91) * 24,
-          z = z0 + hash2(x0 + 19, k) * 24,
+        // Alternate individual tufts and small clumps, within the same tile/instance budget.
+        const seed=k%6<3?k-k%6:k, angle=hash2(k+19,x0+z0)*Math.PI*2, r=seed===k?0:.23+.54*hash2(k,z0);
+        const x = x0 + .8 + hash2(seed+x0*13, z0+91) * 22.4 + Math.cos(angle)*r,
+          z = z0 + .8 + hash2(x0+19,seed+z0*11) * 22.4 + Math.sin(angle)*r,
           y = h(x, z);
         if (
           y < -8 ||
@@ -84,6 +88,8 @@ export function valeMeadow(
           (z < 32 && x > 30 && x < 69)
         )
           continue;
+        const wear=Math.max(way.trail(x,z),way.paving(x,z),way.moisture(x,y,z)*.89);
+        if(wear>.98 || hash2(k+57,z0+x0)<wear*.95)continue;
         grass.push(pose(x, y - 0.025, z));
         if (k % 8 === 0 && Math.sin(x * 0.13 + z * 0.12) > 0.35)
           for (const angle of [0, Math.PI / 2])

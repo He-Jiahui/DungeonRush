@@ -102,7 +102,7 @@ function cropMaterial(
         float groundDist=length(eye.xz); float fadeIn=ringRange.x==0.?1.:smoothstep(ringRange.x,ringRange.x+ringRange.z,groundDist);
         float fadeOut=1.-smoothstep(ringRange.y-ringRange.z,ringRange.y,groundDist);
         if(rnd>fadeIn*fadeOut) transformed=vec3(0.);
-        cropNormal=normalize(vec3(0,.9,0)+vec3(fieldSun.x,0.,fieldSun.z)*.55+vec3(viewDir.x,0.,viewDir.z)*.22+vec3(aBlade.w-.5,0.,rnd-.5)*.35);
+        cropNormal=normalize(vec3(0,.9,0)+vec3(fieldSun.x,0.,fieldSun.z)*(.39+.30*t*wave)+vec3(viewDir.x,0.,viewDir.z)*.22+vec3(aBlade.w-.5,0.,rnd-.5)*.35);
         soilColor=instanceColor; stalk=vec4(t,part,rnd,.5+.5*wave);`,
       );
     s.fragmentShader =
@@ -288,7 +288,7 @@ export function crops(
               if (!on && Math.hypot(height(x + 0.75, z) - y, height(x, z + 0.75) - y) > 0.42) continue;
               const H = kind
                 ? (0.12 + 0.26 * smoothstep((edge + 4) / 9)) * (0.65 + 0.7 * v)
-                : (0.74 + 0.19 * v) * (on ? 0.79 : 1) * (level === 2 ? 0.8 : 1);
+                : (0.74 + 0.19 * v) * (.79+.40*valueNoise(x*.078,z*.112)) * (on ? 0.79 : 1) * (level === 2 ? 0.8 : 1);
               const spread = kind ? 0.55 + 0.27 * v : 0.86 + 0.18 * v;
               mx.makeRotationY(v * 6.283)
                 .scale(scale.set(spread, H, spread))

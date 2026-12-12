@@ -7,6 +7,7 @@ import { particleMaterial } from './particles';
 import { prepareSceneObject, RenderPipeline } from './sceneObjects';
 import { greywolfMaterial } from './greywolf-materials';
 import { steppeMaterial } from './steppe-materials';
+import { cragsTerrainMaterial } from './crags-ground';
 import { combatMaterial, loadSourcePrograms, syncPipelineState } from './combat-materials';
 import { particleGeometry } from './particle-geometry';
 import { pointSpriteMesh } from './point-sprites';
@@ -138,9 +139,12 @@ export class NativeFrame {
     const cache=spell?this.spellMaterials:this.sceneMaterials;
     const disposers=spell?this.releaseSpellMaterials:this.releaseMaterials;
     if(!cache.has(source)){
-      const mapped=source.userData.steppe ? steppeMaterial(source) : greywolfMaterial(source,object) ?? combatMaterial(source,object);
+      const mapped=source.userData.cragsTerrain ? cragsTerrainMaterial(source) :
+        source.userData.steppe ? steppeMaterial(source) : greywolfMaterial(source,object) ?? combatMaterial(source,object);
       cache.set(source,mapped);
       if(mapped){
+        // The mapped nave material must retain the floor's baked damp and contact tint.
+        if(source.userData.masonryWear)mapped.vertexColors=true;
         const release=()=>{
           mapped.dispose();
           cache.delete(source);

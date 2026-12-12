@@ -22,6 +22,6 @@ export function dressRoad(
 ): RoadScenery {
   if (l.theme.style === 'steppe') return grassland(l, root, d, time, sun, quality, native);
   if (l.theme.style === 'town') return { halos: lanternTown(l, root, d, time, quality.pixelRatioCap > 1.5) };
-  if (l.theme.style === 'crag') return { animate: valeLandscape(l, root, d, time, quality.pixelRatioCap > 1.5, native) };
+  if (l.theme.style === 'crag') return { animate: valeLandscape(l, root, d, time, quality.pixelRatioCap > 1.5, native, !quality.composer) };
   return {};
 }

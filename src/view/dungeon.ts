@@ -9,6 +9,7 @@ import { getBlueprint } from '../run/dungeons';
 import { roadOverlays } from './roadOverlays';
 import type { RunState } from '../core/types';
 import { sealedScenery, sealedSurface } from './scenes/sealed';
+import { wearMasonry } from './scenes/masonry-floor';
 import { shrineFittings } from './scenes/shrine';
 import { CITADEL_LAMP_Y, lanternTown } from './scenes/lantern';
 import { dressRoad } from './roadScenery';
@@ -433,6 +434,7 @@ export class DungeonView {
     geo.setIndex(new THREE.BufferAttribute(idx, 1));
     geo.computeBoundingSphere();
     const source = sealedSurface(L,this.d,false);
+    if(source)wearMasonry(L,geo,source);
     const tex = source ? null : this.d.add(canvasTexture(512, drawFlagstones, anisotropy));
     // wet themes (lightLook.wetness) get a glossier floor that holds the environment's cold sheen and the torch glints
     const mat = source ?? this.d.add(new THREE.MeshStandardMaterial({ map: tex, vertexColors: true, roughness: 0.88 - 0.5 * this.lit.wetness, metalness: 0.02 }));

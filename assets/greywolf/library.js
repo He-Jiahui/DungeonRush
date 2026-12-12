@@ -1,6 +1,7 @@
 // Generated from Grey Wolf Contract SHA-256 3cdc62b300d0e6f6571bbb155a6bdbfff4230f8d21798474b111baa16fff1207 by scripts/scene-bake/greywolf.mjs.
 import * as THREE from 'three';
 import { ashwindSky } from './ashwind.js';
+import { cragsDawn } from './crags-dawn.js';
 export function createLibrary(theme) {
 const __m2_geo_kit_js = (function(){
 // 灰狼猎约 · procedural geometry kit for characters and gear (used by char_*.js).
@@ -30339,6 +30340,7 @@ YOUMING_ENVIRONMENTS.yanluo = { ...ENVIRONMENTS.yanluo, selective: [0.90, 0.90, 
 
 // the look table a level name resolves to under a theme; unknown themes and names fall back to the classic table
 ENVIRONMENTS.ashwind = ashwindSky(ENVIRONMENTS.outpost);
+ENVIRONMENTS.crags = cragsDawn(ENVIRONMENTS.courtyard);
 function environmentFor(name, theme) {
   const key = ENVIRONMENTS[name] ? name : 'outpost';
   return (theme === 'youming' && YOUMING_ENVIRONMENTS[key]) || ENVIRONMENTS[key];

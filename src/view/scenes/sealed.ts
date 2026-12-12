@@ -9,6 +9,7 @@ import { boreLining } from './bore';
 import { MeshBuilder, column } from './vale-builder.js';
 import { arcade, lantern, armillary } from './vale-kit.js';
 import { valeSurface } from './vale';
+import { masonryInlays } from './masonry-floor';
 export function sealedSurface(l: DungeonLayout, d: Disposer, wall: boolean) {
   if (l.dungeonId === 'dg.reliquary') {
     const material = valeSurface(d, wall ? 0 : 4, true);
@@ -24,6 +25,7 @@ export function sealedSurface(l: DungeonLayout, d: Disposer, wall: boolean) {
   return d.add(new T.MeshStandardMaterial({ map, normalMap, roughness: wall ? 0.85 : 0.7 }));
 }
 export function sealedScenery(l: DungeonLayout, root: T.Group, d: Disposer) {
+  masonryInlays(l,root,d);
   if (l.dungeonId === 'dg.emberfall') {
     const g = d.add(portal()),
       mat = sealedSurface(l, d, false)!;

@@ -1,4 +1,4 @@
-import{a as ce}from"./shared-kh7256fu.mjs";import{a as Ve}from"./shared-edpikr7c.mjs";import{b as Ie,c as Ze,d as Qe,f as Xe}from"./shared-2ie47ag3.mjs";import{b as Ye}from"./shared-3xwhebul.mjs";import{$ as ie,$a as Le,A as qe,Ab as S,Ba as se,Fa as _e,Ga as Ue,I as G,Ib as w,J as I,Ka as C,La as Z,N as q,Na as Ee,Oa as M,Ra as Be,_a as Q,d as Fe,fb as z,h as oe,kb as v,la as Ae,mb as fe,oa as b,q as x,qb as D,sa as We,sb as h,ub as R,w as N,wa as A,wb as T,x as F,xb as Oe,y as P,yb as W,za as He,zb as g}from"./shared-j3ffyf5z.mjs";import{c as te,f as O,g as re,i as Ge,j as V,o as le,t as Ne,u as ae}from"./shared-xart4m67.mjs";import"./shared-tes7yp3q.mjs";import{$d as ke,Ed as ye,Fe as ne,Gd as ee,Ja as E,Jc as we,Jd as be,Pg as Pe,R as ve,Ua as he,_d as Se,da as pe,gg as Ce,jg as ze,kg as De,ld as xe,le as Me,mg as L,sa as J,tg as Re,ud as B,xa as ge,xf as Te}from"./shared-4hymw6e2.mjs";var _n=w(`
+import{a as pe}from"./shared-kh7256fu.mjs";import{a as Qe}from"./shared-edpikr7c.mjs";import{b as Xe,c as U,d as Ye,f as Ke}from"./shared-2ie47ag3.mjs";import{b as je}from"./shared-3xwhebul.mjs";import{$ as se,$a as Ie,A as He,Ab as y,Ba as de,Ca as Be,Fa as ce,Ga as Oe,I as N,Ib as x,J as Q,Ka as C,La as Y,N as W,Na as Le,Oa as T,Ra as Ve,_a as K,d as qe,fb as D,h as fe,kb as g,la as Ue,mb as me,oa as b,q as h,qb as P,sa as Ee,sb as w,ub as R,w as F,wa as q,wb as M,x as A,xb as Ze,y as z,yb as H,za as X,zb as u}from"./shared-j3ffyf5z.mjs";import{c as le,f as Z,g as _e,i as Ae,j as G,o as oe,t as We,u as ie}from"./shared-xart4m67.mjs";import"./shared-tes7yp3q.mjs";import{$d as ze,Ed as Te,Fe as ae,Gd as re,Ja as L,Jc as Se,Jd as ke,Pg as Fe,R as xe,Ua as ye,_d as Me,da as he,gg as Pe,jg as Re,kg as Ne,ld as be,le as Ce,mg as I,sa as te,tg as Ge,ud as V,xa as we,xf as De}from"./shared-4hymw6e2.mjs";var cn=x(`
 fn particlePosition(corner: vec2f, a: vec4f, b: vec4f, d: vec4f, e: vec2f,
   visible: f32, clock: f32, view: mat4x4f, projection: mat4x4f) -> vec4f {
   let age = clock - a.w;
@@ -15,14 +15,14 @@ fn particlePosition(corner: vec2f, a: vec4f, b: vec4f, d: vec4f, e: vec2f,
     offset=(dir*corner.y*(1.+min(e.x*speed*10.,7.))+vec2f(-dir.y,dir.x)*corner.x)*size;
   }
   return projection*(view*vec4f(pos,1.)+vec4f(offset,0.,0.));
-}`),fn=w(`
+}`),mn=x(`
 fn particleTint(a:vec4f,b:vec4f,c:vec4f,d:vec4f,clock:f32,view:mat4x4f)->vec4f {
   let age=clock-a.w;
   let travel=select(age,(1.-exp(-d.z*age))/max(d.z,0.0001),d.z>0.0001);
   let pos=a.xyz+b.xyz*travel-vec3f(0.,0.5*d.y*age*age,0.);
   let near=smoothstep(1.,4.,-(view*vec4f(pos,1.)).z);
   return vec4f(min(c.rgb,vec3f(2.5)),c.a*(1.-smoothstep(0.55,1.,age/max(b.w,0.0001)))*near);
-}`),cn=w(`
+}`),pn=x(`
 fn shadeParticle(corner:vec2f, shape:f32, color:vec4f)->vec4f {
   let radius=length(corner);
   let spark=step(0.5,shape);
@@ -32,7 +32,7 @@ fn shadeParticle(corner:vec2f, shape:f32, color:vec4f)->vec4f {
   let core=(1.-smoothstep(0.06,0.38,facet))*spark;
   let peak=max(max(color.r,color.g),color.b);
   return vec4f(mix(color.rgb,vec3f(peak),0.18*core),alpha);
-}`);function Ke(l){let e=new O({name:"Dungeon particles",transparent:!0,depthWrite:!1,blending:l.blending}),t=x("aA","vec4"),n=x("aB","vec4"),o=x("aD","vec4"),i=x("aE","vec2"),a=h(0).onRenderUpdate(()=>l.uniforms.uTime.value),r=W(C.xy);e.vertexNode=_n({corner:r,a:t,b:n,d:o,e:i,visible:x("aVisible","float"),clock:a,view:P,projection:F});let s=T(S(fn({a:t,b:n,c:x("aC","vec4"),d:o,clock:a,view:P})));return e.fragmentNode=cn({corner:T(r.mul(2)),shape:T(i.y),color:s}),e}var dn={DirectionalLight:L,HemisphereLight:Ce,PointLight:De,SpotLight:ze},un=new L().shadow.updateMatrices;function je(l,e){e.matrixWorld.determinantAffine||(e.matrixWorld.determinantAffine=e.matrixWorld.determinant);let t=l.library;if(e.isLight&&!t.getLightNodeClass(e.constructor)){let n=dn[e.type];n&&t.addLight(t.getLightNodeClass(n),e.constructor)}e.isDirectionalLight&&e.castShadow&&!(e instanceof L)&&!Object.hasOwn(e.shadow,"updateMatrices")&&(e.shadow.updateMatrices=un)}var H={sun:{uniforms:{uTime:"float",uEnvMode:"float",uFlash:"float",uCloudSpeed:"float",uFlashDir:"vec3",uZen:"vec3",uCloudThin:"vec3",uCloudThick:"vec3",uGround:"vec3",uDeck:"vec4",uRidge:"vec4",uSunDir:"vec3",uHor:"vec3",uHorAway:"vec3",uGlow:"vec3"},wgsl:`fn gwSkyShade(dir:vec3f, noiseTex: texture_2d<f32>, noiseSampler: sampler, uTime: f32, uEnvMode: f32, uFlash: f32, uCloudSpeed: f32, uFlashDir: vec3f, uZen: vec3f, uCloudThin: vec3f, uCloudThick: vec3f, uGround: vec3f, uDeck: vec4f, uRidge: vec4f, uSunDir: vec3f, uHor: vec3f, uHorAway: vec3f, uGlow: vec3f) -> vec4f {
+}`);function $e(a){let e=new Z({name:"Dungeon particles",transparent:!0,depthWrite:!1,blending:a.blending}),t=h("aA","vec4"),n=h("aB","vec4"),l=h("aD","vec4"),o=h("aE","vec2"),_=w(0).onRenderUpdate(()=>a.uniforms.uTime.value),r=H(C.xy);e.vertexNode=cn({corner:r,a:t,b:n,d:l,e:o,visible:h("aVisible","float"),clock:_,view:z,projection:A});let i=M(y(mn({a:t,b:n,c:h("aC","vec4"),d:l,clock:_,view:z})));return e.fragmentNode=pn({corner:M(r.mul(2)),shape:M(o.y),color:i}),e}var gn={DirectionalLight:I,HemisphereLight:Pe,PointLight:Ne,SpotLight:Re},vn=new I().shadow.updateMatrices;function Je(a,e){e.matrixWorld.determinantAffine||(e.matrixWorld.determinantAffine=e.matrixWorld.determinant);let t=a.library;if(e.isLight&&!t.getLightNodeClass(e.constructor)){let n=gn[e.type];n&&t.addLight(t.getLightNodeClass(n),e.constructor)}e.isDirectionalLight&&e.castShadow&&!(e instanceof I)&&!Object.hasOwn(e.shadow,"updateMatrices")&&(e.shadow.updateMatrices=vn)}var E={sun:{uniforms:{uTime:"float",uEnvMode:"float",uFlash:"float",uCloudSpeed:"float",uFlashDir:"vec3",uZen:"vec3",uCloudThin:"vec3",uCloudThick:"vec3",uGround:"vec3",uDeck:"vec4",uRidge:"vec4",uSunDir:"vec3",uHor:"vec3",uHorAway:"vec3",uGlow:"vec3"},wgsl:`fn gwSkyShade(dir:vec3f, noiseTex: texture_2d<f32>, noiseSampler: sampler, uTime: f32, uEnvMode: f32, uFlash: f32, uCloudSpeed: f32, uFlashDir: vec3f, uZen: vec3f, uCloudThin: vec3f, uCloudThick: vec3f, uGround: vec3f, uDeck: vec4f, uRidge: vec4f, uSunDir: vec3f, uHor: vec3f, uHorAway: vec3f, uGlow: vec3f) -> vec4f {
   gwSky_global = gwSky_Sky(uTime, uEnvMode, uFlash, uCloudSpeed, uFlashDir, uZen, uCloudThin, uCloudThick, uGround, uDeck, uRidge, uSunDir, uHor, uHorAway, uGlow);
   gwSky_vDir_1 = dir;
   gwSky_main_1(noiseTex,noiseSampler);
@@ -1178,7 +1178,7 @@ fn gwMoon_main_1(noiseTex: texture_2d<f32>, noiseSampler: sampler) {
     return;
 }
 
-`}};var vn=w(H.sun.wgsl),pn=w(H.moon.wgsl);function gn(l){let e=l.defines.GW_MOON!==void 0,t=e?H.moon:H.sun,n=e?pn:vn,o=new O({side:l.side,depthWrite:!1,fog:!1,toneMapped:!1}),i=P.mul(S(C,0)),a=F.mul(S(i.xyz,1));o.vertexNode=S(a.xy,a.w,a.w);let r=v(l.uniforms.tNoise.value),s={dir:T(C),noiseTex:r,noiseSampler:r};for(let[_,f]of Object.entries(t.uniforms)){let c=l.uniforms[_];s[_]=h(c.value,c.value?.isColor?"color":f).onRenderUpdate(()=>c.value)}return o.fragmentNode=n(s),o}function de(l){let e=new V;for(let t of["name","side","vertexColors","transparent","alphaTest","alphaHash","opacity","blending","depthTest","depthWrite","colorWrite","fog","metalness","roughness"])e[t]=l[t];return e.color=l.color,e}function hn(l,e){let t=de(l),n=h(e.gwBasis.value,"mat3"),i=(e.gwMapP.value.y>.5?M:C).mul(n).mul(e.gwMapP.value.x),a=oe(A.mul(n)).pow(8),r=a.div(Ae(I(a,g(1)),1e-5)),s=y=>v(y,i.zy).mul(r.x).add(v(y,i.xz).mul(r.y)).add(v(y,i.xy).mul(r.z)),_=s(e.gwT0.value),f=s(e.gwT1.value),c=h(e.gwWet.value).onRenderUpdate(()=>e.gwWet.value),m=qe(c.mul(e.gwWetB.value.x).mul(b(e.gwWetA.value.z,1,z(.1,.8,se.y))),0,1),d=h(l.color),u=l.defines?.GW_PAINT!==void 0,p=u||l.defines?.GW_EMBER!==void 0?h(0):f.a;return t.colorNode=_.rgb.mul(u?b(g(1),d,f.a):b(d,g(1),p.mul(e.gwOpt.value.x).clamp())).mul(m.mul(e.gwWetA.value.x).mul(p.oneMinus()).oneMinus()),t.roughnessNode=f.b.mul(l.roughness).mul(b(1,e.gwWetA.value.y,m)).clamp(.045,1),t.metalnessNode=p.mul(l.metalness).clamp(),t.aoNode=b(1,_.a,e.gwFx.value.z),l.defines?.GW_EMBER!==void 0&&(t.emissiveNode=g(1,.28,.04).mul(f.a).mul(e.gwFx.value.w)),t}function wn(l,e){let t=de(l),n=M.xz,o=h(e.gwMaskRect.value),i=v(e.gwMask.value,n.sub(o.xy).mul(o.zw).clamp()),a=e.gwTiles.value,r=n.mul(a.x),s=W(n.x.mul(.966).add(n.y.mul(.259)),n.y.mul(.966).sub(n.x.mul(.259))).mul(a.z),_=W(n.x.mul(.6).add(n.y.mul(.8)),n.y.mul(.6).sub(n.x.mul(.8))).mul(a.w),f=v(e.gwMud0.value,r),c=v(e.gwPav0.value,s),m=v(e.gwTurf0.value,_),d=z(.3,.44,i.r.add(c.a.sub(.5).mul(.46))).mul(z(.02,.14,i.r)),u=z(.36,.6,i.g.add(m.a.sub(.7).mul(.45))),p=b(u,c.a.oneMinus().mul(i.g).mul(.85),d),y=(an,on,sn)=>b(b(an,on,d),sn,p),k=y(v(e.gwMud1.value,r),v(e.gwPav1.value,s),v(e.gwTurf1.value,_)),U=h(e.gwWet.value).onRenderUpdate(()=>e.gwWet.value),$=z(.5,.78,i.b).mul(U);return t.colorNode=y(f.rgb,c.rgb,m.rgb).mul($.mul(.45).oneMinus()),t.roughnessNode=b(k.b,.07,$).clamp(.045,1),t.normalNode=D(se.add(g(k.r.mul(2).sub(1),0,k.g.mul(2).sub(1)).mul($.oneMinus())).normalize()),t.aoNode=y(f.a,c.a,m.a),t}function $e(l,e){if(l.userData.paintedActor){let n=de(l);if(n.map=l.map,n.emissive=l.emissive,n.opacityNode=Be("opacity","float",l),n.roughness=.87,l.map){let a=R().clamp(0,.99999).mul(W(4,8)).floor(),r=a.x.add(q(7).sub(a.y).mul(4)),s=r.equal(9),_=r.equal(12),f=s.or(_),c=I(G.rgb,g(.2126,.7152,.0722));n.roughnessNode=f.select(b(_.select(.68,.6),_.select(.55,.48),z(.12,.7,c)),r.equal(10).select(.67,r.equal(11).or(r.equal(17)).or(r.equal(22)).select(.91,.82))),n.metalnessNode=s.select(.65,_.select(.5,l.metalness))}n.backdropNode=G.rgb.mul(.88),n.backdropAlphaNode=q(.42);let o=h(.55).onRenderUpdate(()=>l.userData.contour?.value??.55),i=z(.035,.28,oe(I(He,Ee))).oneMinus().mul(o).mul(.82);return n.outputNode=S(b(_e.rgb,G.rgb.mul(.16),i),_e.a),n}if(l.name==="gw_sky"||l.name==="gw_sky_env")return gn(l);if(l.name==="gw_ground"&&e.userData.gw?.uniforms)return wn(l,e.userData.gw.uniforms);let t=l.userData.gw?.uniforms;if(t?.gwT0&&t.gwT1)return hn(l,t)}var xn=w(`fn fieldSoil(p:vec3f, slope:f32, mask:vec4f, field:vec3f, eye:vec3f,
+`}};var xn=x(E.sun.wgsl),hn=x(E.moon.wgsl);function wn(a){let e=a.defines.GW_MOON!==void 0,t=e?E.moon:E.sun,n=e?hn:xn,l=new Z({side:a.side,depthWrite:!1,fog:!1,toneMapped:!1}),o=z.mul(y(C,0)),_=A.mul(y(o.xyz,1));l.vertexNode=y(_.xy,_.w,_.w);let r=g(a.uniforms.tNoise.value),i={dir:M(C),noiseTex:r,noiseSampler:r};for(let[f,s]of Object.entries(t.uniforms)){let d=a.uniforms[f];i[f]=w(d.value,d.value?.isColor?"color":s).onRenderUpdate(()=>d.value)}return l.fragmentNode=n(i),l}function ge(a){let e=new G;for(let t of["name","side","vertexColors","transparent","alphaTest","alphaHash","opacity","blending","depthTest","depthWrite","colorWrite","fog","metalness","roughness"])e[t]=a[t];return e.color=a.color,e}function yn(a,e){let t=ge(a),n=w(e.gwBasis.value,"mat3"),o=(e.gwMapP.value.y>.5?T:C).mul(n).mul(e.gwMapP.value.x),_=fe(q.mul(n)).pow(8),r=_.div(Ue(Q(_,u(1)),1e-5)),i=S=>g(S,o.zy).mul(r.x).add(g(S,o.xz).mul(r.y)).add(g(S,o.xy).mul(r.z)),f=i(e.gwT0.value),s=i(e.gwT1.value),d=w(e.gwWet.value).onRenderUpdate(()=>e.gwWet.value),p=He(d.mul(e.gwWetB.value.x).mul(b(e.gwWetA.value.z,1,D(.1,.8,de.y))),0,1),c=w(a.color),m=a.defines?.GW_PAINT!==void 0,v=m||a.defines?.GW_EMBER!==void 0?w(0):s.a;return t.colorNode=f.rgb.mul(m?b(u(1),c,s.a):b(c,u(1),v.mul(e.gwOpt.value.x).clamp())).mul(p.mul(e.gwWetA.value.x).mul(v.oneMinus()).oneMinus()),t.roughnessNode=s.b.mul(a.roughness).mul(b(1,e.gwWetA.value.y,p)).clamp(.045,1),t.metalnessNode=v.mul(a.metalness).clamp(),t.aoNode=b(1,f.a,e.gwFx.value.z),a.defines?.GW_EMBER!==void 0&&(t.emissiveNode=u(1,.28,.04).mul(s.a).mul(e.gwFx.value.w)),t}function Sn(a,e){let t=ge(a),n=T.xz,l=w(e.gwMaskRect.value),o=g(e.gwMask.value,n.sub(l.xy).mul(l.zw).clamp()),_=e.gwTiles.value,r=n.mul(_.x),i=H(n.x.mul(.966).add(n.y.mul(.259)),n.y.mul(.966).sub(n.x.mul(.259))).mul(_.z),f=H(n.x.mul(.6).add(n.y.mul(.8)),n.y.mul(.6).sub(n.x.mul(.8))).mul(_.w),s=g(e.gwMud0.value,r),d=g(e.gwPav0.value,i),p=g(e.gwTurf0.value,f),c=D(.3,.44,o.r.add(d.a.sub(.5).mul(.46))).mul(D(.02,.14,o.r)),m=D(.36,.6,o.g.add(p.a.sub(.7).mul(.45))),v=b(m,d.a.oneMinus().mul(o.g).mul(.85),c),S=(fn,sn,dn)=>b(b(fn,sn,c),dn,v),k=S(g(e.gwMud1.value,r),g(e.gwPav1.value,i),g(e.gwTurf1.value,f)),O=w(e.gwWet.value).onRenderUpdate(()=>e.gwWet.value),ne=D(.5,.78,o.b).mul(O);return t.colorNode=S(s.rgb,d.rgb,p.rgb).mul(ne.mul(.45).oneMinus()),t.roughnessNode=b(k.b,.07,ne).clamp(.045,1),t.normalNode=P(de.add(u(k.r.mul(2).sub(1),0,k.g.mul(2).sub(1)).mul(ne.oneMinus())).normalize()),t.aoNode=S(s.a,d.a,p.a),t}function en(a,e){if(a.userData.paintedActor){let n=ge(a);if(n.map=a.map,n.emissive=a.emissive,n.opacityNode=Ve("opacity","float",a),n.roughness=.87,a.map){let _=R().clamp(0,.99999).mul(H(4,8)).floor(),r=_.x.add(W(7).sub(_.y).mul(4)),i=r.equal(9),f=r.equal(12),s=i.or(f),d=Q(N.rgb,u(.2126,.7152,.0722));n.roughnessNode=s.select(b(f.select(.68,.6),f.select(.55,.48),D(.12,.7,d)),r.equal(10).select(.67,r.equal(11).or(r.equal(17)).or(r.equal(22)).select(.91,.82))),n.metalnessNode=i.select(.65,f.select(.5,a.metalness))}n.backdropNode=N.rgb.mul(.88),n.backdropAlphaNode=W(.42);let l=w(.55).onRenderUpdate(()=>a.userData.contour?.value??.55),o=D(.035,.28,fe(Q(X,Le))).oneMinus().mul(l).mul(.82);return n.outputNode=y(b(ce.rgb,N.rgb.mul(.16),o),ce.a),n}if(a.name==="gw_sky"||a.name==="gw_sky_env")return wn(a);if(a.name==="gw_ground"&&e.userData.gw?.uniforms)return Sn(a,e.userData.gw.uniforms);let t=a.userData.gw?.uniforms;if(t?.gwT0&&t.gwT1)return yn(a,t)}var bn=x(`fn fieldSoil(p:vec3f, slope:f32, mask:vec4f, field:vec3f, eye:vec3f,
     n2:vec4f, n8:vec4f, broad:vec4f, grain:vec4f, face:vec4f, chalk:f32)->vec3f {
   let at=p.xz;
   let ward=1.-smoothstep(22.,34.,min(min(length(at-vec2f(128,74)),length(at-vec2f(44,162))),length(at-vec2f(128,31))));
@@ -1198,21 +1198,22 @@ fn gwMoon_main_1(noiseTex: texture_2d<f32>, noiseSampler: sampler) {
   let rock=mix(vec3f(.14,.132,.10),vec3f(.275,.258,.20),smoothstep(.22,.83,face.g+.09*face.a));
   earth=mix(earth,rock*(.9+.18*broad.r),1.-smoothstep(.4,.88,slope));
   earth=mix(earth,vec3f(.043,.035,.03)*(.65+n2.b),1.-smoothstep(.67,1.65,length(at-vec2f(44,24))+(n2.r-.5)*.5));
-  return mix(earth,mix(turf,vec3f(.27,.25,.19),.65*smoothstep(.65,.82,n8.r*.48+n2.g*.52)),ward)*mix(vec3f(1),vec3f(.57,.61,.66),mask.w);
-}`),yn=w(`fn poseCrop(matrix:mat4x4f,p:vec3f,tan:vec3f,blade:vec4f,eye:vec3f,clock:f32,range:vec3f)->vec3f {
+  let mown=mix(turf,vec3f(.27,.25,.19),.65*smoothstep(.65,.82,n8.r*.48+n2.g*.52));
+  let scuff=mix(vec3f(.10,.081,.049),vec3f(.24,.201,.14),n8.r)*(.79+.4*grain.g);
+  return mix(earth,mix(mown,scuff,.78*tread),ward)*mix(vec3f(1),vec3f(.57,.61,.66),mask.w);
+}`),Tn=x("fn cropWind(r:vec2f,t:f32)->f32 {return sin(dot(r,vec2f(.16,.095))-t*1.42+1.5*sin(r.y*.085-t*.63));}"),kn=x(`fn poseCrop(matrix:mat4x4f,p:vec3f,tan:vec3f,blade:vec4f,eye:vec3f,clock:f32,range:vec3f,wave:f32)->vec3f {
   let ctr=matrix[3].xyz;
   let delta=eye-ctr; let dist=max(length(delta),.01); let H=length(matrix[1].xyz);
   let rot=mat3x3f(normalize(matrix[0].xyz),vec3f(0,1,0),normalize(matrix[2].xyz));
   let side=cross(normalize(rot*tan+vec3f(0,.0001,0)),delta/dist);
   let px=min(.031,dist*.00064);
   let width=select(max(abs(blade.x)*.82,px),abs(blade.x)*.76*clamp(px/.016,1.,1.65),blade.z>.5);
-  let wave=sin(dot(ctr.xz,vec2f(.16,.095))-clock*1.42+1.5*sin(ctr.z*.085-clock*.63));
   let bend=(.085+.073*wave+.014*sin(clock*4.4+blade.w*31.))*blade.y*blade.y*H;
   let offset=side/max(length(side),.05)*sign(blade.x)*width+vec3f(bend*.86,-bend*bend*.55/max(H,.12),bend*.51);
   let radius=length(delta.xz); let rnd=fract(sin(dot(ctr.xz,vec2f(.742,1.137)))*437.51);
   let keep=select(smoothstep(range.x,range.x+range.z,radius),1.,range.x==0.)*(1.-smoothstep(range.y-range.z,range.y,radius));
   return select(ctr,(matrix*vec4f(p,1)).xyz+offset,rnd<=keep);
-}`),bn=w(`fn shadeCrop(b:vec4f,tex:vec4f,soil:vec3f,ctr:vec3f,eye:vec3f,wheat:f32)->vec4f {
+}`),Mn=x(`fn shadeCrop(b:vec4f,tex:vec4f,soil:vec3f,ctr:vec3f,eye:vec3f,wheat:f32)->vec4f {
   let h=clamp(b.y,0.,1.); let swath=.5+.5*sin(ctr.x*.27+sin(ctr.z*.18));
   let tip=mix(vec3f(.126,.205,.047),vec3f(.25,.23,.072),swath*.7+b.w*.3);
   var c=mix(vec3f(.033,.053,.018),tip,smoothstep(.02,.92,h));
@@ -1221,21 +1222,21 @@ fn gwMoon_main_1(noiseTex: texture_2d<f32>, noiseSampler: sampler) {
   c*= (.73+.37*b.w)*(.55+.78*tex.r);
   let melt=smoothstep(36.,100.,length(eye-ctr))*.79;
   return vec4f(mix(c,abs(soil)*(.72+.3*h),melt),tex.a);
-}`),Sn=w(`fn turfPose(m:mat4x4f,p:vec3f,t:f32)->vec3f {
+}`),zn=x(`fn turfPose(m:mat4x4f,p:vec3f,t:f32)->vec3f {
   let root=m[3].xz; let g=.5+.5*sin(dot(root,vec2f(.76,.65))*.045-t*.6+sin(dot(root,vec2f(.65,.76))*.07+t*.13)*1.7);
   let ripple=sin(dot(root,vec2f(.76,.65))*.9-t*2.6); let k=p.y*p.y;
-  return (m*vec4f(p.x*.20+k*(g*.35+.07*ripple),p.y,p.z*k*.24,1)).xyz;
-}`),Je=w(`fn crownColor(tex:vec4f,data:vec4f,bark:vec3f,at:vec3f)->vec4f {
+  return (m*vec4f(p,1)).xyz+vec3f(.83,-.075,.55)*length(m[1].xyz)*k*(.06+.24*g+.045*ripple);
+}`),nn=x(`fn crownColor(tex:vec4f,data:vec4f,bark:vec3f,at:vec3f)->vec4f {
   let shift=.5+.5*sin(at.x*.075+at.z*.083);
   let leaf=mix(vec3f(.028,.065,.023),mix(vec3f(.135,.205,.049),vec3f(.21,.212,.064),shift),tex.g)*(.30+1.47*tex.r);
   let twigs=mix(leaf,vec3f(.077,.057,.037)*(.28+1.32*tex.r),step(.5,tex.b));
   return vec4f(mix(twigs,bark*(.43+.99*tex.r),data.w)*mix(.51,1.,data.x),tex.a);
-}`),kn=w(`fn treeView(m:mat4x4f,w:mat4x4f,eye:vec3f)->vec3f {
+}`),Cn=x(`fn treeView(m:mat4x4f,w:mat4x4f,eye:vec3f)->vec3f {
   let dir=normalize(eye.xz-(w*m[3]).xz+vec2f(.00001,0)); let r=normalize(m[2].zx);
   let local=vec2f(dir.x*r.x-dir.y*r.y,dir.x*r.y+dir.y*r.x);
   let frame=floor(atan2(local.x,local.y)*1.2732395+.5);
   return vec3f(local,frame-8.*floor(frame/8.));
-}`),Mn=w(`fn rockColor(p:vec3f,n:vec3f,a:vec4f,b:vec4f,g:vec4f)->vec3f {
+}`),Dn=x(`fn rockColor(p:vec3f,n:vec3f,a:vec4f,b:vec4f,g:vec4f)->vec3f {
   let exposed=smoothstep(.27,.77,a.r*.55+b.g*.45);
   let streak=.5+.5*sin(p.y*4.3+b.r*4.+a.b*2.);
   var rock=mix(vec3f(.15,.148,.135),vec3f(.36,.337,.292),exposed)*(.84+.24*streak)*(.77+.44*g.g);
@@ -1244,11 +1245,456 @@ fn gwMoon_main_1(noiseTex: texture_2d<f32>, noiseSampler: sampler) {
   let lichen=smoothstep(.57,.76,b.b*.48+a.r*.34+g.r*.18+max(n.y,0.)*.10);
   rock=mix(rock,vec3f(.24,.255,.16)*(.72+.52*g.r),lichen*.54);
   return mix(rock,vec3f(.062,.084,.034)*(.74+.48*g.b),moss*.72);
-}`),X=l=>h(l.value).onRenderUpdate(()=>l.value),Tn={uniforms:[{name:"instanceMatrix",type:"mat4"}],textures:[]},en=()=>Ze(Tn,{}).arg_instanceMatrix,Cn=w(`fn steppeDepth(p:vec3f,root:f32,flat:f32,eye:vec3f,view:mat4x4f,proj:mat4x4f)->f32 {
+}`),j=a=>w(a.value).onRenderUpdate(()=>a.value),Pn={uniforms:[{name:"instanceMatrix",type:"mat4"}],textures:[]},tn=()=>U(Pn,{}).arg_instanceMatrix,Rn=x(`fn steppeDepth(p:vec3f,root:f32,flat:f32,eye:vec3f,view:mat4x4f,proj:mat4x4f)->f32 {
   var at=p;
   if(flat>.5 && eye.y>p.y+.02){let y=root+.004+clamp(p.y-root,0.,1.)*.03;at=eye+(p-eye)*((eye.y-y)/(eye.y-p.y));}
   let clip=proj*view*vec4f(at,1);return clamp(clip.z/clip.w,0.,1.);
-}`),ue=class extends re{setupDiffuseColor(){G.assign(this.colorNode),G.a.lessThan(.4).discard()}};function nn(l){let e=l.userData.steppe,t=C,n=e.kind==="crop"?new ue:["turf","crown","treeline"].includes(e.kind)?new re:new V;n.name="Ashwind "+e.kind,n.side=l.side,n.roughness=l.roughness??1,n.alphaTest=l.alphaTest;let o=(i,a)=>Cn({p:M,root:i,flat:a,eye:N,view:P,proj:F});if(e.kind==="earth"){let i=M.xz,a=x("fieldCover","vec4"),r=v(e.noise,i.mul(1.4)),s=X(e.road.ready),_=v(e.road.texture,i.mul(.23)).rgb.dot(g(.2126,.7152,.0722)).mul(1.8).clamp().sub(.45).mul(s);n.colorNode=xn({p:M,slope:A.y,mask:a,field:x("color","vec3"),eye:N,n2:v(e.noise,i.mul(.5)),n8:v(e.noise,i.mul(.125)),broad:v(e.noise,i.mul(.03125)),grain:r,face:v(e.noise,g(i.x.add(i.y.mul(.4)).mul(.113),M.y.mul(.28),0).xy),chalk:_});let f=v(e.relief,i.mul(.19)).rg.sub(.5).mul(.34);n.normalNode=D(A.add(g(f.x,0,f.y)).normalize())}else if(e.kind==="crop"||e.kind==="turf"){let i=en(),a=T(i.element(3).xyz);if(e.kind==="crop"){let r=x("aBlade","vec4"),s=Oe("vec3","vInstanceColor");n.positionNode=yn({matrix:i,p:t,tan:x("aTan","vec3"),blade:r,eye:N,clock:X(e.time),range:h(e.range)}),n.colorNode=bn({b:r,tex:v(l.map,R()),soil:s,ctr:a,eye:N,wheat:q(+e.wheat)}),n.depthNode=o(a.y,s.r.greaterThanEqual(0).select(1,0)),n.normalNode=D(g(.27,.93,.22).normalize())}else n.positionNode=Sn({m:i,p:t,t:X(e.time)}),n.colorNode=h(l.color).mul(t.y.mul(.62).add(.67)),n.normalNode=D(g(.22,.96,.17).normalize()),n.depthNode=o(a.y,q(1))}else if(e.kind==="crown"){let i=x("aData","vec4"),a=X(e.time);n.positionNode=Fe(()=>{let r=Z.z.mul(.19).add(Z.x.mul(.12)).sub(a.mul(1.32)).sin();return Z.add(g(.078,0,.044).mul(r).mul(i.y))})(),n.colorNode=Je({tex:v(l.map,R()),data:i,bark:x("aColor","vec3"),at:M})}else if(e.kind==="treeline"){let i=en(),a=kn({m:i,w:We,eye:N});n.positionNode=i.mul(S(a.y.mul(t.x),t.y,a.x.negate().mul(t.x),1)).xyz;let r=T(g(a.z.add(R().x.clamp(.006,.994)).div(8),R().y.oneMinus().clamp(.004,.996).add(e.row).div(4),0)).xy;n.colorNode=Je({tex:v(l.map,r),data:S(1,0,0,0),bark:g(.09,.07,.05),at:M});let s=v(e.normals,r).rgb.mul(2).sub(1),_=T(i.element(2).zx.normalize());n.normalNode=D(g(s.x.mul(_.x).add(s.z.mul(_.y)),s.y,s.z.mul(_.x).sub(s.x.mul(_.y))).normalize())}else if(e.kind==="stone"){let i=A,a=i.x.abs().greaterThan(i.z.abs()).select(t.zy,t.xy),r=i.y.abs().greaterThan(.72).select(t.xz,a);n.colorNode=Mn({p:t,n:i,a:v(e.noise,r.mul(.13)),b:v(e.noise,r.mul(.61).add(.31)),g:v(e.noise,r.mul(3.2).add(.67))}),n.vertexColors=l.vertexColors;let s=v(e.relief,r.mul(1.37)).rg.sub(.5).mul(.34),_=i.y.abs().greaterThan(.72).select(g(1,0,0),g(0,1,0).cross(i).normalize());n.normalNode=D(i.add(_.mul(s.x)).add(i.cross(_).mul(s.y)).normalize())}else if(e.kind==="wagon"){let i=x("campSurface","vec4"),a=R(),r=i.x,s=g(r.mod(4),r.div(4).floor(),0).xy,_=v(l.map,s.add(a.fract().clamp(.003,.997)).mul(.25)).grad(a.dFdx().mul(.25),a.dFdy().mul(.25));n.colorNode=_.rgb,n.vertexColors=!0,n.roughnessNode=i.y.div(255).max(.14),n.metalnessNode=i.z.div(255),n.emissiveNode=_.rgb.mul(x("color","vec3")).mul(i.w.div(16))}return n}var Y=new WeakMap;function zn(l){if(l.length<2)return;l.sort((t,n)=>t.start-n.start);let e=1;for(let t=1;t<l.length;t++){let n=l[e-1],o=l[t];o.start<=n.start+n.count?n.count=Math.max(n.count,o.start+o.count-n.start):l[e++]=o}l.length=e}function tn(l){if(!l.isInstancedBufferGeometry)return l;let e=Y.get(l);if(e===void 0){let a=Object.entries(l.attributes),r=a.filter(([,u])=>u.isInstancedBufferAttribute&&u.array instanceof Float32Array&&u.meshPerAttribute===1);if(a.length<=8||r.length<2||!r.every(([,u])=>u.count===r[0][1].count))return Y.set(l,null),l;let s=r.reduce((u,[,p])=>u+p.itemSize,0),_=new Pe(new Float32Array(r[0][1].count*s),s);_.setUsage(we);let f=new Re;f.index=l.index,f.attributes={...l.attributes},f.groups=l.groups,f.drawRange=l.drawRange,f.morphAttributes=l.morphAttributes;let c=0;e={fields:r.map(([u,p])=>{let y={attribute:p,offset:c,version:-1};return f.setAttribute(u,new Se(_,p.itemSize,c,p.normalized)),c+=p.itemSize,y}),geometry:f,buffer:_},Y.set(l,e);let d=()=>{Y.delete(l),f.dispose(),l.removeEventListener("dispose",d)};l.addEventListener("dispose",d)}if(!e)return l;let{buffer:t,fields:n,geometry:o}=e,i=!1;for(let a of n){let r=a.attribute;if(a.version===r.version)continue;let _=a.version<0||r.version!==a.version+1||!r.updateRanges.length?[{start:0,count:r.array.length}]:r.updateRanges;for(let f of _){let c=Math.floor(f.start/r.itemSize),m=Math.ceil((f.start+f.count)/r.itemSize);for(let d=c;d<m;d++)for(let u=0;u<r.itemSize;u++)t.array[d*t.stride+a.offset+u]=r.array[d*r.itemSize+u];t.addUpdateRange(c*t.stride,(m-c)*t.stride)}r.clearUpdateRanges(),a.version=r.version,i=!0}return i&&(zn(t.updateRanges),t.needsUpdate=!0),o.instanceCount=l.instanceCount,o.boundingSphere=l.boundingSphere,o.boundingBox=l.boundingBox,o}function rn(l,e){return l&&e&&l.array.constructor===e.array.constructor&&l.array.length===e.array.length&&l.itemSize===e.itemSize&&l.normalized===e.normalized}function Dn(l,e){let t=Object.keys(e.attributes);return t.length===Object.keys(l.attributes).length&&t.every(n=>rn(l.attributes[n],e.attributes[n]))&&(!l.index&&!e.index||rn(l.index,e.index))}var K=class{slots=new Map;acquire(e){if(!e.isInstancedMesh||e.instanceColor||e.morphTexture||e.material.type!=="MeshStandardMaterial"||!e.material.visible)return;let t=e.userData.spellInstanceDraw??e.name;if(!/^(?:ShardCrystals[012]|RendShards[01]|EarthPlates|EarthBoulders|PortalStones:[01]|MeteorDebris)$/.test(t))return;let n=this.slots.get(t);if(!n){let f=new Me(e.geometry.clone(),new Te,e.instanceMatrix.count);f.name=t,f.frustumCulled=!1,f.matrixAutoUpdate=!1,n={mesh:f,sourceGeometry:null,sourceMaterial:null,materialVersion:-1,versions:new Map},this.slots.set(t,n)}let{mesh:o,versions:i}=n;if(o.parent||e.count>o.instanceMatrix.count)return;let a=e.geometry;n.sourceGeometry!==a&&(Dn(o.geometry,a)||(o.geometry.dispose(),o.geometry=a.clone()),o.geometry.boundingSphere=a.boundingSphere?.clone()??null,i.clear(),n.sourceGeometry=a);let r=(f,c)=>{i.get(f)!==f.version&&(c.array.set(f.array),c.needsUpdate=!0,i.set(f,f.version))};for(let[f,c]of Object.entries(a.attributes))r(c,o.geometry.attributes[f]);a.index&&r(a.index,o.geometry.index),o.geometry.setDrawRange(a.drawRange.start,a.drawRange.count),o.instanceMatrix.array.set(e.instanceMatrix.array.subarray(0,e.count*16)),o.instanceMatrix.needsUpdate=!0,o.count=e.count,o.layers.mask=e.layers.mask,o.castShadow=e.castShadow,o.receiveShadow=e.receiveShadow,o.renderOrder=e.renderOrder,o.matrixWorld.copy(e.matrixWorld);let s=o.material,_=e.material;return(_!==n.sourceMaterial||_.version!==n.materialVersion)&&(s.copy(_),s.onBeforeCompile=_.onBeforeCompile,s.customProgramCacheKey=_.customProgramCacheKey,s.needsUpdate=!0,n.sourceMaterial=_,n.materialVersion=_.version),s.depthWrite=!1,s.opacity=_.opacity,s.color.copy(_.color),s.emissive.copy(_.emissive),s.emissiveIntensity=_.emissiveIntensity,s.metalness=_.metalness,s.roughness=_.roughness,s.envMapIntensity=_.envMapIntensity,o}dispose(){for(let{mesh:e}of this.slots.values())e.dispose(),e.geometry.dispose(),e.material.dispose();this.slots.clear()}};var Rn=`
+}`),ve=class extends _e{setupDiffuseColor(){N.assign(this.colorNode),N.a.lessThan(.4).discard()}};function rn(a){let e=a.userData.steppe,t=C,n=e.kind==="crop"?new ve:["turf","crown","treeline"].includes(e.kind)?new _e:new G;n.name="Ashwind "+e.kind,n.side=a.side,n.roughness=a.roughness??1,n.alphaTest=a.alphaTest;let l=(o,_)=>Rn({p:T,root:o,flat:_,eye:F,view:z,proj:A});if(e.kind==="earth"){let o=T.xz,_=h("fieldCover","vec4"),r=g(e.noise,o.mul(1.4)),i=j(e.road.ready),f=g(e.road.texture,o.mul(.23)).rgb.dot(u(.2126,.7152,.0722)).mul(1.8).clamp().sub(.45).mul(i);n.colorNode=bn({p:T,slope:q.y,mask:_,field:h("color","vec3"),eye:F,n2:g(e.noise,o.mul(.5)),n8:g(e.noise,o.mul(.125)),broad:g(e.noise,o.mul(.03125)),grain:r,face:g(e.noise,u(o.x.add(o.y.mul(.4)).mul(.113),T.y.mul(.28),0).xy),chalk:f});let s=g(e.relief,o.mul(.19)).rg.sub(.5).mul(.34);n.normalNode=P(q.add(u(s.x,0,s.y)).normalize())}else if(e.kind==="crop"||e.kind==="turf"){let o=tn(),_=M(o.element(3).xyz);if(e.kind==="crop"){let r=h("aBlade","vec4"),i=Ze("vec3","vInstanceColor"),f=j(e.time),s=Tn({r:o.element(3).xz,t:f}).toVar("earWind");n.positionNode=kn({matrix:o,p:t,tan:h("aTan","vec3"),blade:r,eye:F,clock:f,range:w(e.range),wave:s}),n.colorNode=Mn({b:r,tex:g(a.map,R()),soil:i,ctr:_,eye:F,wheat:W(+e.wheat)}),n.depthNode=l(_.y,i.r.greaterThanEqual(0).select(1,0));let d=r.y.clamp().mul(s).mul(.34).add(.23);n.normalNode=P(M(u(d.mul(.86),.93,d.mul(.51)).normalize()))}else n.positionNode=zn({m:o,p:t,t:j(e.time)}),n.colorNode=w(a.color).mul(t.y.mix(u(.47,.63,.6),u(1.35,1.22,.96))),n.normalNode=P(u(.22,.96,.17).normalize()),n.depthNode=l(_.y,W(1))}else if(e.kind==="crown"){let o=h("aData","vec4"),_=j(e.time);n.positionNode=qe(()=>{let r=Y.z.mul(.19).add(Y.x.mul(.12)).sub(_.mul(1.32)).sin();return Y.add(u(.078,0,.044).mul(r).mul(o.y))})(),n.colorNode=nn({tex:g(a.map,R()),data:o,bark:h("aColor","vec3"),at:T})}else if(e.kind==="treeline"){let o=tn(),_=Cn({m:o,w:Ee,eye:F});n.positionNode=o.mul(y(_.y.mul(t.x),t.y,_.x.negate().mul(t.x),1)).xyz;let r=M(u(_.z.add(R().x.clamp(.006,.994)).div(8),R().y.oneMinus().clamp(.004,.996).add(e.row).div(4),0)).xy;n.colorNode=nn({tex:g(a.map,r),data:y(1,0,0,0),bark:u(.09,.07,.05),at:T});let i=g(e.normals,r).rgb.mul(2).sub(1),f=M(o.element(2).zx.normalize());n.normalNode=P(u(i.x.mul(f.x).add(i.z.mul(f.y)),i.y,i.z.mul(f.x).sub(i.x.mul(f.y))).normalize())}else if(e.kind==="stone"){let o=q,_=o.x.abs().greaterThan(o.z.abs()).select(t.zy,t.xy),r=o.y.abs().greaterThan(.72).select(t.xz,_);n.colorNode=Dn({p:t,n:o,a:g(e.noise,r.mul(.13)),b:g(e.noise,r.mul(.61).add(.31)),g:g(e.noise,r.mul(3.2).add(.67))}),n.vertexColors=a.vertexColors;let i=g(e.relief,r.mul(1.37)).rg.sub(.5).mul(.34),f=o.y.abs().greaterThan(.72).select(u(1,0,0),u(0,1,0).cross(o).normalize());n.normalNode=P(o.add(f.mul(i.x)).add(o.cross(f).mul(i.y)).normalize())}else if(e.kind==="wagon"){let o=h("campSurface","vec4"),_=R(),r=o.x,i=u(r.mod(4),r.div(4).floor(),0).xy,f=g(a.map,i.add(_.fract().clamp(.003,.997)).mul(.25)).grad(_.dFdx().mul(.25),_.dFdy().mul(.25));n.colorNode=f.rgb,n.vertexColors=!0,n.roughnessNode=o.y.div(255).max(.14),n.metalnessNode=o.z.div(255),n.emissiveNode=f.rgb.mul(h("color","vec3")).mul(o.w.div(16))}return n}var B={paint:{uniforms:[{name:"siteExtent",type:"vec2"}],textures:[{name:"siteAtlas",type:"sampler2D"},{name:"siteCliff",type:"sampler2D"},{name:"siteLight",type:"sampler2D"}],inputs:[{name:"siteP",type:"vec3"},{name:"siteN",type:"vec3"},{name:"siteMask",type:"vec4"}],outputs:[],wgsl:`fn dr_gorgepaint_frag(arg_siteExtent: vec2f, drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, in_siteP: vec3f, in_siteN: vec3f, in_siteMask: vec4f) -> vec4f {
+dr_gorgepaint_frag_global = dr_gorgepaint_frag_DrInputs(arg_siteExtent);
+let drResult = dr_gorgepaint_frag_main(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, in_siteP, in_siteN, in_siteMask);
+return drResult.dr_gorgepaint_frag_drColor;
+}
+struct dr_gorgepaint_frag_DrInputs {
+    siteExtent: vec2<f32>,
+}
+
+struct dr_gorgepaint_frag_FragmentOutput {
+    dr_gorgepaint_frag_drColor: vec4<f32>,
+}
+
+const dr_gorgepaint_frag_cellScale: vec2<f32> = vec2<f32>(0.3125f, 0.46875f);
+
+var<private> dr_gorgepaint_frag_siteP_1: vec3<f32>;
+var<private> dr_gorgepaint_frag_siteN_1: vec3<f32>;
+var<private> dr_gorgepaint_frag_siteMask_1: vec4<f32>;
+var<private> dr_gorgepaint_frag_drColor: vec4<f32>;
+var<private> dr_gorgepaint_frag_global: dr_gorgepaint_frag_DrInputs;
+
+
+
+
+
+
+
+fn dr_gorgepaint_frag_siteCell(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, layer: f32, p: vec2<f32>) -> vec2<f32> {
+    var layer_1: f32;
+    var p_1: vec2<f32>;
+
+    layer_1 = layer;
+    p_1 = p;
+    let _e17 = layer_1;
+    let _e24 = layer_1;
+    let _e33 = p_1;
+    return (((vec2<f32>((_e17 - (floor((_e17 / 3f)) * 3f)), (1f - floor((_e24 / 3f)))) + vec2(0.03125f)) + (fract(_e33) * 0.9375f)) / vec2<f32>(3f, 2f));
+}
+
+fn dr_gorgepaint_frag_pigment(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, layer_2: f32, p_2: vec2<f32>) -> vec4<f32> {
+    var layer_3: f32;
+    var p_3: vec2<f32>;
+
+    layer_3 = layer_2;
+    p_3 = p_2;
+    let _e17 = layer_3;
+    let _e18 = p_3;
+    let _e19 = dr_gorgepaint_frag_siteCell(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, _e17, _e18);
+    let _e20 = p_3;
+    let _e21 = dpdx(_e20);
+    let _e23 = p_3;
+    let _e24 = dpdy(_e23);
+    let _e26 = textureSampleGrad(drTex0, drSampler0, _e19, (_e21 * dr_gorgepaint_frag_cellScale), (_e24 * dr_gorgepaint_frag_cellScale));
+    return _e26;
+}
+
+fn dr_gorgepaint_frag_factors(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, n: vec3<f32>) -> vec4<f32> {
+    var n_1: vec3<f32>;
+    var damp: f32;
+    var cliff: f32;
+    var moss: f32;
+
+    n_1 = n;
+    let _e17 = dr_gorgepaint_frag_siteMask_1;
+    let _e19 = dr_gorgepaint_frag_siteMask_1;
+    let _e25 = dr_gorgepaint_frag_siteMask_1;
+    let _e29 = dr_gorgepaint_frag_siteMask_1;
+    damp = smoothstep(0.04f, 0.94f, (_e17.w + ((((_e19.z - 0.5f) * 0.65f) * _e25.w) * (1f - _e29.w))));
+    let _e39 = n_1;
+    cliff = (1f - smoothstep(0.48f, 0.87f, _e39.y));
+    let _e44 = damp;
+    let _e46 = dr_gorgepaint_frag_siteMask_1;
+    let _e52 = n_1;
+    let _e58 = dr_gorgepaint_frag_siteMask_1;
+    moss = (((_e44 * (1f - _e46.y)) * smoothstep(0.1f, 0.76f, _e52.y)) * (0.25f + (0.56f * _e58.z)));
+    let _e64 = cliff;
+    let _e65 = damp;
+    let _e66 = moss;
+    let _e67 = dr_gorgepaint_frag_siteMask_1;
+    let _e69 = dr_gorgepaint_frag_siteMask_1;
+    let _e75 = dr_gorgepaint_frag_siteMask_1;
+    let _e79 = dr_gorgepaint_frag_siteMask_1;
+    return vec4<f32>(_e64, _e65, _e66, clamp((_e67.x + ((((_e69.z - 0.5f) * 0.95f) * _e75.x) * (1f - _e79.x))), 0f, 1f));
+}
+
+fn dr_gorgepaint_frag_fieldUv(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler) -> vec2<f32> {
+    let _e13 = dr_gorgepaint_frag_siteP_1;
+    let _e19 = dr_gorgepaint_frag_siteMask_1;
+    return (_e13.xz + (vec2<f32>(0.75f, -0.49f) * (_e19.z - 0.5f)));
+}
+
+fn dr_gorgepaint_frag_cliffAxes(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, n_2: vec3<f32>) -> vec2<f32> {
+    var n_3: vec3<f32>;
+    var w: vec2<f32>;
+
+    n_3 = n_2;
+    let _e15 = n_3;
+    w = pow(abs(_e15.xz), vec2(4f));
+    let _e22 = w;
+    let _e23 = w;
+    let _e25 = w;
+    return (_e22 / vec2(max((_e23.x + _e25.y), 0.0001f)));
+}
+
+fn dr_gorgepaint_frag_cragPaint(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler) -> vec4<f32> {
+    var n_4: vec3<f32>;
+    var at: vec2<f32>;
+    var w_1: vec2<f32>;
+    var f: vec4<f32>;
+    var sod: vec4<f32>;
+    var gravel: vec4<f32>;
+    var land: vec4<f32>;
+    var rock: vec4<f32>;
+    var strata: vec3<f32>;
+    var mud: f32;
+    var original: vec2<f32>;
+    var core: f32;
+    var ambient: f32;
+    var outside: vec2<f32>;
+
+    let _e13 = dr_gorgepaint_frag_siteN_1;
+    n_4 = normalize(_e13);
+    let _e16 = dr_gorgepaint_frag_fieldUv(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2);
+    at = _e16;
+    let _e18 = n_4;
+    let _e19 = dr_gorgepaint_frag_cliffAxes(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, _e18);
+    w_1 = _e19;
+    let _e21 = n_4;
+    let _e22 = dr_gorgepaint_frag_factors(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, _e21);
+    f = _e22;
+    let _e25 = at;
+    let _e29 = dr_gorgepaint_frag_pigment(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, 0f, (_e25 / vec2(1.5f)));
+    sod = _e29;
+    let _e32 = at;
+    let _e40 = dr_gorgepaint_frag_pigment(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, 1f, ((_e32 / vec2(2.2f)) + vec2<f32>(0.24f, 0.08f)));
+    gravel = _e40;
+    let _e42 = sod;
+    let _e44 = sod;
+    let _e54 = dr_gorgepaint_frag_siteMask_1;
+    let _e58 = (_e44.xyz * mix(vec3<f32>(0.73f, 0.84f, 0.7f), vec3<f32>(1.06f, 1.13f, 0.93f), vec3(_e54.z)));
+    sod.x = _e58.x;
+    sod.y = _e58.y;
+    sod.z = _e58.z;
+    let _e65 = sod;
+    let _e66 = gravel;
+    let _e67 = f;
+    land = mix(_e65, _e66, vec4(_e67.w));
+    let _e73 = dr_gorgepaint_frag_siteP_1;
+    let _e78 = dr_gorgepaint_frag_pigment(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, 4f, (_e73.zy / vec2(2.7f)));
+    let _e79 = w_1;
+    let _e83 = dr_gorgepaint_frag_siteP_1;
+    let _e88 = dr_gorgepaint_frag_pigment(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, 4f, (_e83.xy / vec2(2.7f)));
+    let _e89 = w_1;
+    rock = ((_e78 * _e79.x) + (_e88 * _e89.y));
+    let _e94 = dr_gorgepaint_frag_siteP_1;
+    let _e98 = textureSample(drTex1, drSampler1, (_e94.zy * 0.029f));
+    let _e100 = w_1;
+    let _e103 = dr_gorgepaint_frag_siteP_1;
+    let _e107 = textureSample(drTex1, drSampler1, (_e103.xy * 0.029f));
+    let _e109 = w_1;
+    strata = ((_e98.xyz * _e100.x) + (_e107.xyz * _e109.y));
+    let _e114 = rock;
+    let _e116 = rock;
+    let _e126 = strata;
+    let _e135 = (_e116.xyz * mix(vec3<f32>(0.57f, 0.64f, 0.68f), vec3<f32>(1.38f, 1.3f, 1.15f), clamp((_e126 * 2.15f), vec3(0f), vec3(1f))));
+    rock.x = _e135.x;
+    rock.y = _e135.y;
+    rock.z = _e135.z;
+    let _e142 = land;
+    let _e143 = rock;
+    let _e144 = f;
+    land = mix(_e142, _e143, vec4(_e144.x));
+    let _e148 = f;
+    let _e151 = f;
+    let _e157 = f;
+    mud = ((_e148.y * (1f - _e151.x)) * (0.46f + (0.41f * _e157.w)));
+    let _e163 = land;
+    let _e165 = at;
+    let _e169 = dr_gorgepaint_frag_pigment(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, 2f, (_e165 / vec2(1.3f)));
+    let _e170 = mud;
+    land = mix(_e163, _e169, vec4(_e170));
+    let _e173 = land;
+    let _e175 = at;
+    let _e184 = dr_gorgepaint_frag_pigment(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, 3f, ((_e175 / vec2(0.95f)) + vec2<f32>(0.17f, -0.24f)));
+    let _e185 = f;
+    land = mix(_e173, _e184, vec4(_e185.z));
+    let _e189 = land;
+    let _e191 = dr_gorgepaint_frag_siteP_1;
+    let _e196 = dr_gorgepaint_frag_pigment(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, 5f, (_e191.xz / vec2(1.95f)));
+    let _e197 = dr_gorgepaint_frag_siteMask_1;
+    let _e200 = f;
+    land = mix(_e189, _e196, vec4((_e197.y * (1f - _e200.x))));
+    let _e206 = land;
+    let _e208 = land;
+    let _e216 = f;
+    let _e220 = (_e208.xyz * mix(vec3(1f), vec3<f32>(0.64f, 0.72f, 0.73f), vec3(_e216.y)));
+    land.x = _e220.x;
+    land.y = _e220.y;
+    land.z = _e220.z;
+    let _e228 = land;
+    let _e231 = land;
+    let _e236 = f;
+    land.w = mix(_e228.w, max(0.29f, (_e231.w * 0.69f)), _e236.y);
+    let _e240 = dr_gorgepaint_frag_siteP_1;
+    let _e247 = dr_gorgepaint_frag_siteP_1;
+    original = vec2<f32>((((18f - _e240.z) / 0.3f) - 512f), (((_e247.x - 50f) / 0.3f) - 70f));
+    let _e260 = original;
+    let _e263 = original;
+    core = (1f - smoothstep(920f, 1008f, max(abs(_e260.x), abs(_e263.y))));
+    let _e270 = original;
+    let _e277 = textureSample(drTex2, drSampler2, ((_e270 / vec2(2048f)) + vec2(0.5f)));
+    ambient = _e277.x;
+    let _e280 = dr_gorgepaint_frag_siteP_1;
+    let _e283 = dr_gorgepaint_frag_siteP_1;
+    let _e285 = dr_gorgepaint_frag_global.siteExtent;
+    outside = max(-(_e280.xz), (_e283.xz - _e285));
+    let _e289 = land;
+    let _e291 = land;
+    let _e296 = ambient;
+    let _e299 = core;
+    let _e302 = outside;
+    let _e304 = outside;
+    let _e310 = (_e291.xyz * mix(1f, (0.57f + (0.43f * _e296)), (_e299 * smoothstep(0f, 20f, max(_e302.x, _e304.y)))));
+    land.x = _e310.x;
+    land.y = _e310.y;
+    land.z = _e310.z;
+    let _e317 = land;
+    return _e317;
+}
+
+fn dr_gorgepaint_frag_main_1(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler) {
+    let _e13 = dr_gorgepaint_frag_cragPaint(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2);
+    dr_gorgepaint_frag_drColor = _e13;
+    return;
+}
+
+fn dr_gorgepaint_frag_main(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, siteP: vec3<f32>, siteN: vec3<f32>, siteMask: vec4<f32>) -> dr_gorgepaint_frag_FragmentOutput {
+    dr_gorgepaint_frag_siteP_1 = siteP;
+    dr_gorgepaint_frag_siteN_1 = siteN;
+    dr_gorgepaint_frag_siteMask_1 = siteMask;
+    dr_gorgepaint_frag_main_1(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2);
+    let _e31 = dr_gorgepaint_frag_drColor;
+    return dr_gorgepaint_frag_FragmentOutput(_e31);
+}
+`},detail:{uniforms:[],textures:[{name:"siteRelief",type:"sampler2D"}],inputs:[{name:"siteP",type:"vec3"},{name:"siteN",type:"vec3"},{name:"siteMask",type:"vec4"}],outputs:[],wgsl:`fn dr_gorgedetail_frag(drTex0: texture_2d<f32>, drSampler0: sampler, in_siteP: vec3f, in_siteN: vec3f, in_siteMask: vec4f) -> vec4f {
+let drResult = dr_gorgedetail_frag_main(drTex0, drSampler0, in_siteP, in_siteN, in_siteMask);
+return drResult.dr_gorgedetail_frag_drColor;
+}
+struct dr_gorgedetail_frag_FragmentOutput {
+    dr_gorgedetail_frag_drColor: vec4<f32>,
+}
+
+const dr_gorgedetail_frag_cellScale: vec2<f32> = vec2<f32>(0.3125f, 0.46875f);
+
+var<private> dr_gorgedetail_frag_siteP_1: vec3<f32>;
+var<private> dr_gorgedetail_frag_siteN_1: vec3<f32>;
+var<private> dr_gorgedetail_frag_siteMask_1: vec4<f32>;
+var<private> dr_gorgedetail_frag_drColor: vec4<f32>;
+
+
+
+fn dr_gorgedetail_frag_siteCell(drTex0: texture_2d<f32>, drSampler0: sampler, layer: f32, p: vec2<f32>) -> vec2<f32> {
+    var layer_1: f32;
+    var p_1: vec2<f32>;
+
+    layer_1 = layer;
+    p_1 = p;
+    let _e11 = layer_1;
+    let _e18 = layer_1;
+    let _e27 = p_1;
+    return (((vec2<f32>((_e11 - (floor((_e11 / 3f)) * 3f)), (1f - floor((_e18 / 3f)))) + vec2(0.03125f)) + (fract(_e27) * 0.9375f)) / vec2<f32>(3f, 2f));
+}
+
+fn dr_gorgedetail_frag_relief(drTex0: texture_2d<f32>, drSampler0: sampler, layer_2: f32, p_2: vec2<f32>) -> vec3<f32> {
+    var layer_3: f32;
+    var p_3: vec2<f32>;
+
+    layer_3 = layer_2;
+    p_3 = p_2;
+    let _e11 = layer_3;
+    let _e12 = p_3;
+    let _e13 = dr_gorgedetail_frag_siteCell(drTex0, drSampler0, _e11, _e12);
+    let _e14 = p_3;
+    let _e15 = dpdx(_e14);
+    let _e17 = p_3;
+    let _e18 = dpdy(_e17);
+    let _e20 = textureSampleGrad(drTex0, drSampler0, _e13, (_e15 * dr_gorgedetail_frag_cellScale), (_e18 * dr_gorgedetail_frag_cellScale));
+    return _e20.xyz;
+}
+
+fn dr_gorgedetail_frag_factors(drTex0: texture_2d<f32>, drSampler0: sampler, n: vec3<f32>) -> vec4<f32> {
+    var n_1: vec3<f32>;
+    var damp: f32;
+    var cliff: f32;
+    var moss: f32;
+
+    n_1 = n;
+    let _e11 = dr_gorgedetail_frag_siteMask_1;
+    let _e13 = dr_gorgedetail_frag_siteMask_1;
+    let _e19 = dr_gorgedetail_frag_siteMask_1;
+    let _e23 = dr_gorgedetail_frag_siteMask_1;
+    damp = smoothstep(0.04f, 0.94f, (_e11.w + ((((_e13.z - 0.5f) * 0.65f) * _e19.w) * (1f - _e23.w))));
+    let _e33 = n_1;
+    cliff = (1f - smoothstep(0.48f, 0.87f, _e33.y));
+    let _e38 = damp;
+    let _e40 = dr_gorgedetail_frag_siteMask_1;
+    let _e46 = n_1;
+    let _e52 = dr_gorgedetail_frag_siteMask_1;
+    moss = (((_e38 * (1f - _e40.y)) * smoothstep(0.1f, 0.76f, _e46.y)) * (0.25f + (0.56f * _e52.z)));
+    let _e58 = cliff;
+    let _e59 = damp;
+    let _e60 = moss;
+    let _e61 = dr_gorgedetail_frag_siteMask_1;
+    let _e63 = dr_gorgedetail_frag_siteMask_1;
+    let _e69 = dr_gorgedetail_frag_siteMask_1;
+    let _e73 = dr_gorgedetail_frag_siteMask_1;
+    return vec4<f32>(_e58, _e59, _e60, clamp((_e61.x + ((((_e63.z - 0.5f) * 0.95f) * _e69.x) * (1f - _e73.x))), 0f, 1f));
+}
+
+fn dr_gorgedetail_frag_fieldUv(drTex0: texture_2d<f32>, drSampler0: sampler) -> vec2<f32> {
+    let _e7 = dr_gorgedetail_frag_siteP_1;
+    let _e13 = dr_gorgedetail_frag_siteMask_1;
+    return (_e7.xz + (vec2<f32>(0.75f, -0.49f) * (_e13.z - 0.5f)));
+}
+
+fn dr_gorgedetail_frag_cliffAxes(drTex0: texture_2d<f32>, drSampler0: sampler, n_2: vec3<f32>) -> vec2<f32> {
+    var n_3: vec3<f32>;
+    var w: vec2<f32>;
+
+    n_3 = n_2;
+    let _e9 = n_3;
+    w = pow(abs(_e9.xz), vec2(4f));
+    let _e16 = w;
+    let _e17 = w;
+    let _e19 = w;
+    return (_e16 / vec2(max((_e17.x + _e19.y), 0.0001f)));
+}
+
+fn dr_gorgedetail_frag_topRelief(drTex0: texture_2d<f32>, drSampler0: sampler, layer_4: f32, uv: vec2<f32>, strength: f32) -> vec4<f32> {
+    var layer_5: f32;
+    var uv_1: vec2<f32>;
+    var strength_1: f32;
+    var t: vec3<f32>;
+
+    layer_5 = layer_4;
+    uv_1 = uv;
+    strength_1 = strength;
+    let _e13 = layer_5;
+    let _e14 = uv_1;
+    let _e15 = dr_gorgedetail_frag_relief(drTex0, drSampler0, _e13, _e14);
+    t = _e15;
+    let _e17 = t;
+    let _e20 = t;
+    let _e30 = strength_1;
+    let _e31 = (((vec3<f32>(_e17.x, 0f, _e20.y) - vec3<f32>(0.5f, 0f, 0.5f)) * 2f) * _e30);
+    let _e32 = t;
+    return vec4<f32>(_e31.x, _e31.y, _e31.z, _e32.z);
+}
+
+fn dr_gorgedetail_frag_cragDetail(drTex0: texture_2d<f32>, drSampler0: sampler) -> vec4<f32> {
+    var n_4: vec3<f32>;
+    var at: vec2<f32>;
+    var w_1: vec2<f32>;
+    var f: vec4<f32>;
+    var detail: vec4<f32>;
+    var rx: vec3<f32>;
+    var rz: vec3<f32>;
+    var tilt: vec3<f32>;
+
+    let _e7 = dr_gorgedetail_frag_siteN_1;
+    n_4 = normalize(_e7);
+    let _e10 = dr_gorgedetail_frag_fieldUv(drTex0, drSampler0);
+    at = _e10;
+    let _e12 = n_4;
+    let _e13 = dr_gorgedetail_frag_cliffAxes(drTex0, drSampler0, _e12);
+    w_1 = _e13;
+    let _e15 = n_4;
+    let _e16 = dr_gorgedetail_frag_factors(drTex0, drSampler0, _e15);
+    f = _e16;
+    let _e19 = at;
+    let _e24 = dr_gorgedetail_frag_topRelief(drTex0, drSampler0, 0f, (_e19 / vec2(1.5f)), 0.65f);
+    let _e26 = at;
+    let _e35 = dr_gorgedetail_frag_topRelief(drTex0, drSampler0, 1f, ((_e26 / vec2(2.2f)) + vec2<f32>(0.24f, 0.08f)), 0.82f);
+    let _e36 = f;
+    detail = mix(_e24, _e35, vec4(_e36.w));
+    let _e42 = dr_gorgedetail_frag_siteP_1;
+    let _e47 = dr_gorgedetail_frag_relief(drTex0, drSampler0, 4f, (_e42.zy / vec2(2.7f)));
+    rx = _e47;
+    let _e50 = dr_gorgedetail_frag_siteP_1;
+    let _e55 = dr_gorgedetail_frag_relief(drTex0, drSampler0, 4f, (_e50.xy / vec2(2.7f)));
+    rz = _e55;
+    let _e58 = rx;
+    let _e62 = rx;
+    let _e67 = w_1;
+    let _e70 = rz;
+    let _e74 = rz;
+    let _e80 = w_1;
+    tilt = ((vec3<f32>(0f, (_e58.y - 0.5f), (_e62.x - 0.5f)) * _e67.x) + (vec3<f32>((_e70.x - 0.5f), (_e74.y - 0.5f), 0f) * _e80.y));
+    let _e85 = detail;
+    let _e87 = tilt;
+    let _e88 = (2f * _e87);
+    let _e89 = rx;
+    let _e91 = w_1;
+    let _e94 = rz;
+    let _e96 = w_1;
+    let _e104 = f;
+    detail = mix(_e85, vec4<f32>(_e88.x, _e88.y, _e88.z, ((_e89.z * _e91.x) + (_e94.z * _e96.y))), vec4(_e104.x));
+    let _e108 = detail;
+    let _e110 = at;
+    let _e115 = dr_gorgedetail_frag_topRelief(drTex0, drSampler0, 2f, (_e110 / vec2(1.3f)), 0.85f);
+    let _e116 = f;
+    let _e119 = f;
+    let _e125 = f;
+    detail = mix(_e108, _e115, vec4(((_e116.y * (1f - _e119.x)) * (0.46f + (0.41f * _e125.w)))));
+    let _e132 = detail;
+    let _e134 = at;
+    let _e144 = dr_gorgedetail_frag_topRelief(drTex0, drSampler0, 3f, ((_e134 / vec2(0.95f)) + vec2<f32>(0.17f, -0.24f)), 0.65f);
+    let _e145 = f;
+    detail = mix(_e132, _e144, vec4(_e145.z));
+    let _e149 = detail;
+    let _e151 = dr_gorgedetail_frag_siteP_1;
+    let _e157 = dr_gorgedetail_frag_topRelief(drTex0, drSampler0, 5f, (_e151.xz / vec2(1.95f)), 0.9f);
+    let _e158 = dr_gorgedetail_frag_siteMask_1;
+    let _e161 = f;
+    detail = mix(_e149, _e157, vec4((_e158.y * (1f - _e161.x))));
+    let _e170 = detail;
+    detail.w = mix(0.45f, 1f, _e170.w);
+    let _e173 = detail;
+    return _e173;
+}
+
+fn dr_gorgedetail_frag_main_1(drTex0: texture_2d<f32>, drSampler0: sampler) {
+    let _e7 = dr_gorgedetail_frag_cragDetail(drTex0, drSampler0);
+    dr_gorgedetail_frag_drColor = _e7;
+    return;
+}
+
+fn dr_gorgedetail_frag_main(drTex0: texture_2d<f32>, drSampler0: sampler, siteP: vec3<f32>, siteN: vec3<f32>, siteMask: vec4<f32>) -> dr_gorgedetail_frag_FragmentOutput {
+    dr_gorgedetail_frag_siteP_1 = siteP;
+    dr_gorgedetail_frag_siteN_1 = siteN;
+    dr_gorgedetail_frag_siteMask_1 = siteMask;
+    dr_gorgedetail_frag_main_1(drTex0, drSampler0);
+    let _e21 = dr_gorgedetail_frag_drColor;
+    return dr_gorgedetail_frag_FragmentOutput(_e21);
+}
+`}};var Gn=x(B.paint.wgsl),Fn=x(B.detail.wgsl);function an(a){let e=a.userData.cragsTerrain,t={in_siteP:T,in_siteN:Be,in_siteMask:h("cragWear","vec4")},n=new G({side:a.side}),l=Gn({...U(B.paint,{uniforms:e}),...t}).toVar("gorgeSurface"),o=Fn({...U(B.detail,{uniforms:e}),...t}).toVar("gorgeRelief");return n.name=a.name,n.colorNode=l.rgb,n.roughnessNode=l.a,n.normalNode=X.add(z.mul(y(o.xyz,0)).xyz).normalize(),n.aoNode=o.a.mul(h("cragShade","float").mul(.48).oneMinus()),n}var $=new WeakMap;function An(a){if(a.length<2)return;a.sort((t,n)=>t.start-n.start);let e=1;for(let t=1;t<a.length;t++){let n=a[e-1],l=a[t];l.start<=n.start+n.count?n.count=Math.max(n.count,l.start+l.count-n.start):a[e++]=l}a.length=e}function ln(a){if(!a.isInstancedBufferGeometry)return a;let e=$.get(a);if(e===void 0){let _=Object.entries(a.attributes),r=_.filter(([,m])=>m.isInstancedBufferAttribute&&m.array instanceof Float32Array&&m.meshPerAttribute===1);if(_.length<=8||r.length<2||!r.every(([,m])=>m.count===r[0][1].count))return $.set(a,null),a;let i=r.reduce((m,[,v])=>m+v.itemSize,0),f=new Fe(new Float32Array(r[0][1].count*i),i);f.setUsage(Se);let s=new Ge;s.index=a.index,s.attributes={...a.attributes},s.groups=a.groups,s.drawRange=a.drawRange,s.morphAttributes=a.morphAttributes;let d=0;e={fields:r.map(([m,v])=>{let S={attribute:v,offset:d,version:-1};return s.setAttribute(m,new Me(f,v.itemSize,d,v.normalized)),d+=v.itemSize,S}),geometry:s,buffer:f},$.set(a,e);let c=()=>{$.delete(a),s.dispose(),a.removeEventListener("dispose",c)};a.addEventListener("dispose",c)}if(!e)return a;let{buffer:t,fields:n,geometry:l}=e,o=!1;for(let _ of n){let r=_.attribute;if(_.version===r.version)continue;let f=_.version<0||r.version!==_.version+1||!r.updateRanges.length?[{start:0,count:r.array.length}]:r.updateRanges;for(let s of f){let d=Math.floor(s.start/r.itemSize),p=Math.ceil((s.start+s.count)/r.itemSize);for(let c=d;c<p;c++)for(let m=0;m<r.itemSize;m++)t.array[c*t.stride+_.offset+m]=r.array[c*r.itemSize+m];t.addUpdateRange(d*t.stride,(p-d)*t.stride)}r.clearUpdateRanges(),_.version=r.version,o=!0}return o&&(An(t.updateRanges),t.needsUpdate=!0),l.instanceCount=a.instanceCount,l.boundingSphere=a.boundingSphere,l.boundingBox=a.boundingBox,l}function _n(a,e){return a&&e&&a.array.constructor===e.array.constructor&&a.array.length===e.array.length&&a.itemSize===e.itemSize&&a.normalized===e.normalized}function Wn(a,e){let t=Object.keys(e.attributes);return t.length===Object.keys(a.attributes).length&&t.every(n=>_n(a.attributes[n],e.attributes[n]))&&(!a.index&&!e.index||_n(a.index,e.index))}var J=class{slots=new Map;acquire(e){if(!e.isInstancedMesh||e.instanceColor||e.morphTexture||e.material.type!=="MeshStandardMaterial"||!e.material.visible)return;let t=e.userData.spellInstanceDraw??e.name;if(!/^(?:ShardCrystals[012]|RendShards[01]|EarthPlates|EarthBoulders|PortalStones:[01]|MeteorDebris)$/.test(t))return;let n=this.slots.get(t);if(!n){let s=new Ce(e.geometry.clone(),new De,e.instanceMatrix.count);s.name=t,s.frustumCulled=!1,s.matrixAutoUpdate=!1,n={mesh:s,sourceGeometry:null,sourceMaterial:null,materialVersion:-1,versions:new Map},this.slots.set(t,n)}let{mesh:l,versions:o}=n;if(l.parent||e.count>l.instanceMatrix.count)return;let _=e.geometry;n.sourceGeometry!==_&&(Wn(l.geometry,_)||(l.geometry.dispose(),l.geometry=_.clone()),l.geometry.boundingSphere=_.boundingSphere?.clone()??null,o.clear(),n.sourceGeometry=_);let r=(s,d)=>{o.get(s)!==s.version&&(d.array.set(s.array),d.needsUpdate=!0,o.set(s,s.version))};for(let[s,d]of Object.entries(_.attributes))r(d,l.geometry.attributes[s]);_.index&&r(_.index,l.geometry.index),l.geometry.setDrawRange(_.drawRange.start,_.drawRange.count),l.instanceMatrix.array.set(e.instanceMatrix.array.subarray(0,e.count*16)),l.instanceMatrix.needsUpdate=!0,l.count=e.count,l.layers.mask=e.layers.mask,l.castShadow=e.castShadow,l.receiveShadow=e.receiveShadow,l.renderOrder=e.renderOrder,l.matrixWorld.copy(e.matrixWorld);let i=l.material,f=e.material;return(f!==n.sourceMaterial||f.version!==n.materialVersion)&&(i.copy(f),i.onBeforeCompile=f.onBeforeCompile,i.customProgramCacheKey=f.customProgramCacheKey,i.needsUpdate=!0,n.sourceMaterial=f,n.materialVersion=f.version),i.depthWrite=!1,i.opacity=f.opacity,i.color.copy(f.color),i.emissive.copy(f.emissive),i.emissiveIntensity=f.emissiveIntensity,i.metalness=f.metalness,i.roughness=f.roughness,i.envMapIntensity=f.envMapIntensity,l}dispose(){for(let{mesh:e}of this.slots.values())e.dispose(),e.geometry.dispose(),e.material.dispose();this.slots.clear()}};var qn=`
 @vertex fn vertexMain(@builtin(vertex_index) i:u32) -> @builtin(position) vec4f {
   let corner=vec2f(f32(i & 1u),f32(i >> 1u));
   return vec4f(corner*4.-1.,0.,1.);
@@ -1256,9 +1702,9 @@ fn gwMoon_main_1(noiseTex: texture_2d<f32>, noiseSampler: sampler) {
 @group(0) @binding(0) var base:texture_2d<f32>;
 @fragment fn fragmentMain(@builtin(position) p:vec4f) -> @location(0) vec4f {
   return textureLoad(base,vec2i(p.xy),0);
-}`,j=class l{constructor(e,t){this.device=e;this.pipeline=t}device;pipeline;bindings=new WeakMap;views=new WeakMap;static async prepare(e){let t=e.createShaderModule({label:"Spell grade",code:Rn}),n=await e.createRenderPipelineAsync({label:"Spell grade",layout:"auto",vertex:{module:t,entryPoint:"vertexMain"},fragment:{module:t,entryPoint:"fragmentMain",targets:[{format:"rgba16float",blend:{color:{srcFactor:"one-minus-constant",dstFactor:"constant",operation:"add"},alpha:{srcFactor:"one",dstFactor:"zero",operation:"add"}}}]}});return new l(e,n)}draw(e,t,n){let o=this.bindings.get(e);o||(o=this.device.createBindGroup({layout:this.pipeline.getBindGroupLayout(0),entries:[{binding:0,resource:e.createView()}]}),this.bindings.set(e,o));let i=this.views.get(t);i||(i=t.createView(),this.views.set(t,i));let a=this.device.createCommandEncoder({label:"Spell grade"}),r=a.beginRenderPass({colorAttachments:[{view:i,loadOp:"load",storeOp:"store"}]});r.setPipeline(this.pipeline),r.setBlendConstant({r:n.r,g:n.g,b:n.b,a:1}),r.setBindGroup(0,o),r.draw(3),r.end(),this.device.queue.submit([a.finish()])}};function ln(l){let e=new te,t=fe(l,ie(Q.x,Le.y.sub(1).sub(Q.y))),n=t.r,o=w(`fn packSpellDepth(d:f32)->vec4f {
+}`,ee=class a{constructor(e,t){this.device=e;this.pipeline=t}device;pipeline;bindings=new WeakMap;views=new WeakMap;static async prepare(e){let t=e.createShaderModule({label:"Spell grade",code:qn}),n=await e.createRenderPipelineAsync({label:"Spell grade",layout:"auto",vertex:{module:t,entryPoint:"vertexMain"},fragment:{module:t,entryPoint:"fragmentMain",targets:[{format:"rgba16float",blend:{color:{srcFactor:"one-minus-constant",dstFactor:"constant",operation:"add"},alpha:{srcFactor:"one",dstFactor:"zero",operation:"add"}}}]}});return new a(e,n)}draw(e,t,n){let l=this.bindings.get(e);l||(l=this.device.createBindGroup({layout:this.pipeline.getBindGroupLayout(0),entries:[{binding:0,resource:e.createView()}]}),this.bindings.set(e,l));let o=this.views.get(t);o||(o=t.createView(),this.views.set(t,o));let _=this.device.createCommandEncoder({label:"Spell grade"}),r=_.beginRenderPass({colorAttachments:[{view:o,loadOp:"load",storeOp:"store"}]});r.setPipeline(this.pipeline),r.setBlendConstant({r:n.r,g:n.g,b:n.b,a:1}),r.setBindGroup(0,l),r.draw(3),r.end(),this.device.queue.submit([_.finish()])}};function on(a){let e=new le,t=me(a,se(K.x,Ie.y.sub(1).sub(K.y))),n=t.r,l=x(`fn packSpellDepth(d:f32)->vec4f {
     if(d<=0.){return vec4f(0.);} if(d>=1.){return vec4f(1.);}
     let scaled=d*16777216.; let bits=floor(scaled);
     return vec4f(floor(bits/65536.)/255., fract(floor(bits/256.)/256.)*256./255.,
                  fract(bits/256.)*256./255., fract(scaled));
-  }`)({d:n}),i=fe(l,ie(Q.xy)),a=h(.1),r=h(1e3),s=a.mul(r).div(i.r.oneMinus().mul(r.sub(a)).add(a));return e.fragmentNode=Ue(o,i.r.greaterThanEqual(1).select(1e3,s.min(65504))),e.depthNode=i.r,e.depthFunc=ve,e.depthTest=e.depthWrite=!0,e.toneMapped=!1,{mesh:new le(e),material:e,input:t,raw:i,near:a,far:r}}var me=class{constructor(e,t){this.renderer=e;this.device=t;this.hidden.visible=!1,this.cueScene.matrixWorldAutoUpdate=!1;let n=this.packedDepth.textures[1];n.format=he,n.type=E,n.minFilter=n.magFilter=ge,e.toneMapping=pe,e.info.autoReset=!1;let o=v(this.before.texture),i=v(this.after.texture),a=this.composite.material;a.fragmentNode=S(o.rgb.add(i.rgb.sub(o.rgb).mul(this.tint)),o.a),a.depthWrite=a.depthTest=a.toneMapped=!1}renderer;device;particles=new WeakMap;pendingMaterials=new Set;hidden=new ke;cueScene=new be;hasVisibleSpells;spellInstanceDraws=new K;pipeline;output;worldTarget=new B(1,1,{type:E,depthTexture:new ne(1,1),samples:0});sceneTarget;get world(){return this.sceneTarget??this.worldTarget}before=new B(1,1,{type:E,depthBuffer:!1});after=this.before.clone();tint=h(new ee);composite=new le(new te);grade;packedDepth=new B(1,1,{count:2,depthTexture:new ne(1,1),magFilter:J,minFilter:J});softDepthTexture(e){return e==="shots2"?this.packedDepth.textures[1]:this.packedDepth.depthTexture}pack=ln(this.worldTarget.depthTexture);multisamplePack;spellSamples=0;graphics={};depthReady=!1;size=new xe;glow;owned=new Set;sceneMaterials=new WeakMap;releaseMaterials=new Set;spellMaterials=new WeakMap;releaseSpellMaterials=new Set;pmrem;warmQueue=Promise.resolve();get maxTextureSize(){return this.device.limits.maxTextureDimension2D}loadSourcePrograms=Ie;waitForSubmittedWork(){return this.device.queue.onSubmittedWorkDone()}bindParticles(e){let t=Ke(e);this.particles.set(e,t),this.owned.add(t)}packFor(e,t){let n=e.samples>1?this.multisamplePack??=ln(e.depthTexture):this.pack;return n.input.value=n.raw.value=e.depthTexture,t&&(n.near.value=t.near,n.far.value=t.far),n.mesh}async prepareSpellPasses(e=this.worldTarget){let t=this.renderer,n=t.getRenderTarget();try{this.grade??=await j.prepare(this.device),this.initTarget(this.before),this.initTarget(this.after),t.setRenderTarget(e),await t.compileAsync(this.composite,this.composite.camera),t.setRenderTarget(this.packedDepth);let o=this.packFor(e);await t.compileAsync(o,o.camera)}finally{t.setRenderTarget(n)}}bind(e){this.unbind();let t=v(this.world.texture);this.glow=Ve(t,e,.4,1),this.pipeline=new ae(this.renderer,t.add(this.glow)),this.output=Ye(this.pipeline,t,this.graphics)}setBloom(e){this.glow&&(this.glow.strength.value=e)}material(e,t,n=!1){let o=this.particles.get(e);if(o)return o;let i=n?this.spellMaterials:this.sceneMaterials,a=n?this.releaseSpellMaterials:this.releaseMaterials;if(!i.has(e)){let s=e.userData.steppe?nn(e):$e(e,t)??Qe(e,t);if(i.set(e,s),s){let _=()=>{s.dispose(),i.delete(e),a.delete(_),e.removeEventListener("dispose",_)};e.addEventListener("dispose",_),a.add(_)}}let r=i.get(e);return r?(Xe(r,e),n&&(r.depthWrite=!1,(e.name==="RendStar"||e.name==="RendHalo")&&(r.depthTest=!0)),r):e.isShaderMaterial?(this.pendingMaterials.add(e.name||e.type),this.hidden):e}submit(e,t,n=!1,o=!1,i=!1){let a=[],r=[],s=[],_=()=>{for(let c of s)c.removeFromParent();for(let[c,m]of a)c.material=m;for(let[c,m]of r)c.geometry=m},f=!1;try{e.traverseVisible(m=>{je(this.renderer,m);let d=m,u=d.material;if(!u)return;if(i&&d.userData.afterSourceSpells){d.geometry.instanceCount!==0&&this.cueScene.children.push(d),a.push([d,u]),d.material=this.hidden;return}let p=o&&this.spellInstanceDraws.acquire(d);if(p){m.add(p),s.push(p),a.push([d,u]),d.material=this.hidden;return}if("isPoints"in m&&!Array.isArray(u)&&u.vertexShader?.includes("gl_PointSize")){let k=this.material(u,d,o);if(k!==this.hidden){let U=ce(m,k);m.add(U),s.push(U),a.push([d,u]),d.material=this.hidden;return}}if(d.geometry?.isBufferGeometry){let k=tn(d.geometry);k!==d.geometry&&(r.push([d,d.geometry]),d.geometry=k)}let y=Array.isArray(u)?u.map(k=>this.material(k,d,o)):this.material(u,d,o);y!==u&&(a.push([d,u]),d.material=y)});let c=t();return n&&c instanceof Promise?(f=!0,c.finally(_)):c}finally{f||_()}}async prepare(e,t,n=[],o){let i=o??this.world;o||this.resizeTarget(i);let a=this.renderer.getRenderTarget(),r=new ye;for(let f of n)f.traverse(c=>{let m=c,d="isPoints"in c&&m.material?.vertexShader?.includes("gl_PointSize");if(!m.isMesh&&!d||!m.material||Array.isArray(m.material))return;let u=this.material(m.material,m);if(u===this.hidden||u===m.material)return;let p=d?ce(c,u):m.clone(!1);p.material=u,p.visible=!0,p.frustumCulled=!1,p.layers.mask=t.layers.mask,r.add(p)});let s,_=[];try{e.traverseVisible(f=>{let c=f;if(!c.isMesh||!c.frustumCulled)return;let m=Array.isArray(c.material)?c.material:[c.material];(c.userData.prewarmOnEntry||m.some(d=>d.userData.gw?.uniforms?.gwT0&&d.userData.gw.uniforms.gwT1))&&(_.push(c),c.frustumCulled=!1)}),e.add(r),this.renderer.setRenderTarget(i),s=this.submit(e,()=>this.renderer.compileAsync(e,t))}finally{for(let f of _)f.frustumCulled=!0;r.removeFromParent(),this.renderer.setRenderTarget(a)}await s}resizeTarget(e,t){t?this.size.set(t.width,t.height):this.renderer.getDrawingBufferSize(this.size),this.size.set(Math.max(1,this.size.x),Math.max(1,this.size.y)),!(e.width===this.size.x&&e.height===this.size.y)&&(e.setSize(this.size.x,this.size.y),(e===this.before||e===this.after)&&this.initTarget(e))}initTarget(e){this.renderer.initRenderTarget(e)}spellDepth(e){if(!this.depthReady){let t=this.renderer,n=t.getRenderTarget();try{this.packedDepth.setSize(this.world.width,this.world.height),t.setRenderTarget(this.packedDepth),this.packFor(this.world,e).render(t),this.depthReady=!0}finally{t.setRenderTarget(n)}}return this.packedDepth.texture}spell(e,t,n=1){let o=this.renderer;this.resizeTarget(this.before,this.world),o.copyTextureToTexture(this.world.texture,this.before.texture);let i=o.autoClear;try{o.autoClear=!1,e(),o.setRenderTarget(this.world),this.tint.value.setRGB(1,1,1),t&&this.tint.value.copy(t),this.tint.value.multiplyScalar(.2*n);let a=this.tint.value,r=o.backend,s=r.get(this.world.texture).texture,_=this.world.viewport,f=_.x===0&&_.y===0&&_.z===s.width&&_.w===s.height;this.grade&&!this.world.samples&&s.format==="rgba16float"&&s.depthOrArrayLayers===1&&s.mipLevelCount===1&&f&&!this.world.scissorTest&&!o.getScissorTest()&&Math.min(a.r,a.g,a.b)>=0&&Math.max(a.r,a.g,a.b)<=1?(this.grade.draw(r.get(this.before.texture).texture,s,a),o.info.update(this.composite,3,1)):(this.resizeTarget(this.after,this.world),o.copyTextureToTexture(this.world.texture,this.after.texture),this.composite.render(o))}finally{o.autoClear=i,o.setRenderTarget(this.world)}}drawCues(e){if(!this.cueScene.children.length)return;let t=this.renderer,n=t.autoClear;try{t.autoClear=!1,this.submit(this.cueScene,()=>t.render(this.cueScene,e))}finally{t.autoClear=n}}draw(e,t,n){if(!this.pipeline)return;let o=this.renderer,i=o.getRenderTarget();this.resizeTarget(this.world);try{o.setRenderTarget(this.world),this.submit(e,()=>o.render(e,t),!1,!1,this.hasVisibleSpells?.()!==!1),this.depthReady=!1,n(),this.drawCues(t)}finally{this.cueScene.children.length=0,o.setRenderTarget(i)}this.output?.update(),this.pipeline.render()}drawHeight(e,t,n){let o=this.renderer.getRenderTarget();try{this.renderer.setRenderTarget(n),this.submit(e,()=>this.renderer.render(e,t))}finally{this.renderer.setRenderTarget(o)}}drawOverlay(e,t,n,o,i,a){let r=this.renderer,s=r.getRenderTarget(),_=r.getMRT(),f=r.autoClear,c=n.background,m=r.opaque,d=r.transparent,u=e.textures.slice(1);this.sceneTarget=e;try{r.setRenderTarget(e),r.autoClear=!1,n.background=null,this.submit(n,()=>{(t||a)&&(r.setMRT(t),r.transparent=!1,r.render(n,o),r.transparent=d),e.textures.length=1,r.setMRT(null),a?.(),(t||a)&&(r.opaque=!1),r.render(n,o)},!1,!1,this.hasVisibleSpells?.()!==!1),r.opaque=m,this.depthReady=!1,i(),this.drawCues(o)}finally{this.cueScene.children.length=0,this.sceneTarget=void 0,this.depthReady=!1,e.textures.length=1,e.textures.push(...u),n.background=c,r.autoClear=f,r.opaque=m,r.transparent=d,r.setRenderTarget(s),r.setMRT(_)}}compileSource(e,t,n){return this.submit(e,()=>this.renderer.compileAsync(e,t,n),!0,!0)}enqueueWarm(e){let t=this.warmQueue.then(e);return this.warmQueue=t.catch(()=>{}),t}drawSource(e,t){this.submit(e,()=>this.renderer.render(e,t),!1,!0)}environment(e,t){let n=this.pmrem??=new Ge(this.renderer);return this.submit(e,()=>n.fromScene(e,0,.1,100,{size:t}))}unbind(){this.multisamplePack?.material.dispose(),this.multisamplePack=void 0,this.pack.input.value=this.pack.raw.value=this.worldTarget.depthTexture;for(let e of this.releaseMaterials)e();this.sceneMaterials=new WeakMap,this.output?.dispose(),this.output=void 0,this.pipeline?.dispose(),this.glow?.dispose(),this.pipeline=this.glow=void 0,this.pendingMaterials.clear()}dispose(){this.unbind();for(let e of this.releaseSpellMaterials)e();for(let e of this.owned)e.dispose();this.owned.clear(),this.spellInstanceDraws.dispose(),this.hidden.dispose(),this.pmrem?.dispose(),this.world.dispose(),this.packedDepth.dispose(),this.pack.material.dispose(),this.before.dispose(),this.after.dispose(),this.composite.material.dispose(),this.renderer.dispose(),this.device.destroy()}};async function pt(l,e){let t=navigator.userAgent.includes("Windows")?void 0:{powerPreference:"high-performance"},n=await navigator.gpu?.requestAdapter(t);if(!n)throw new Error("No WebGPU adapter available");let o=await n.requestDevice({requiredFeatures:[...n.features]}),i,a;try{l.width||(l.width=1),l.height||(l.height=1);let r=l.getContext("webgpu");if(!r)throw new Error("WebGPU canvas unavailable");e?.();let s=new Ne({canvas:l,context:r,device:o,antialias:!1,alpha:!0});if(await s.init(),i=s,!("isWebGPUBackend"in s.backend))throw new Error("Native WebGPU backend unavailable");return s.setClearColor(new ee(328967),1),a=new me(s,o),await a.prepareSpellPasses(),l.dataset.renderer="webgpu",a}catch(r){if(a)a.dispose();else try{i?.dispose()}finally{o.destroy()}throw r}}export{me as NativeFrame,pt as openNativeFrame};
+  }`)({d:n}),o=me(a,se(K.xy)),_=w(.1),r=w(1e3),i=_.mul(r).div(o.r.oneMinus().mul(r.sub(_)).add(_));return e.fragmentNode=Oe(l,o.r.greaterThanEqual(1).select(1e3,i.min(65504))),e.depthNode=o.r,e.depthFunc=xe,e.depthTest=e.depthWrite=!0,e.toneMapped=!1,{mesh:new oe(e),material:e,input:t,raw:o,near:_,far:r}}var ue=class{constructor(e,t){this.renderer=e;this.device=t;this.hidden.visible=!1,this.cueScene.matrixWorldAutoUpdate=!1;let n=this.packedDepth.textures[1];n.format=ye,n.type=L,n.minFilter=n.magFilter=we,e.toneMapping=he,e.info.autoReset=!1;let l=g(this.before.texture),o=g(this.after.texture),_=this.composite.material;_.fragmentNode=y(l.rgb.add(o.rgb.sub(l.rgb).mul(this.tint)),l.a),_.depthWrite=_.depthTest=_.toneMapped=!1}renderer;device;particles=new WeakMap;pendingMaterials=new Set;hidden=new ze;cueScene=new ke;hasVisibleSpells;spellInstanceDraws=new J;pipeline;output;worldTarget=new V(1,1,{type:L,depthTexture:new ae(1,1),samples:0});sceneTarget;get world(){return this.sceneTarget??this.worldTarget}before=new V(1,1,{type:L,depthBuffer:!1});after=this.before.clone();tint=w(new re);composite=new oe(new le);grade;packedDepth=new V(1,1,{count:2,depthTexture:new ae(1,1),magFilter:te,minFilter:te});softDepthTexture(e){return e==="shots2"?this.packedDepth.textures[1]:this.packedDepth.depthTexture}pack=on(this.worldTarget.depthTexture);multisamplePack;spellSamples=0;graphics={};depthReady=!1;size=new be;glow;owned=new Set;sceneMaterials=new WeakMap;releaseMaterials=new Set;spellMaterials=new WeakMap;releaseSpellMaterials=new Set;pmrem;warmQueue=Promise.resolve();get maxTextureSize(){return this.device.limits.maxTextureDimension2D}loadSourcePrograms=Xe;waitForSubmittedWork(){return this.device.queue.onSubmittedWorkDone()}bindParticles(e){let t=$e(e);this.particles.set(e,t),this.owned.add(t)}packFor(e,t){let n=e.samples>1?this.multisamplePack??=on(e.depthTexture):this.pack;return n.input.value=n.raw.value=e.depthTexture,t&&(n.near.value=t.near,n.far.value=t.far),n.mesh}async prepareSpellPasses(e=this.worldTarget){let t=this.renderer,n=t.getRenderTarget();try{this.grade??=await ee.prepare(this.device),this.initTarget(this.before),this.initTarget(this.after),t.setRenderTarget(e),await t.compileAsync(this.composite,this.composite.camera),t.setRenderTarget(this.packedDepth);let l=this.packFor(e);await t.compileAsync(l,l.camera)}finally{t.setRenderTarget(n)}}bind(e){this.unbind();let t=g(this.world.texture);this.glow=Qe(t,e,.4,1),this.pipeline=new ie(this.renderer,t.add(this.glow)),this.output=je(this.pipeline,t,this.graphics)}setBloom(e){this.glow&&(this.glow.strength.value=e)}material(e,t,n=!1){let l=this.particles.get(e);if(l)return l;let o=n?this.spellMaterials:this.sceneMaterials,_=n?this.releaseSpellMaterials:this.releaseMaterials;if(!o.has(e)){let i=e.userData.cragsTerrain?an(e):e.userData.steppe?rn(e):en(e,t)??Ye(e,t);if(o.set(e,i),i){e.userData.masonryWear&&(i.vertexColors=!0);let f=()=>{i.dispose(),o.delete(e),_.delete(f),e.removeEventListener("dispose",f)};e.addEventListener("dispose",f),_.add(f)}}let r=o.get(e);return r?(Ke(r,e),n&&(r.depthWrite=!1,(e.name==="RendStar"||e.name==="RendHalo")&&(r.depthTest=!0)),r):e.isShaderMaterial?(this.pendingMaterials.add(e.name||e.type),this.hidden):e}submit(e,t,n=!1,l=!1,o=!1){let _=[],r=[],i=[],f=()=>{for(let d of i)d.removeFromParent();for(let[d,p]of _)d.material=p;for(let[d,p]of r)d.geometry=p},s=!1;try{e.traverseVisible(p=>{Je(this.renderer,p);let c=p,m=c.material;if(!m)return;if(o&&c.userData.afterSourceSpells){c.geometry.instanceCount!==0&&this.cueScene.children.push(c),_.push([c,m]),c.material=this.hidden;return}let v=l&&this.spellInstanceDraws.acquire(c);if(v){p.add(v),i.push(v),_.push([c,m]),c.material=this.hidden;return}if("isPoints"in p&&!Array.isArray(m)&&m.vertexShader?.includes("gl_PointSize")){let k=this.material(m,c,l);if(k!==this.hidden){let O=pe(p,k);p.add(O),i.push(O),_.push([c,m]),c.material=this.hidden;return}}if(c.geometry?.isBufferGeometry){let k=ln(c.geometry);k!==c.geometry&&(r.push([c,c.geometry]),c.geometry=k)}let S=Array.isArray(m)?m.map(k=>this.material(k,c,l)):this.material(m,c,l);S!==m&&(_.push([c,m]),c.material=S)});let d=t();return n&&d instanceof Promise?(s=!0,d.finally(f)):d}finally{s||f()}}async prepare(e,t,n=[],l){let o=l??this.world;l||this.resizeTarget(o);let _=this.renderer.getRenderTarget(),r=new Te;for(let s of n)s.traverse(d=>{let p=d,c="isPoints"in d&&p.material?.vertexShader?.includes("gl_PointSize");if(!p.isMesh&&!c||!p.material||Array.isArray(p.material))return;let m=this.material(p.material,p);if(m===this.hidden||m===p.material)return;let v=c?pe(d,m):p.clone(!1);v.material=m,v.visible=!0,v.frustumCulled=!1,v.layers.mask=t.layers.mask,r.add(v)});let i,f=[];try{e.traverseVisible(s=>{let d=s;if(!d.isMesh||!d.frustumCulled)return;let p=Array.isArray(d.material)?d.material:[d.material];(d.userData.prewarmOnEntry||p.some(c=>c.userData.gw?.uniforms?.gwT0&&c.userData.gw.uniforms.gwT1))&&(f.push(d),d.frustumCulled=!1)}),e.add(r),this.renderer.setRenderTarget(o),i=this.submit(e,()=>this.renderer.compileAsync(e,t))}finally{for(let s of f)s.frustumCulled=!0;r.removeFromParent(),this.renderer.setRenderTarget(_)}await i}resizeTarget(e,t){t?this.size.set(t.width,t.height):this.renderer.getDrawingBufferSize(this.size),this.size.set(Math.max(1,this.size.x),Math.max(1,this.size.y)),!(e.width===this.size.x&&e.height===this.size.y)&&(e.setSize(this.size.x,this.size.y),(e===this.before||e===this.after)&&this.initTarget(e))}initTarget(e){this.renderer.initRenderTarget(e)}spellDepth(e){if(!this.depthReady){let t=this.renderer,n=t.getRenderTarget();try{this.packedDepth.setSize(this.world.width,this.world.height),t.setRenderTarget(this.packedDepth),this.packFor(this.world,e).render(t),this.depthReady=!0}finally{t.setRenderTarget(n)}}return this.packedDepth.texture}spell(e,t,n=1){let l=this.renderer;this.resizeTarget(this.before,this.world),l.copyTextureToTexture(this.world.texture,this.before.texture);let o=l.autoClear;try{l.autoClear=!1,e(),l.setRenderTarget(this.world),this.tint.value.setRGB(1,1,1),t&&this.tint.value.copy(t),this.tint.value.multiplyScalar(.2*n);let _=this.tint.value,r=l.backend,i=r.get(this.world.texture).texture,f=this.world.viewport,s=f.x===0&&f.y===0&&f.z===i.width&&f.w===i.height;this.grade&&!this.world.samples&&i.format==="rgba16float"&&i.depthOrArrayLayers===1&&i.mipLevelCount===1&&s&&!this.world.scissorTest&&!l.getScissorTest()&&Math.min(_.r,_.g,_.b)>=0&&Math.max(_.r,_.g,_.b)<=1?(this.grade.draw(r.get(this.before.texture).texture,i,_),l.info.update(this.composite,3,1)):(this.resizeTarget(this.after,this.world),l.copyTextureToTexture(this.world.texture,this.after.texture),this.composite.render(l))}finally{l.autoClear=o,l.setRenderTarget(this.world)}}drawCues(e){if(!this.cueScene.children.length)return;let t=this.renderer,n=t.autoClear;try{t.autoClear=!1,this.submit(this.cueScene,()=>t.render(this.cueScene,e))}finally{t.autoClear=n}}draw(e,t,n){if(!this.pipeline)return;let l=this.renderer,o=l.getRenderTarget();this.resizeTarget(this.world);try{l.setRenderTarget(this.world),this.submit(e,()=>l.render(e,t),!1,!1,this.hasVisibleSpells?.()!==!1),this.depthReady=!1,n(),this.drawCues(t)}finally{this.cueScene.children.length=0,l.setRenderTarget(o)}this.output?.update(),this.pipeline.render()}drawHeight(e,t,n){let l=this.renderer.getRenderTarget();try{this.renderer.setRenderTarget(n),this.submit(e,()=>this.renderer.render(e,t))}finally{this.renderer.setRenderTarget(l)}}drawOverlay(e,t,n,l,o,_){let r=this.renderer,i=r.getRenderTarget(),f=r.getMRT(),s=r.autoClear,d=n.background,p=r.opaque,c=r.transparent,m=e.textures.slice(1);this.sceneTarget=e;try{r.setRenderTarget(e),r.autoClear=!1,n.background=null,this.submit(n,()=>{(t||_)&&(r.setMRT(t),r.transparent=!1,r.render(n,l),r.transparent=c),e.textures.length=1,r.setMRT(null),_?.(),(t||_)&&(r.opaque=!1),r.render(n,l)},!1,!1,this.hasVisibleSpells?.()!==!1),r.opaque=p,this.depthReady=!1,o(),this.drawCues(l)}finally{this.cueScene.children.length=0,this.sceneTarget=void 0,this.depthReady=!1,e.textures.length=1,e.textures.push(...m),n.background=d,r.autoClear=s,r.opaque=p,r.transparent=c,r.setRenderTarget(i),r.setMRT(f)}}compileSource(e,t,n){return this.submit(e,()=>this.renderer.compileAsync(e,t,n),!0,!0)}enqueueWarm(e){let t=this.warmQueue.then(e);return this.warmQueue=t.catch(()=>{}),t}drawSource(e,t){this.submit(e,()=>this.renderer.render(e,t),!1,!0)}environment(e,t){let n=this.pmrem??=new Ae(this.renderer);return this.submit(e,()=>n.fromScene(e,0,.1,100,{size:t}))}unbind(){this.multisamplePack?.material.dispose(),this.multisamplePack=void 0,this.pack.input.value=this.pack.raw.value=this.worldTarget.depthTexture;for(let e of this.releaseMaterials)e();this.sceneMaterials=new WeakMap,this.output?.dispose(),this.output=void 0,this.pipeline?.dispose(),this.glow?.dispose(),this.pipeline=this.glow=void 0,this.pendingMaterials.clear()}dispose(){this.unbind();for(let e of this.releaseSpellMaterials)e();for(let e of this.owned)e.dispose();this.owned.clear(),this.spellInstanceDraws.dispose(),this.hidden.dispose(),this.pmrem?.dispose(),this.world.dispose(),this.packedDepth.dispose(),this.pack.material.dispose(),this.before.dispose(),this.after.dispose(),this.composite.material.dispose(),this.renderer.dispose(),this.device.destroy()}};async function Pt(a,e){let t=navigator.userAgent.includes("Windows")?void 0:{powerPreference:"high-performance"},n=await navigator.gpu?.requestAdapter(t);if(!n)throw new Error("No WebGPU adapter available");let l=await n.requestDevice({requiredFeatures:[...n.features]}),o,_;try{a.width||(a.width=1),a.height||(a.height=1);let r=a.getContext("webgpu");if(!r)throw new Error("WebGPU canvas unavailable");e?.();let i=new We({canvas:a,context:r,device:l,antialias:!1,alpha:!0});if(await i.init(),o=i,!("isWebGPUBackend"in i.backend))throw new Error("Native WebGPU backend unavailable");return i.setClearColor(new re(328967),1),_=new ue(i,l),await _.prepareSpellPasses(),a.dataset.renderer="webgpu",_}catch(r){if(_)_.dispose();else try{o?.dispose()}finally{l.destroy()}throw r}}export{ue as NativeFrame,Pt as openNativeFrame};

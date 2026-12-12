@@ -10,6 +10,8 @@ import { bakeNoise } from './sarsen.js';
 import { campEdge, cropCover, droveTrack, steppeHeight } from './steppe-land';
 import { addTerrainTiles } from './terrain-tiles';
 import { steppeContact } from './steppe-groves';
+import { wardTrailDistance } from './ward-turf';
+import { wardWeight } from './solstice';
 
 export function steppeGround(l: DungeonLayout, root: T.Group, d: Disposer) {
   const height = steppeHeight(l), contact=steppeContact(l),
@@ -30,7 +32,8 @@ export function steppeGround(l: DungeonLayout, root: T.Group, d: Disposer) {
       pigment.push(field(x, z, 1), field(x, z, 2), field(x, z, 3));
       const track = droveTrack(x, z),
         edge = campEdge(x, z);
-      surface.push(track, edge, cropCover(x, z, track, edge), contact(x,z));
+      const ward=wardWeight(x,z);
+      surface.push(ward ? T.MathUtils.lerp(track,wardTrailDistance(x,z),ward) : track, edge, cropCover(x, z, track, edge), contact(x,z));
       const k = i * zs.length + j;
       if (i + 1 < xs.length && j + 1 < zs.length)
         idx.push(k, k + 1, k + zs.length, k + 1, k + zs.length + 1, k + zs.length);
@@ -87,7 +90,9 @@ export function steppeGround(l: DungeonLayout, root: T.Group, d: Disposer) {
         terrain=mix(terrain,bluff*(.82+.3*n32.r),(1.-smoothstep(.39,.85,bank.y))*.91);
         float ash=(1.-smoothstep(.67,1.65,length(gp-vec2(44.,24.))+(n2.r-.5)*.5));
         terrain=mix(terrain,vec3(.038,.033,.028)*(.6+n2.b),ash);
-        float chalk=smoothstep(.67,.84,n8.r*.48+n2.g*.52); diffuseColor.rgb=mix(terrain,mix(turf,vec3(.275,.245,.195),chalk*.7),ward);
+        float chalk=smoothstep(.67,.84,n8.r*.48+n2.g*.52);vec3 mown=mix(turf,vec3(.275,.245,.195),chalk*.7);
+        vec3 scuff=mix(vec3(.10,.081,.049),vec3(.24,.201,.14),n8.r)*(.79+.4*grain.g);
+        diffuseColor.rgb=mix(terrain,mix(mown,scuff,tread*.78),ward);
         // Only the existing worn Drove Road, inside its authored length. Keep the source albedo and relief.
         float lane=1.-smoothstep(1.5,3.1,abs(gp.x-44.-1.2*sin(gp.y*.14)));
         lane*=smoothstep(12.,18.,gp.y)*(1.-smoothstep(64.,70.,gp.y))*(1.-ward);

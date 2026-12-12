@@ -11,12 +11,13 @@ import { steppeGroves } from './steppe-groves';
 // adapted from StarKnightt/golden-line/src/vegetation/grass.js and trees.js at 279ad16b35cb5518c3bb581a433df336e0761625
 import * as T from 'three';
 import type { DungeonLayout } from '../../core/types';
-import { hash2, type Disposer } from '../util';
+import { hash2, smoothstep, valueNoise, type Disposer } from '../util';
 import { groundOf } from '../ground';
 import { picture, batch, pose, prewarmOnEntry } from './assets';
 import { solsticeDome, wardWeight } from './solstice';
 import { buildPrototype, PROTOS } from './trees.js';
-import { stoneMaterial, sarsen, bakeNoise, bladeGeo } from './sarsen.js';
+import { stoneMaterial, sarsen, bakeNoise } from './sarsen.js';
+import { wardTrailDistance, wardTuft } from './ward-turf';
 export function grassland(
   l: DungeonLayout,
   root: T.Group,
@@ -30,12 +31,8 @@ export function grassland(
     height = steppeHeight(l);
   const updateCrops = crops(l, root, d, time, sun, !quality.composer, quality.pixelRatioCap > 1.5, native);
   droveCamp(l, root, d, time);
-  const { p, ix } = bladeGeo(true);
-  const blades = d.add(new T.BufferGeometry());
-  blades.setAttribute('position', new T.Float32BufferAttribute(p, 3));
-  blades.setIndex(ix);
-  blades.computeVertexNormals();
-  const green = d.add(new T.MeshLambertMaterial({ side: T.DoubleSide, color: 0x566a32 }));
+  const blades = d.add(wardTuft());
+  const green = d.add(new T.MeshLambertMaterial({ side: T.DoubleSide, color: 0x71804a }));
   green.userData.steppe = { kind:'turf', time };
   green.onBeforeCompile = (s) => {
     withAtmosphere(s);
@@ -47,7 +44,8 @@ export function grassland(
           '#include <begin_vertex>',
           `#include <begin_vertex>
     vec2 root=instanceMatrix[3].xz;float bt=position.y;float gust=.5+.5*sin(dot(root,vec2(.76,.65))*.045-uTime*.6+sin(dot(root,vec2(.65,.76))*.07+uTime*.13)*1.7);float rip=sin(dot(root,vec2(.76,.65))*.9-uTime*2.6);
-    transformed.x=position.x*.20+bt*bt*(gust*.35+.07*rip);transformed.z=position.z*bt*bt*.24;tip=bt;`,
+    vec3 wind=vec3(.83,-.075,.55)*bt*bt*(.06+.24*gust+.045*rip);
+    transformed+=vec3(dot(wind,normalize(instanceMatrix[0].xyz)),wind.y,dot(wind,normalize(instanceMatrix[2].xyz)));tip=bt;`,
         )
         .replace(
           '#include <beginnormal_vertex>',
@@ -57,7 +55,7 @@ export function grassland(
       'varying float tip;\n' +
       s.fragmentShader.replace(
         '#include <color_fragment>',
-        '#include <color_fragment>\ndiffuseColor.rgb*=mix(.70,1.3,tip);',
+        '#include <color_fragment>\ndiffuseColor.rgb*=mix(vec3(.47,.63,.60),vec3(1.35,1.22,.96),tip);',
       );
   };
   floorCoverDepth(green);
@@ -74,9 +72,10 @@ export function grassland(
         for (let k = 0; k < 760; k++) {
           const x = x0 + 16 * hash2(k + 5, z0),
             z = z0 + 16 * hash2(x0, k + 92);
-          if (wardWeight(x, z) > 0.3)
+          const way=smoothstep((wardTrailDistance(x,z)-.85)/1.9), drift=valueNoise(x*.23,z*.23);
+          if (wardWeight(x, z) > 0.3 && hash2(k+817,x0-z0)<(.045+.955*way)*(.62+.46*drift))
             verge.push(
-              pose(x, height(x, z) - 0.018, z, hash2(k, x0 + 5) * 6, 0.23 + hash2(k, z0 + 6) * 0.18),
+              pose(x,height(x,z)-.015,z,hash2(k,x0+5)*6.28,(.22+.21*drift+.14*hash2(k,z0+6))*(.46+.54*way)),
             );
         }
         const mesh = batch(root, blades, green, verge, false);
