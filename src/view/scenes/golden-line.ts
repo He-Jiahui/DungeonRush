@@ -19,7 +19,19 @@ interface NativeRide {
   dungeon: {stop():void; resetShot():void; step(dt:number):void; render():void; state:{sFront:number;time:number;speed:number;jumped:boolean;snapExposure:boolean;envDirty:boolean}};
 }
 
-function driveRide(ride:NativeRide,key:THREE.DirectionalLight,sky:THREE.HemisphereLight){
+// The ride allocates its house batches at entry but fills them much later.
+// Link against the live lighting layout without submitting any instances.
+export function drawWithEmptyHouses(scene:THREE.Scene, draw:()=>void) {
+  const batches=scene.children.filter(object=>{
+    const mesh=object as THREE.InstancedMesh;
+    return mesh.isInstancedMesh && mesh.count===0 && mesh.frustumCulled && mesh.name.startsWith('houses-');
+  });
+  for(const mesh of batches)mesh.frustumCulled=false;
+  try { draw(); }
+  finally { for(const mesh of batches)mesh.frustumCulled=true; }
+}
+
+function driveRide(ride:NativeRide,key:THREE.DirectionalLight,sky:THREE.HemisphereLight,primeHouses=false){
   let camera:THREE.PerspectiveCamera|undefined, lastClock:number|undefined, elapsed=0;
   const originalFocus=ride.streamer.setFocus.bind(ride.streamer);
   ride.streamer.setFocus=(trainZ)=>{
@@ -73,7 +85,10 @@ function driveRide(ride:NativeRide,key:THREE.DirectionalLight,sky:THREE.Hemisphe
     key.position.copy(sun.position).sub(sun.target.position);
     key.color.copy(sun.color);key.intensity=sun.intensity;
     sky.color.copy(hemi.color);sky.groundColor.copy(hemi.groundColor);sky.intensity=hemi.intensity;
-    ride.dungeon.render();
+    if(primeHouses){
+      primeHouses=false;
+      drawWithEmptyHouses(ride.scene,()=>ride.dungeon.render());
+    } else ride.dungeon.render();
   };
 }
 
@@ -177,7 +192,7 @@ export function nativeGoldenLine(layout:DungeonLayout,content:THREE.Scene,frame:
       entryTarget=result.target;
       ride=result.ride;
       restoreDetails=meadowDepth(result.ride.scene,result.ride.camera);
-      const drive=driveRide(result.ride,sun,sky);
+      const drive=driveRide(result.ride,sun,sky,!!frame.surfaceTextures);
       draw=(camera,dt,t)=>{result.updateOutput();drive(camera,dt,t);};
     })).catch(error=>{if(!abort.signal.aborted)throw error;});
   void ready.catch(()=>{});

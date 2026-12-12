@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import type { DungeonLayout } from '../../src/core/types';
 import { buildLayout } from '../../src/run/layout';
 import { groundOf, groundY } from '../../src/view/ground';
-import { goldenLineFloor, meadowDepth } from '../../src/view/scenes/golden-line';
+import { drawWithEmptyHouses, goldenLineFloor, meadowDepth } from '../../src/view/scenes/golden-line';
 import { TerrainReceiver } from '../../src/view/terrainReceiver';
 import {
   DK, DS, DecalPool, buildConformGrid, conformHeightAt, cullConformIndices, drawnFloorAt, floorModel, floorVariesUnder, rectBox, shapeRect,
@@ -13,6 +13,26 @@ import {
 import { installTestContent } from '../run/helpers';
 
 installTestContent();
+
+test('Golden Line primes only empty house batches and restores culling even on draw failure',()=>{
+  const scene=new THREE.Scene();
+  const batch=(name:string,count:number,culled=true)=>{
+    const mesh=new THREE.InstancedMesh(new THREE.BufferGeometry(),new THREE.MeshBasicMaterial(),2);
+    mesh.name=name;mesh.count=count;mesh.frustumCulled=culled;
+    scene.add(mesh);
+    return mesh;
+  };
+  const empty=batch('houses-0',0), live=batch('houses-1',2), always=batch('houses-2',0,false), other=batch('sleepers',0);
+  const check=()=>{
+    assert.equal(empty.frustumCulled,false);
+    assert.equal(empty.count,0);
+    assert.ok(live.frustumCulled && other.frustumCulled && !always.frustumCulled);
+  };
+  drawWithEmptyHouses(scene,check);
+  assert.ok(empty.frustumCulled && !always.frustumCulled);
+  assert.throws(()=>drawWithEmptyHouses(scene,()=>{check();throw Error('aborted');}),/aborted/);
+  assert.ok(empty.frustumCulled && !always.frustumCulled);
+});
 
 test('Golden Line only lets grass and small cover leave the opaque depth intact', () => {
   const scene = new THREE.Scene(), mat = new THREE.MeshBasicMaterial();
