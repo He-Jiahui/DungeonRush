@@ -1326,14 +1326,11 @@ export class FxSystem {
     if (!amount) return;
     const mine = ev.srcId === this.playerId,
       received = target.id === this.playerId,
-      large = ev.crit || (amount >= 0.1 * target.stats.maxHp && (heal || received));
+      large = ev.crit || (!heal && ev.killed) || (amount >= 0.1 * target.stats.maxHp && (heal || received));
     if (!mine && !received && (cfg.numberMode ?? 'mine') === 'mine') return;
     const world = this.world!,
-      dot =
-        (heal ? ev.hot : ev.dot) ||
-        (!!ev.abilityId &&
-          world.zones.some((z) => z.abilityId === ev.abilityId && z.ownerId === ev.srcId && z.duration > 0)),
-      style = heal ? 'heal' : received ? 'hurt' : ev.crit ? 'dealtCrit' : dot ? 'dot' : mine ? 'dealt' : 'ally';
+      dot = !!(heal ? ev.hot : ev.dot) || ev.pulseIndex !== undefined || ev.zoneId !== undefined,
+      style = heal ? (ev.crit ? 'healCrit' : 'heal') : received ? 'hurt' : ev.crit ? 'dealtCrit' : dot ? 'dot' : mine ? 'dealt' : 'ally';
     const actor = this.d.actors.get(target.id),
       p = target.pos;
     let x = p.x,
@@ -1358,7 +1355,7 @@ export class FxSystem {
         killed: !heal && ev.killed,
         heal,
         tick: dot,
-        area: [world.tick, ev.srcId, ev.abilityId, style].join(':'),
+        area: `${ev.simTick ?? world.tick}:${ev.srcId}:${ev.abilityId}:${style}:${+dot}`,
         center: proj ? Math.hypot(proj.x, proj.y) : Infinity,
         x,
         y: (actor?.topY() ?? this.ground(x, z) + 2) + 1.5,

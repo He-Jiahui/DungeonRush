@@ -22,6 +22,7 @@ export interface NumberHit {
 }
 export interface NumberEntry extends NumberHit {
   id: number;
+  lane: number;
   n: number;
   first: number;
   expires: number;
@@ -29,22 +30,14 @@ export interface NumberEntry extends NumberHit {
   priority: number;
   alpha: number;
 }
-const priority = (h: NumberHit) =>
-  h.received && h.large && !h.heal
-    ? 0
-    : h.mine && h.det
-      ? 1
-      : h.mine && h.crit
-        ? 2
-        : h.received && h.large && h.heal
-          ? 3
-          : h.mine && !h.gear
-            ? h.heal
-              ? 5
-              : 4
-            : h.gear
-              ? 6
-              : 7;
+function priority(h: NumberHit): number {
+  if (h.received && h.large && !h.heal) return 0;
+  if (h.mine && (h.det || h.killed)) return 1;
+  if (h.mine && h.crit) return 2;
+  if (h.received && h.large && h.heal) return 3;
+  if (h.mine && !h.gear) return h.heal || h.tick ? 5 : 4;
+  return h.gear ? 6 : 7;
+}
 export class NumberBudget {
   entries: NumberEntry[] = [];
   private queue: NumberHit[] = [];
@@ -58,18 +51,13 @@ export class NumberBudget {
     this.queue.push({ ...h, mode });
   }
   detonation(src: number, target: number) {
-    const h =
-      this.queue
-        .slice()
-        .reverse()
-        .find((h) => h.src === src && h.target === target) ??
-      this.entries
-        .slice()
-        .reverse()
-        .find((h) => h.src === src && h.target === target);
-    if (h) {
-      h.det = true;
-      h.large = true;
+    for (const list of [this.queue, this.entries]) {
+      for (let i = list.length - 1; i >= 0; i--) {
+        const h = list[i];
+        if (h.src !== src || h.target !== target) continue;
+        h.det = h.large = true;
+        return;
+      }
     }
   }
   clear() {
@@ -93,7 +81,7 @@ export class NumberBudget {
     this.queue = [];
     const hits: NumberHit[] = [];
     for (const group of groups.values()) {
-      group.sort((a, b) => a.center - b.center);
+      group.sort((a, b) => priority(a) - priority(b) || a.center - b.center);
       const targets = new Set<number>();
       const rest: NumberHit[] = [];
       for (const h of group) {
@@ -127,6 +115,11 @@ export class NumberBudget {
       if (prev) {
         prev.amount += h.amount;
         prev.n++;
+        prev.large ||= h.large;
+        prev.killed ||= h.killed;
+        prev.crit ||= h.crit;
+        prev.det ||= h.det;
+        prev.priority = Math.min(prev.priority, priority(h));
         prev.expires = Math.max(prev.expires, now + life);
         continue;
       }
@@ -138,10 +131,14 @@ export class NumberBudget {
         if (worst.priority <= priority(h)) continue;
         this.entries.splice(this.entries.indexOf(worst), 1);
       }
+      // Keep each live label in its own row even if an earlier one expires or is evicted.
+      let lane = 0;
+      while (this.entries.some(e => e.target === h.target && e.lane === lane)) lane++;
       this.starts.push(now);
       this.entries.push({
         ...h,
         id: ++this.serial,
+        lane,
         n: 1,
         window,
         first: now,
