@@ -1,0 +1,197 @@
+import type { PerspectiveCamera, Texture } from 'three';
+import type { NativeFrame } from './frame';
+import type { ShaftFrame } from '../lighting-t840u/shaftBudget';
+
+export function contactGain(state: ShaftFrame) {
+  if (state.quality !== 'high' || state.reduceFlash || state.warningActive || state.attention === 'hush') return 0;
+  return state.attention === 'engaged' ? .45 : 1;
+}
+
+export function contactSize(width: number, height: number, pixels: number) {
+  const scale = Math.min(.5, Math.sqrt(pixels / (width * height)));
+  return [Math.max(1, Math.floor(width * scale)), Math.max(1, Math.floor(height * scale))];
+}
+
+// Positive linear distance, top-left texture coordinates. Keep projection offsets for jittered scenes.
+function shader(msaa: boolean) {
+  return `
+struct Lens { ray: vec4f, depth: vec2f, size: vec2f, grid: vec2f, gain: f32 }
+@group(0) @binding(0) var<uniform> lens: Lens;
+@group(0) @binding(1) var surface: ${msaa ? 'texture_depth_multisampled_2d' : 'texture_depth_2d'};
+@group(0) @binding(2) var scene: texture_2d<f32>;
+@group(0) @binding(3) var light: texture_2d<f32>;
+@group(0) @binding(4) var geometry: texture_2d<f32>;
+
+@vertex fn triangle(@builtin(vertex_index) i: u32) -> @builtin(position) vec4f {
+  return vec4f(vec2f(f32(i & 1u), f32(i >> 1u))*4.-1., 0., 1.);
+}
+fn positionAt(pixel: vec2i, z: f32) -> vec3f {
+  let ndc = (vec2f(pixel)+.5) / lens.size * vec2f(2.,-2.) + vec2f(-1.,1.);
+  return vec3f(ndc*lens.ray.xy + lens.ray.zw, -1.) * z;
+}
+fn position(pixel: vec2i) -> vec3f {
+  let d = textureLoad(surface, pixel, 0);
+  return positionAt(pixel, lens.depth.x / (d + lens.depth.y));
+}
+fn tangentAt(p: vec2i, center: vec3f, step: vec2i) -> vec3f {
+  let a = center - position(p-step);
+  let b = position(p+step) - center;
+  return select(a, b, abs(b.z)<abs(a.z));
+}
+fn pixelAt(cell: vec2i) -> vec2i {
+  return vec2i((vec2f(cell)+.5)*lens.size/lens.grid);
+}
+struct Sample { @location(0) light: vec4f, @location(1) geometry: vec4f }
+@fragment fn gather(@builtin(position) frag: vec4f) -> Sample {
+  let cell = vec2i(frag.xy);
+  let p = pixelAt(cell);
+  let center = position(p);
+  let z = -center.z;
+  if (z >= 36. || any(p < vec2i(1)) || any(p >= vec2i(lens.size)-1)) {
+    return Sample(vec4f(0.),vec4f(0.));
+  }
+  let n = normalize(cross(tangentAt(p,center,vec2i(0,1)),tangentAt(p,center,vec2i(1,0))));
+  // One horizon per sector. Attenuate by actual separation, not just screen distance:
+  // a foreground bar must not darken a distant wall. Use fixed rotations, no frame noise.
+  let radius = clamp(.85*lens.size.y/(2.*lens.ray.y*z), 4., 90.);
+  let rotation = f32((cell.x & 1) + 2*(cell.y & 1)) * .2617994;
+  var dir = vec2f(cos(rotation),sin(rotation));
+  var occlusion = 0.;
+  var incoming = vec3f(0.);
+  for (var i=0; i<6; i++) {
+    var horizon = 0.;
+    var source = vec3f(0.);
+    for (var j=1; j<=3; j++) {
+      let q = p + vec2i(round(dir*(1.+radius*f32(j*j)/9.)));
+      if (any(q<vec2i(0)) || any(q>=vec2i(lens.size))) {continue;}
+      let delta = position(q)-center;
+      let d2 = max(.00001,dot(delta,delta));
+      let angle = max(0.,dot(n,delta)*inverseSqrt(d2)-.075);
+      let cover = angle * max(0.,1.-d2/1.21);
+      if (cover > horizon) {
+        horizon = cover;
+        source = clamp(textureLoad(scene,q,0).rgb,vec3f(0.),vec3f(3.));
+      }
+    }
+    occlusion += horizon;
+    incoming += source*horizon;
+    dir = mat2x2f(.5,.8660254,-.8660254,.5)*dir;
+  }
+  let base = max(textureLoad(scene,p,0).rgb,vec3f(0.));
+  let peak = max(base.r,max(base.g,base.b));
+  let strength = lens.gain*(1.-smoothstep(22.,36.,z))*(1.-smoothstep(.7,2.,peak));
+  let shadow = min(.33,occlusion*.135);
+  let bounce = incoming * .021 * sqrt(clamp(base,vec3f(.025),vec3f(1.)));
+  return Sample(vec4f(bounce,shadow)*strength,vec4f(n,z));
+}
+
+// Bilateral reconstruction against the tangent planes keeps thin silhouettes separate.
+@fragment fn resolve(@builtin(position) frag: vec4f) -> @location(0) vec4f {
+  let center = position(vec2i(frag.xy));
+  if (-center.z >= 36.) {return vec4f(0.);}
+  let uv = frag.xy*lens.grid/lens.size-.5;
+  let origin = vec2i(floor(uv));
+  let t = fract(uv);
+  var sum = vec4f(0.);
+  var total = 0.;
+  for (var i=0; i<4; i++) {
+    let offset = vec2i(i&1,i>>1);
+    let cell = clamp(origin+offset,vec2i(0),vec2i(lens.grid)-1);
+    let g = textureLoad(geometry,cell,0);
+    let diff = center-positionAt(pixelAt(cell),g.w);
+    let error = abs(dot(diff,g.xyz));
+    let w = select(1.-t,t,offset==vec2i(1));
+    let weight = w.x*w.y*(1.-smoothstep(.01,.045+.003*g.w,error))
+      * (1.-smoothstep(.12,.22+.015*g.w,abs(diff.z)));
+    sum += textureLoad(light,cell,0)*weight;
+    total += weight;
+  }
+  return sum / max(.25,total);
+}`;
+}
+
+type Backend = { device: GPUDevice; get(texture: Texture): {texture?: GPUTexture; msaaTexture?: GPUTexture} };
+
+function targets(device: GPUDevice, pipelines: GPURenderPipeline[], color: GPUTexture, depth: GPUTexture,
+  multisample: GPUTexture | undefined, budget: number) {
+  const [width,height] = contactSize(color.width,color.height,budget);
+  const buffer = device.createBuffer({ label:'Contact lens', size:48, usage:GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
+  const make = (label: string) => device.createTexture({ label, size:{width,height}, format:'rgba16float',
+    usage:GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.TEXTURE_BINDING });
+  const light = make('Contact radiance'), geometry = make('View normal and distance');
+  const shared = [{binding:0,resource:{buffer}}, {binding:1,resource:depth.createView()}];
+  const colorView = color.createView(), lightView = light.createView(), geometryView = geometry.createView();
+  const [gather,resolve] = pipelines;
+  const inputs = device.createBindGroup({layout:gather.getBindGroupLayout(0),entries:[...shared,{binding:2,resource:colorView}]});
+  const samples = device.createBindGroup({layout:resolve.getBindGroupLayout(0),entries:[...shared,
+    {binding:3,resource:lightView},{binding:4,resource:geometryView}]});
+  const output = multisample?.createView() ?? colorView;
+  const params = new Float32Array(12);
+  params.set([color.width,color.height,width,height],6);
+  return {
+    color, depth, multisample,
+    draw(camera: PerspectiveCamera, gain: number) {
+      const m = camera.projectionMatrix.elements;
+      params.set([1/m[0],1/m[5],m[8]/m[0],m[9]/m[5],m[14],m[10]]);
+      params[10] = gain;
+      device.queue.writeBuffer(buffer,0,params);
+      const encoder = device.createCommandEncoder({label:'Contact lighting'});
+      const pass = encoder.beginRenderPass({label:'Surface horizons',colorAttachments:[lightView,geometryView].map(view=>({
+        view,loadOp:'clear',storeOp:'store',clearValue:[0,0,0,0],
+      }))});
+      pass.setPipeline(gather); pass.setBindGroup(0,inputs); pass.draw(3); pass.end();
+      // Continue the original MSAA attachment too, otherwise the next spell resolve erases the lighting.
+      const finish = encoder.beginRenderPass({label:'Contact resolve',colorAttachments:[{
+        view:output, resolveTarget:multisample ? colorView : undefined, loadOp:'load', storeOp:'store',
+      }]});
+      finish.setPipeline(resolve); finish.setBindGroup(0,samples); finish.draw(3); finish.end();
+      device.queue.submit([encoder.finish()]);
+    },
+    dispose() { buffer.destroy(); light.destroy(); geometry.destroy(); },
+  };
+}
+
+/** Borrows the already-rendered HDR attachments; never crosses Three node library versions. */
+export class ContactLighting {
+  private active?: ReturnType<typeof targets>;
+  private pipelines?: GPURenderPipeline[];
+  readonly ready: Promise<void>;
+  private readonly backend: Backend;
+
+  constructor(frame: NativeFrame, private readonly samples: number, private readonly budget: number) {
+    this.backend = frame.renderer.backend as unknown as Backend;
+    const device = this.backend.device;
+    const module = device.createShaderModule({label:'Contact lighting',code:shader(samples>1)});
+    const vertex = {module,entryPoint:'triangle'};
+    const format = 'rgba16float';
+    this.ready = Promise.all([
+      device.createRenderPipelineAsync({label:'Surface horizons',layout:'auto',vertex,
+        fragment:{module,entryPoint:'gather',targets:[{format},{format}]}}),
+      device.createRenderPipelineAsync({label:'Contact resolve',layout:'auto',vertex,multisample:{count:samples},
+        fragment:{module,entryPoint:'resolve',targets:[{format,blend:{
+          color:{srcFactor:'one',dstFactor:'one-minus-src-alpha'},alpha:{srcFactor:'zero',dstFactor:'one'},
+        }}]}}),
+    ]).then(pipelines=>{this.pipelines=pipelines;}, error=>{console.warn('Contact lighting unavailable',error);});
+  }
+
+  draw(frame: NativeFrame, camera: PerspectiveCamera) {
+    const gain = contactGain(frame.shaftFrame);
+    if (!gain || !this.pipelines || camera.reversedDepth) return;
+    const world = frame.world;
+    const {viewport,width,height} = world;
+    if (!world.depthTexture || world.scissorTest || frame.renderer.getScissorTest() || width<8 || height<8 ||
+        viewport.x!==0 || viewport.y!==0 || viewport.z!==width || viewport.w!==height) return;
+    const {texture:color,msaaTexture} = this.backend.get(world.texture);
+    const depth = this.backend.get(world.depthTexture).texture;
+    if (!color || !depth || color.format!=='rgba16float' || color.depthOrArrayLayers!==1 || color.mipLevelCount!==1 ||
+        color.width!==width || color.height!==height || depth.sampleCount!==this.samples ||
+        (msaaTexture?.sampleCount ?? 1)!==this.samples || color.width!==depth.width || color.height!==depth.height) return;
+    if (this.active?.color!==color || this.active.depth!==depth || this.active.multisample!==msaaTexture) {
+      this.dispose();
+      this.active = targets(this.backend.device,this.pipelines,color,depth,msaaTexture,this.budget);
+    }
+    this.active.draw(camera,gain);
+  }
+
+  dispose() { this.active?.dispose(); this.active=undefined; }
+}

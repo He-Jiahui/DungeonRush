@@ -32,8 +32,9 @@ import { RigLibrary } from './rig';
 import { ScreenOverlay } from './screen';
 import { PostShaderCache } from './shaderWarmup';
 import type { NativeFrame } from './webgpu/frame';
+import { ContactLighting } from './webgpu/contactLighting';
 import { openRenderCanvas } from './renderCanvas';
-import { readAndroidModel, recommendGraphics } from './frameBudget';
+import { isMobileDevice, readAndroidModel, recommendGraphics } from './frameBudget';
 import { finiteOr } from './util';
 
 const KEY_DIR = new THREE.Vector3(0.42, 1, 0.3).normalize();
@@ -50,6 +51,7 @@ class View implements IView {
   constructor(private native?: NativeFrame) {}
   private referenceScene: GreyWolfScene | null = null;
   private standaloneScene: StandaloneScene | null = null;
+  private contacts?: ContactLighting;
   private renderer: THREE.WebGLRenderer | null = null;
   private releaseRaster?:()=>void;
   private canvas: HTMLCanvasElement | null = null;
@@ -258,6 +260,15 @@ class View implements IView {
       // Explicit post effects opts medium/high into the shadow march. Auto retains its device budget.
       Object.assign(this.native.shaftFrame,{quality:this.appliedQuality,postEffects:post==='on' && postEffects,
         reduceFlash:!!this.settings?.reduceFlash});
+      // Vale already resolves its own AO. Keep the mobile, reduced-effects and preview paths unchanged.
+      if (this.session && !this.editorScene && this.activeLayout?.dungeonId !== 'scene.unsung-vale' &&
+          this.q.contactPixels && postEffects && !this.settings?.reduceFlash && this.settings?.fxDensity !== 'essential' &&
+          !isMobileDevice(navigator.userAgent,navigator.maxTouchPoints)) {
+        this.contacts ??= new ContactLighting(this.native, this.native.spellSamples || 1, this.q.contactPixels);
+      } else {
+        this.contacts?.dispose();
+        this.contacts = undefined;
+      }
     }
     this.referenceScene?.gfx.setPostEffects(postEffects,edgeAA!=='off');
     this.referenceScene?.gfx.setShadows(enabled);
@@ -302,17 +313,18 @@ class View implements IView {
     this.rig.reset(p.yaw, p.pos);
     if (this.native) {
       const frame=this.native;
+      const effects=(camera:THREE.PerspectiveCamera)=>this.drawNativeLayers(frame,camera);
       if(L.dungeonId==='scene.lanterntown'){
-        this.standaloneScene=nativeLanternTown(this.scene,frame,this.appliedQuality,camera=>this.fx?.drawNativeSpells(frame,camera));
+        this.standaloneScene=nativeLanternTown(this.scene,frame,this.appliedQuality,effects);
       }else if(L.dungeonId==='scene.golden-line'){
-        this.standaloneScene=nativeGoldenLine(this.scene,frame,camera=>this.fx?.drawNativeSpells(frame,camera));
+        this.standaloneScene=nativeGoldenLine(this.scene,frame,effects);
       }else if(L.dungeonId==='scene.unsung-vale'){
-        this.standaloneScene=nativeUnsungVale(this.scene,frame,this.appliedQuality,camera=>this.fx?.drawNativeSpells(frame,camera));
+        this.standaloneScene=nativeUnsungVale(this.scene,frame,this.appliedQuality,effects);
       }else if(L.dungeonId==='scene.stonehenge-solstice'||L.dungeonId==='scene.night-watch'){
-        this.standaloneScene=nativeCastingArena(L.dungeonId==='scene.night-watch'?'night-watch':'stonehenge-solstice',this.scene,frame,camera=>this.fx?.drawNativeSpells(frame,camera));
+        this.standaloneScene=nativeCastingArena(L.dungeonId==='scene.night-watch'?'night-watch':'stonehenge-solstice',this.scene,frame,effects);
       }else if(L.dungeonId==='scene.ritual-circle'||L.dungeonId==='scene.bending-yard'||L.dungeonId==='scene.rune-court'){
         const arena=L.dungeonId==='scene.bending-yard'?'bending-yard':L.dungeonId==='scene.rune-court'?'rune-court':'ritual-circle';
-        this.standaloneScene=nativeCastingArena(arena,this.scene,frame,camera=>this.fx?.drawNativeSpells(frame,camera));
+        this.standaloneScene=nativeCastingArena(arena,this.scene,frame,effects);
       }else frame.bind(this.q.bloomStrength);
       if (!this.standaloneScene && L.dungeonId.startsWith('scene.')) {
         this.shadowAge=Infinity;
@@ -326,7 +338,7 @@ class View implements IView {
       const native=this.native;
       this.referenceScene = new GreyWolfScene(this.scene, native?.renderer ?? this.renderer!, L, this.appliedQuality,
         this.postShaders, this.fx?.shaderSamples() ?? [],native,
-        native ? camera=>this.fx?.drawNativeSpells(native,camera) : undefined,this.settings?.textureDetail);
+        native ? camera=>this.drawNativeLayers(native,camera) : undefined,this.settings?.textureDetail);
       if(native && (L.dungeonId==='dg.crags' || L.dungeonId==='dg.reliquary' || L.dungeonId==='dg.steppe')){
         const sun=this.referenceScene.gfx.scene.getObjectByName('sun') as THREE.DirectionalLight | undefined;
         if(sun?.isDirectionalLight)native.shaftSun=sun;
@@ -355,7 +367,7 @@ class View implements IView {
     let sceneReady;
     do {
       sceneReady = ready();
-      await Promise.all([sceneReady, this.loadoutReady]);
+      await Promise.all([sceneReady, this.loadoutReady, this.contacts?.ready]);
       if (!current()) return;
     } while (sceneReady !== ready());
     // Shadows, height baking and native compositors select additional programs during a draw.
@@ -386,6 +398,8 @@ class View implements IView {
   }
 
   private teardownSession(): void {
+    this.contacts?.dispose();
+    this.contacts = undefined;
     this.native?.unbind();
     this.loadoutReady = undefined;
     this.standaloneScene?.dispose();
@@ -619,12 +633,17 @@ class View implements IView {
     this.lens.render(rig.camera,sdt,()=>{ if (present) this.draw(sdt); });
   }
 
+  private drawNativeLayers(frame:NativeFrame,camera:THREE.PerspectiveCamera) {
+    this.contacts?.draw(frame,camera);
+    this.fx?.drawNativeSpells(frame,camera);
+  }
+
   private draw(dt=0): void {
     if(this.referenceScene && this.rig){this.referenceScene.draw(this.rig.camera,dt,this.session?.run);return;}
     if(this.standaloneScene && this.rig){this.standaloneScene.draw(this.rig.camera,dt,this.session?.world.time,this.session?.player.pos);return;}
     if(this.native && this.rig){
       const frame=this.native, camera=this.rig.camera;
-      frame.draw(this.scene,camera,()=>this.fx?.drawNativeSpells(frame,camera));
+      frame.draw(this.scene,camera,()=>this.drawNativeLayers(frame,camera));
       return;
     }
     const r = this.renderer;

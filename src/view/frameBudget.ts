@@ -21,12 +21,19 @@ export async function readAndroidModel(nav: Navigator & DeviceNavigator):Promise
   finally { clearTimeout(timer); }
 }
 
+function isAppleTablet(userAgent: string, touchPoints: number) {
+  return /iPad/.test(userAgent) || (/Macintosh/.test(userAgent) && touchPoints>1);
+}
+
+export function isMobileDevice(userAgent: string, touchPoints: number) {
+  return isAppleTablet(userAgent,touchPoints) || /Android|iPhone|Mobile/.test(userAgent);
+}
+
 export function recommendGraphics(gpu: string, userAgent: string, cores: number, memory?: number, reportedModel='', touchPoints=0): GraphicsRecommendation {
   const androidModel = /Android[^;)]*;\s*(?:[a-z]{2}[-_][A-Z]{2};\s*)?([^;)]+?)(?:\s+Build\/[^;)]+)?[;)]/.exec(userAgent)?.[1];
-  const appleTablet = /iPad/.test(userAgent) || (/Macintosh/.test(userAgent) && touchPoints>1);
-  const mobile = appleTablet || /Android|iPhone|Mobile/.test(userAgent);
+  const mobile = isMobileDevice(userAgent,touchPoints);
   const model = reportedModel.trim() || (androidModel==='K'?'':androidModel) ||
-    (appleTablet?'iPad':/iPhone/.test(userAgent)?'iPhone':'');
+    (isAppleTablet(userAgent,touchPoints)?'iPad':/iPhone/.test(userAgent)?'iPhone':'');
   const device = [model, gpu].filter(Boolean).join(' · ');
   const low = /swiftshader|llvmpipe|software|Adreno.*\b[345]\d\d\b|Mali-[TG](?:5[12]|[47]\d\d)\b/i.test(gpu)
     || (memory !== undefined && memory <= 3) || (cores > 0 && cores <= 2);
