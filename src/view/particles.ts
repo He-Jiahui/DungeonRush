@@ -76,10 +76,14 @@ varying float vShape;
 void main() {
   float r = length(vUv);
   float soft = pow(max(0.0, 1.0 - r), 2.0);
-  float hard = 1.0 - smoothstep(0.3, 1.0, r);
-  float a = mix(soft, hard, step(0.5, vShape)) * vCol.a;
+  float spark = step(0.5, vShape);
+  float facet = mix(r, abs(vUv.x) + abs(vUv.y), 0.72);
+  float hard = 1.0 - smoothstep(0.25, 1.0, facet);
+  float a = mix(soft, hard, spark) * vCol.a;
   if (a < 0.002) discard;
-  gl_FragColor = vec4(vCol.rgb, a);
+  float core = (1.0 - smoothstep(0.06, 0.38, facet)) * spark;
+  float peak = max(max(vCol.r, vCol.g), vCol.b);
+  gl_FragColor = vec4(mix(vCol.rgb, vec3(peak), 0.18 * core), a);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
 }

@@ -33,9 +33,13 @@ fn particleTint(a:vec4f,b:vec4f,c:vec4f,d:vec4f,clock:f32,view:mat4x4f)->vec4f {
 const shade = wgslFn(`
 fn shadeParticle(corner:vec2f, shape:f32, color:vec4f)->vec4f {
   let radius=length(corner);
-  let alpha=mix(pow(max(0.,1.-radius),2.),1.-smoothstep(0.3,1.,radius),step(0.5,shape))*color.a;
+  let spark=step(0.5,shape);
+  let facet=mix(radius,abs(corner.x)+abs(corner.y),0.72);
+  let alpha=mix(pow(max(0.,1.-radius),2.),1.-smoothstep(0.25,1.,facet),spark)*color.a;
   if(alpha<0.002){discard;}
-  return vec4f(color.rgb,alpha);
+  let core=(1.-smoothstep(0.06,0.38,facet))*spark;
+  let peak=max(max(color.r,color.g),color.b);
+  return vec4f(mix(color.rgb,vec3f(peak),0.18*core),alpha);
 }`);
 
 export function particleMaterial(source: ShaderMaterial) {
