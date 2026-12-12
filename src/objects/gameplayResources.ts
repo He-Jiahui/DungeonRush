@@ -44,12 +44,17 @@ export const assets_stonehenge_navigation=bindGameplay('media','assets/stoneheng
 export const assets_stonehenge_surfaces=bindGameplay('media','assets/stonehenge/surfaces.json',base_assets_stonehenge_surfaces);
 export const assets_unsung_vale_navigation=bindGameplay('media','assets/unsung-vale/navigation.json',base_assets_unsung_vale_navigation);
 export const src_art_actor_meshes=bindGameplay('media','src/art/actor-meshes.json',base_src_art_actor_meshes);
-export const src_art_adventurer_bodies=bindGameplay('media','src/art/adventurer-bodies.json',base_src_art_adventurer_bodies);
+// The reference gallery is the sole consumer of these two costume banks.
+// The editor and backup tools also enumerate their registered originals.
+declare const DUNGEONRUSH_PAGES: boolean;
+export const src_art_adventurer_bodies = typeof DUNGEONRUSH_PAGES !== 'undefined' && DUNGEONRUSH_PAGES
+  ? base_src_art_adventurer_bodies : bindGameplay('media','src/art/adventurer-bodies.json',base_src_art_adventurer_bodies);
 export const src_art_dungeon_humanoids=bindGameplay('media','src/art/dungeon-humanoids.json',base_src_art_dungeon_humanoids);
 export const src_art_locomotion=bindGameplay('media','src/art/locomotion.json',base_src_art_locomotion);
 export const src_art_shrine_props=bindGameplay('media','src/art/shrine-props.json',base_src_art_shrine_props);
 export const src_art_vale_creatures=bindGameplay('media','src/art/vale-creatures.json',base_src_art_vale_creatures);
-export const src_art_youming_bodies=bindGameplay('media','src/art/youming-bodies.json',base_src_art_youming_bodies);
+export const src_art_youming_bodies = typeof DUNGEONRUSH_PAGES !== 'undefined' && DUNGEONRUSH_PAGES
+  ? base_src_art_youming_bodies : bindGameplay('media','src/art/youming-bodies.json',base_src_art_youming_bodies);
 export const src_audio_sample_cues=bindGameplay('media','src/audio/sample-cues.json',base_src_audio_sample_cues);
 export const src_core_study_windows=bindGameplay('source','src/core/study-windows.json',base_src_core_study_windows);
 export const src_data_ability_timing=bindGameplay('source','src/data/ability-timing.json',base_src_data_ability_timing);
