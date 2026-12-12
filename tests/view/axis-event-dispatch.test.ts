@@ -64,6 +64,30 @@ test('delayed FX repeat after recovery, restore once by key and still cancel on 
   }
 });
 
+test('excess ring contacts skip socket lookup but keep their phase when slots reopen',()=>{
+  installContent();
+  const w=new World(makeTestLayout(30,30),242);
+  const actor=w.spawnPartyMember(makeTestMemberSpec('dps'),{x:10,z:10});
+  let reads=0;
+  const deps={parent:new Group(),time:{value:0},settings:defaultSettings,looks:new LookCache(),
+    actors:{get(){reads++;}}} as unknown as FxDeps;
+  const layer=new AxisEffects(deps,{} as ReferenceCasts,()=>0);
+  const clip:AxisClip={...impactClip('ring'),trigger:'hit',anchor:'ground',blend:0,duration:.3};
+  try {
+    for(let i=0;i<120;i++)layer.handle({type:'damage',srcId:actor.id,targetId:actor.id,abilityId:'dps.cut1',
+      castId:501,amount:1,absorbed:0,crit:false,killed:false,school:'physical',feel:'small',pos:{x:10,z:10}},
+      w,i<60?.25:0,undefined,[clip]);
+    layer.update(.06,w,actor.id);
+    assert.ok(layer.surfaces.full('ring'));
+    assert.ok(reads>0 && reads<120);
+    const phases:number[]=[];
+    const draw=layer.surfaces.draw.bind(layer.surfaces);
+    layer.surfaces.draw=(kind,pose,style)=>{phases.push(style.phase);return draw(kind,pose,style);};
+    layer.update(.01,w,actor.id);
+    assert.ok(phases.length && phases.every(p=>Math.abs(p-.2)<1e-6));
+  } finally {layer.dispose();}
+});
+
 test('a confirmed hit resolves only its selected event clip and plays its nested source once', () => {
   installContent();
   const w = new World(makeTestLayout(30, 30), 242);

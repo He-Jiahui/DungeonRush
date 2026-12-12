@@ -61,7 +61,7 @@ export class AxisEffects {
   readonly paintedFlights=new Set<number>();
   private readonly cues: Cue[] = [];
   private readonly spare: AuthoredParticles[] = [];
-  private readonly expanded = new Map<AxisClip, Leaf[]>();
+  private readonly expanded = new Map<AxisClip, Pick<Cue,'leaf'|'tint'|'gain'>[]>();
   private pools?: Record<'beam'|'burst'|'pillar', MeshPool>;
   private restored?: WorldView['restoredCasts'];
   private readonly pos = new THREE.Vector3();
@@ -190,20 +190,23 @@ export class AxisEffects {
       const shared = !preview && resolve === fxObject;
       let leaves = shared ? this.expanded.get(entry) : undefined;
       if (!leaves) {
-        leaves = fxInstances(entry).flatMap(instance => expandFx(instance, resolve));
+        // Colours are read-only inputs. Compute the authored product once per
+        // leaf and batch, not once per victim of the same hit.
+        leaves = fxInstances(entry).flatMap(instance => expandFx(instance, resolve)).map(leaf=>({
+          leaf,
+          tint: leaf.nodes.reduce((color,n)=>color.multiply(new THREE.Color(n.fx.tint)),new THREE.Color(0xffffff)),
+          gain: leaf.nodes.reduce((k,n)=>k*n.fx.brightness*n.fx.opacity,entry.gain??1),
+        }));
         if (shared) this.expanded.set(entry, leaves);
       }
-      for (const leaf of leaves) {
+      for (const {leaf,tint,gain} of leaves) {
         const clip = leaf.clip;
         const t = age * rate - clip.at;
         if (t >= clip.duration) continue;
         this.cues.push({
           leaf,
-          tint: leaf.nodes.reduce(
-            (color, n) => color.multiply(new THREE.Color(n.fx.tint)),
-            new THREE.Color(0xffffff),
-          ),
-          gain: leaf.nodes.reduce((k, n) => k * n.fx.brightness * n.fx.opacity, entry.gain ?? 1),
+          tint,
+          gain,
           id,
           actor,
           target,
@@ -298,12 +301,20 @@ export class AxisEffects {
       const crossed=q.age<0 && nextAge>=clip.duration;
       if(crossed)q.age=clip.duration*.5;
       if (q.age >= 0 && q.age < clip.duration) {
+        // Keep clocks advancing for later admission. Projectile wakes still
+        // record their path while hidden, so a freed slot can draw the trail.
+        if(q.leaf.emitter ? emitted>=quota : !q.wake && isCastSurface(clip.asset) &&
+            this.surfaces.full(clip.asset) && !spells.has(clip.asset)){
+          if(q.particles)q.particles.group.visible=false;
+          q.age=nextAge;
+          continue;
+        }
         this.position(q, w, this.pos);
         const ally=q.actor!==player&&w.getEntity(q.actor)?.team==='party';
         const warning=this.clarity?.overlap(this.pos,.5)??2;
         const secondary=clip.key==='afterglow'||clip.key==='settle';
         const attenuation=(warning===0?.34:warning===1?.65:1)*(ally?.65:1)*(settings.reduceFlash?.55:1);
-        if((secondary && (warning===0||settings.fxDensity==='essential')) || (q.leaf.emitter&&emitted>=quota)){
+        if(secondary && (warning===0||settings.fxDensity==='essential')){
           if(q.particles)q.particles.group.visible=false;q.age=nextAge;continue;
         }
         const yaw = q.yaw + (clip.yaw * Math.PI) / 180;

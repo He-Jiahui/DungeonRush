@@ -327,8 +327,9 @@ export class CastSurfaces {
     return (['ring','charge','slash','impact'] as const).flatMap(kind=>
       Array.from({length:full ? capacities[kind] : 1},(_,i)=>this.slot(kind,i).mesh));
   }
+  full(kind:DrawKind){return this.used[kind]>=capacities[kind];}
   draw(kind:DrawKind,pose:T.Object3D,style:SurfaceStyle){
-    const i=this.used[kind];if(i>=capacities[kind]||style.gain<=0||Math.abs(pose.scale.x)<1e-5)return false;
+    const i=this.used[kind];if(this.full(kind)||style.gain<=0||Math.abs(pose.scale.x)<1e-5)return false;
     const surface=this.slot(kind,i);
     this.used[kind]++;if(!surface.mesh.parent)this.parent.add(surface.mesh);
     let transmission=1;
