@@ -100,7 +100,10 @@ export class FrameBudget {
         if (mean > budget * 1.18 || (sensitive && this.scale>.8 && mean > budget*1.045)) {
           this.headroom = 0;
           if (this.scale > .7) this.scale = Math.max(.7, +(this.scale - .1).toFixed(1));
-          else this.fps = this.fps > 60 ? 60 : 30;
+          // At the desktop lighting floor a small contact burst can move a
+          // sustained ~50 Hz scene across the scale-down threshold. Don't
+          // halve cadence for the entire recovery window while >=45 Hz holds.
+          else if (!sensitive || mean > 1000 / 45) this.fps = this.fps > 60 ? 60 : 30;
         } else if (mean < budget * recovery && ++this.headroom >= 4) {
           // A stable 60 Hz display cannot present a 90 Hz target.
           const next = this.fps === 30 ? 60 : 90;

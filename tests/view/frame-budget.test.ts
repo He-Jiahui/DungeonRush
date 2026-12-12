@@ -68,6 +68,26 @@ test('desktop lighting accepts callback jitter without exceeding its presentatio
   }
 });
 
+test('a burst near 50 Hz does not force a desktop lighting scene into the 30 Hz recovery window',()=>{
+  for(const lighting of [true,false]){
+    const b=new FrameBudget();
+    b.reset(60);
+    let now=1;
+    const step=(dt:number)=>b.due(now+=dt,60,true,false,lighting);
+    for(let i=0;i<240;i++)step(26);
+    assert.equal(b.scale,.7);
+    assert.equal(b.fps,60);
+    let drawn=0;
+    for(let i=0;i<600;i++)if(step(i%300===0?42:i%2?19.5:20.5))drawn++;
+    assert.equal(b.fps,lighting?60:30);
+    if(lighting)assert.equal(drawn,600);
+    for(let i=0;i<200;i++)step(25);
+    assert.equal(b.fps,30);
+    // The non-lighting path has already spent eight seconds with headroom at 30.
+    assert.equal(b.scale,lighting?.7:.8);
+  }
+});
+
 test('adaptive rendering reduces resolution under sustained load, recovers with headroom and ignores a suspended tab', () => {
   const budget=new FrameBudget();
   budget.reset(60);

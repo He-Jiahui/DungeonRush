@@ -107,7 +107,10 @@ async function measure({seconds,burst,profile}) {
       if(!f||desc.timestampWrites)return original.call(this,desc);
       const i=slot.pass.length*2;
       if(i>=capacity)throw Error('Timestamp capacity exceeded');
-      slot.pass.push(desc.label??'');
+      // Three leaves most of its passes unnamed. Keep the observed attachment
+      // signature rather than assuming pass N always belongs to the same effect.
+      slot.pass.push(desc.label || (key==='beginComputePass' ? 'compute'
+        : `${desc.colorAttachments.length} color${desc.depthStencilAttachment?' + depth':''}`));
       return original.call(this,{...desc,timestampWrites:{querySet:slot.queries,beginningOfPassWriteIndex:i,endOfPassWriteIndex:i+1}});
     };
   }
@@ -199,8 +202,10 @@ async function measure({seconds,burst,profile}) {
     if(slot.pending)throw Error('GPU timestamp ring overrun');
     const t=performance.now();if(batch.length)v.handleEvents(batch);
     const a=performance.now();f.dispatch=a-t;
-    if(batch.length){audio.handleEvents(batch,s);input.feedback(batch,s.playerId);}
-    const r=performance.now();f.audio=r-a;
+    if(batch.length)audio.handleEvents(batch,s);
+    const padStart=performance.now();
+    if(batch.length)input.feedback(batch,s.playerId);
+    const r=performance.now();f.audio=r-a;f.pad=r-padStart;
     v.setResolutionScale(b.scale);v.render(dt,dt,acc/SIM_DT);dt=0;
     audio.update(delta,s);
     f.warning=v.native.shaftFrame.warningActive;
