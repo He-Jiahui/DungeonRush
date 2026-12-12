@@ -104,6 +104,80 @@ Same 960x540 high WebGL2 setup above, 696 damage events, D31 peak 240/514. Milli
 
 - Animation handoff: after independent movement changes `71288c96`, repeated 28 focused tests (all passed) and all 13 traces under `.cache/feel/stride/`. `sheet.mjs` checked all 91 images load, atlas/number draws, mixer and mock motor dispatch, and both sets of bone quaternions at five decimal places. Heavy, low and five-tick catch-up each kept four subsequent poses then moved, lethal kept five, reduced motion and the zero-duration mix kept none. This is a focused compatibility pass, not a rerun of the whole suite or Pages on the movement change.
 
-## Remaining limits
+## Second-pass limits (historical)
 
 The matched contact measurements use the WebGL2 tool path. A separate Chrome WebGPU combat probe (`native`) also recorded D14 and D22 but logged asynchronous pipeline color-target errors and a destroyed shadow-depth texture on the merged renderer. This is not a clean native-renderer parity result. Compact/progressive entry can route around full detailed FX. No changes to renderer technology in response. Editor WebGPU playback worked. Paired sample comparison still lacks `before/combo-high.json` and recordings. A working draw trace is not a decoded video comparison or a human assessment of readability. No physical phone, controller, speaker, photosensitivity certification, wire-latency or all-rig visual acceptance. The editor sound switch and controller rumble are opt-in. No global slow motion, displacement edits, new reaction clips, or new guaranteed admission through exhausted number/voice budgets. All scripts, logs, exported drafts and captures used only for this investigation remain ignored under `.cache/feel/`; shipped tests and the original benchmark are tracked.
+
+## Third pass: sustained WebGPU bursts
+
+The first area hit no longer has to compile the contact shaders in the test fight. Repeat casts reuse the visible spell stages and particle buffers. The attack, warnings, numbers, sound, camera response and local hold keep the same timing. This is a frame/tick measurement, not a human playtest.
+
+### Test and attribution
+
+`ca207d57` added `node scripts/benchmark-webgpu-burst.mjs .cache/feel3/run 24 2`. Apple M6, Chrome 159.0.8154.33, native WebGPU, 2560x1440, High, focus FX density, adaptive scale and 60 Hz target. New page and real scene/loadout entry per trial; 12 settling draws, no rehearsal cast. Reverse idle/burst order on repeat. Time includes draining the queue. Raw frame records and diagnostics under ignored `.cache/feel3/` in the combat worktree; the prior passes' `.cache/feel/` was not retained.
+
+* Both arms: five seats, same camera, spawn, 24 durable clustered enemies and one additional 1 HP kill target. Burst: bleeding, five simultaneous `mage.eq.ult` windups every six seconds, overlapping fields, periodic ticks, crits and one kill. Fixture-only cooldown, haste, aim and health control. 20 releases and 6,385 damage events per complete 24 s burst, typically 241 on first contact and up to 264 with coincident ticks. A repeatable stress case, not a proof of a maximum. Live `World.step` + event drain at 60 Hz, presentation batcher, FX, actors, numbers, camera, procedural audio and opt-in pad dispatch to a mock. No bot decisions, network transport, HUD, physical haptics or speaker timing. This is **not** the renderer's frozen, moving-camera, no-pack idle workload.
+* Interval = elapsed between admitted render callbacks, not display scanout. `over` counts every interval strictly >16.6667 ms (including ordinary 16.7 ms callback jitter and the intentional 30 Hz gate); `gap` counts >25 ms, a missed-refresh proxy, not proof of a dropped frame. Pooled nearest-rank p50/p95/p99/max in ms. An individual 0 ms tick means below the browser timer resolution. CPU includes nested scopes; GPU spans are first to last timestamp, including inter-pass gaps, **not** pure shader time. Do not sum them.
+* Every overrun has `frames[i].after` and the preceding submission's scope timings, render/compute timestamps (16 asynchronously resolved slots), queue retirement, creation and upload counters, scale and skips. CDP GC events aligned to a performance mark on the same thread, overlapping ranges unioned. Priority: explicit pacing skip, then CPU overrun (compile, GC crossing budget, sim, buffer churn, draw, feedback or residual), then GPU span, GC, callback/queue jitter. Labels are correlations; a creation call is not a measurement of driver compile time. `PROFILE=1` adds heap sampling, allocation stacks and object labels, **excluded** from sustained distributions.
+
+Initial re-baseline before optimizations (`e64ac86d`, `base/`, two 24 s runs per arm):
+
+|Scene|Idle fps|Burst fps|Burst interval ms|Over / frames|Gap|Burst tick ms|
+|---|---:|---:|---|---:|---:|---|
+|Emberfall|59.97|59.81|16.7/18.1/18.6/55|1458/2873|6|0/.2/.6/5|
+|Steppe|59.96|59.81|16.7/18/18.5/58.3|1505/2873|6|0/.2/.5/4.7|
+|Golden Line|38.34|36.54|27.7/34.7/49.8/70.9|1721/1756|978|0/.2/.6/6.2|
+
+Emberfall's six gaps followed two cold pipeline submissions, one buffer-heavy submission and three gate skips. Steppe: 3/2/1 respectively. Golden Line: 5/7/742 plus 224 long GPU spans; even idle had 808 gaps (628 gated, 178 GPU, two cold). Idle max there was 185.9 ms. GC overlapped some overruns but was not the main explanation for these gaps. No tick exceeded 16.67 ms. Release dynamics/ribbons peaked at 0.131 ms in the shared worlds; not active on the standalone stage. No case for removing them or suppressing player feedback.
+
+### Changes on local main
+
+The montage-v2 migration `9ee25169` landed during baselining. Rebased before combat changes. Eight-second migration check (`migration/`): 2,137 hits and ten releases each; shader-module + pipeline creation calls 67/68/12, buffers 2,991/2,994/2,924 (Emberfall/Steppe/Golden Line). Use short diagnostic runs for counts, not timings; some ran during tests.
+
+|Commit|Change and evidence|
+|---|---|
+|`85f30902`|Only sim edit (`src/sim/world.ts`). Lazily allocate hit modifiers and proc options, skip unused next-hit snapshots, redirect scans/probe resolution when no eligible link. Kept modifier order, RNG calls, redirect semantics and timings. Focused damage tests, replay and balance below.|
+|`aeaddef3`|`src/objects/render.ts`, `axisEffects.ts`: reuse compatible emitter slots, reset palette/seed, expand a shared clip once per batch, compact expired cues. Emberfall eight seconds: 819 buffers, 31 shader/pipeline calls (`pool/`). Tested stale palette and buffer identity.|
+|`305ed08c`|`webgpu/frame.ts`, `sceneObjects.js`, FX/decals: compile HDR opaque and beauty-only transparent variants, prime actual shadow layout, projected unindexed UV terrain, chips, dust, numbers and bounded loadout emitters. Traced missing depth sampler on ring/dust, decal layout and fragment shadow to real objects. A failed intermediate trial used a destroyed shadow depth texture: only a draw may consume the shadow prime. Restored target state on failed links. Zero compile calls and no validation errors on three first-burst profiles (`keys/`). Rebuilt native pack for every frame change.|
+|`94bcea21`|Prime the dormant spot over the party, bind real detached surfaces/shells, reserve High refraction, postpone hidden allied HD stages and seek on visibility. Two visible lanes can reuse stages for eight seconds on High, still at most five cached. No change to hostile, player, channel or full-density admission. Eight seconds (`resident/`): 247/246/379 buffers, zero compiles. Tested deferred visibility and elapsed phase.|
+|`30e3f09a`|Prime the grading copy and packed depth on shared High targets. Speculative size capped at 64 MiB for these attachments (18 bytes/pixel); real capacity is still needed on demand for larger sizes. Five seconds (`scratch/`): zero first-contact texture creations, compared to four before; 30 textures per Golden Line scale change. No downscaling override.|
+|`11701b24`|Compute authored tint/gain once per batch leaf. Skip poses, floor/overlap work and transforms past the existing emitter and surface limits; advance clocks and preserve wake history. 120-contact regression covers readmission. Eight seconds (`admit/`): 235/252/386 buffers, zero compiles.|
+
+### Matched distributions
+
+The paired replay uses `9ee25169` (before) and `11701b24` (after). `.cache/feel3/paired.mjs` runs the same benchmark alternating both code bundles and serving the matching `public/hd/fx-native/frame.mjs` on loopback. All 1,587 archived source blobs checked against Git. Other fixtures/assets and instrumentation identical. Two repeats per scene; first before/after, idle/burst; second after/before, burst/idle. No concurrent build, test suite or allocation sampling. See `.cache/feel3/pair/{original,final}/<scene>-<repeat>-<arm>.json` and `paired.log`. Per-arm fps uses summed frames / summed elapsed, not an average of reciprocals.
+
+|Scene / arm|Build|Run fps|Pooled|Interval p50/95/99/max|Over / frames|Gap|Tick p50/95/99/max|
+|---|---|---|---:|---|---:|---:|---|
+|Emberfall idle|Before|59.92/59.91|59.92|16.7/18.2/18.6/34|1464/2878|2|0/.1/.2/1|
+|Emberfall burst|Before|59.88/59.70|59.79|16.7/18/18.6/51.4|1478/2872|7|0/.2/.5/4.7|
+|Emberfall idle|After|59.92/59.96|59.94|16.6/18.2/18.5/32.8|1429/2879|1|0/.1/.1/1|
+|Emberfall burst|After|59.88/59.88|59.88|16.7/18.2/18.6/34.4|1466/2876|4|0/.2/.5/4.7|
+|Steppe idle|Before|59.92/59.96|59.94|16.6/18.2/18.6/33.2|1409/2879|1|0/.1/.1/.9|
+|Steppe burst|Before|59.83/59.83|59.83|16.7/18.1/18.4/66.3|1442/2874|6|0/.2/.4/5.3|
+|Steppe idle|After|59.97/59.96|59.96|16.6/18.3/18.6/18.8|1393/2880|0|0/.1/.1/1|
+|Steppe burst|After|59.88/59.83|59.86|16.7/18.1/18.5/37.1|1501/2875|5|0/.1/.4/4.6|
+|Golden Line idle|Before|35.57/49.79|42.68|19.9/34.1/35.1/59.6|2035/2054|611|0/.1/.1/1.4|
+|Golden Line burst|Before|37.37/41.48|39.43|22.2/34.2/34.9/62.3|1866/1897|796|0/.2/.5/5.4|
+|Golden Line idle|After|41.04/37.09|39.07|22.5/34.1/35.2/60.7|1852/1879|841|0/.1/.1/2.4|
+|Golden Line burst|After|35.53/36.79|36.16|29.7/34.6/35.8/60.2|1718/1738|1045|0/.2/.5/5|
+
+Two 24 s bursts per cell below. GC is **total** main-thread overlap in ms over 48 seconds, not latency added to one hit. Creation counts are calls, not bytes or time. No simulation tick over budget in any arm.
+
+|Scene|CPU p95/p99 ms|GC ms|Shader + pipeline|Buffers|Textures|First release CPU ms (both runs)|Repeat release CPU range ms|
+|---|---|---|---|---|---|---|---|
+|Emberfall|6.9/9.7 -> 5.3/7|82.34 -> 50.20|296 -> 0|16,325 -> 494|44 -> 0|42.3,44.2 -> 30.1,28.4|12.4-14.7 -> 8.4-9.7|
+|Steppe|9.1/11.8 -> 7.8/9.6|108.91 -> 75.34|298 -> 0|16,375 -> 516|44 -> 0|58.2,48.5 -> 32.7,31.2|13.7-15.1 -> 8-11.6|
+|Golden Line|11.4/16 -> 10.9/14.9|112.48 -> 80.44|28 -> 4|16,413 -> 994|230 -> 200|48.9,52.4 -> 47.5,44.8|15.3-18.9 -> 10-15|
+
+* The old repeated-hit draw created 180-183 buffers on **each** repeat release; `11701b24` created zero on all 18 such frames. First releases still created 43/55/137 respectively, mostly object bindings. The following HD draw is separate. `profile-final/` attributes the largest remaining batches to the live ground decals, pyre geometry, bursts and particle systems. The independent module used to compile samples cannot be passed to live actors without sharing preview state and clocks. Text and changing instance data still upload. Preallocating every possible effect, keeping every hostile/ally stage resident or hiding contact frames would violate the memory or feedback constraints.
+* Matched >25 ms gaps, before -> after: Emberfall 2 cold + 1 buffer + 4 skips -> 2 draw + 2 skips. Steppe 4 cold + 2 buffer -> 2 draw + 3 skips. Golden Line 198 GPU + 4 cold + 2 buffer + 592 skips -> 265 GPU + 2 cold + 4 buffer + 4 draw + 770 skips. The remaining Golden Line compile is the late `structures-builtInst` draw, also present idle with 102 new buffers and no spell release. One first Steppe contact: 32.7 ms CPU including 4.3 sim, 2.5 dispatch, 2.4 effects, 1.0 sound/pad, 1.3 numbers, 2.2 actors and 18.4 draw; 0.6 GC overlap. A 20.1 ms GPU span overlaps submission. No single feedback channel explains it.
+* Golden Line still lost 2.91 fps relative to its own idle after removing the above work. At .70 resolution and 60 ceiling, callbacks were 19.5 ms median idle vs 20 ms burst, GPU spans 19.14 vs 19.60 ms. A 2 s mean crossing 19.67 ms caused the governor to drop all the way to 30, keeping it there for at least four recovery windows. Time at 30: 20 s idle vs 25.9 s burst, 596 vs 771 skipped callbacks at that floor. This is why first-hit fixes alone did not establish the goal.
+
+### Verification and limits
+
+* Determinism: four before and four after headless runs (`scripts/benchmark-skill-burst.mjs`, ABBA twice; `pairs.json`). Per run: 14,400 measured ticks, 67,200 damage events, 130,720 total events, identical ordered event SHA-256 `970fc5b3d3fde99ffb6d94f98298c3897f9968f0ddcb59176d7afa9b7e26e777`. Median of the runs' >=200-hit tick medians 0.28525 -> 0.26755 ms; median p95 0.52465 -> 0.51805; largest tick 1.824 -> 1.5132. Small p95 difference, not a claim of universal GC improvement.
+* `balance:combat` party DPS, seed 242, Emberfall depth 1/5 285.28/313.95 s and Moonwake depth 1/5 362.55/384.37 s, **0% change on all four** (`base-balance.json`, `sim-balance.json`, `final-balance.json`). `check-timeline-lan.ts`: same local/host party events, 230 snapshots/client across six maps. `compare-skill-behaviors.mjs` against archived source only covers one migrated skill in three scenarios. Separately passed the ordered seven-scenario montage matrix and shipped summary round trips. No damage, sim clock, protocol, content, animation or preference changes.
+* Current baseline `npm run check`: 1,997 passed/129 failed, not the previous pass's 135 failures. `scripts/montage-failures.mjs` compared names with `base.log`: zero added or removed in `sim.log`, `final.log`, `scratch-check.log` and `end-check.log` (final 2,006 passed/129 failed, 2,135 tests). Full check remains red and stops before build. Scoped tests and native probes between full runs. Final local main: 81/81 focused sim, montage, feedback, budget and renderer tests. `npm run build`, `build:pages`, `verify:pages` and `smoke:pages` passed separately; 982 files, 7,909,179/8,000,000 base bytes. Installation was offline using the lock-matched local dependency cache from main; no publication.
+* WebGPU High `measure-clarity.mjs`: 710/710 current, minimum 7.32:1. Repeated with only the renderer report's historical `05c2aba9:src/view/decals.ts` substitution: 725/725, minimum 7.59:1. `CHECK_LIGHTING=1` passed all five `shots-lighting.mjs` host poses (Emberfall, Steppe, combat, cast, tank) against `--direct`. Emberfall purple/blue saturation 42.23/45.90 -> 50.01/55.28, P02/P05 3/4 -> 1/2, spread 194 -> 205, floor detail 2.24 -> 2.36.
+* Golden Line passed against `31b8159d`, the parent of stage coverage `04a4b9cf`, using archived code and matching native module: saturation 49.37/75.95 -> 54.28/86.30, P02/P05 10/14 -> 5/9, spread 212 -> 217, floor detail 18.57 -> 20.71. Extra probes comparing the animated stage to `--direct` and to a recent lit frame failed some zero-tolerance checks. Two unchanged `94bcea21` shots themselves failed purple saturation (53.59 vs 52.44). These are not pixel-parity results; no thresholds, shader appearance or image statistics adjusted. Evidence: `final-shots/`, `host-final.log`, `golden-final.log`, `final-rims.log`, `final-compat.log`.
