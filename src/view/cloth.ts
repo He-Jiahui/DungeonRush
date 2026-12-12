@@ -90,6 +90,7 @@ export class ClothMotion {
       const { anchor, rest, columns, links } = panel;
       toWorld.copy(bones[anchor].matrixWorld);
       toLocal.copy(toWorld).invert();
+      const shoulderHeight = toWorld.elements[13];
       if (reset) {
         for (let i = 0; i < points.length; i++) {
           points[i].copy(rest[i]).applyMatrix4(toWorld);
@@ -152,6 +153,7 @@ export class ClothMotion {
               }
             }
             point.y = Math.max(point.y, ground + .025 * scale);
+            if (panel.kind === 'cape') point.y = Math.min(point.y, Math.max(ground + .025 * scale, shoulderHeight + .18 * scale));
           }
         }
       }
