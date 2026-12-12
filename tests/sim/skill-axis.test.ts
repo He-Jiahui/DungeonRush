@@ -35,6 +35,7 @@ test('muted lanes drop their combat keys and clips; lane references are validate
     { id: 'extra-fx', name: '附加特效', kind: 'fx', muted: true },
     { id: 'battle', name: '战斗事件', kind: 'battle' },
     { id: 'extra-hit', name: '附加判定', kind: 'battle', muted: true },
+    ...(axis.tracks ?? []).filter(t => t.kind === 'presentation'),
   ];
   const hit = { type: 'damage', amount: { base: 3 }, shape: { kind: 'target' } } as const;
   axis.events.push({ key: 'muted-hit', phase: 'release', at: 0, effect: hit, track: 'extra-hit' });

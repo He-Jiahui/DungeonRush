@@ -7,10 +7,12 @@ import { eastwardDrift } from './projectileWind';
 import { resolveShape } from './shapes';
 import { getStatus } from '../core/registry';
 import type { World } from './world';
-import type { CastTrace } from './runtime';
+import type { CastTrace, StrikeAttempt } from './runtime';
+import { blockStrike, finishStrike, followStrike } from './strikeFeedback';
 
 /** simulation-side bookkeeping for a projectile or zone */
 export interface HazardMeta {
+  strike?: StrikeAttempt;
   launchPulse?: number;
   pulseOnSettlement?: boolean;
   pulseIndex?: number;
@@ -65,6 +67,7 @@ export function createProjectile(w: World, spec: ProjectileSpec, owner: Entity |
     lobTarget: null, def, school: spec.school ?? 'physical', amountMult: spec.amountMult ?? 1,
   };
   const m = meta(w, p.id, owner ?? w.getEntity(spec.ownerId) ?? null, serial);
+  if (m.cast?.strike?.pending) m.strike = followStrike(m.cast, [def]);
   m.launchPulse = w.currentPulseIndex();
   m.statusId = statusId;
   if (def.lob) {
@@ -105,6 +108,7 @@ export function createZone(w: World, spec: ZoneSpec, owner: Entity | null, seria
     def, school: spec.school ?? 'physical', followId: spec.followId ?? null, amountMult: spec.amountMult ?? 1,
   };
   const m = meta(w, z.id, owner ?? w.getEntity(spec.ownerId) ?? null, serial);
+  if (m.cast?.strike?.pending) m.strike = followStrike(m.cast, [def]);
   m.statusId = statusId;
   m.pulseOnSettlement=tracksFieldPulse(def,duration);
   if (def.bound && m.owner) {
@@ -166,6 +170,11 @@ function endProjectile(w: World, p: Projectile, m: HazardMeta, reason: 'terrain'
       aimPoint: { x: p.pos.x, z: p.pos.z }, target: null, amountMult: p.amountMult,
     };
     runEffects(w, p.def.onExpire, ctx, m.serial);
+  }
+  const strike = m.strike;
+  if (strike && p.abilityId) {
+    if (p.hitIds.length) strike.metTarget = true;
+    finishStrike(w, strike, p.ownerId, p.abilityId, p.pos);
   }
 }
 
@@ -268,7 +277,11 @@ function stepProjectile(w: World, p: Projectile, m: HazardMeta, dt: number): voi
         z:e.pos.z+e.radius*(normalLength ? nz/normalLength : -uz)};
       w.emit({ type: 'projectileHit', id: p.id, targetId: e.id, pos:contact });
       // A reloading boltman's pavise stops incoming bolts on its front face.
-      if(e.defId.endsWith('.watch.boltman') && e.action?.phase==='recovery' && Math.cos(p.yaw-e.yaw)<0){endProjectile(w,p,m,'entity');return;}
+      if(e.defId.endsWith('.watch.boltman') && e.action?.phase==='recovery' && Math.cos(p.yaw-e.yaw)<0){
+        blockStrike(w, m.owner, e, p.abilityId, contact);
+        endProjectile(w,p,m,'entity');
+        return;
+      }
       if (m.owner && def.onHit && def.onHit.length) {
         runEffects(w, def.onHit, {
           caster: m.owner, abilityId: p.abilityId, statusId: m.statusId, origin: { x: p.pos.x, z: p.pos.z }, yaw: p.yaw,
@@ -400,6 +413,7 @@ function endZone(w: World, z: Zone, m: HazardMeta): void {
   zoneOccupants(w,z,m,true);
   // The host may remove the zone before another snapshot. Carry the terminal outcome with the event.
   w.emit({ type: 'zoneEnd', id: z.id, castId:m.cast?.id, field:fieldCue(z), ...(z.triggered ? {triggered:true} : {}) });
+  if (m.strike && z.abilityId) w.withCast(m.cast, () => finishStrike(w, m.strike, z.ownerId, z.abilityId!, z.shape.pos));
 }
 
 /**
@@ -415,7 +429,8 @@ export function removeZone(w: World, id: number): boolean {
     m.ended = true;
   }
   if(m)zoneOccupants(w,w.zones[i],m,true);
-  const field=fieldCue(w.zones[i]);
+  const z = w.zones[i], field = fieldCue(z);
+  if (m?.strike && z.abilityId) finishStrike(w, m.strike, z.ownerId, z.abilityId, z.shape.pos, false);
   w.hazardMeta.delete(id);
   w.zones.splice(i, 1);
   w.emit({ type: 'zoneEnd', id, castId:m?.cast?.id, field });

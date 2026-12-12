@@ -32,8 +32,17 @@ export interface ShieldInstance {
   srcId: number | null;
 }
 
+/** A cast and its finite deliveries share one outcome, even after recovery. */
+export interface StrikeAttempt {
+  until: 'release' | 'channel' | 'recovery';
+  pending: number;
+  attempted: boolean;
+  metTarget: boolean;
+}
+
 /** Held by delayed deliveries even after the actor starts another action. */
 export interface CastTrace {
+  strike?: StrikeAttempt;
   stackSnapshot?:Record<string,number>;
   key?: string;
   id: number;

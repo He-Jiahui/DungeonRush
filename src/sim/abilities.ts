@@ -16,6 +16,7 @@ import { angleDiff, clamp, DEG, vdist, yawDir, yawTo } from '../core/math';
 import { INPUT_BUFFER } from '../core/types';
 import type { AbilityDef, AbilityState, ActionState, AimInput, EffectCtx, Entity, UseCheck, Vec2 } from '../core/types';
 import { runEffects } from './effects';
+import { beginStrike, finishStrike } from './strikeFeedback';
 import { telegraphFor } from './shapes';
 import type { World } from './world';
 
@@ -247,6 +248,7 @@ function beginAction(w: World, e: Entity, st: AbilityState, plan: UsePlan): void
   packCast(w,e,def,true);
   if (e.action) w.endAction(e);
   const trace = w.newCast();
+  beginStrike(trace, e, def);
   r.cast = trace;
   r.castSnapshot=mods.length||def!==st.def||potency!==1?{def,potency,echo}:undefined;
   for(const id of consume)w.removeStatus(e,id);if(def.id===e.loadout.heavy&&e.custom.gearBank)e.custom.gearBank=0;
@@ -330,7 +332,7 @@ function timedEffects(w:World,e:Entity,a:ActionState,def:AbilityDef,from:number,
       const ctx=effectCtx(w,e,a);
       runEffects(w,[effect],ctx,w.newSerial());
       const echo=w.rt(e).castSnapshot?.echo;
-      if(echo && e.alive)runEffects(w,[effect],{...ctx,amountMult:(ctx.amountMult??1)*echo},w.newSerial());
+      if(echo && e.alive && effect.type !== 'soundCue' && effect.type !== 'hitPause' && effect.type !== 'camera')runEffects(w,[effect],{...ctx,amountMult:(ctx.amountMult??1)*echo},w.newSerial());
     });
   }
 }
@@ -350,8 +352,10 @@ function release(w: World, e: Entity, st: AbilityState, a: ActionState): void {
   });
   consumeTrapReadiness(w,e,def.id);
   const echo = w.rt(e).castSnapshot?.echo ?? 0;
+  const strike = w.currentCast?.strike;
   runEffects(w, def.effects, context, w.newSerial());
   if (echo && e.alive) runEffects(w, def.effects, {...context,amountMult:(context.amountMult??1)*echo}, w.newSerial());
+  if (strike?.until === 'release') finishStrike(w, strike, e.id, def.id, context.origin);
   if (!e.alive) return;
   if(def.gain&&factor(e,'brimful')&&e.resource>=e.stats.maxResource)e.custom.gearBank=Math.min(30,Number(e.custom.gearBank??0)+def.gain);
   if (def.gain) e.resource = clamp(e.resource + def.gain, 0, Math.max(0, e.stats.maxResource));
@@ -451,8 +455,13 @@ export function advanceActions(w: World, dt: number): void {
           if (def.channelEffects?.length) runEffects(w,def.channelEffects,effectCtx(w,e,a),w.newSerial());
         });
       }
-      if (e.action === a && e.alive && a.t >= a.duration - 1e-9){w.endCircuit(e);toRecovery(w, e, def, a);}
+      if (e.action === a && e.alive && a.t >= a.duration - 1e-9) {
+        if (r.cast?.strike?.until === 'channel') w.withCast(r.cast, () => finishStrike(w, r.cast?.strike, e.id, def.id, e.pos));
+        w.endCircuit(e);
+        toRecovery(w, e, def, a);
+      }
     } else if (a.t >= a.duration - 1e-9) {
+      if (r.cast?.strike?.until === 'recovery') w.withCast(r.cast, () => finishStrike(w, r.cast?.strike, e.id, def.id, e.pos));
       w.endAction(e);
     }
   }

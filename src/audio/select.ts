@@ -308,6 +308,12 @@ function appendSounds(ev: SimEvent, ctx: SoundCtx, out: SoundAction[]): void {
       out.push(play(big ? 'heal.big' : 'heal.tick', toPlayer ? null : ev.pos, ev.hot ? 0.6 : 1));
       return;
     }
+    case 'strikeOutcome':
+      if (ev.id === pid || ev.targetId === pid) {
+        const miss = ev.outcome === 'miss';
+        out.push(play(miss ? 'miss.air' : 'hit.absorb', miss || ev.targetId === pid ? null : ev.pos, miss ? .55 : .8));
+      }
+      return;
     case 'dodged':
       if(ev.how==='cover'){
         out.push(play('hit.absorb',ev.targetId===pid?null:ev.pos,ev.targetId===pid?.90:.56));
@@ -335,6 +341,7 @@ function appendSounds(ev: SimEvent, ctx: SoundCtx, out: SoundAction[]): void {
       const caster = ctx.entity(ev.id);
       const def = ctx.ability(ev.id, ev.abilityId);
       const hostile = caster?.team === 'hostile';
+      if (!hostile && def?.timedEffects?.some(k => k.phase === 'windup' && k.effect.type === 'soundCue')) return;
       const boss = caster?.tier === 'boss' || caster?.tier === 'miniboss';
       const hold = Math.min(MAX_CAST_HOLD, Math.max(0, ev.castTime - 0.3));
       const castPos = posOf(ev, ctx);

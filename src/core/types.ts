@@ -1308,6 +1308,7 @@ export type SimEvent = { timelineKey?:string; castId?: number; simTick?: number;
   | { type: 'revive'; id: number; byId: number | null }
   | { type: 'abilityStart'; id: number; abilityId: string; castTime: number; telegraph: ResolvedShape | null; interruptible: boolean; yaw: number }
   | { type: 'abilityRelease'; id: number; abilityId: string; yaw: number; pos: Vec2; aimPoint: Vec2; feel: FeelTier }
+  | { type: 'strikeOutcome'; id: number; abilityId: string; pos: Vec2; outcome: 'miss' | 'block'; targetId?: number }
   | { type: 'abilityEnd'; id: number; abilityId: string }
   | { type: 'abilityFailed'; id: number; abilityId: string; reason: UseCheck }
   | { type: 'interrupted'; id: number; abilityId: string; byId: number | null }

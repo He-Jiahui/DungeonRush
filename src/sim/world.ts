@@ -36,9 +36,11 @@ import { advanceActions, checkUse, processRequests, startAbility, tickAbilityTim
 import { runEffects } from './effects';
 import { commandLeash, createProjectile, createZone, removeZone, updateProjectiles, updateZones, type HazardMeta } from './hazards';
 
+import { blockStrike } from './strikeFeedback';
+
 const FEEL_ORDER: FeelTier[] = ['none', 'small', 'medium', 'large'];
 const TIMED_COMBAT_EVENTS = new Set<SimEvent['type']>([
-  'skillLink','skillWave','abilityStart', 'abilityRelease', 'abilityPulse', 'abilityEnd', 'interrupted', 'damage', 'heal',
+  'skillLink','skillWave','presentationCue','skillCamera','abilityStart', 'abilityRelease', 'strikeOutcome', 'abilityPulse', 'abilityEnd', 'interrupted', 'damage', 'heal',
   'shieldChange', 'cleansed', 'groupChecked', 'fixation', 'statusApplied', 'statusRemoved', 'statusSpread', 'statusExtended', 'statusProgress', 'combo', 'dodged',
   'zoneDischarged','distraction','threatRaised','weaponReturn','trapsReadied','trapQuickened','comboPrepared','blast', 'aidResolved', 'healthPaid', 'resourceRestored', 'drainSettled', 'criticalRefund', 'staggered', 'dash', 'repositioned', 'finisherSpent', 'projectileSpawn', 'projectileHit', 'projectileEnd', 'zoneSpawn', 'zoneArmed',
   'zoneEnd', 'death', 'revive',
@@ -925,14 +927,27 @@ export class World implements IWorld {
       for(const s of target.statuses)if(s.srcId===attacker.id){if(s.id==='sp.control.wide-open'||s.id==='rogue.smokehand.set')compound.push((s.id.endsWith('.set')?0.16*(attacker.gearBuild.crown??1):.1*powerFactor(attacker,'wide-open')));if(s.id==='sp.threat.first-name-basis')compound.push(.06*powerFactor(attacker,'first-name-basis'));}
     }
     if(opts.dot&&src?.gearBuild&&vitals.hp<target.stats.maxHp*.35)compound.push(.18*powerFactor(src,'overripe'));
-    if(avoidable&&target.statuses.some(s=>s.id==='sp.absorb.hourglass-pane')&&amount<=target.stats.maxHp*.15*powerFactor(target,'hourglass-pane')){this.removeStatus(target,'sp.absorb.hourglass-pane');res.absorbed=amount;return res;}
+    if (avoidable && target.statuses.some(s => s.id === 'sp.absorb.hourglass-pane') && amount <= target.stats.maxHp * .15 * powerFactor(target, 'hourglass-pane')) {
+      if (!preview) {
+        this.removeStatus(target, 'sp.absorb.hourglass-pane');
+        blockStrike(this, src, target, opts.abilityId);
+      }
+      res.absorbed = amount;
+      return res;
+    }
     if(opts.dot)sceneTaken*=1-(target.stats.weathering??0);
     if(attacker && vitals.hp<target.stats.maxHp*.30)compound.push(attacker.stats.reaping??0);
     if(attacker?.stats.opportune && (opts.detonation||target.stunned||target.rooted||target.statuses.some(s=>getStatus(s.id).primer)))compound.push(attacker.stats.opportune/3000);
     if (src && target.defId.endsWith('.watch.liveryman') && Math.cos(yawTo(target.pos,src.pos)-target.yaw)>0 && this.query(target.pos,2.1,e=>e!==target && e.defId===target.defId).length) sceneTaken *= .7;
     if (src && !opts.dot) {
       const front = (src.pos.x - target.pos.x) * Math.sin(target.yaw) + (src.pos.z - target.pos.z) * Math.cos(target.yaw) > 0;
-      if((front||powerFactor(target,'no-blind-side'))&&avoidable&&target.stats.brace&&this.rng.chance(target.stats.brace)){sceneTaken*=powerFactor(target,'no-blind-side')?.7:.6;this.gear.signal(target,{kind:'onBlock',target:src});}
+      if ((front || powerFactor(target, 'no-blind-side')) && avoidable && target.stats.brace && this.rng.chance(target.stats.brace)) {
+        sceneTaken *= powerFactor(target, 'no-blind-side') ? .7 : .6;
+        if (!preview) {
+          this.gear.signal(target, { kind: 'onBlock', target: src });
+          blockStrike(this, src, target, opts.abilityId);
+        }
+      }
       if (front) for (const s of target.statuses) {
         const dr = getStatus(s.id).frontReduction;
         if (dr) sceneTaken *= 1 - clamp(dr, 0, 1);
@@ -1028,8 +1043,9 @@ export class World implements IWorld {
       pos: { x: target.pos.x, z: target.pos.z }, feel, killed, incomingYaw, contact:opts.contact,
     };
     if (this.currentCast && !opts.dot && (dealt > 0 || absorbed > 0)) {
-      ev.primary = !this.currentCast.contacted;
-      this.currentCast.contacted = true;
+      // A shield can catch the first edge of a cleave. Reserve the body accent for the first HP loss.
+      ev.primary = dealt > 0 && !this.currentCast.contacted;
+      if (dealt > 0) this.currentCast.contacted = true;
     }
     if (opts.abilityId !== undefined) ev.abilityId = opts.abilityId;
     if (opts.dot) ev.dot = true;

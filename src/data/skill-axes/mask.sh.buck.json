@@ -81,7 +81,7 @@
       "trim": 0,
       "speed": 1,
       "yaw": 0,
-      "scale": 1.04,
+      "scale": 1.0816,
       "offset": [
         0,
         0,
@@ -96,11 +96,11 @@
       "trigger": "hit",
       "anchor": "target",
       "at": 0,
-      "duration": 0.74,
+      "duration": 0.27,
       "trim": 0,
-      "speed": 1,
+      "speed": 2.7407,
       "yaw": 0,
-      "scale": 1.159,
+      "scale": 1.3097,
       "offset": [
         0,
         0,

@@ -63,6 +63,25 @@
           }
         ]
       }
+    },
+    {
+      "key": "draw-weapon",
+      "phase": "windup",
+      "at": 0.13333333333333333,
+      "presentation": true,
+      "track": "presentation",
+      "effect": {
+        "type": "soundCue",
+        "sound": "weapon.gather",
+        "gain": 0.75,
+        "duration": 0.065,
+        "selectAt": {
+          "mode": "self",
+          "sample": "each",
+          "range": 0,
+          "center": "caster"
+        }
+      }
     }
   ],
   "clips": [
@@ -71,13 +90,13 @@
       "kind": "fx",
       "asset": "charge",
       "trigger": "start",
-      "anchor": "weapon",
-      "at": 0,
-      "duration": 0.2,
+      "anchor": "handL",
+      "at": 0.056,
+      "duration": 0.144,
       "trim": 0,
       "speed": 1,
       "yaw": 0,
-      "scale": 0.546,
+      "scale": 0.4368,
       "offset": [
         0,
         0,
@@ -88,19 +107,19 @@
     {
       "key": "swing",
       "kind": "fx",
-      "asset": "slash",
+      "asset": "beam",
       "trigger": "release",
-      "anchor": "weapon",
+      "anchor": "handL",
       "at": 0,
-      "duration": 0.264,
+      "duration": 0.1,
       "trim": 0,
       "speed": 1,
       "yaw": 0,
-      "scale": 1.184,
+      "scale": 0.54,
       "offset": [
         0,
         0,
-        0
+        0.08
       ],
       "blend": 0
     },
@@ -111,11 +130,11 @@
       "trigger": "hit",
       "anchor": "target",
       "at": 0,
-      "duration": 0.43,
+      "duration": 0.27,
       "trim": 0,
-      "speed": 1,
+      "speed": 1.5185,
       "yaw": 0,
-      "scale": 1.399,
+      "scale": 1.5809,
       "offset": [
         0,
         0,
@@ -128,16 +147,16 @@
       "kind": "fx",
       "asset": "ring",
       "trigger": "hit",
-      "anchor": "target",
-      "at": 0.1,
-      "duration": 0.3,
+      "anchor": "ground",
+      "at": 0.0833,
+      "duration": 0.2,
       "trim": 0,
       "speed": 1,
       "yaw": 0,
-      "scale": 1.491,
+      "scale": 1.2524,
       "offset": [
         0,
-        -0.5,
+        0.025,
         0
       ],
       "blend": 0
@@ -163,5 +182,27 @@
     ]
   },
   "targeting": "direction",
-  "range": 3.2
+  "range": 3.2,
+  "tracks": [
+    {
+      "id": "motion",
+      "name": "角色动作",
+      "kind": "motion"
+    },
+    {
+      "id": "fx",
+      "name": "特效",
+      "kind": "fx"
+    },
+    {
+      "id": "battle",
+      "name": "战斗事件",
+      "kind": "battle"
+    },
+    {
+      "id": "presentation",
+      "name": "基础演出",
+      "kind": "presentation"
+    }
+  ]
 }

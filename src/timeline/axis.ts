@@ -1,7 +1,7 @@
 import { activeProject } from '../objects/project';
 import rows from '../data/skill-axes';
 import {battles} from '../objects/battleAssets';
-import type { AbilityDef, ActionState, EffectDef, VfxSpec } from '../core/types';
+import type { AbilityDef, ActionState, EffectDef, SimEvent, VfxSpec } from '../core/types';
 import type { WeaponAction } from '../core/weaponAction';
 
 export type Phase = 'windup' | 'release' | 'channel' | 'recovery' | 'pulse';
@@ -26,6 +26,21 @@ export interface BattleKey {
   at: number;
   effect: EffectDef;
   track?: string;
+}
+/** Live playback, editor replay and LAN restoration must agree on which beat actually landed. */
+export function clipTrigger(event: SimEvent): AxisClip['trigger'] | undefined {
+  switch (event.type) {
+    case 'abilityStart': return 'start';
+    case 'abilityRelease': return 'release';
+    case 'abilityPulse': return 'pulse';
+    case 'projectileSpawn': return 'projectile';
+    case 'damage': case 'heal': return event.amount > 0 ? 'hit' : undefined;
+  }
+}
+/** A clip wholly inside the windup follows the real cast duration, including haste or an instant proc. */
+export function windupClipRate(clip: AxisClip, axis: SkillAxis | undefined, event: SimEvent): number {
+  if (event.type !== 'abilityStart' || !axis?.windup || clip.at + clip.duration > axis.windup + .0001) return 1;
+  return event.castTime > 0 ? axis.windup / event.castTime : 0;
 }
 export const anchors = ['caster', 'weapon', 'handR', 'handL', 'target', 'ground', 'projectile'] as const;
 export interface AxisClip {

@@ -565,7 +565,10 @@ export class FxSystem {
               else if (impact === 'shadow' || impact === 'holy') this.shell(x,p.y,z,.42,tint.getHex(),.22,impact === 'holy');
             }
           }
-          if (own && primary) this.d.camera.addImpact(ev.feel,dist,ev.feel==='large'?1:ev.crit?.9:.65,heavy?yaw:undefined);
+          if (own && primary && ev.amount > 0)
+            this.d.camera.addImpact(ev.feel, dist, ev.feel === 'large' ? 1 : ev.crit ? .9 : .65, heavy ? yaw : undefined);
+          if (!ev.amount && ev.absorbed > 0 && !repeating && (own || ev.targetId === this.playerId))
+            this.text(tr('hud.float.absorbed'), ev.targetId, ev.pos, TEXT_STYLES.absorb, .2);
         }
         if (sig && src && sig.form === 'chain' && ev.abilityId && !this.d.looks.ability(ev.abilityId).explicitLinks) {
           const id = src.id + ':' + ev.abilityId;
@@ -777,6 +780,18 @@ export class FxSystem {
         this.shell(p.x,p.y,p.z,.83,look.color,.24,true,this.d.settings().reduceFlash ? .25 : .7);
         break;
       }
+      case 'strikeOutcome': {
+        if (ev.id !== this.playerId && ev.targetId !== this.playerId) break;
+        if (ev.outcome === 'miss') {
+          this.text(tr('hud.float.miss'), ev.id, ev.pos, TEXT_STYLES.ally, .15);
+        } else if (ev.targetId !== undefined) {
+          const p = this.chest(ev.targetId, ev.pos, V1);
+          const gain = this.d.settings().reduceFlash ? .28 : .72;
+          this.contacts.spawn('shield', ev.pos.x, p.y, ev.pos.z, 1.25, .20, gain, 2);
+          this.text(tr('hud.float.blocked'), ev.targetId, ev.pos, TEXT_STYLES.absorb, .2);
+        }
+        break;
+      }
       case 'dodged': {
         const target = world.getEntity(ev.targetId);
         const p = this.chest(ev.targetId, ev.pos, V1);
@@ -786,6 +801,7 @@ export class FxSystem {
           break;
         }
         if (target && target.invulnerable && !target.dashing) {
+          if (ev.srcId === this.playerId) this.text(tr('hud.float.immune'), ev.targetId, ev.pos, TEXT_STYLES.absorb, .2);
           // a warded / immune target absorbs every hit: a small tinted glance, never a stacked afterimage
           A.burst(p.x, p.y, p.z, C2.setHex(AURA_COLOR.ward).multiplyScalar(1.2), 4, 2.5, SPARK, { up: 0.3 });
           break;
@@ -793,7 +809,7 @@ export class FxSystem {
         C1.setHex(target?.role ? ROLE_COLOR[target.role] : INTERRUPT_COLOR).multiplyScalar(0.9);
         this.d.actors.ghost(ev.targetId, C1, 0.4, 0.45);
         A.burst(p.x, p.y, p.z, C2.setHex(INTERRUPT_COLOR).multiplyScalar(1.5), 10, 3, SPARK, { up: 0.5 });
-        if (target && target.team === 'party')
+        if (target && (target.team === 'party' || ev.srcId === this.playerId))
           this.text(
             tr(ev.how === 'jump' ? 'hud.jump.cleared' : 'hud.float.dodge'),
             ev.targetId,
@@ -1294,8 +1310,7 @@ export class FxSystem {
   private number(ev: Extract<SimEvent, { type: 'damage' | 'heal' }>, target: ReplicatedEntity) {
     const cfg = this.d.settings();
     if (!cfg.showDamageNumbers) return;
-    const heal = ev.type === 'heal',
-      amount = ev.amount || (!heal ? ev.absorbed : 0);
+    const heal = ev.type === 'heal', amount = ev.amount;
     if (!amount) return;
     const mine = ev.srcId === this.playerId,
       received = target.id === this.playerId,

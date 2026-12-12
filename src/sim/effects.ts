@@ -131,7 +131,7 @@ export function runEffects(w: World, effects: readonly EffectDef[], ctx: EffectC
       const key=effectKeys.get(eff), parent=w.currentCast;
       if(key && parent && key!==parent.key){
         // Delayed projectiles retain the root event identity and share the cast's primary-contact flag.
-        const tagged={id:parent.id,key,
+        const tagged={id:parent.id,key, strike:parent.strike,
           get contacted(){return parent.contacted;},set contacted(value:boolean){parent.contacted=value;},
           get stackSnapshot(){return parent.stackSnapshot;},set stackSnapshot(value){parent.stackSnapshot=value;}};
         w.withCast(tagged,()=>applyEffect(w,eff,ctx,serial,taunted),w.currentPulseIndex());
@@ -308,6 +308,11 @@ function applyEffect(w: World, eff: EffectDef, ctx: EffectCtx, serial: number, t
       const hits:Hits = warned ? { center: ctx.origin, targets: warned.flatMap(id => {
         const m = w.getEntity(id); return m?.alive && m.team === 'party' ? [m] : [];
       }) } : collect(w, ctx, eff.shape, eff.affects ?? 'enemies', eff.maxTargets,blastFootprint);
+      const strike = w.currentCast?.strike;
+      if (strike?.pending && (eff.affects ?? 'enemies') === 'enemies') {
+        strike.attempted = true;
+        if (hits.targets.length) strike.metTarget = true;
+      }
       const school = eff.school ?? abilitySchool(ctx);
       if(eff.impactField==='blast' && hits.shape?.kind==='circle')
         w.emit({type:'blast',id:caster.id,abilityId:ctx.abilityId,pos:{...hits.center},radius:hits.shape.radius??0,school});

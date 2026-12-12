@@ -1,4 +1,4 @@
-import { axes, liveClips } from '../timeline/axis';
+import { axes, clipTrigger, liveClips, windupClipRate } from '../timeline/axis';
 import type { IWorld, RestoredCast, SimEvent } from './types';
 import { castDuration, contactTail } from './castDuration';
 
@@ -60,25 +60,19 @@ class CastHistory {
     const id = 'abilityId' in event ? event.abilityId : shot?.abilityId;
     const actor = shot?.ownerId ?? ('srcId' in event ? event.srcId : 'id' in event ? event.id : undefined);
     if (!id || actor == null) return;
-    const trigger =
-      event.type === 'abilityStart'
-        ? 'start'
-        : event.type === 'abilityRelease'
-          ? 'release'
-          : event.type === 'abilityPulse'
-            ? 'pulse'
-            : event.type === 'projectileSpawn'
-              ? 'projectile'
-              : 'hit';
+    const trigger = clipTrigger(event);
+    if (!trigger) return;
     const axis = axes.get(id);
     for (const clip of axis ? liveClips(axis) : []) {
       if (clip.kind !== 'fx' || clip.trigger !== trigger || (clip.event && clip.event !== event.timelineKey))
         continue;
+      const rate = windupClipRate(clip, axis, event);
+      if (!rate) continue;
       this.layers.push({
         actor,
         at: now,
-        start: now + clip.at,
-        end: now + clip.at + clip.duration,
+        start: now + clip.at / rate,
+        end: now + (clip.at + clip.duration) / rate,
         cue: { event: structuredClone(event), clipKey: clip.key, age: 0 },
       });
     }

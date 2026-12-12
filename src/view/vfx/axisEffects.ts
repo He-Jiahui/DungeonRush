@@ -4,7 +4,7 @@ import { AuthoredParticles, authoredSourceClip, emitterPoints, expandFx, impactC
 import { fxObject } from '../../objects/catalog';
 import {envelopeGain} from '../../objects/render';
 import * as THREE from 'three';
-import { axes, liveClips, type AxisClip } from '../../timeline/axis';
+import { axes, clipTrigger, liveClips, windupClipRate, type AxisClip } from '../../timeline/axis';
 import { parts, spells } from '../../timeline/assets';
 import { arcPool, beamPool, pillarPool, ringPool, shellPool, type MeshPool } from '../fxpools';
 import type { FxDeps } from '../fx';
@@ -25,6 +25,7 @@ interface Cue {
   point: Vec2;
   yaw: number;
   age: number;
+  rate: number;
   launched: boolean;
   color: number;
 }
@@ -81,18 +82,7 @@ export class AxisEffects {
     const shot = e.type === 'projectileSpawn' ? w.projectiles.find((p) => p.id === e.id) : undefined;
     const id = 'abilityId' in e ? e.abilityId : shot?.abilityId;
     if (!id) return;
-    const trigger =
-      e.type === 'abilityStart'
-        ? 'start'
-        : e.type === 'abilityRelease'
-          ? 'release'
-          : e.type === 'abilityPulse'
-            ? 'pulse'
-            : e.type === 'damage' || e.type === 'heal'
-              ? 'hit'
-              : shot
-                ? 'projectile'
-                : null;
+    const trigger = clipTrigger(e);
     if (!trigger) return;
     const axis = axes.get(id);
     let clips = preview ?? (axis && liveClips(axis));
@@ -112,9 +102,11 @@ export class AxisEffects {
       // their assets and compiling their curves for unrelated combat events.
       if (entry.kind !== 'fx' || entry.trigger !== trigger ||
           (entry.event && entry.event !== e.timelineKey) || (only && entry.key !== only)) continue;
+      const rate = windupClipRate(entry, axis, e);
+      if (!rate) continue;
       for (const leaf of expandFx(entry, resolve)) {
         const clip = leaf.clip;
-        const t = age - clip.at;
+        const t = age * rate - clip.at;
         if (t >= clip.duration) continue;
         this.cues.push({
           leaf,
@@ -131,6 +123,7 @@ export class AxisEffects {
           point: { ...point },
           yaw: 'yaw' in e && typeof e.yaw === 'number' ? e.yaw : entity.yaw,
           age: t,
+          rate,
           clip,
           launched: false,
           color: axis?.visual.color ?? this.d.looks.ability(id).color,
@@ -178,7 +171,7 @@ export class AxisEffects {
         const secondary=clip.key==='afterglow'||clip.key==='settle';
         const attenuation=(warning===0?.34:warning===1?.65:1)*(ally?.65:1)*(settings.reduceFlash?.55:1);
         if((secondary && (warning===0||settings.fxDensity==='essential')) || (q.leaf.emitter&&emitted>=quota)){
-          if(q.particles)q.particles.group.visible=false;q.age+=dt;continue;
+          if(q.particles)q.particles.group.visible=false;q.age+=dt*q.rate;continue;
         }
         const yaw = q.yaw + (clip.yaw * Math.PI) / 180;
         const source = spells.get(clip.asset);
@@ -233,7 +226,7 @@ export class AxisEffects {
           );
         } else if (clip.asset in parts) this.draw(q, yaw,attenuation*envelopeGain(q.leaf,q.age));
       }
-      q.age += dt;
+      q.age += dt * q.rate;
     }
     this.filterCues((q) => q.age < q.clip.duration);
     for (const pool of Object.values(this.pools ?? {})) pool.end();
