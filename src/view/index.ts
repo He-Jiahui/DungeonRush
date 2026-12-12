@@ -18,6 +18,7 @@ import { partySightOpacity } from './partyOcclusion';
 import { DecalPool, DS } from './decals';
 import { groundFootprint } from '../core/groundCast';
 import { DungeonView } from './dungeon';
+import { EntryScene } from './entryScene';
 import { playerObjectivePos } from '../run/beats/interact';
 import { FxSystem } from './fx';
 import {trackHostRaster} from './vfx/hostRasterState';
@@ -30,7 +31,7 @@ import { QuarksLayer } from './quarksLayer';
 import { qualityProfile, type QualityProfile } from './quality';
 import { RigLibrary } from './rig';
 import { ScreenOverlay } from './screen';
-import { NativeShaderCache, PostShaderCache } from './shaderWarmup';
+import { linkNativeBatch, NativeShaderCache, PostShaderCache } from './shaderWarmup';
 import type { NativeFrame } from './webgpu/frame';
 import { openRenderCanvas } from './renderCanvas';
 import { readAndroidModel, recommendGraphics } from './frameBudget';
@@ -86,6 +87,9 @@ class View implements IView {
   private fx: FxSystem | null = null;
   private dungeon: DungeonView | null = null;
   private activeLayout?: ISessionView['world']['layout'];
+  private entry?: EntryScene;
+  private entryTimer?: ReturnType<typeof setTimeout>;
+  private firstFrame?: Promise<void>;
   /** half extent of the key light's shadow box (wider over open-air instances) */
   private shadowHalf = SHADOW_HALF;
   private shadowAge = Infinity;
@@ -268,7 +272,7 @@ class View implements IView {
 
   showLoot(items:readonly import('../core/types').Item[]){if(this.session&&this.dungeon){this.scene.add(this.loot);this.loot.display(items,this.session.player.pos,this.dungeon.ground);}}
 
-  setSession(session: ISessionView | null, preview = false): void {
+  setSession(session: ISessionView | null, preview = false, progressive = false): void {
     clearTimeout(this.hubWarmTimer);
     this.hubLoadout = '';
     this.lens.clear();
@@ -278,6 +282,44 @@ class View implements IView {
     this.session = session;
     if (!session || !(this.renderer || this.native) || !this.rig) return;
     const L = this.activeLayout=session.world.layout;
+    this.rig.setLayout(L);
+    this.rig.reset(session.player.yaw,session.player.pos);
+    if (progressive && !preview) {
+      const entry = this.entry = new EntryScene(session);
+      if (this.canvas) this.canvas.dataset.detail = 'streaming';
+      if (this.actors) this.actors.ground = entry.ground;
+      this.render(0,0,1);
+      this.firstFrame = Promise.resolve(this.native?.waitForSubmittedWork()).then(() => {
+        if (entry !== this.entry) return;
+        // Give the player time to dismiss the intro and act before synchronous
+        // world construction, especially on WebGL where the first draw can stall.
+        this.entryTimer = setTimeout(() => {
+          if (entry !== this.entry) return;
+          void this.loadDetail(session, entry).catch(error => {
+            if (this.entry === entry) {
+              if (this.canvas) this.canvas.dataset.detail = 'failed';
+              console.warn('[DungeonRush] detail loading failed',error);
+            }
+          });
+        }, 2500);
+      });
+      return;
+    }
+    this.buildScene(session);
+  }
+
+  private async loadDetail(session: ISessionView, entry: EntryScene) {
+    this.buildScene(session);
+    await this.prepareScene(entry);
+    if (entry !== this.entry || this.lost) return;
+    this.entry = undefined;
+    if (this.canvas) this.canvas.dataset.detail = 'ready';
+    entry.dispose();
+  }
+
+  private buildScene(session: ISessionView) {
+    if (!this.rig) return;
+    const L = session.world.layout;
     const t = L.theme;
     this.keyDir.copy(KEY_DIR);
     if(t.style==='steppe')this.keyDir.set(.612,.108,.783).normalize(); // golden-line: azimuth 38掳, elevation 6.2掳
@@ -294,13 +336,10 @@ class View implements IView {
     const anisotropy = this.native?.renderer.getMaxAnisotropy() ?? this.renderer!.capabilities.getMaxAnisotropy();
     this.dungeon = new DungeonView(L, this.q, this.time, anisotropy >= 4 ? 4 : 1, this.keyDir, nativeLighting);
     this.scene.add(this.dungeon.root);
-    this.rig.setLayout(L);
     if (this.actors) this.actors.ground = this.dungeon.ground;
     if (this.decals) this.decals.ground = this.dungeon.ground;
     if(this.native)this.native.spellSamples=spellSamplesFor(L.dungeonId);
-    this.loadoutReady = this.fx?.bind(session.world, session.playerId, this.dungeon, this.dungeon.ground, preview);
-    const p = session.player;
-    this.rig.reset(p.yaw, p.pos);
+    this.loadoutReady = this.fx?.bind(session.world, session.playerId, this.dungeon, this.dungeon.ground, this.editorScene);
     if (this.native) {
       const frame=this.native;
       if(L.dungeonId==='scene.lanterntown'){
@@ -347,10 +386,14 @@ class View implements IView {
     if(this.renderer)this.renderer.shadowMap.needsUpdate = true;
   }
 
-  async entryReady() {
+  entryReady() {
+    return this.firstFrame ?? this.prepareScene();
+  }
+
+  private async prepareScene(entry?: EntryScene) {
     const session = this.session;
     const previewScene = this.editorScene && this.referenceScene;
-    const current = () => !!this.session && !this.lost &&
+    const current = () => !!this.session && !this.lost && this.entry === entry &&
       (this.session === session || (!!previewScene && this.referenceScene === previewScene));
     const ready = () => this.referenceScene?.entryReady() ?? this.standaloneScene?.ready;
     let sceneReady;
@@ -360,16 +403,22 @@ class View implements IView {
       if (!current()) return;
     } while (sceneReady !== ready());
     // Shadows, height baking and native compositors select additional programs during a draw.
-    // Exercise the actual entry camera under the loading dialog, without advancing simulation.
+    // Compile against the current camera without advancing simulation.
     this.referenceScene?.gfx.refreshHeightMap();
-    if (this.native && !this.referenceScene && this.rig)
-      await this.native.prepare(this.scene,this.rig.camera,this.fx?.shaderSamples(),this.standaloneScene?.entryTarget);
+    if (this.native && !this.referenceScene && this.rig) {
+      const frame = this.native, camera = this.rig.camera;
+      const prepare = () => frame.prepare(this.scene, camera, this.fx?.shaderSamples(), this.standaloneScene?.entryTarget);
+      if (this.editorScene) await prepare();
+      else await frame.enqueueWarm(async () => {
+        if (current()) await linkNativeBatch(frame.renderer, prepare);
+      });
+    }
     if (!current()) return;
-    this.render(0, 0, 1);
-    // The entry draw submits the first shadow and compositor work to the GPU.
-    // Keep simulation under the loading dialog until that frame has finished.
+    // Populate the live effect buffers (including instance counts) before the
+    // first detailed draw. Keep the entry pass available while the GPU finishes.
+    this.render(0, 0, 1, true, true);
     await this.native?.waitForSubmittedWork();
-    if (current() && this.native && this.referenceScene && !this.editorScene)
+    if (current() && this.native && !this.editorScene)
       this.nativeShaders.remember(this.native.renderer);
   }
 
@@ -383,16 +432,22 @@ class View implements IView {
     if (this.session || key === this.hubLoadout || !(this.renderer || this.native)) return;
     this.hubLoadout = key;
     clearTimeout(this.hubWarmTimer);
-    // Coalesce rapid class/spec changes and paint the hub before submitting GPU work.
+    // Give quick launches priority over compiling the entire selected loadout.
+    // setSession cancels this timer and the detail pass requests the same work.
     this.hubWarmTimer = setTimeout(() => {
       if (!this.session && !this.lost) {
         if (this.native) this.native.spellSamples = samples;
         this.fx?.prewarmLoadout(ids, companionIds);
       }
-    }, 200);
+    }, 1600);
   }
 
   private teardownSession(): void {
+    clearTimeout(this.entryTimer);
+    if (this.canvas) delete this.canvas.dataset.detail;
+    this.firstFrame = undefined;
+    this.entry?.dispose();
+    this.entry = undefined;
     this.native?.unbind();
     this.loadoutReady = undefined;
     this.standaloneScene?.dispose();
@@ -435,6 +490,10 @@ class View implements IView {
   handleEvents(events: SimEvent[]): void {
     if (!this.session || !this.fx) return;
     for (const ev of events) {
+      if (this.entry) {
+        this.entry.event(ev);
+        continue;
+      }
       if(ev.type==='skillCamera'&&ev.id===this.session?.playerId&&!this.settings?.reduceMotion)this.lens.start(ev.cue,ev.point,ev.castId);
       if(ev.type==='interrupted'&&ev.id===this.session?.playerId)this.lens.stop(ev.castId);
       if(ev.type==='wipe')this.lens.clear();
@@ -467,9 +526,10 @@ class View implements IView {
     const p = this.session?.player.pos ?? { x: 0, z: 0 };
     if (!this.rig) return { yaw: 0, point: { ...p } };
     const aim=this.referenceScene?.camera?.aim(p)??this.rig.getAim(p);
-    if(!this.cursorNdc||document.pointerLockElement||!this.dungeon)return aim;
+    const ground=this.dungeon?.ground??this.entry?.ground;
+    if(!this.cursorNdc||document.pointerLockElement||!ground)return aim;
     this.cursorRay.setFromCamera(this.cursorNdc,this.rig.camera);const ray=this.cursorRay.ray;
-    for(let t=.1;t<120;t+=.3){const v=ray.at(t,_v);if(v.y<=this.dungeon.ground(v.x,v.z))return {...aim,cursorPoint:{x:v.x,z:v.z}};}
+    for(let t=.1;t<120;t+=.3){const v=ray.at(t,_v);if(v.y<=ground(v.x,v.z))return {...aim,cursorPoint:{x:v.x,z:v.z}};}
     return aim;
   }
 
@@ -498,7 +558,7 @@ class View implements IView {
 
   private ghostColor = (e: ReplicatedEntity): THREE.Color => _ghost.setHex(e.role ? ROLE_COLOR[e.role] : (e.visual.glow ?? e.visual.secondary ?? 0xffffff)).multiplyScalar(0.8);
 
-  render(realDt: number, simDt: number, alpha: number, present = true): void {
+  render(realDt: number, simDt: number, alpha: number, present = true, preparingDetail = false): void {
     const rdt = Math.min(0.25, Math.max(0, finiteOr(realDt, 0)));
     const sdt = Math.min(0.25, Math.max(0, finiteOr(simDt, 0)));
     if (rdt > 0) this.fps += (1 / Math.max(rdt, 1e-3) - this.fps) * Math.min(1, rdt * 2);
@@ -514,7 +574,7 @@ class View implements IView {
     }
     this.time.value = (this.time.value as number) + sdt;
     const world = session.world;
-    if(this.activeLayout!==world.layout){this.setSession(session,this.editorScene);return;}
+    if(this.activeLayout!==world.layout){this.setSession(session,this.editorScene,!!this.firstFrame);return;}
     this.bars.begin();
     this.actors.sync(world, alpha, sdt, rdt, this.bars, this.ghostColor,session.player,!!this.settings?.reduceFlash);
     this.referenceScene?.updateActors(this.actors,world.entities,sdt);
@@ -552,6 +612,24 @@ class View implements IView {
       this.referenceScene.camera.update(rdt,focus,height,pv?.speed??0,(pv?.gait??0)/Math.PI,rig,this.settings!);
       if(pv)pv.group.visible=!this.referenceScene.camera.bodyHidden;
     } else rig.update(rdt, focus, world.layout, boss);
+    if (this.entry && !preparingDetail) {
+      if (present) {
+        const gl=this.renderer, native=this.native;
+        const glTarget=gl?.getRenderTarget(), nativeTarget=native?.renderer.getRenderTarget(), clear=r.autoClear;
+        try {
+          r.setRenderTarget(null);
+          r.autoClear = true;
+          this.entry.update(this.actors.views,rig.camera,this.preview);
+          if (native) native.drawSource(this.entry.scene,rig.camera);
+          else gl?.render(this.entry.scene,rig.camera);
+        } finally {
+          if (native) native.renderer.setRenderTarget(nativeTarget ?? null);
+          else gl?.setRenderTarget(glTarget ?? null);
+          r.autoClear = clear;
+        }
+      }
+      return;
+    }
     const cam = rig.finalPos;
     const heroChest=pv && !this.referenceScene?.camera?.bodyHidden
       ? {x:pv.x,y:pv.chestY(),z:pv.z} : null;

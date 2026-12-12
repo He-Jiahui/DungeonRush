@@ -117,7 +117,7 @@ class App implements IApp {
         this.assisted = this.tuned;
         this.hitStop.reset();
         this.control.reset();
-        if (!resumed) this.view.setSession(s);
+        if (!resumed) this.view.setSession(s, false, true);
         this.ui.onRunStart(s);
         this.audio.setMusic('explore');
       },
@@ -243,7 +243,7 @@ class App implements IApp {
     this.debugSpeed = 1;
     this.hitStop.reset();
     this.control.reset();
-    this.view.setSession(session);
+    this.view.setSession(session, false, showLoading);
     const ready = showLoading && this.view.entryReady?.();
     const enter = () => {
       if (this._session !== session) return;
