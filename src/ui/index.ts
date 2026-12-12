@@ -6,7 +6,8 @@ import { applyLang } from './i18n-dom';
  * UI entry point: createUi() builds the whole DOM interface (hub, intro card, HUD, pause, results) inside the #ui root.
  * The UI only reads game state and acts through IApp; all styling comes from one injected <style> element.
  */
-import type { ClassKey, IApp, ISessionView, IUi, RewardSummary, RunOptions, RunResult, SimEvent } from '../core/types';
+import type { ClassKey, IApp, ISessionView, IUi, RewardSummary, RunOptions, RunResult, SceneProgress, SimEvent } from '../core/types';
+import { illustration } from './astraArt';
 import type { UiCtx, UiSound } from './context';
 import { h, show } from './dom';
 import { Hud } from './hud/hud';
@@ -28,6 +29,8 @@ export type { HubSelection };
 export interface UiShell extends IUi {
   readonly preparingRun: boolean;
   prepareRun(opts: RunOptions, enter: () => void): void;
+  setSceneProgress: SceneProgress;
+  closeLoading(): void;
   showEntryError(): void;
   tallyState(): import('./hud/tally').TallyDock['state'];
   /** set the hub's selection and re-render; false when the hub is not the screen on show */
@@ -128,10 +131,16 @@ class Ui implements UiShell {
     const dungeon = this.app.listDungeons().find(d => d.id === opts.dungeonId);
     this.ctx.tip.hide();
     this.loading.replaceChildren(h('div', null,
+      dungeon ? illustration('loading.' + dungeon.id, 'dr-loading-art') : null,
       h('h2', { id: 'dr-loading-title' }, tr('play.preparingDungeon')),
       cls && dungeon ? h('p', null, tr('play.depth', { name: className(cls), value: dungeonName(dungeon), depth: opts.depth })) : null,
-      h('div', { class: 'dr-loading-track', 'aria-hidden': 'true' }),
+      h('div', { class: 'dr-loading-meta' },
+        h('span', { class: 'dr-loading-stage', 'aria-live': 'polite' }),
+        h('strong', { class: 'dr-loading-percent' })),
+      h('div', { class: 'dr-loading-track', role: 'progressbar', 'aria-labelledby': 'dr-loading-title',
+        'aria-valuemin': 0, 'aria-valuemax': 100 }, h('div', { class: 'dr-loading-fill' })),
     ));
+    this.setSceneProgress('layout', 0);
     this.entryButton = this.activeScreen()?.querySelector<HTMLButtonElement>('button[data-autofocus]:not(:disabled)') ?? null;
     if (this.entryButton) this.entryButton.disabled = true;
     this.loading.showModal();
@@ -139,7 +148,19 @@ class Ui implements UiShell {
     this.entryFrame = requestAnimationFrame(() => { this.entryFrame = requestAnimationFrame(enter); });
   }
 
-  private closeLoading(): void {
+  setSceneProgress: SceneProgress = (phase, percent, done, total) => {
+    const stage = tr(`play.loading.${phase}`);
+    const label = total ? `${stage}  ${done} / ${total}`
+      : phase === 'lighting' && done ? tr('play.loading.pipelines', { count: done }) : stage;
+    const track = this.loading.querySelector<HTMLElement>('.dr-loading-track')!;
+    track.setAttribute('aria-valuenow', String(percent));
+    track.setAttribute('aria-valuetext', `${label} · ${percent}%`);
+    track.querySelector<HTMLElement>('.dr-loading-fill')!.style.width = percent + '%';
+    this.loading.querySelector('.dr-loading-percent')!.textContent = percent + '%';
+    this.loading.querySelector('.dr-loading-stage')!.textContent = label;
+  };
+
+  closeLoading(): void {
     cancelAnimationFrame(this.entryFrame);
     if (this.entryButton) this.entryButton.disabled = false;
     this.entryButton = null;

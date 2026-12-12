@@ -29,6 +29,7 @@ export class GreyWolfScene {
   private readonly lastShadowPosition = new WeakMap<ActorView, THREE.Vector2>();
   private prepared = true;
   private ready: Promise<void> = Promise.resolve();
+  onLinked?: (count: number) => void;
 
   prepare(loadoutReady?:Promise<unknown>, shareEditorQueue = false) {
     const generation = ++this.generation;
@@ -46,7 +47,7 @@ export class GreyWolfScene {
         if (generation !== this.generation) return;
         const submit = () => native.prepare(gfx.scene, gfx.camera, this.effectSamples);
         if (shareEditorQueue) await submit();
-        else await linkNativeBatch(native.renderer, submit);
+        else await linkNativeBatch(native.renderer, submit, this.onLinked);
       };
       const resources = shareEditorQueue ? Promise.all([textures, loadoutReady]) : textures;
       const world = resources.then(() => {
@@ -58,7 +59,7 @@ export class GreyWolfScene {
     this.ready = preparation.then(() => {
       if (generation === this.generation) this.prepared = true;
     });
-    // LAN rendering can continue as resources stream. Local entries show a retry on failure.
+    // Entry awaits the original promise. A live quality change can keep drawing if it fails.
     void this.ready.catch(() => { if (generation === this.generation) this.prepared = true; });
     return this.ready;
   }

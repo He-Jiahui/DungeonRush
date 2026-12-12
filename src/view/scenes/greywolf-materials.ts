@@ -1,5 +1,6 @@
 ﻿import * as THREE from 'three';
 import { requestMaterial } from '../warmupWorkers';
+import { track } from './assets';
 import type { Settings } from '../../core/types';
 
 interface BakedSet {
@@ -67,7 +68,7 @@ export class GreyWolfMaterials {
     const size=set.divisor ? Math.max(256,(compact?512:1024)/set.divisor) : set.originalSize;
     if(set.size===size)return;
     set.size=size;
-    const job=this.read(set,size);
+    const job=track(this.read(set,size));
     this.pending.add(job);
     job.then(() => this.pending.delete(job), error => {
       this.pending.delete(job);

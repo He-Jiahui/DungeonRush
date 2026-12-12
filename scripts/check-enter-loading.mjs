@@ -10,6 +10,7 @@ if (proof) await mkdir(proof, { recursive: true });
 const browser = await chromium.launch({ channel: 'chrome', args: ['--enable-unsafe-swiftshader'] });
 try {
   const page = await browser.newPage({ locale: 'zh-CN', viewport: { width: 1280, height: 720 } });
+  page.setDefaultTimeout(180000);
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));
   page.on('console', msg => { if (msg.type() === 'error') errors.push(msg.text()); });
@@ -78,9 +79,9 @@ try {
   console.log('Run Again: guarded entry returned to the intro with the same spec.');
 
   // Obsolete dungeon links now fall back to an installed dungeon. Leave it
-  // before the detail pass starts, then exercise a failure after the first draw.
+  // during loading, then exercise a failure after the first draw.
   await page.goto(new URL('?autostart=mage&dungeon=invalid', url).href);
-  await page.locator('.dr-enter').waitFor();
+  await page.waitForFunction(() => document.querySelector('#game').dataset.detail === 'loading');
   const fallback = await page.evaluate(() => window.__omGame.getState().run?.dungeon);
   assert.ok(fallback && fallback !== 'invalid');
   await page.evaluate(() => window.__omGame.sendAction('hub'));

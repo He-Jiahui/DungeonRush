@@ -2120,6 +2120,11 @@ export interface LookStatus {
   vegetation: { blades: number; plants: number } | null;
 }
 
+export type SceneProgress = (
+  phase: 'layout' | 'assets' | 'lighting' | 'render' | 'gpu' | 'ready',
+  percent: number, done?: number, total?: number,
+) => void;
+
 export interface IView {
   graphicsRecommendation?(): { device: string; quality: Settings['quality']; fps: 30 | 60 | 90 };
   setResolutionScale?(scale: number): void;
@@ -2129,12 +2134,12 @@ export interface IView {
   /** create renderer, scene, camera rig, post-processing */
   init(canvas: HTMLCanvasElement, settings: Settings): void;
   /** build (or tear down, when null) the dungeon scene for a session */
-  setSession(session: ISessionView | null, preview?: boolean, progressive?: boolean): void;
+  setSession(session: ISessionView | null, preview?: boolean): void;
   prewarmPreview?(ids: readonly string[]): Promise<void> | undefined;
   /** Restart an editor take in the identical seeded layout, retaining the compiled scene. */
   rewindPreview?(session: ISessionView, changedTake?: boolean): void;
   setPreviewCamera?(position: {x:number;y:number;z:number}, target: {x:number;y:number;z:number}): void;
-  entryReady?(): Promise<void> | undefined;
+  entryReady?(progress?: SceneProgress): Promise<void> | undefined;
   /** feed sim events from the ticks stepped this frame (spawn VFX, shake, floating numbers…) */
   handleEvents(events: SimEvent[]): void;
   /** apply mouse-look to the camera rig */

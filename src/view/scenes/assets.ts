@@ -7,7 +7,18 @@ const texturePacks=new Map(Object.entries(routeTextures).flatMap(([id,names])=>n
 // Textures belong to the session; the browser may cache the source bytes across runs.
 const maps = new WeakMap<Disposer, Map<string, THREE.Texture>>();
 const pending = new Set<Promise<unknown>>();
-export function track<T>(job: Promise<T>): Promise<T> {
+// Only jobs registered while building this scene belong to its entry barrier.
+// The editor can still wait for all pending previews via sceneryReady().
+let building: Promise<unknown>[] | undefined;
+export function collectSceneAssets(build: () => void) {
+  const previous = building;
+  const jobs: Promise<unknown>[] = [];
+  building = jobs;
+  try { build(); } finally { building = previous; }
+  return jobs;
+}
+export function track<T>(job: Promise<T>, required = true): Promise<T> {
+  if (required) building?.push(job);
   pending.add(job);
   job.then(
     () => pending.delete(job),

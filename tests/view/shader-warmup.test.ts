@@ -43,6 +43,7 @@ test('native links drain in bounded batches and restore the backend on failure',
   }
   const backend = new Backend();
   const waits: number[] = [];
+  const linked: number[] = [];
   await linkNativeBatch({backend}, async () => {
     backend.createRenderPipeline(-1, null);
     assert.deepEqual(done, [-1]);
@@ -51,9 +52,10 @@ test('native links drain in bounded batches and restore the backend on failure',
       backend.createRenderPipeline(i, links);
       if (links.length) { waits.push(links.length); await Promise.all(links); }
     }
-  });
+  }, count => linked.push(count));
   assert.deepEqual(waits, [8, 8]);
   assert.equal(done.length, 20);
+  assert.deepEqual(linked, Array.from({length: 19}, (_, i) => i + 1));
   assert.equal(Object.hasOwn(backend, 'createRenderPipeline'), false);
   await assert.rejects(linkNativeBatch({backend}, async () => {
     backend.createRenderPipeline(20, []);
