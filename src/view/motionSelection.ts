@@ -39,6 +39,7 @@ export function selectMotion(clip: Clip, weapon: string, style: MotionStyle, loo
     return 'raise';
   }
   const strike = physical.get(clip);
+  if (strike === 'bash' || strike === 'kick') return strike;
   if (look?.heal) return look.ground ? 'spellGround' : 'spellWard';
   if (weapon === 'bow' && (look?.projectile || authored === 'bow' || strike === 'bow')) return 'bow';
   if (strike && look?.clipExplicit && !['bow', 'toss'].includes(strike)) {
