@@ -8,7 +8,7 @@ import {BLUEPRINTS} from '../run/dungeons';
 import {summonInspector} from './summonInspector';
 import {volumeEditor} from './volumeEditor';
 import {statusPage} from '../objects/statusPage';
-import {allStatuses} from '../core/registry';
+import {allStatuses,getStatus,hasStatusDef} from '../core/registry';
 import {statusName} from '../ui/content';
 import {statusAssets,readStatusAsset,storeStatusAsset} from '../objects/statusLibrary';
 import { installFlowPanel } from './flowPanel';
@@ -26,7 +26,9 @@ import {formationEditor,type Formation} from './formation';
 import { contentBrowser, chooseAsset, dialogPage, command, dropRef, refKey, type AssetEntry, type AssetRef } from './contentBrowser';
 import { assetLinks } from './assetLinks';
 import { units } from '../objects/install';
-import { iconArt } from '../ui/iconArt';
+import { iconArt, statusArtId } from '../ui/iconArt';
+import { glyph, skillGlyphDef, symbol } from '../ui/glyphs';
+import { illustration } from '../ui/astraArt';
 import { modelPage,leaveModelPage } from './modelPage';
 import { ITEM_BASES,equipmentTemplates } from '../data/items';
 import { gearPage } from '../objects/gearPage';
@@ -1772,8 +1774,31 @@ async function copyMotion(id:string,name:string){
     finally{dst.dispose();}
   }finally{src.dispose();}
 }
+function referenceName(r:AssetRef){
+  if(!r.id)return;
+  if(r.kind==='fx')return fxObject(r.id)?.name??parts[r.id as keyof typeof parts];
+  if(r.kind==='skill')return (drafts.get(r.id)??baseline.get(r.id))?.display?.name??(definition(r.id)&&abilityName(definition(r.id)));
+  if(r.kind==='status'&&hasStatusDef(r.id))return statusName(r.id);
+  if(r.kind==='battle')return battles.get(r.id)?.name;
+}
 function studioIcon(r:AssetRef){
-    if(r.kind==='skill')return iconArt((drafts.get(r.id)??baseline.get(r.id))?.display?.iconAsset??'skill.'+r.id,definition(r.id).icon??'◇');
+    if(r.kind==='status'&&hasStatusDef(r.id))return iconArt(statusArtId(statusAssets.get(r.id)?.base??r.id),getStatus(r.id).icon??'✦');
+    if(r.kind==='scene'||r.kind==='dungeon'){
+      const scene=r.kind==='scene'?r.id:worldContent().dungeons.find(d=>d.id===r.id)?.stages[0];
+      const source=worldContent().scenes.find(s=>s.id===scene)?.source??(scene?.startsWith('scene:')?scene.slice(6):undefined);
+      if(source)return illustration('route.'+source,'',true)??undefined;
+    }
+    if(r.kind==='battle'){
+      const event=battles.get(r.id)?.effect.type;
+      const marks={damage:'arc',heal:'bloom',status:'sigil',projectile:'bolt',shield:'shield',hitVolume:'ring',zone:'ring',dash:'dash'} as const;
+      return glyph(symbol(marks[event as keyof typeof marks]??'burst','#cfad78'),battles.get(r.id)?.name??r.id,32);
+    }
+    if(r.kind==='skill'){
+      const def=definition(r.id);
+      if(!def)return;
+      const art=(drafts.get(r.id)??baseline.get(r.id))?.display?.iconAsset??'skill.'+r.id;
+      return iconArt(art,()=>glyph(skillGlyphDef(def),abilityName(def),32));
+    }
     if(r.kind==='gear')return iconArt(gearIconId(r.id),ITEM_BASES.find(v=>v.id===r.id)?.icon??'◇');
     if(['fx','motion','unit','model'].includes(r.kind)){
       const img=document.createElement('img');img.alt='';img.draggable=false;
@@ -1847,7 +1872,7 @@ const drawer=contentBrowser({entries:assetEntries,open:openAsset,starred:r=>star
     if((r.kind==='motion'&&(editableMotion||hasNativeMotion(r.id)))||['model','gear','skill','unit','fx'].includes(r.kind))actions.push(['删除',()=>removeAsset(r)]);
     actions.push([starred(refKey(r))?'取消收藏':'收藏',()=>{favorite(refKey(r));refresh();}]);menu(ev,actions);
   }});
-configureReferences({open:openAsset,locate:drawer.locate,icon:studioIcon});
+configureReferences({open:openAsset,locate:drawer.locate,icon:studioIcon,name:referenceName});
 document.addEventListener('dr-model-source',e=>{
   const {id,source}=(e as CustomEvent<{id:string;source:string}>).detail,record=modelRecords.get(id);
   if(!record?.source)return;

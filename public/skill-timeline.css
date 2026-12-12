@@ -1459,3 +1459,46 @@ body[data-page=status]>main{display:none}body[data-page=status] #assetPageHost{d
 .behavior-node{padding:6px 0 6px 8px;border-left:2px solid #4975a8;margin:6px 0}.behavior-node>div{margin:4px 0 6px 6px;border-top:1px solid var(--border)}
 body:is([data-page=scene],[data-page=dungeon])>main{display:none}body:is([data-page=scene],[data-page=dungeon]) #assetPageHost{display:block;overflow:auto}.world-editor{max-width:1440px;margin:auto;padding:10px}.world-editor>header,.world-editor nav{display:flex;align-items:center;gap:8px}.world-editor>header{justify-content:space-between}.world-columns{display:grid;grid-template-columns:minmax(240px,1.4fr) minmax(300px,1fr);gap:12px;align-items:start}.scene-map{position:sticky;top:0;background:#15191f;padding:6px}.scene-map canvas{display:block;width:100%;max-height:66vh;image-rendering:pixelated}.world-editor fieldset{min-width:0;margin:8px 0;padding:8px;border:1px solid var(--border)}.world-editor label{display:grid;grid-template-columns:minmax(100px,1fr) minmax(100px,1fr);gap:8px;align-items:center;margin:4px 0}.world-editor input,.world-editor select{min-width:0;width:100%}.world-editor input[type=checkbox]{width:auto;justify-self:start}.world-editor nav [aria-pressed=true]{background:#20598c}
 .data-inspector.studio-dialog{width:min(920px,94vw);max-height:88vh;overflow:auto}.data-inspector footer{position:sticky;top:0;background:var(--toolbar);z-index:1;display:flex;justify-content:flex-end;gap:8px;padding:6px}.data-field{display:grid;grid-template-columns:minmax(70px,.65fr) minmax(140px,2fr) auto auto;align-items:start;gap:4px;margin:3px 0}.data-field:has(>details){display:block}.data-field:has(>details)>span{display:none}.data-children{border-left:1px solid var(--border);padding:2px 0 2px 10px}.data-inspector summary{padding:5px;cursor:pointer}.data-inspector textarea{width:100%;height:54vh;font:13px monospace}.data-inspector output{color:#f5af73}.data-inspector :is(input,select){min-width:0}.data-inspector button{min-height:22px}
+
+/* Asset reference fields and their type-constrained browser. */
+button.reference-summary {
+  width:100%; min-width:0; min-height:28px; padding:3px 5px; text-align:left;
+  background:#191919; border:1px solid #414141; border-radius:3px;
+}
+button.reference-summary:is(:hover,:focus-visible,[aria-expanded=true]),
+.asset-reference.compact button.reference-summary:is(:hover,:focus-visible,[aria-expanded=true]) {border-color:#579acb;background:#202b34}
+.reference-text {display:block; min-width:0; flex:1; overflow:hidden}
+.reference-text strong,.reference-text code {text-overflow:ellipsis;white-space:nowrap;overflow:hidden}
+.reference-summary .dr-art {display:grid;place-items:center;width:40px;height:40px;flex:none;background-repeat:no-repeat}
+.reference-chevron {margin-left:auto;padding:3px 2px;color:#a9b7c3}
+.reference-picker.asset-picker {
+  position:fixed; inset:auto; margin:0; width:min(368px,calc(100vw - 16px));
+  max-height:calc(100dvh - 16px); padding:0; overflow:hidden; border:1px solid #555b61; border-radius:5px;
+  background:#222426;color:#e2e5e8;box-shadow:0 10px 32px #000b;
+}
+.reference-picker[open] {display:flex;flex-direction:column}
+.reference-picker::backdrop {background:transparent}
+.reference-picker header {flex:none;min-height:34px;margin:0;padding:5px 8px 5px 12px;background:#2b2d30;border-bottom:1px solid #151618}
+.reference-picker header h2 {margin:0;padding:0;background:none;font-size:12px;color:#eceff1}
+.reference-picker header .picker-close {width:23px;height:23px;padding:0;border:0;color:#bac1c8;font-size:16px;background:transparent}
+.reference-picker .picker-filter {display:flex;align-items:center;gap:7px;padding:8px;background:#242629}
+.reference-picker .picker-kind {flex:none;padding:3px 7px;color:#e0e5e9;border-left:3px solid var(--asset-color,#8cabbc);background:#36393d;border-radius:2px}
+.reference-picker input[type=search] {flex:1;width:auto;min-height:27px;margin:0;background:#151719;border:1px solid #505760;border-radius:3px;padding:3px 7px}
+.reference-picker input[type=search]:focus {outline:1px solid #4884b2;outline-offset:0}
+.reference-picker .pick-list {display:block;min-height:0;max-height:324px;overflow:auto;overscroll-behavior:contain;background:#1e2022;scrollbar-gutter:stable}
+.reference-picker .picker-window {box-sizing:border-box}
+.reference-picker .pick-list button {display:flex;align-items:center;gap:10px;height:54px;min-height:54px;padding:4px 10px;border:0;border-bottom:1px solid #303235;border-radius:0;text-align:left;background:transparent}
+.reference-picker .pick-list button.active {background:#283a49;box-shadow:inset 2px 0 #5c9ccf}
+.reference-picker .pick-list button:hover {background:#374a59}
+.picker-info {flex:1;min-width:0;display:grid;gap:2px}
+.picker-info :is(strong,small) {overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.picker-info strong {font-weight:550;font-size:12px;color:#e6ebef}
+.picker-info small {font-size:10px;color:#a3aab0}
+.picker-thumb {width:48px;height:42px;flex:none;display:grid;place-items:center;overflow:hidden;position:relative;background:#151719;border:1px solid #393c40;border-bottom:2px solid var(--asset-color,#77848b);border-radius:2px}
+.picker-thumb::before {content:attr(data-fallback);position:absolute;color:#a6b4bd;font-size:11px}
+.picker-thumb.has-art::before {display:none}
+.picker-thumb img,.picker-thumb canvas {display:block;width:100%;height:100%;object-fit:contain;position:relative}
+.picker-thumb img:not([src]) {visibility:hidden}
+.picker-thumb .dr-art {display:grid;place-items:center;position:relative;width:34px;height:34px;background-repeat:no-repeat;font-size:20px}
+.picker-check {color:#8dc6f1;font-weight:600}.picker-empty {padding:18px;text-align:center;color:#b1bac0}
+.reference-picker footer {flex:none;margin:0;padding:4px 10px;border-top:1px solid #34383c;background:#27292b;color:#aeb6bc;font-size:10px}
