@@ -234,7 +234,7 @@ export class PlayerHud {
       flag(s.el, 'is-poor', (def.cost ?? 0) > p.resource + 1e-6);
       flag(s.el, 'is-locked', a.lockout > 0);
       flag(s.el, 'is-cc', cc);
-      flag(s.el, 'is-active', acting !== '' && s.ids.includes(acting));
+      flag(s.el, 'is-active', this.ctx.app.input.selectedSlot === s.key || (acting !== '' && s.ids.includes(acting)));
       if (s.pips.length) {
         // pips lit = chain steps already landed; the finisher pip glows when it is next
         const next = p.comboNext && p.comboTimer > 0 ? s.ids.indexOf(def.id) : -1;

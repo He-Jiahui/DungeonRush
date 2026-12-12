@@ -90,7 +90,6 @@ export class PauseScreen {
           onclick: () => {
             ctx.sfx('confirm');
             app.setPaused(false);
-            app.input.capture();
           },
         }, tr('pause.resume')),
         h('button', { class: 'dr-btn', type: 'button', onclick: () => this.go('settings') }, tr('pause.settings')),

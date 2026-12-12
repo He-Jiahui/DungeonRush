@@ -137,6 +137,13 @@ export function buildSettings(ctx: UiCtx, opts: { allowReset: boolean; openFolio
       'fieldset',
       { class: 'dr-set-group' },
       h('legend', null, tr('settings.cameraControls')),
+      h('div', {class:'dr-set-row'},
+        h('span', {class:'dr-set-label'}, tr('settings.areaTargeting'), h('small', null, tr('settings.areaTargetingHint'))),
+        choiceStrip<'auto'|'manual'>(ctx, {
+          kind:'segments', key:'areaTargeting', label:tr('settings.areaTargeting'), value:s().areaTargeting ?? 'auto',
+          options:[{value:'auto',label:tr('settings.areaAuto')},{value:'manual',label:tr('settings.areaManual')}],
+          onPick:areaTargeting=>app.updateSettings({areaTargeting}),
+        }).el),
       slider(SLIDERS.mouseSensitivity),
       toggle('invertY'),
       slider(SLIDERS.fov),

@@ -24,7 +24,7 @@ try {
     page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
     await page.goto(origin + '/?autostart=paladin&dungeon=dg.steppe&seed=242');
     await page.locator('.dr-enter').click();
-    await page.waitForFunction(() => !!document.pointerLockElement);
+    await page.waitForFunction(() => window.__omGame.getState().inputActive && !document.pointerLockElement);
     const capture = async tag => {
       const sample = await page.evaluate(() => {
         const text = sel => document.querySelector(sel)?.innerText ?? '';
@@ -86,7 +86,7 @@ try {
       await page.setViewportSize({ width: 1280, height: 720 });
       await page.goto(origin + '/?autostart=paladin&dungeon=dg.emberfall&seed=242');
       await page.locator('.dr-enter').click();
-      await page.waitForFunction(() => !!document.pointerLockElement);
+      await page.waitForFunction(() => window.__omGame.getState().inputActive && !document.pointerLockElement);
       // Walking straight through the yard skips its optional pledge and starts the real Causeway.
       await walk('w', 'z', 57.5, 1);
       await page.waitForFunction(() => document.querySelector('.dr-interact-prompt').textContent.includes('泄渣阀'), null, { timeout: 10000 });

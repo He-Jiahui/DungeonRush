@@ -4,17 +4,24 @@
  * (hit-stop, high refresh rates) and nothing double-fires on frames with two ticks.
  */
 import { angleDiff, vclampLen, vdist, yawDir, yawTo } from '../core/math';
-import type { AimState, ControlState, ReplicatedEntity, ISessionView, SlotKey, Vec2, ResolvedShape, IView } from '../core/types';
-import {groundFootprint,groundPoint} from '../core/groundCast';
+import type { AbilityDef, AimState, ControlState, ReplicatedEntity, ISessionView, SlotKey, Vec2, ResolvedShape, IView } from '../core/types';
+import { areaSkill, groundFootprint, groundPoint } from '../core/groundCast';
 
 const LOCK_RANGE = 32;
+
+function placementPoint(session: ISessionView, def: AbilityDef, aim: AimState) {
+  const player = session.player, origin = player.pos, cursor = aim.cursorPoint ?? aim.point;
+  if (def.targeting === 'ground') return groundPoint(session.world, origin, def.range, cursor);
+  const delta = vclampLen({x:cursor.x-origin.x, z:cursor.z-origin.z}, def.range || LOCK_RANGE);
+  return {x:origin.x+delta.x, z:origin.z+delta.z};
+}
 
 export class PlayerControl {
   private interact=false;
   private jump=false;
   private pending: string[] = [];
   private lockId: number | null = null;
-  private aiming: SlotKey | null = null;
+  private padAim: SlotKey | null = null;
   private points = new Map<string,Vec2>();
   preview: ResolvedShape | null = null;
 
@@ -25,7 +32,7 @@ export class PlayerControl {
 
   /** call on frames where the player is not in control: drops queued presses (the target lock is kept) */
   idle(): void {
-    this.aiming = null;
+    this.padAim = null;
     this.preview = null;
     this.points.clear();
     this.interact=false;
@@ -34,15 +41,15 @@ export class PlayerControl {
   }
 
   /** call once per rendered frame */
-  readFrame(session:ISessionView, ctl:ControlState, view:IView):void {
+  readFrame(session:ISessionView, ctl:ControlState, view:Pick<IView,'look'|'getAim'|'setGroundPreview'>):void {
     let dx=0,dy=0;
     const snapshots = ctl.slotEdges?.map(edge=>{
       view.look(edge.dx-dx,edge.dy-dy,0);
       dx=edge.dx;dy=edge.dy;
-      return view.getAim();
+      return view.getAim(edge.click);
     });
     view.look(ctl.lookX-dx,ctl.lookY-dy,ctl.zoom);
-    this.frame(session,ctl,view.getAim(),snapshots);
+    this.frame(session,ctl,view.getAim(ctl.cursor),snapshots);
     view.setGroundPreview?.(this.preview);
   }
 
@@ -55,10 +62,11 @@ export class PlayerControl {
     // camera-right on the ground plane for a Y-up right-handed world: forward × up
     const right = { x: -fwd.z, z: fwd.x };
     it.move = vclampLen({ x: fwd.x * ctl.moveY + right.x * ctl.moveX, z: fwd.z * ctl.moveY + right.z * ctl.moveX }, 1);
-    it.aimYaw = aim.yaw;
-    it.aimPoint = aim.point;it.cursorPoint=aim.cursorPoint??aim.point;
+    const point = aim.cursorPoint ?? aim.point;
+    it.aimYaw = aim.cursorPoint && vdist(p.pos, point) > .05 ? yawTo(p.pos, point) : aim.yaw;
+    it.aimPoint = it.cursorPoint = point;
 
-    if (ctl.lockTarget) this.lockId = this.pickLock(session, aim, this.lockId);
+    if (ctl.lockTarget) this.lockId = this.pickLock(session, it.aimYaw, this.lockId);
     const locked = this.lockId !== null ? session.world.getEntity(this.lockId) : undefined;
     if (!locked || !locked.alive || vdist(locked.pos, p.pos) > LOCK_RANGE * 1.25) this.lockId = null;
     it.targetId = this.lockId;
@@ -69,23 +77,37 @@ export class PlayerControl {
     }
 
     this.preview=null;
-    if (!p.alive) {this.idle();return;}
-    const edges=ctl.slotEdges ?? ctl.pressed.map(slot=>({slot,down:true}));
+    if (!p.alive || p.downed) {this.idle();return;}
+    const edges=ctl.slotEdges ?? ctl.pressed.map(slot=>({slot,down:true,click:undefined}));
     for (const [index,edge] of edges.entries()) {
       const id=p.loadout[edge.slot], def=p.abilities.find(a=>a.def.id===id)?.def;
-      if (def?.targeting==='ground') {
-        if (edge.down) this.aiming=edge.slot;
-        else if (this.aiming===edge.slot) {
-          this.points.set(def.id,groundPoint(session.world,p.pos,def.range,(snapshots?.[index]??aim).point));
+      const atClick = snapshots?.[index] ?? aim;
+      if (edge.click && def) {
+        const point = placementPoint(session, def, atClick);
+        if (!ctl.autoArea && areaSkill(def, edge.slot)) {
+          this.points.set(def.id, point);
+        } else if (this.lockId === null && vdist(p.pos, point) > .05) {
+          it.aimYaw = yawTo(p.pos, point);
+          it.aimPoint = point;
+        }
+        this.queue(p,edge.slot);
+      } else if (def && !ctl.autoArea && areaSkill(def, edge.slot)) {
+        if (edge.down) this.padAim=edge.slot;
+        else if (this.padAim===edge.slot) {
+          this.points.set(def.id,placementPoint(session,def,{yaw:atClick.yaw,point:atClick.point}));
           this.queue(p,edge.slot);
-          this.aiming=null;
+          this.padAim=null;
         }
       } else if (edge.down) this.queue(p,edge.slot);
     }
-    if(this.aiming && !ctl.held[this.aiming]) this.aiming=null;
-    if(this.aiming) {
-      const def=p.abilities.find(a=>a.def.id===p.loadout[this.aiming!])?.def;
-      if(def?.targeting==='ground')this.preview=groundFootprint(def,p.pos,groundPoint(session.world,p.pos,def.range,aim.point));
+    if (this.padAim && !ctl.held[this.padAim]) this.padAim = null;
+    const selected = ctl.targeting ?? this.padAim;
+    if (selected) {
+      const def = p.abilities.find(a => a.def.id === p.loadout[selected])?.def;
+      if (def && areaSkill(def, selected)) {
+        const point = placementPoint(session, def, ctl.targeting ? aim : {yaw:aim.yaw, point:aim.point});
+        this.preview = groundFootprint(def, p.pos, point);
+      }
     }
     // holding the basic button keeps the chain going
     if (ctl.held.basic && !ctl.pressed.includes('basic') && p.abilities.find(a=>a.def.id===p.loadout.basic)?.def.targeting!=='ground') this.queue(p, 'basic');
@@ -116,12 +138,12 @@ export class PlayerControl {
   }
 
   /** Tab: lock the hostile nearest to the aim direction; pressing again cycles to the next best, then clears */
-  private pickLock(session: ISessionView, aim: AimState, current: number | null): number | null {
+  private pickLock(session: ISessionView, yaw: number, current: number | null): number | null {
     const p = session.player;
     const scored = session.world
       .hostiles()
       .filter((h) => vdist(h.pos, p.pos) <= LOCK_RANGE && session.world.lineOfSight(p.pos, h.pos))
-      .map((h) => ({ id: h.id, score: Math.abs(angleDiff(aim.yaw, yawTo(p.pos, h.pos))) * 12 + vdist(h.pos, p.pos) }))
+      .map((h) => ({ id: h.id, score: Math.abs(angleDiff(yaw, yawTo(p.pos, h.pos))) * 12 + vdist(h.pos, p.pos) }))
       .sort((a, b) => a.score - b.score);
     if (scored.length === 0) return null;
     if (current === null) return scored[0].id;

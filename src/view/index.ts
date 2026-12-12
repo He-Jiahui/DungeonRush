@@ -8,7 +8,7 @@ import {nativeUnsungVale} from './scenes/unsung-vale';
 import {nativeCastingArena} from './scenes/casting-arena';
 import {LootBeams} from './loot';
 import * as THREE from 'three';
-import type { AimState, ReplicatedEntity, ISessionView, IView, LookStatus, Settings, SimEvent, Vec2 } from '../core/types';
+import type { AimState, CursorPosition, ReplicatedEntity, ISessionView, IView, LookStatus, Settings, SimEvent, Vec2 } from '../core/types';
 import { ActorManager } from './actors';
 import { CombatMarks } from './combatMarks';
 import { Atmosphere, installAtmosphere } from './atmosphere';
@@ -45,9 +45,8 @@ const spellSamplesFor = (dungeonId?: string) =>
 
 class View implements IView {
   private lens=new SkillLens();
-  private cursorNdc:THREE.Vector2|null=null;
+  private readonly cursorNdc = new THREE.Vector2();
   private readonly cursorRay=new THREE.Raycaster();
-  private readonly trackCursor=(e:PointerEvent)=>{const rect=this.canvas?.getBoundingClientRect();if(rect&&rect.width&&rect.height)this.cursorNdc=new THREE.Vector2((e.clientX-rect.left)/rect.width*2-1,1-(e.clientY-rect.top)/rect.height*2);};
   constructor(private native?: NativeFrame) {}
   private referenceScene: GreyWolfScene | null = null;
   private standaloneScene: StandaloneScene | null = null;
@@ -147,7 +146,7 @@ class View implements IView {
   };
 
   init(canvas: HTMLCanvasElement, settings: Settings): void {    if (this.renderer) this.dispose();
-    this.canvas = canvas;canvas.addEventListener('pointermove',this.trackCursor);
+    this.canvas = canvas;
     // applyQuality resizes during initialization. Start it at the layout size before
     // the renderer can write its temporary 1px dimensions into the canvas style.
     this.width = canvas.clientWidth || canvas.width || 1;
@@ -276,7 +275,7 @@ class View implements IView {
     clearTimeout(this.hubWarmTimer);
     this.hubLoadout = '';
     this.lens.clear();
-    this.preview=null;
+    this.setGroundPreview(null);
     this.teardownSession();
     this.editorScene = preview;
     this.session = session;
@@ -477,7 +476,7 @@ class View implements IView {
   rewindPreview(session: ISessionView, changedTake = false): void {
     this.session = session;
     this.lens.clear();
-    this.preview = null;
+    this.setGroundPreview(null);
     this.fx?.rewindPreview(session.world, session.playerId);
     this.quarks?.clear();
     if (changedTake) this.looks.clear();
@@ -520,17 +519,38 @@ class View implements IView {
     this.previewFocus.copy(target);
   }
   private readonly previewRim = new THREE.Color(0xdbfff0);
-  setGroundPreview(shape: import('../core/types').ResolvedShape | null) { this.preview = shape; }
+  setGroundPreview(shape: import('../core/types').ResolvedShape | null) {
+    if (this.canvas && !!shape !== !!this.preview) this.canvas.style.cursor = shape ? 'crosshair' : '';
+    this.preview = shape;
+  }
 
-  getAim(): AimState {
+  getAim(cursor?: CursorPosition): AimState {
     const p = this.session?.player.pos ?? { x: 0, z: 0 };
     if (!this.rig) return { yaw: 0, point: { ...p } };
     const aim=this.referenceScene?.camera?.aim(p)??this.rig.getAim(p);
-    const ground=this.dungeon?.ground??this.entry?.ground;
-    if(!this.cursorNdc||document.pointerLockElement||!ground)return aim;
-    this.cursorRay.setFromCamera(this.cursorNdc,this.rig.camera);const ray=this.cursorRay.ray;
-    for(let t=.1;t<120;t+=.3){const v=ray.at(t,_v);if(v.y<=ground(v.x,v.z))return {...aim,cursorPoint:{x:v.x,z:v.z}};}
-    return aim;
+    const ground = this.dungeon?.ground ?? this.entry?.ground;
+    if (!cursor || !this.canvas || !ground) return aim;
+    const rect = this.canvas.getBoundingClientRect();
+    if (!rect.width || !rect.height) return aim;
+    this.cursorNdc.set(2 * (cursor.x - rect.left) / rect.width - 1, 1 - 2 * (cursor.y - rect.top) / rect.height);
+    this.cursorRay.setFromCamera(this.cursorNdc, this.rig.camera);
+    const ray = this.cursorRay.ray;
+    // Intersect the rendered floor, never blades or characters. Refine the
+    // first crossing so the cursor doesn't jump between steps on a slope.
+    for (let t = .3; t < 120; t += .3) {
+      ray.at(t, _v);
+      if (_v.y > ground(_v.x, _v.z)) continue;
+      let lo = t - .3, hi = t;
+      for (let i = 0; i < 7; i++) {
+        const mid = (lo + hi) / 2;
+        ray.at(mid, _v);
+        if (_v.y > ground(_v.x, _v.z)) lo = mid;
+        else hi = mid;
+      }
+      break;
+    }
+    // Above the horizon, preserve the cursor bearing and let skill range clamp it.
+    return {...aim, cursorPoint: {x:_v.x, z:_v.z}};
   }
 
   private setShadowHalf(half: number): void {
@@ -862,7 +882,6 @@ class View implements IView {
     this.scene.remove(this.hemi, this.key, this.key.target, this.fxRoot);
     this.fx = this.actors = this.decals = this.add = this.norm = this.quarks = this.glyphs = this.bars = this.numbers = this.overlay = this.lib = null;
     if (this.canvas) {
-      this.canvas.removeEventListener('pointermove',this.trackCursor);
       this.canvas.removeEventListener('webglcontextlost', this.onLost);
       this.canvas.removeEventListener('webglcontextrestored', this.onRestored);
     }

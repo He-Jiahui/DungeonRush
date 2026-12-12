@@ -894,7 +894,7 @@ export const SLOT_KEYS: readonly HeritageSlot[] = ['basic', 'heavy', 'a1', 'a2',
 /** what an entity wants to do this tick — written by input (player) or a Brain (AI), consumed by the sim */
 export interface Intent {
   cursorPoint?:Vec2;
-  /** Explicit ground casts keep their confirmed point while waiting in the input buffer. */
+  /** Mouse-confirmed skills and gamepad ground casts retain their point in the input buffer. */
   placements?: { abilityId: string; point: Vec2 }[];
   interact?: boolean;
   jump?:boolean;
@@ -1372,7 +1372,7 @@ export type UseCheck = 'ok' | 'cooldown' | 'cost' | 'busy' | 'cc' | 'range' | 'n
 
 // ───────────────────────────── world API ─────────────────────────────
 
-export interface AimInput { placement?: boolean; yaw?: number; point?: Vec2 | null; targetId?: number | null }
+export interface AimInput { automatic?: boolean; placement?: boolean; yaw?: number; point?: Vec2 | null; targetId?: number | null }
 export type TallySignal =
   | { type: 'damage'; srcId: number | null; targetId: number; dealt: number; absorbed: number; overkill: number; crit: boolean; killed: boolean; abilityId?: string; statusId?: string; absorbs?: { srcId: number | null; abilityId?: string; amount: number }[] }
   | { type: 'heal'; srcId: number | null; targetId: number; healed: number; overheal: number; crit: boolean; hot?: boolean; abilityId?: string; statusId?: string }
@@ -1661,6 +1661,7 @@ export interface RoleProgress {
 }
 export interface Settings {
   companionLead?: 'auto'|'follow';
+  areaTargeting?: 'auto'|'manual';
   enemySigns?: 'all'|'elite'|'off';
   folioEntries?: 'found'|'all';
   bindMode?: 'classic'|'numbers'|'hybrid'|'custom';
@@ -2035,11 +2036,17 @@ export interface AimState {
   point: Vec2;
 }
 
+/** Position in browser viewport CSS pixels, independent of render resolution. */
+export interface CursorPosition { x: number; y: number }
+
 export type InputAction = 'move' | 'look' | 'zoom' | 'lockTarget' | 'pause' | 'jump' | 'interact' | 'tallyView' | 'tallyMode' | 'tallyPrevious' | 'tallySpan';
 
 /** raw per-frame control state gathered by the input module */
 export interface ControlState {
-  slotEdges?: {slot: SlotKey; down: boolean; dx: number; dy: number}[];
+  autoArea?: boolean;
+  cursor?: CursorPosition;
+  targeting?: SlotKey;
+  slotEdges?: {slot: SlotKey; down: boolean; dx: number; dy: number; click?: CursorPosition}[];
   jump?:boolean;
   tallyAction?: 'view' | 'next' | 'previous' | 'span';
   /** camera-relative: x = strafe right (+1) / left (−1), y = forward (+1) / back (−1) */
@@ -2063,13 +2070,15 @@ export interface IInput {
   applySettings?(settings:Settings):void;
   attach(target: HTMLElement): void;
   detach(): void;
-  /** true while the pointer is locked / gameplay input is live */
+  /** true while gameplay input is live */
   readonly active: boolean;
-  /** request pointer lock (must be called from a user gesture) */
+  readonly selectedSlot?: SlotKey;
+  readonly usingMouse?: boolean;
+  /** enable gameplay while leaving the system cursor free */
   capture(): void;
   release(): void;
   /** read and clear edge-triggered state */
-  consume(): ControlState;
+  consume(player?: ReplicatedEntity): ControlState;
   /** human-readable key label for a slot, e.g. 'LMB', 'Q', 'Space' */
   label(slot: SlotKey): string;
   /** human-readable label for a non-ability control, e.g. 'W A S D', 'Mouse', 'Wheel', 'Tab', 'Esc' */
@@ -2122,7 +2131,7 @@ export interface IView {
   /** apply mouse-look to the camera rig */
   look(dx: number, dy: number, zoom: number): void;
   /** current aim derived from the camera */
-  getAim(): AimState;
+  getAim(cursor?: CursorPosition): AimState;
   /** render one frame. realDt = wall-clock seconds; simDt = scaled game seconds this frame (0 while hit-stopped / paused); alpha = interpolation 0..1 between sim ticks */
   render(realDt: number, simDt: number, alpha: number, present?: boolean): void;
   resize(width: number, height: number): void;

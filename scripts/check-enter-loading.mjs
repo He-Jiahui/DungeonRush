@@ -63,7 +63,7 @@ try {
   assert.equal(await loading.isVisible(), false);
   await screenshot('03-intro');
   await page.locator('.dr-enter').click();
-  await page.waitForFunction(() => !!document.pointerLockElement);
+  await page.waitForFunction(() => window.__omGame.getState().inputActive && !document.pointerLockElement);
   assert.ok(await page.locator('.dr-hud').isVisible());
   await screenshot('04-hud');
   console.log('Chinese entry: loading at click and first frame; duplicate refused; chosen party reached the playable HUD.', JSON.stringify(run.specId));

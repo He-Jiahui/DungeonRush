@@ -67,7 +67,7 @@ export const defaultTally = (): import('../core/types').TallyPreferences => ({sh
 export function defaultSettings(): Settings {
   return {
     companionLead:'auto',enemySigns:'all',folioEntries:'found',
-    bindMode: 'classic',
+    bindMode: 'classic', areaTargeting: 'auto',
     masterVolume: 0.8,
     sfxVolume: 0.9,
     musicVolume: 0.6,
@@ -265,6 +265,7 @@ function sanitizeSettings(v: unknown): Settings {
   }
   return {
     ...readBindSettings(v),
+    areaTargeting: v.areaTargeting === 'manual' ? 'manual' : 'auto',
     companionLead:v.companionLead==='follow'?'follow':'auto',enemySigns:v.enemySigns==='elite'||v.enemySigns==='off'?v.enemySigns:'all',folioEntries:v.folioEntries==='all'?'all':'found',
     tally,
     masterVolume: num(v.masterVolume, d.masterVolume, 0, 1),

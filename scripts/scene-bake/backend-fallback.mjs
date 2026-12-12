@@ -43,14 +43,14 @@ export async function checkFallback(browser, origin) {
     const result = await page.evaluate(() => {
       const canvas = document.querySelector('#game');
       return {backend:canvas.dataset.renderer, original:canvas === window.probe.original,
-        locked:document.pointerLockElement === canvas, destroyed:window.probe.destroyed,
+        active:window.__omGame.getState().inputActive && !document.pointerLockElement, destroyed:window.probe.destroyed,
         adapters:window.probe.adapters, objective:window.__omGame.getState().run.objective};
     });
     assert.equal(result.backend,'webgl2',mode);
     assert.equal(result.original,mode !== 'after-claim',mode);
     assert.equal(result.destroyed,Number(mode === 'after-claim'),mode);
     assert.equal(result.adapters,Number(['no-adapter','no-device','after-claim'].includes(mode)),mode);
-    assert.ok(result.locked && result.objective,`${mode}: ${JSON.stringify(result)}`);
+    assert.ok(result.active && result.objective,`${mode}: ${JSON.stringify(result)}`);
     assert.deepEqual(errors,[]);
     console.log(mode,result);
     await page.close();

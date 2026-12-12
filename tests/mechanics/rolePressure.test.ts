@@ -95,17 +95,17 @@ test('a serialized LAN seat sees the same marked frame and actionable slot; the 
   const {createSession}=await import('../../src/game/session'),{newProfile}=await import('../../src/meta/profile');
   const {Writer,wireLayout,stringify,parse}=await import('../../src/net/replicate'),{NetSession}=await import('../../src/net/netSession');
   const host=createSession({dungeonId:'dg.emberfall',depth:3,seed:265,role:'tank',partyMode:'party',autoplay:false},newProfile()),w=host.world,p=host.player;
-  const crusher=w.hostiles().find(e=>e.tier==='elite'&&e.abilities.some(a=>a.def.id===DIRGE))!;crusher.brain=null;
+  const crusher=w.spawnEnemy('mob.ember.crusher',w.nearestWalkable(pos(p.pos.x+.6,p.pos.z+2),1),{inCombat:true,abilities:[DIRGE]});crusher.brain=null;
   for(const e of w.party())e.brain=null;
-  w.teleport(crusher,w.nearestWalkable(pos(p.pos.x+.6,p.pos.z+2),crusher.radius));
   const boss=w.spawnEnemy('boss.vharn',w.nearestWalkable(pos(p.pos.x+1,p.pos.z+5),1),{inCombat:true});boss.brain=null;
   const marked=w.party().find(m=>m.role==='healer')!;assert.ok(w.tryUseAbility(boss,WEAK_LINK,{targetId:marked.id}));assert.ok(w.tryUseAbility(crusher,DIRGE,{targetId:p.id}));
   p.intent.targetId=crusher.id;
   const writer=new Writer(),replica=new NetSession(host.options,p.id,wireLayout(w.layout));
   const sync=()=>{replica.apply(parse(stringify(writer.snap(host,w.drainEvents()))));replica.player.intent.targetId=p.intent.targetId;};
-  const facts=(s: typeof host | typeof replica)=>{const r=readCombat(s);return {marked:[...r.marked],lanes:r.lanes.map(l=>l?.caster.id),slot:r.call?.slot,enemy:r.call?.target.id};};
+  const facts=(s: typeof host | typeof replica)=>{const r=readCombat(s,undefined,true);return {marked:[...r.marked],lanes:r.lanes.map(l=>l?.caster.id),slot:r.call?.slot,enemy:r.call?.target.id};};
   sync();assert.deepEqual(facts(replica),facts(host));assert.deepEqual(facts(host),{marked:[marked.id],lanes:[boss.id,crusher.id],slot:'heavy',enemy:crusher.id});
-  assert.ok(w.tryUseAbility(p,'tank.slam',{targetId:crusher.id}));for(let i=0;i<18;i++)w.step(SIM_DT);
+  p.intent.use=['tank.slam'];for(let i=0;i<18;i++)w.step(SIM_DT);
+  assert.equal(crusher.action,null);
   sync();assert.deepEqual(facts(replica),facts(host));assert.equal(facts(replica).enemy,undefined);assert.deepEqual(facts(replica).marked,[marked.id]);
 });
 

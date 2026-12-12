@@ -30,7 +30,7 @@ npm run serve -- --static   # serves dist/ on localhost:4173 and the LAN
 ```
 
 `npm install` may print an "install scripts" notice for esbuild on recent npm versions; the build works without approving it.
-Click **Enter the Dungeon**, then **Click to enter** on the intro card (this captures the mouse).
+Click **Enter the Dungeon**, then **Click to enter** on the intro card.
 
 
 ### Local Pages build
@@ -48,20 +48,21 @@ Use `BASE=/ npm run smoke:pages` to test the same build at the site root.
 | Action | Keyboard / mouse | Gamepad |
 |---|---|---|
 | Move | W A S D | Left stick |
-| Camera / aim | Mouse (pointer lock) · wheel to zoom | Right stick |
-| Basic attack chain (hold to keep swinging) | Left mouse | RT |
+| Camera / aim | Move cursor to aim · left-drag to turn · wheel to zoom | Right stick |
+| Basic attack chain | Left click when no skill is selected | Hold RT |
 | Heavy ability | Right mouse | LT |
 | Skills 1–4 (Classic layout) | Q / E / R / X | X / Y / RB / LB |
 | Ultimate | F | Left-stick click |
 | Spec utility (move, guard, ward or mend) | Left Shift | B |
 | Jump over low ground attacks | Space | A |
 | Lock / cycle / clear target | Tab | Right-stick click |
-| Pause (also releases the mouse) | Esc | Start |
+| Pause | Esc when no skill is selected | Start |
 
 In Settings → Controls, choose Classic, Numbers (`1/2/3/4`, `5`, `Shift`), Hybrid (`1/2/3/Q`, `F`, `E`), or Custom. These keys activate the four skills, ultimate and spec utility. Space jumps in every preset. Time the jump so the low attack passes while you are airborne.
 
-Attacks go where the camera aims, with light aim assist toward enemies near the crosshair; Tab hard-locks a target.
-Hold a ground-targeted skill to preview its footprint and release to confirm. A quick tap confirms immediately. The input buffer retains that point while you turn the camera. Gamepad support has been exercised with simulated inputs.
+Single-target abilities always pick a unit automatically. **Settings → Camera & Controls → Area targeting** defaults to **Auto**. Healing areas prioritize missing health and allies covered. Damage areas consider enemy coverage, active casts, bosses and the current target.
+
+In **Manual**, press an area skill to preview its footprint, move the cursor and left-click to confirm. Right-click or Esc cancels. Left-drag turns the camera and keeps the preview open. On gamepad, hold the area skill to preview and release to confirm. Tab hard-locks a target for regular attacks. Gamepad support has been exercised with simulated inputs.
 
 ## How a run works
 
@@ -196,7 +197,7 @@ node scripts/shots-view.mjs --set moonwake --quality low                        
 | Requirement | Status |
 |---|---|
 | Skills / ability casting with hit feel and presentation | ✅ wind-up → release → recovery, telegraphs, hit-stop, trauma shake, flashes, knockback/stagger, damage numbers, VFX and sampled/synthesized SFX |
-| Third-person camera and controls | ✅ orbit camera with wall collision, pointer-lock mouse look, aim assist, target lock |
+| Third-person camera and controls | ✅ orbit camera with wall collision, free cursor, drag to turn, automatic targeting, target lock |
 | Instances / dungeons | ✅ three seeded dungeons, eight spaces each; one is an open-air, multi-level instance |
 | Timed death challenge | ✅ Seal timer, death penalties, death limit, wipes and checkpoints |
 | Co-op and/or dynamic difficulty, plus complete solo | ✅ AI-companion party, true Solo mode, adaptive director · optional five-seat co-op with the local LAN server |
@@ -220,7 +221,7 @@ npm run check        # typecheck + test + build
   autoplay AI plays every founding class through all three dungeons, in Party and in Solo mode, and must defeat the
   final boss (`tests/integration/botRun.test.ts`); the seven added classes get the same full runs as the player and as
   AI companions (`tests/integration/classRuns.test.ts`; `DR_CLASSRUN_SEED=<n>` re-runs that table on another seed).
-- `npm run playtest` starts a run by clicking the real UI, moves with real key presses under pointer lock, checks pause,
+- `npm run playtest` starts a run by clicking the real UI, moves with real key presses, checks free-cursor aiming and pause,
   the lose path, a bot-played full dungeon through all boss phases to the win screen, the runtime self-tests
   (`window.__omGame.runSelfTests()`, including an `environmentLook` check that fog, height mist, environment light,
   tone curve, sky and vegetation are in effect for the dungeon on screen) and that there are no console errors. It then picks each added class and its
