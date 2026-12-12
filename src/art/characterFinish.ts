@@ -343,9 +343,10 @@ export function dressShard({ vertices, facets }: ReturnType<typeof shardFacets>,
       if (!bevel && !low) v.lerp(f.center, 0.1).addScaledVector(n, 0.009);
       const at = pos.length / 3;
       pos.push(...v.toArray());
-      uv.push(...surfaceUV(10, 0.5 + 0.43 * (Math.abs(n.x) > 0.7 ? v.z : v.x), 0.5 + v.y * 0.63));
+      // Cell 14 is untinted in the colour atlas and carries a mineral relief, not leather.
+      uv.push(...surfaceUV(14, 0.5 + 0.43 * (Math.abs(n.x) > 0.7 ? v.z : v.x), 0.5 + v.y * 0.63));
       const c = bevel ? rim : face,
-        gain = dyeGain(10);
+        gain = bevel ? 1.15 : .86;
       col.push(c.r * gain, c.g * gain, c.b * gain);
       cache.set(id, at);
       return at;

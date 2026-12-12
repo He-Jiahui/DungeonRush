@@ -44,6 +44,7 @@ export function surfaceUniforms() {
   return {
     uBreak:{value:0},uSurface: { value: new THREE.Vector4() },
     uFinish: { value: new THREE.Vector4() },
+    uGround: { value: new THREE.Color(.24, .21, .19) },
     uMotion: { value: new THREE.Vector4() },
     uGrain: { value: grain() },
     uFrostMap: { value: null as THREE.Texture | null }, uFrostReady: { value: 0 },
@@ -67,7 +68,7 @@ export function patchSurface(
       }`,
   );
   shader.fragmentShader = shader.fragmentShader
-    .replace('#include <common>', '#include <common>\n' + common + ' uniform sampler2D uGrain,uFrostMap; uniform float uFrostReady;')
+    .replace('#include <common>', '#include <common>\n' + common + ' uniform vec3 uGround; uniform sampler2D uGrain,uFrostMap; uniform float uFrostReady;')
     .replace(
       '#include <color_fragment>',
       `#include <color_fragment>
@@ -121,7 +122,7 @@ export function patchSurface(
     .replace(
       '#include <emissivemap_fragment>',
       `#include <emissivemap_fragment>
-      float edge=pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),3.);
+      float edge=pow(1.-clamp(dot(nonPerturbedNormal,normalize(vViewPosition)),0.,1.),3.);
       vec3 accent=uRimColor;
       if(skin>=2.)accent+=skin==3.?vec3(.52,.68,.74):skin==4.?mix(vec3(.52,.04,.008),vec3(.99,.76,.33),h*h):vec3(.17,.14,.32);
       if(uFinish.y>0.)accent+=uFinish.y==1.?vec3(.59,.62,.70):vec3(.34,.36,.40);

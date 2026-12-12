@@ -6,6 +6,7 @@ import {sourceModel} from '../objects/modelCatalog';
 import {poseBaked} from '../objects/retargetMotion';
 import {axes as importedAxes,liveClips as activeClips,clipTime as startTime,phaseTime as actionTime} from '../timeline/axis';
 import { applyPaintedSurface } from '../art/paintedSurface';
+import { characterRelief, floorBounce } from './characterRelief';
 import { axisPose, BeastMotion, CharacterMotion } from './characterMotion';
 import { ClothMotion } from './cloth';
 import { ActorContour, contourBudget, contourPigment, type ContourMode } from './actorContour';
@@ -38,7 +39,7 @@ const _s = new THREE.Vector3();
 
 function rimMaterial(rim: THREE.Color, uniforms: ReturnType<typeof surfaceUniforms>, bodyCeiling:THREE.IUniform): THREE.MeshStandardMaterial {
   const mat = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: false, roughness: 0.78, metalness: 0.025, alphaHash: true });
-  mat.userData.paintedActor=true;
+  mat.userData.paintedActor={surface:uniforms.uSurface.value,ground:uniforms.uGround.value,rim,bodyCeiling};
   mat.userData.contour={value:.55};
   const uRim = { value: rim };
   mat.onBeforeCompile = (shader) => {
@@ -54,13 +55,13 @@ function rimMaterial(rim: THREE.Color, uniforms: ReturnType<typeof surfaceUnifor
       'uniform float uBodyCeiling; uniform float uContour;\n' +
       shader.fragmentShader.replace(
         '#include <opaque_fragment>',
-        `float ink=(1.-smoothstep(.035,.28,abs(dot(normalize(normal),normalize(vViewPosition)))))*uContour;
+        `float ink=(1.-smoothstep(.035,.28,abs(dot(nonPerturbedNormal,normalize(vViewPosition)))))*uContour;
          outgoingLight=mix(outgoingLight,diffuseColor.rgb*.16,ink*.82);
          outgoingLight*=min(1.,uBodyCeiling/max(.001,dot(outgoingLight,vec3(.2126,.7152,.0722))));
          #include <opaque_fragment>`,
       );
   };
-  mat.customProgramCacheKey = () => 'dr-actor-painted-light-bands';
+  mat.customProgramCacheKey = () => 'dr-actor-relief';
   return mat;
 }
 
@@ -144,7 +145,7 @@ export class ActorView {
   lastStepPhase = 0;
   stepped = false;
 
-  constructor(e: ReplicatedEntity, tpl: RigTemplate, fresh: boolean, private readonly frost?: () => ArtMap, paint?: THREE.Texture) {
+  constructor(e: ReplicatedEntity, tpl: RigTemplate, fresh: boolean, private readonly frost?: () => ArtMap, paint?: THREE.Texture, relief?: THREE.Texture) {
     this.id = e.id;
     this.definitionId = e.classKey ?? e.defId;
     this.socketOffsets=unitObject(this.definitionId)?.sockets;
@@ -176,6 +177,7 @@ export class ActorView {
     } else this.rim.setHex(e.visual.glow ?? e.visual.secondary).multiplyScalar(0.18);
     this.mat = rimMaterial(this.rim, this.uniforms, this.bodyCeiling);
     if (paint) this.mat.map=paint; // procedural fittings share the atlas; plain pieces already sample its white cell
+    if (relief) this.mat.normalMap=relief;
     this.body = new THREE.SkinnedMesh(tpl.body, this.mat);
     this.body.castShadow = true;
     this.body.receiveShadow = true;
@@ -765,10 +767,12 @@ export class ActorManager {
   readonly views = new Map<number, ActorView>();
   private readonly artOwner = new Disposer();
   private paint?:THREE.Texture;
+  private relief?:THREE.DataTexture;
   private actorPaint():THREE.Texture {
     if(!this.paint){
       this.paint=this.artOwner.add(new THREE.TextureLoader().load('./actors/character-paint.webp'));
       this.paint.colorSpace=THREE.SRGBColorSpace;
+      this.paint.anisotropy=2;
     }
     return this.paint;
   }
@@ -901,7 +905,9 @@ export class ActorManager {
       this.seen.add(e.id);
       let v = this.views.get(e.id);
       if (!v) {
-        v = new ActorView(e, this.lib.get(e.visual,e.defId,e.classKey,this.low), this.started && e.team === 'hostile', this.frost,this.actorPaint());
+        const relief = this.low ? undefined : this.relief ??= this.artOwner.add(characterRelief());
+        v = new ActorView(e, this.lib.get(e.visual,e.defId,e.classKey,this.low), this.started && e.team === 'hostile', this.frost,this.actorPaint(),relief);
+        v.uniforms.uGround.value.copy(floorBounce(world.layout.theme.floor));
         v.mat.userData.contour.value=this.contour;
         this.views.set(e.id, v);
         this.parent.add(v.group);

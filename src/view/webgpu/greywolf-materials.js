@@ -1,5 +1,6 @@
 import { MeshBasicNodeMaterial, MeshStandardNodeMaterial } from 'three/webgpu';
-import { abs, cameraProjectionMatrix, cameraViewMatrix, clamp, diffuseColor, dot, float, max, mix, normalGeometry, normalView, normalWorld, output, positionGeometry, positionViewDirection, positionWorld, reference, smoothstep, texture, transformNormalToView, uniform, uv, varying, vec2, vec3, vec4, wgslFn } from 'three/tsl';
+import { abs, cameraProjectionMatrix, cameraViewMatrix, clamp, dot, max, mix, normalGeometry, normalWorld, positionGeometry, positionWorld, smoothstep, texture, transformNormalToView, uniform, varying, vec2, vec3, vec4, wgslFn } from 'three/tsl';
+import { actorMaterial } from './actor-material';
 import skyModules from './generated/greywolf-sky.json';
 
 const skySun = wgslFn(skyModules.sun.wgsl);
@@ -78,30 +79,7 @@ function groundMaterial(source,u) {
 }
 
 export function greywolfMaterial(source, object) {
-  if(source.userData.paintedActor){
-    const material=standard(source);
-    material.map=source.map;
-    material.emissive=source.emissive;
-    material.opacityNode=reference('opacity','float',source);
-    material.roughness=.87;
-    if(source.map){
-      // The original paint atlas reserves individual cells for plate, chain, leather and cloth.
-      const cell=uv().clamp(0,.99999).mul(vec2(4,8)).floor();
-      const tile=cell.x.add(float(7).sub(cell.y).mul(4));
-      const plate=tile.equal(9),chain=tile.equal(12),metal=plate.or(chain);
-      const pigment=dot(diffuseColor.rgb,vec3(.2126,.7152,.0722));
-      material.roughnessNode=metal.select(mix(chain.select(.68,.60),chain.select(.55,.48),smoothstep(.12,.7,pigment)),
-        tile.equal(10).select(.67,tile.equal(11).or(tile.equal(17)).or(tile.equal(22)).select(.91,.82)));
-      material.metalnessNode=plate.select(.65,chain.select(.50,source.metalness));
-    }
-    // Blend the lit diffuse with its hand-painted albedo before adding specular and hit emission.
-    material.backdropNode=diffuseColor.rgb.mul(.88);
-    material.backdropAlphaNode=float(.42);
-    const strength=uniform(.55).onRenderUpdate(()=>source.userData.contour?.value??.55);
-    const edge=smoothstep(.035,.28,abs(dot(normalView,positionViewDirection))).oneMinus().mul(strength).mul(.82);
-    material.outputNode=vec4(mix(output.rgb,diffuseColor.rgb.mul(.16),edge),output.a);
-    return material;
-  }
+  if(source.userData.paintedActor)return actorMaterial(source);
   if(source.name==='gw_sky' || source.name==='gw_sky_env')return skyMaterial(source);
   if(source.name==='gw_ground' && object.userData.gw?.uniforms)return groundMaterial(source,object.userData.gw.uniforms);
   const uniforms=source.userData.gw?.uniforms;
