@@ -62,8 +62,15 @@ export const rulesFingerprint = (revision = RULES_REVISION) =>
 declare const DUNGEONRUSH_RULES_HASH: string | undefined;
 declare const DUNGEONRUSH_CATALOG_HASH: string | undefined;
 const hash = typeof DUNGEONRUSH_RULES_HASH === 'string' ? DUNGEONRUSH_RULES_HASH : rulesFingerprint();
+// These two device preferences are never sent as network messages. Preserve the v12 catalog.
+function sharedLabels(labels: object) {
+  const shared: Record<string,unknown> = {...labels};
+  delete shared['settings.controllerRumble'];
+  delete shared['settings.controllerRumbleHint'];
+  return shared;
+}
 export const catalogFingerprint = (english: object = en) =>
-  hashString(JSON.stringify([english, zhCN, contentManifest()]))
+  hashString(JSON.stringify([sharedLabels(english), {...zhCN,ui:sharedLabels(zhCN.ui)}, contentManifest()]))
     .toString(16)
     .padStart(8, '0');
 const catalogs = typeof DUNGEONRUSH_CATALOG_HASH === 'string' ? DUNGEONRUSH_CATALOG_HASH : catalogFingerprint();

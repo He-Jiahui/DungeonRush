@@ -233,6 +233,29 @@ test('detach removes every listener', () => {
   assert.equal(win.count() + doc.count() + canvas.count(), 0);
 });
 
+test('rumble requires opt-in and a live pad, limits bursts and tolerates unavailable hardware',()=>{
+  const {input,pads,win,tick}=rig();
+  const pulses:GamepadEffectParameters[]=[],resets:number[]=[];
+  const pad={connected:true,mapping:'standard',axes:[0,-1,0,0],buttons:[],vibrationActuator:{
+    playEffect(_type:string,params:GamepadEffectParameters){pulses.push(params);return Promise.reject(new Error('not allowed'));},
+    reset(){resets.push(1);return Promise.resolve('complete');},
+  }};
+  const hit={type:'damage',srcId:1,targetId:2,feel:'large',school:'physical',pos:{x:1,z:1},amount:10,absorbed:0,crit:false,killed:false} as const;
+  pads.push(pad);input.consume();input.feedback([hit],1);
+  input.applySettings({controllerRumble:true});
+  input.feedback([{...hit,pulseIndex:0},{...hit,dot:true},{...hit,srcId:3}],1);
+  assert.equal(pulses.length,0);
+  input.feedback([hit,{...hit,killed:true}],1);input.feedback([hit],1);
+  assert.equal(pulses.length,1);assert.equal(pulses[0].duration,72);
+  win.fire('blur');tick(200);input.feedback([hit],1);
+  assert.equal(resets.length,1);assert.equal(pulses.length,1);
+  win.fire('focus');input.applySettings({controllerRumble:true,reduceMotion:true});input.feedback([hit],1);
+  assert.equal(pulses.length,1);
+  input.applySettings({controllerRumble:true});input.feedback([hit],1);
+  pad.connected=false;input.consume();tick(200);input.feedback([hit],1);
+  assert.equal(pulses.length,2);assert.equal(resets.length,2);
+});
+
 test('gamepad: stick moves, triggers fire slots, labels follow the last device', () => {
   const { input, pads, tick } = rig();
   assert.equal(input.label('basic'), 'LMB');

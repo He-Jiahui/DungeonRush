@@ -28,6 +28,19 @@ export function reactionWeight(hit: ContactFeedback, resistant: boolean): number
   return (hit.killed ? 1.2 : base + (hit.crit ? .13 : 0)) * (resistant ? .35 : 1);
 }
 
+/** Only one transient per presented batch. A local direct hit wins over its field or cleave. */
+export function strongestContact(events: readonly SimEvent[], playerId: number) {
+  let selected: Extract<SimEvent,{type:'damage'}> | undefined;
+  let score = 0;
+  for (const ev of events) {
+    if (ev.type !== 'damage' || ev.primary === false || ev.feel === 'none' ||
+        (ev.srcId !== playerId && ev.targetId !== playerId)) continue;
+    const weight = reactionWeight(ev,false);
+    if (weight > score) { selected = ev; score = weight; }
+  }
+  return selected;
+}
+
 export function contactSeconds(hit: ContactFeedback, playerId: number): number {
   if (hit.amount <= 0 || hit.dot || hit.pulseIndex !== undefined || hit.primary === false) return 0;
   const f = TUNING.feel;

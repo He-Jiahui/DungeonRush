@@ -317,6 +317,7 @@ class App implements IApp {
     if (session && batch.length) {
       this.view.handleEvents(batch);
       this.audio.handleEvents(batch, session);
+      if (!this._paused && !session.options.autoplay) this.input.feedback?.(batch,session.playerId);
     }
     this.view.setResolutionScale?.((settings.resolutionScale??1)*this.frameBudget.scale);
     this.view.render(this.renderReal,this.renderSim,alpha);

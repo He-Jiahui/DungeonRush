@@ -1687,6 +1687,7 @@ export interface Settings {
   numberMode?: 'mine'|'all'|'key'|'off';
   fxDensity?: 'full'|'focus'|'essential';
   reduceMotion?: boolean;
+  controllerRumble?: boolean;
   /** FOV degrees */
   fov: number;
 }
@@ -2061,6 +2062,7 @@ export interface ControlState {
 
 export interface IInput {
   applySettings?(settings:Settings):void;
+  feedback?(events:readonly SimEvent[],playerId:number):void;
   attach(target: HTMLElement): void;
   detach(): void;
   /** true while the pointer is locked / gameplay input is live */

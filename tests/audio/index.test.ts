@@ -22,6 +22,25 @@ test('createAudio is a silent no-op under node (no AudioContext)', () => {
   });
 });
 
+test('one material transient per draw, pitch rotation and a protected music duck',()=>{
+  const session = createSession({dungeonId:'dg.emberfall',depth:1,classKey:'mage',role:'dps',partyMode:'solo',seed:242},newProfile());
+  const target=session.world.hostiles()[0];
+  const layers:string[]=[],pitches:number[]=[],ducks:number[]=[];
+  const audio=createAudio({...createEngine(),ready:true,play(){return true;},impactDuck(db){ducks.push(db);}},(a,source)=>{
+    if(a.key.startsWith('contact.')){layers.push(source);pitches.push(a.pitch);}
+  });
+  const hit={type:'damage',srcId:session.playerId,targetId:target.id,feel:'large',school:'physical',pos:target.pos,amount:10,absorbed:0,crit:false,killed:false} as const;
+  target.visual={...target.visual,surface:{skin:'stone'}};
+  audio.handleEvents(Array(240).fill(hit),session);
+  audio.handleEvents([hit],session);
+  assert.deepEqual(layers,['arrow_hit_stone','arrow_hit_stone']);
+  assert.notEqual(pitches[0],pitches[1]);assert.deepEqual(ducks,[3]);
+  audio.handleEvents([{...hit,dot:true},{...hit,primary:false},{...hit,pulseIndex:0}],session);
+  audio.applySettings({...newProfile().settings,quality:'low'});
+  audio.handleEvents([hit],session);
+  assert.equal(layers.length,2);
+});
+
 test('short windups keep their onset but only sustained casts start the fading bed', () => {
   const session = createSession({ dungeonId: 'dg.emberfall', depth: 1, classKey: 'mage', role: 'dps', partyMode: 'solo', seed: 242 }, newProfile());
   const cues: string[] = [];

@@ -1,5 +1,6 @@
 import { createAudio as createEngine, type SourceAudio } from '../../assets/greywolf/audio.js';
 import { yawDir } from '../core/math';
+import { strongestContact } from '../game/feel';
 import type { IAudio, ISessionView, Vec2 } from '../core/types';
 import { groundY } from '../view/ground';
 import { sourceCue } from './greywolfCues';
@@ -17,12 +18,14 @@ export function createAudio(engine: SourceAudio = createEngine(),
   let music: MusicState = 'menu';
   const director = new MusicDirector();
   const actions: SoundAction[] = [];
+  let layers = true, variation = 0, duckLeft = 0;
   const charging = new Map<number, ReturnType<SourceAudio['loop']>>();
 
   function attach(session: ISessionView | null) {
     if (session === previous) return;
     for (const handle of charging.values()) handle.stop();
     charging.clear();
+    variation = duckLeft = 0;
     previous = session;
     context = session && sessionSoundCtx(session, newSelectState());
     const id = session?.options.dungeonId;
@@ -39,6 +42,7 @@ export function createAudio(engine: SourceAudio = createEngine(),
   return {
     unlock() { engine.unlock(); },
     applySettings(settings) {
+      layers = settings.quality !== 'low' && settings.fxDensity !== 'essential';
       engine.setVolume({ master: settings.masterVolume, sfx: settings.sfxVolume, music: settings.musicVolume });
     },
     setMusic(name) {
@@ -53,8 +57,28 @@ export function createAudio(engine: SourceAudio = createEngine(),
       attach(session);
       actions.length = 0;
       for (const event of events) selectSounds(event, context!, actions);
+      const hit = strongestContact(events,session.playerId);
+      if (hit) {
+        const heavy = hit.feel === 'large' || hit.crit || hit.killed;
+        if (layers && (heavy || hit.feel === 'medium')) {
+          const visual=session.world.getEntity(hit.targetId)?.visual;
+          const skin=visual?.surface?.skin;
+          const material = skin === 'stone' || visual?.archetype === 'golem' ? 'stone'
+            : skin?.startsWith('ghost') ? 'spirit' : hit.absorbed > 0 || visual?.weapon?.startsWith('shield') ? 'metal' : 'body';
+          const pitch = [1,.956,1.036,.982][variation++ % 4];
+          actions.push({kind:'play',key:`contact.${material}`,gain:heavy ? .47 : .28,pitch:pitch*(heavy ? .92 : 1),
+            pos:hit.targetId===session.playerId ? null : hit.pos, simTick:hit.simTick,simTime:hit.simTime,castId:hit.castId});
+        }
+        if (heavy && !duckLeft && !actions.some(a=>a.kind==='duck')) {
+          engine.impactDuck(3,.11);
+          duckLeft = .22;
+        }
+      }
       for (const action of mergePlays(actions)) {
-        if (action.kind === 'duck') engine.impactDuck(-action.spec.db, action.spec.hold);
+        if (action.kind === 'duck') {
+          engine.impactDuck(-action.spec.db, action.spec.hold);
+          duckLeft = Math.max(duckLeft,action.spec.hold);
+        }
         else if (action.kind === 'stopCast') stopCast(action.id);
         else {
           const options = { pos: action.pos ? position(action.pos, session) : undefined, gain: action.gain, pitch: action.pitch };
@@ -72,6 +96,7 @@ export function createAudio(engine: SourceAudio = createEngine(),
       }
     },
     update(seconds, session) {
+      duckLeft = Math.max(0,duckLeft-seconds);
       if (!engine.ready) return;
       attach(session);
       if (session) {

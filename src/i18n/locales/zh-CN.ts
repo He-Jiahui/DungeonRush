@@ -1318,6 +1318,8 @@ export const zhCN = {
     "settings.invertCameraY": "反转镜头纵轴",
     "settings.mouseUpLooksDown": "鼠标向上移动时视角向下",
   'settings.reduceMotion': '减少动态效果',
+  'settings.controllerRumble': '手柄振动',
+  'settings.controllerRumbleHint': '命中时短暂振动。开启减少动态效果时关闭。',
   'settings.reduceMotionHint': '缩短数字移动距离并关闭放大动画。',
   'settings.fxDensity': '战斗特效',
   'settings.mode.mine': '我的',

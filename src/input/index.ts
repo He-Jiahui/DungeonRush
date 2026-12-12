@@ -1,4 +1,6 @@
 import { t as tr } from '../i18n';
+import { strongestContact, reactionWeight } from '../game/feel';
+import type { SimEvent } from '../core/types';
 import { EQUIPPED_SLOTS, type Settings } from '../core/types';
 import { bindingsFor, type BindMap } from './bindings';
 import type { ControlState, IInput, InputAction, SlotKey } from '../core/types';
@@ -15,6 +17,7 @@ interface Target {
   removeEventListener(type: string, fn: Listener, opts?: EventListenerOptions | boolean): void;
 }
 interface PadLike {
+  vibrationActuator?: Pick<GamepadHapticActuator,'playEffect'|'reset'> | null;
   connected: boolean;
   mapping: string;
   axes: readonly number[];
@@ -49,13 +52,40 @@ function browserEnv(): InputEnv {
 export class Input implements IInput {
   private bindings: BindMap = KEY_BINDINGS;
   private jump=false;
-  applySettings(settings:Pick<Settings,'bindMode'|'customBinds'>):void {
+  private rumble = false;
+  private actuator?: PadLike['vibrationActuator'];
+  private nextRumble = 0;
+  private focused = true;
+  applySettings(settings:Pick<Settings,'bindMode'|'customBinds'|'controllerRumble'|'reduceMotion'>):void {
+    this.rumble = !!settings.controllerRumble && !settings.reduceMotion;
+    if (!this.rumble) this.stopRumble();
     const before = this.bindings, next = bindingsFor(settings);
     this.bindings = next; // Keep the preferred label even if only the order of aliases changed.
     if (before === next || (Object.keys(before).length === Object.keys(next).length &&
         Object.entries(next).every(([code, action]) => before[code] === action))) return;
     this.resetHeld();
     this.clearEdges();
+  }
+  private stopRumble(): void {
+    if (this.nextRumble) {
+      try { this.actuator?.reset().catch(()=>{}); } catch { /* disconnected */ }
+    }
+    this.nextRumble = 0;
+  }
+  feedback(events: readonly SimEvent[], playerId: number): void {
+    if (!this.rumble || !this.actuator || !this.padEngaged || this.lastDevice!=='pad' ||
+        !this.focused || !this.env || this.env.document.hidden) return;
+    const now = this.env.now();
+    if (now < this.nextRumble) return;
+    const hit = strongestContact(events,playerId);
+    if (!hit) return;
+    const weight = reactionWeight(hit,false);
+    this.nextRumble = now + 130;
+    try {
+      this.actuator.playEffect('dual-rumble',{
+        duration: Math.round(60*weight), weakMagnitude:.38*weight, strongMagnitude:.42*weight*weight,
+      }).catch(()=>{});
+    } catch { /* unsupported effect or device lost between poll and draw */ }
   }
   private env: InputEnv | null = null;
   private target: (Target & { requestPointerLock?: () => unknown }) | null = null;
@@ -119,7 +149,9 @@ export class Input implements IInput {
       if (this.active) e.preventDefault();
     });
     this.on(d, 'pointerlockchange', () => this.onLockChange());
-    this.on(w, 'blur', () => this.resetHeld());
+    this.focused = true;
+    this.on(w, 'focus', () => {this.focused=true;});
+    this.on(w, 'blur', () => {this.focused=false;this.resetHeld();});
     this.on(d, 'visibilitychange', () => this.resetHeld());
     if (env.layoutMap) {
       env.layoutMap().then((m) => {
@@ -138,6 +170,7 @@ export class Input implements IInput {
     this.resetHeld();
     this.clearEdges();
     this.env = null;
+    this.actuator = null;
     this.target = null;
     this.wasLocked = false;
     this.padEngaged = false;
@@ -275,6 +308,7 @@ export class Input implements IInput {
   }
 
   private resetHeld(): void {
+    this.stopRumble();
     this.pressUntil.clear();
     this.slotEdges.length = this.pressed.length = 0;
     this.moveOrder.forward = this.moveOrder.back = this.moveOrder.left = this.moveOrder.right = 0;
@@ -304,6 +338,10 @@ export class Input implements IInput {
         pad = p;
         break;
       }
+    }
+    if (this.actuator !== pad?.vibrationActuator) {
+      this.stopRumble();
+      this.actuator = pad?.vibrationActuator;
     }
     if (!pad) {
       this.padSlots.clear();

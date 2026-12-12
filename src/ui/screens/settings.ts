@@ -12,7 +12,7 @@ import { h } from '../dom';
 import { bindEditor } from './binds';
 
 type NumKey = 'masterVolume' | 'sfxVolume' | 'musicVolume' | 'shake' | 'mouseSensitivity' | 'fov';
-type BoolKey = 'threatProximity'|'reduceMotion' | 'reduceFlash' | 'invertY' | 'showDamageNumbers';
+type BoolKey = 'controllerRumble' | 'threatProximity'|'reduceMotion' | 'reduceFlash' | 'invertY' | 'showDamageNumbers';
 
 interface SliderSpec { key: NumKey; label: LabelKey; min: number; max: number; step: number; fmt: (v: number) => string; hint?: LabelKey }
 
@@ -28,6 +28,7 @@ const SLIDERS: Record<NumKey, SliderSpec> = {
 };
 
 const TOGGLES: Record<BoolKey, { label: LabelKey; hint: LabelKey }> = {
+  controllerRumble:{label:'settings.controllerRumble',hint:'settings.controllerRumbleHint'},
   threatProximity:{label:'hud.threatProximity',hint:'hud.threatHint'},
   reduceMotion:{label:'settings.reduceMotion',hint:'settings.reduceMotionHint'},
   reduceFlash: { label: 'settings.reduceFlashing', hint: 'settings.replacesScreenFlashesAndPulses' },
@@ -139,6 +140,7 @@ export function buildSettings(ctx: UiCtx, opts: { allowReset: boolean; openFolio
       h('legend', null, tr('settings.cameraControls')),
       slider(SLIDERS.mouseSensitivity),
       toggle('invertY'),
+      toggle('controllerRumble'),
       slider(SLIDERS.fov),
       slider(SLIDERS.shake),
     ),
