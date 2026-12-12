@@ -1,5 +1,6 @@
 import {unitObject} from '../../objects/catalog';
 import {sourceModel} from '../../objects/modelCatalog';
+import { sourceLivery } from '../../art/sourceLivery';
 import {dungeonEnvironments, foePresentation, poseSourceFoe, sourceFoe, sourceFocus} from './greywolf-foes';
 import * as THREE from 'three';
 import { sharedLibrary, type Costume, type SourceGfx, type SourceLevel, type SourceRig } from '../../../assets/greywolf/library';
@@ -70,6 +71,15 @@ export class GreyWolfScene {
   private readonly dungeonId:string;
   private readonly costume:Costume;
   private readonly model=new Map<ActorView,SourceRig>();
+  private readonly insignia=new WeakMap<SourceRig,THREE.Mesh|null>();
+  private readonly liveryFrustum=new THREE.Frustum();
+  private readonly liveryMatrix=new THREE.Matrix4();
+  private readonly liverySphere=new THREE.Sphere();
+  private releaseRig(rig:SourceRig) {
+    const trim=this.insignia.get(rig);
+    if(trim){trim.removeFromParent();trim.geometry.dispose();} // actor owns the borrowed material
+    this.insignia.delete(rig); rig.dispose();
+  }
   private readonly authoredBloom:number;
   private readonly cameraFill?:THREE.DirectionalLight;
   private readonly fillFloor:number;
@@ -183,6 +193,9 @@ export class GreyWolfScene {
   updateActors(actors:ActorManager,entities:Iterable<ReplicatedEntity>,dt:number) {
     this.syncDoors?.();
     this.shadowActors.length = 0;
+    let detailSlots=actors.guardLiveryBudget;
+    const camera=this.gfx.camera;
+    if(detailSlots)this.liveryFrustum.setFromProjectionMatrix(this.liveryMatrix.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse),camera.coordinateSystem);
     for(const e of entities) {
       const actor=actors.views.get(e.id);
       if(!actor)continue;
@@ -208,9 +221,16 @@ export class GreyWolfScene {
       }
       actor.body.visible=false;
       if(actor.glow)actor.glow.visible=false;
+      this.liverySphere.center.set(actor.x+this.offset.x,actor.chestY(),actor.z+this.offset.z);
+      this.liverySphere.radius=actor.topH()*.65;
+      const near=!actors.low && detailSlots>0 && this.liverySphere.center.distanceToSquared(camera.position)<18**2 && this.liveryFrustum.intersectsSphere(this.liverySphere);
+      if(near && !this.insignia.has(model))this.insignia.set(model,sourceLivery(model.joints.chest,actor.mat,
+        e.defId.includes('ember')?'forge':'guard',e.visual.secondary));
+      const trim=this.insignia.get(model);
+      if(trim){trim.visible=near && actor.group.visible;if(trim.visible)detailSlots--;}
       poseSourceFoe(model,actor,e,dt);
     }
-    for(const [actor,model] of this.model)if(actors.views.get(actor.id)!==actor){actor.clearNativeMotion();model.dispose();this.model.delete(actor);}
+    for(const [actor,model] of this.model)if(actors.views.get(actor.id)!==actor){actor.clearNativeMotion();this.releaseRig(model);this.model.delete(actor);}
   }
   setReducedFlash(reduced:boolean) {
     this.gfx.look.bloom = this.authoredBloom * (reduced ? .45 : 1);
@@ -256,7 +276,7 @@ export class GreyWolfScene {
     this.generation++;
     this.content.removeFromParent();
     this.content.position.set(0,0,0);
-    for(const [actor,rig] of this.model){actor.clearNativeMotion();rig.dispose();actor.body.visible=true;if(actor.glow)actor.glow.visible=true;}
+    for(const [actor,rig] of this.model){actor.clearNativeMotion();this.releaseRig(rig);actor.body.visible=true;if(actor.glow)actor.glow.visible=true;}
     this.model.clear();
     this.level?.dispose();
     if(this.fittings)this.library.disposeTree(this.fittings);

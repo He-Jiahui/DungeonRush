@@ -175,7 +175,7 @@ export class ActorView {
       this.rim.setHex(own).multiplyScalar(0.55);
     } else this.rim.setHex(e.visual.glow ?? e.visual.secondary).multiplyScalar(0.18);
     this.mat = rimMaterial(this.rim, this.uniforms, this.bodyCeiling);
-    if (paint && tpl.look) this.mat.map=paint;
+    if (paint) this.mat.map=paint; // procedural fittings share the atlas; plain pieces already sample its white cell
     this.body = new THREE.SkinnedMesh(tpl.body, this.mat);
     this.body.castShadow = true;
     this.body.receiveShadow = true;
@@ -782,6 +782,8 @@ export class ActorManager {
   private lastTick = -1;
   /** floor height lookup for the bound layout (flat until the view binds one) */
   private lowQuality=false;
+  // Shared with the modular guard bodies, whose visible skin lives in the source scene.
+  guardLiveryBudget=0;
   private contour = .55;
   setContour(mode: 'off'|'soft'|'strong' = 'soft'){
     this.contour=mode==='off'?0:mode==='strong'?1:.55;
@@ -793,6 +795,7 @@ export class ActorManager {
   private readonly contourCandidates: { actor: ActorView; entity: ReplicatedEntity; priority: number; distance: number }[] = [];
 
   updateContours(world: WorldView, player: ReplicatedEntity, camera: THREE.PerspectiveCamera, settings: Settings, scale: number) {
+    this.guardLiveryBudget = settings.quality === 'low' || scale <= .8 ? 0 : settings.quality === 'high' && scale >= .99 ? 6 : 3;
     const mode: ContourMode = settings.actorContour ?? 'soft';
     let budget = contourBudget(settings.quality, scale, mode);
     for (const outline of this.outlined) outline.hide();

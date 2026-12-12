@@ -51,6 +51,7 @@ export class ClothMotion {
     this.states = panels.map(panel => ({
       panel,
       points: panel.rest.map(() => new Vector3()),
+      targets: panel.rest.map(() => new Vector3()),
       previous: panel.rest.map(() => new Vector3()),
       previousPin: panel.rest.map(() => new Vector3()),
     }));
@@ -65,7 +66,7 @@ export class ClothMotion {
     if (!this.states.length) return;
     const scale = actor.scale.x;
     origin.setFromMatrixPosition(actor.matrixWorld);
-    const yaw = actor.rotation.y;
+    const yaw = actor.rotation.y, cy = Math.cos(yaw), sy = Math.sin(yaw);
     const turn = Math.atan2(Math.sin(yaw - this.lastYaw), Math.cos(yaw - this.lastYaw));
     const reset = !this.initialized || origin.distanceToSquared(this.lastOrigin) > Math.max(1.2, scale) ** 2 || Math.abs(turn) > 1.7;
     if (!reset && (!dt || frozen)) return;
@@ -86,14 +87,27 @@ export class ClothMotion {
         legEnds[side].setFromMatrixPosition(bones[knee].matrixWorld).lerp(legStarts[side], -.65);
       }
     }
-    for (const { panel, points, previous, previousPin } of this.states) {
+    for (const { panel, points, previous, previousPin, targets } of this.states) {
       const { anchor, rest, columns, links } = panel;
       toWorld.copy(bones[anchor].matrixWorld);
       toLocal.copy(toWorld).invert();
-      const shoulderHeight = toWorld.elements[13];
+      const shoulderHeight = toWorld.elements[13], m=toWorld.elements;
+      const upright=m[5]/Math.max(.001,Math.hypot(m[4],m[5],m[6]));
+      const sag=panel.kind==='cape'?Math.max(0,Math.min(1,(.93-upright)/.55)):0;
+      // Pins follow the animated shoulders. Lower rows tend toward world-down,
+      // not toward the spine's local down: a crouching brute must not carry a horizontal cape.
+      for (let i=0;i<rest.length;i++) {
+        targets[i].copy(rest[i]).applyMatrix4(toWorld);
+        if (!sag || i<columns) continue;
+        const col=i%columns,row=Math.floor(i/columns)/(panel.rows-1);
+        const dx=(rest[i].x-rest[col].x)*scale,dz=(rest[i].z-rest[col].z)*scale;
+        local.copy(targets[col]); local.x+=dx*cy+dz*sy; local.z+=dz*cy-dx*sy;
+        local.y+=(rest[i].y-rest[col].y)*scale;
+        targets[i].lerp(local,.80*row*sag);
+      }
       if (reset) {
         for (let i = 0; i < points.length; i++) {
-          points[i].copy(rest[i]).applyMatrix4(toWorld);
+          points[i].copy(targets[i]);
           previous[i].copy(points[i]);
           previousPin[i].copy(points[i]);
         }
@@ -113,8 +127,7 @@ export class ClothMotion {
           if (panel.kind === 'cape') point.addScaledVector(drag, (i / points.length) ** 2);
           point.y -= 8.2 * scale * STEP ** 2;
           // Keep the tailored silhouette while allowing the hem to lag behind.
-          local.copy(rest[i]).applyMatrix4(toWorld);
-          point.lerp(local, panel.kind === 'cape' ? .018 : .045);
+          point.lerp(targets[i], panel.kind === 'cape' ? .018 : .045);
         }
         for (let iteration = 0; iteration < 4; iteration++) {
           for (const { a, b, length, stiffness } of links) {
@@ -153,7 +166,11 @@ export class ClothMotion {
               }
             }
             point.y = Math.max(point.y, ground + .025 * scale);
-            if (panel.kind === 'cape') point.y = Math.min(point.y, Math.max(ground + .025 * scale, shoulderHeight + .18 * scale));
+            if (panel.kind === 'cape') {
+              const col=i%columns, drop=(rest[col].y-rest[i].y)*scale;
+              const limit=shoulderHeight+.18*scale;
+              point.y = Math.min(point.y,Math.max(ground+.025*scale,limit+sag*(Math.min(limit,points[col].y-.53*drop)-limit)));
+            }
           }
         }
       }

@@ -2,6 +2,9 @@ import {unitObject} from '../objects/catalog';
 import {sourceModel} from '../objects/modelCatalog';
 import { routeEnemy } from '../run/keystones';
 import { actorMesh, classOutfits, dungeonAnchors, enemyLooks, hasDungeonBody, outfitParts, type ActorLook } from '../art/actorModels';
+import { dyeGain, fitLivery, surfaceUV, type Livery } from '../art/livery';
+import { bakeContactShade } from '../art/contactShade';
+import { dressShard, emberCore, fieldCodex, kilnCage, mantle, shardFacets, shoulderIron } from '../art/characterFinish';
 import { addReferenceBody, referenceAnchors, referenceForm, referenceHeight } from '../art/referenceBodies';
 import {src_art_vale_creatures as valeCreatures} from '../objects/gameplayResources';
 import type { ClassKey } from '../core/types';
@@ -78,26 +81,23 @@ class Builder {
   /** add a primitive at (bone bind position + offset), rotated and scaled, tinted by hex (脳glow intensity when glow) */
   part(geo: THREE.BufferGeometry, bone: number, hex: number, o: [number, number, number], r: [number, number, number] = [0, 0, 0], s: [number, number, number] = [1, 1, 1], glow = 0): void {
     const g = geo;
-    // Keep the reference models' shared vertices through skinning and shadows.
-    if (!g.index) g.setIndex(Array.from({length:g.getAttribute('position').count},(_,i)=>i));
-    // Unpainted attachments sample the white tile of the character atlas.
-    g.setAttribute('uv',new THREE.Float32BufferAttribute(new Float32Array(g.getAttribute('position').count*2).fill(.125),2));
-    const neutralUV=g.getAttribute('uv');
-    for(let i=0;i<neutralUV.count;i++) neutralUV.setY(i,.9375);
+    const n = g.getAttribute('position').count;
+    const uv = new Float32Array(n*2), colors = new Float32Array(n*3);
+    _c.setHex(hex).multiplyScalar(glow > 0 ? glow : 1);
+    for(let i=0;i<n;i++) { uv[i*2]=.125; uv[i*2+1]=.9375; _c.toArray(colors,i*3); }
+    g.setAttribute('uv', new THREE.BufferAttribute(uv,2));
+    g.setAttribute('color', new THREE.BufferAttribute(colors,3));
+    this.mount(g,bone,o,r,s,glow);
+  }
+
+  /** An authored attachment keeps its own paint and material UVs when merged into the body. */
+  mount(g:THREE.BufferGeometry,bone:number,o:[number,number,number],r:[number,number,number]=[0,0,0],s:[number,number,number]=[1,1,1],glow=0):void {
+    const n=g.getAttribute('position').count;
+    if (!g.index) g.setIndex(Array.from({length:n},(_,i)=>i));
     if (!g.getAttribute('normal')) g.computeVertexNormals();
     const w = this.world[bone];
     _m.compose(_v.set(w.x + o[0], w.y + o[1], w.z + o[2]), _q.setFromEuler(_e.set(r[0], r[1], r[2])), _s.set(s[0], s[1], s[2]));
     g.applyMatrix4(_m);
-    const n = g.getAttribute('position').count;
-    const colors = new Float32Array(n * 3);
-    _c.setHex(hex);
-    const k = glow > 0 ? glow : 1;
-    for (let i = 0; i < n; i++) {
-      colors[i * 3] = _c.r * k;
-      colors[i * 3 + 1] = _c.g * k;
-      colors[i * 3 + 2] = _c.b * k;
-    }
-    g.setAttribute('color', new THREE.BufferAttribute(colors, 3));
     const si = new Uint16Array(n * 4);
     const sw = new Float32Array(n * 4);
     for (let i = 0; i < n; i++) {
@@ -169,11 +169,15 @@ class Builder {
 
   build(key: string, archetype: Archetype, meta: Omit<RigTemplate, 'key' | 'archetype' | 'bones' | 'inverses' | 'body' | 'glow'>): RigTemplate {
     if (this.capeParts.length) this.bindCloth('cape', HB.cape, this.capeParts);
-    const body = mergeGeometries(this.bodyParts, false);
+    // Embroidery follows the skin and does not change its exterior silhouette.
+    // Keep those faces last so the existing outline need only skin the solid geometry.
+    const solids=this.bodyParts.filter(g=>!g.userData.surfaceInlay), inlays=this.bodyParts.filter(g=>g.userData.surfaceInlay);
+    const body = mergeGeometries([...solids,...inlays], false);
     const glow = this.glowParts.length ? mergeGeometries(this.glowParts, false) : null;
+    if (!body) throw new Error('rig ' + key + ' produced no geometry');
+    if(inlays.length)body.userData.contourRange={vertices:solids.reduce((n,g)=>n+g.getAttribute('position').count,0),indices:solids.reduce((n,g)=>n+g.index!.count,0)};
     for (const g of this.bodyParts) g.dispose();
     for (const g of this.glowParts) g.dispose();
-    if (!body) throw new Error('rig ' + key + ' produced no geometry');
     body.computeBoundingSphere();
     const inverses = this.world.map((w) => new THREE.Matrix4().makeTranslation(-w.x, -w.y, -w.z));
     return { key, archetype, bones: this.bones, inverses, body, glow, cloth: this.clothPanels, ...meta };
@@ -257,13 +261,7 @@ function wandPart(k: WeaponCtx): Focus {
 }
 /** an open book that floats beside the off-hand shoulder (it never fights the arm poses) */
 function tomePart(k: WeaponCtx): void {
-  const { b, c } = k;
-  const o: [number, number, number] = [0.42, 0.2, 0.2];
-  for (const sx of [-1, 1]) {
-    b.part(box(0.16, 0.025, 0.24), HB.chest, c.s, [o[0] + sx * 0.075, o[1] + 0.02 * -sx, o[2]], [0, 0, sx * 0.28 - 0.35]);
-    b.part(box(0.14, 0.02, 0.21), HB.chest, mixHex(c.light, 0xfff4dc, 0.6), [o[0] + sx * 0.07, o[1] + 0.03 - 0.02 * sx, o[2]], [0, 0, sx * 0.28 - 0.35]);
-  }
-  b.part(box(0.1, 0.01, 0.13), HB.chest, c.g, [o[0] - 0.02, o[1] + 0.07, o[2]], [0, 0, -0.35], [1, 1, 1], c.glowK * 1.1);
+  k.b.mount(fieldCodex(),HB.chest,[.42,.21,.20],[-.24,0,-.32]);
 }
 function polearm(k: WeaponCtx, len: number): number {
   const { b, c } = k;
@@ -365,13 +363,16 @@ export const WEAPON_PARTS: Record<Weapon, (k: WeaponCtx) => Focus> = {
   // a crook staff with a glowing censer swinging from its hook
   censer: (k) => {
     const { b, c } = k;
-    b.part(cyl(0.025, 0.03, 1.75, 6), HB.haR, c.dark, [0, 0.25, 0.05]);
-    b.part(new THREE.TorusGeometry(0.12, 0.024, 4, 12, (Math.PI * 4) / 3).rotateZ(-Math.PI / 3).rotateY(-Math.PI / 2), HB.haR, c.s, [0, 1.125, 0.17]);
-    b.part(box(0.012, 0.22, 0.012), HB.haR, c.metal, [0, 0.91, 0.23]);
-    b.part(oct(0.06), HB.haR, c.g, [0, 0.76, 0.23], [0, 0, 0], [1, 1.2, 1], c.glowK * 1.3);
-    b.part(new THREE.TorusGeometry(0.075, 0.01, 3, 10), HB.haR, c.metal, [0, 0.76, 0.23], [Math.PI / 2, 0, 0]);
-    b.part(new THREE.TorusGeometry(0.075, 0.01, 3, 10), HB.haR, c.metal, [0, 0.76, 0.23], [0, 0, 0]);
-    b.part(cone(0.07, 0.07, 6), HB.haR, c.s, [0, 0.84, 0.23]);
+    const bronze=0xb28a59,wood=0x533d35;
+    b.mount(paintedFitting(cyl(.025,.031,1.75,8),wood,10),HB.haR,[0,.25,.05]);
+    for(const y of [-.57,-.10,.15,.87,1.05])b.mount(paintedFitting(cyl(.036,.036,.035,8),bronze),HB.haR,[0,y,.05]);
+    b.mount(paintedFitting(new THREE.TorusGeometry(.12,.022,6,18,Math.PI*4/3).rotateZ(-Math.PI/3).rotateY(-Math.PI/2),bronze),HB.haR,[0,1.125,.17]);
+    b.mount(paintedFitting(box(.012,.22,.012),bronze),HB.haR,[0,.91,.23]);
+    b.part(oct(.047),HB.haR,mixHex(c.g,0xffbc67,.50),[0,.76,.23],[0,0,0],[1,1.25,1],.96);
+    b.mount(paintedFitting(cyl(.075,.043,.045,8),bronze),HB.haR,[0,.701,.23]);
+    b.mount(paintedFitting(cone(.078,.075,8),bronze),HB.haR,[0,.838,.23]);
+    for(const y of [.731,.795])b.mount(paintedFitting(new THREE.TorusGeometry(.066,.008,4,12),bronze),HB.haR,[0,y,.23],[Math.PI/2,0,0]);
+    for(let i=0;i<4;i++){const a=i*Math.PI/2;b.mount(paintedFitting(cyl(.007,.01,.11,5),bronze),HB.haR,[.061*Math.sin(a),.758,.23+.061*Math.cos(a)]);}
     return { bone: HB.haR, off: [0, 0.76, 0.23] };
   },
   halberd: (k) => {
@@ -718,8 +719,11 @@ export const EXTRA_PARTS: Record<string, (k: ExtraCtx) => void> = {
   },
 };
 function crystalsPart({ b, c, chestW, chestD }: ExtraCtx, col: number): void {
-  for (const [x, y, z, rz] of [[-0.12, 0.1, -0.2, 0.4], [0.1, 0.2, -0.22, -0.3], [0, 0.32, -0.18, 0.1], [-0.25, 0.35, 0, 0.8], [0.25, 0.35, 0, -0.8]]) {
-    b.part(oct(0.09), HB.chest, col, [x * chestW * 2.2, y, z * chestD * 4], [0, 0, rz], [0.6, 1.8, 0.6], c.glowK * 0.8);
+  const shoulder=b.world[HB.shL], chest=b.world[HB.chest], spread=Math.abs(shoulder.x)*.93, y=shoulder.y-chest.y;
+  for(const side of [-1,1]){
+    const at:[number,number,number]=[side*spread,y+.020,-chestD*.45];
+    b.mount(paintedFitting(oct(.073),0xb39461),HB.chest,at,[0,0,-side*.42],[.73,.68,.56]);
+    b.part(oct(.058),HB.chest,col,[at[0]+side*.012,at[1]+.043,at[2]-.012],[0,0,-side*.42],[.61,1.04,.53],c.glowK*.33);
   }
 }
 
@@ -756,22 +760,26 @@ function buildHumanoid(key: string, v: VisualDef, form: ReturnType<typeof refere
 }
 
 /** Place the original Vale shards on the nearest moving segment in bind space. */
-function valeBody(b:Builder, form:keyof typeof valeCreatures.formations, size:number, c:Palette, anchors:number[]) {
+function valeBody(b:Builder, form:keyof typeof valeCreatures.formations, size:number, c:Palette, anchors:number[], rock?: {low:boolean}) {
   const up = new THREE.Vector3(0,1,0);
+  const source = new THREE.BufferGeometry();source.setAttribute('position',new THREE.Float32BufferAttribute(valeCreatures.shard.map(v=>v/4096),3));
+  const facets=rock && shardFacets(source);
   for (const [i,slot] of valeCreatures.formations[form].entries()) {
     const [x,y,z,dx,dy,dz,length,width] = slot;
     const p = new THREE.Vector3(x*size,y*size,z*size);
     const bone = anchors.reduce((best,n)=>p.distanceToSquared(b.world[n])<p.distanceToSquared(b.world[best])?n:best,anchors[0]);
-    const g = new THREE.BufferGeometry();
-    g.setAttribute('position',new THREE.Float32BufferAttribute(valeCreatures.shard.map(v=>v/4096),3));
+    const pigment=[c.p,c.dark,c.metal,c.s][i%4];
+    const g=facets&&rock?dressShard(facets,pigment,rock.low):source.clone();
     g.scale(width*size*2,length*size,width*size*2);
     g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(up,new THREE.Vector3(dx,dy,dz).normalize()));
     p.sub(b.world[bone]);
-    b.part(g,bone,[c.p,c.dark,c.metal,c.s][i%4],[p.x,p.y,p.z]);
+    if(rock)b.mount(g,bone,[p.x,p.y,p.z]);
+    else b.part(g,bone,pigment,[p.x,p.y,p.z]);
   }
+  source.dispose();
 }
 
-function buildGolem(key: string, v: VisualDef, kiln=false): RigTemplate {
+function buildGolem(key: string, v: VisualDef, kiln=false, low=false): RigTemplate {
   const c = palette(v);
   const k = v.build === 'slim' ? 0.85 : v.build === 'huge' ? 1.2 : 1;
   const leg = 0.62 * k;
@@ -785,8 +793,9 @@ function buildGolem(key: string, v: VisualDef, kiln=false): RigTemplate {
   b.world[HB.head].copy(b.world[HB.chest]).add(b.bones[HB.head].local);
   const form = v.build === 'huge' ? 'COLOSSUS' : 'THRALL';
   valeBody(b,form,(leg + torso + .4*k)/(form==='COLOSSUS'?5.7:2.4),c,
-    [HB.hips,HB.chest,HB.head,HB.shR,HB.haR,HB.shL,HB.haL,HB.thR,HB.knR,HB.thL,HB.knL]);
-  b.part(ball(.15*k,1),HB.chest,c.g,[0,.1*k,.18*k], [0,0,0],[1,1,1],c.glowK);
+    [HB.hips,HB.chest,HB.head,HB.shR,HB.haR,HB.shL,HB.haL,HB.thR,HB.knR,HB.thL,HB.knL],{low});
+  b.mount(emberCore(.145*k,low,c.g),HB.chest,[0,.10*k,.18*k],[0,0,0],[1,1,1],1);
+  b.mount(kilnCage(.145*k,low),HB.chest,[0,.10*k,.18*k]);
   addExtras(b, v, c, { chestW: 1.0 * k, chestD: 0.5 * k, torso, headR: 0.2 * k, leg, hipW: 0.5 * k });
   if(kiln) fittedGear(b,'war_hammer',HB.haR,v,2.1*k);
   const height = leg + 0.1 + torso + 0.4 * k;
@@ -969,12 +978,14 @@ function addJoints(b:Builder,names:string[],parents:number[],rest:number[][],sca
     b.bone(names[i],anchor,x*scale+offset[0]-origin.x,y*scale+offset[1]-origin.y,z*scale+offset[2]-origin.z);
   });return start;
 }
-function addOutfit(b:Builder,look:ActorLook,v:VisualDef,scale:number,offset=[0,0,0],remap?:(joint:number)=>number,low=false):void {
+function addOutfit(b:Builder,look:ActorLook,v:VisualDef,scale:number,offset=[0,0,0],remap?:(joint:number)=>number,low=false) {
+  const pieces:THREE.BufferGeometry[]=[];
   for(const part of outfitParts(look)) {
     const g=actorMesh(part,v.primary,remap,low);g.scale(scale,scale,scale);g.translate(offset[0],offset[1],offset[2]);
     if (!remap && part.endsWith('/mage_skirt')) b.skirt(g);
-    b.mesh(g);
+    b.mesh(g); pieces.push(g);
   }
+  return pieces;
 }
 function fittedGear(b:Builder,src:string,bone:number,v:VisualDef,size:number,up=false,offset=[0,0,0]):void {
   const g=actorMesh('gear/'+src,v.secondary,()=>bone);
@@ -994,18 +1005,17 @@ function dressedWeapon(b:Builder,v:VisualDef,c:Palette,size:number):Focus {
   if(w==='bow'){fittedGear(b,'longbow',HB.haL,v,size,true);return {bone:HB.haL,off:[0,0,.05]};}
   return addWeapon(b,v,c,size);
 }
-function coat(b:Builder,c:Palette,size:number):void {
-  const pos:number[]=[],idx:number[]=[];
-  for(let y=0;y<=5;y++) for(let x=0;x<=10;x++) {
-    const a=(x/10-.5)*2.7,t=y/5,w=(.23+.16*t)*size;
-    pos.push(Math.sin(a)*w,-t*size+(.025*Math.cos(3*a)*t),-Math.cos(a)*(.12+.17*t)*size-.04*Math.cos(11*a)*t);
-    if(y&&x){const i=y*11+x;idx.push(i-12,i-11,i,i-12,i,i-1);}
-  }
-  // The lining and outer face both become visible when the hem lifts.
-  const back = pos.length / 3, front = idx.length;
-  pos.push(...pos);
-  for (let i = 0; i < front; i += 3) idx.push(idx[i] + back, idx[i + 2] + back, idx[i + 1] + back);
-  const cloth=new THREE.BufferGeometry();cloth.setIndex(idx);cloth.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));b.part(cloth,HB.cape,c.p,[0,0,0]);
+function paintedFitting(g:THREE.BufferGeometry,hex:number,tile=9) {
+  const uv=g.getAttribute('uv'), n=g.getAttribute('position').count, rgb=new Float32Array(n*3);
+  _c.setHex(hex).multiplyScalar(dyeGain(tile));
+  for(let i=0;i<n;i++){uv.setXY(i,...surfaceUV(tile,uv.getX(i),uv.getY(i)));_c.toArray(rgb,i*3);}
+  g.setAttribute('color',new THREE.BufferAttribute(rgb,3));return g;
+}
+function liveryOf(look:ActorLook):Livery {
+  if(look==='minotaur')return 'forge';
+  if(['arcanist','scholar','ritualist','tempest','stormcaller'].includes(look))return 'scholar';
+  if(['friar','priest','abbot','lightweaver','weaver','sexton','binder'].includes(look))return 'votary';
+  return ['bulwark','oathguard','watch','court','paladin'].includes(look)?'guard':'trail';
 }
 function face(b:Builder,v:VisualDef,size:number):void {
   const skin=0xc99779;const h=HB.head;
@@ -1021,12 +1031,25 @@ function castHumanoid(key:string,v:VisualDef,look:ActorLook,id:string,low:boolea
   const scale=p.mul*(look==='minotaur'?.88:look==='skeleton'?.93:1);
   const restScale=look==='minotaur'?scale*1.33:scale;
   addJoints(b,Object.keys(HB),actorParents,dungeonAnchors(look) ?? actorRest,restScale);
-  addOutfit(b,look==='abbot'?'priest':look,v,scale,[0,0,0],undefined,low);
+  const outfit=addOutfit(b,look==='abbot'?'priest':look,v,scale,[0,0,0],undefined,low);
+  const style=liveryOf(look), cape=v.extras?.some(x=>x==='cloak'||x==='cape');
+  const shoulder=b.world[HB.shL], anchor=b.world[HB.cape];
+  if(look!=='skeleton'){
+    const cut={cx:0,shoulder:look==='minotaur'?2.19*scale:shoulder.y+.025*scale,halfWidth:look==='minotaur'?.30*scale:Math.max(.15*scale,shoulder.x),length:(style==='votary'?1.15:style==='scholar'?1.06:.88)*scale,front:1 as const};
+    for(const back of cape?[false]:[false,true]){const panel=fitLivery(outfit,cut,style,v.primary,low,back);if(panel)b.mesh(panel);}
+  }
   const generic=id==='@custom';
   const focus=generic?addWeapon(b,v,c,restScale):dressedWeapon(b,v,c,restScale);
   if(generic && v.headgear && v.headgear!=='none')addHeadgear(b,v,c,p.headR,0xc99779);
   if(!hasDungeonBody(look) && !['skeleton','minotaur','bulwark'].includes(look))face(b,v,restScale);
-  if(v.extras?.some(x=>x==='cloak'||x==='cape'))coat(b,c,restScale);
+  if(cape)b.mount(mantle(style,v.primary,restScale,low),HB.cape,[0,look==='minotaur'?.16*scale:shoulder.y-anchor.y,look==='minotaur'?-.14*scale:0]);
+  if(look==='minotaur' || (look==='bulwark' && v.extras?.includes('pauldrons'))){
+    const boss=look==='minotaur';
+    for(const joint of [HB.shR,HB.shL]){
+      const iron=shoulderIron(outfit,joint,(boss?1.92:1.40)*scale,scale,boss,low);
+      if(iron)b.mesh(iron);
+    }
+  }
   const ornaments={...v,extras:v.extras?.filter(x=>!['cloak','cape','robe','pauldrons','tabard','wings','scarf'].includes(x))};
   addExtras(b,generic?v:ornaments,c,{chestW:p.chestW,chestD:p.chestD,torso:p.torso,leg:p.leg,headR:p.headR,hipW:p.hipW});
   if(v.extras?.includes('wings')) {
@@ -1080,7 +1103,7 @@ function castFlock(key:string,v:VisualDef,look:ActorLook,low:boolean):RigTemplat
   return b.build(key,'swarm',{height:ground?.24:1.4,chestY:ground?.13:1,stride:.64,head:1,handR:1,handL:1,focus:null});
 }
 function buildCastModel(key:string,v:VisualDef,look:ActorLook,low:boolean,id:string):RigTemplate|undefined {
-  if(look==='dross') return buildGolem(key,v,true);
+  if(look==='dross' || look==='stone') return buildGolem(key,v,look==='dross',low);
   if(look==='serpent'||look==='iceQueen')return buildSerpent(key,v,true,look==='iceQueen',low);
   if(outfitParts(look).length || look==='abbot') return castHumanoid(key,v,look,id,low);
   if(['bull','mounted','wolf','ram','mite'].includes(look)) return castBeast(key,v,look,id,low);
@@ -1098,7 +1121,7 @@ export class RigLibrary {
   get(v: VisualDef, defId = '', classKey?: ClassKey, low=false, explicitModel?:string): RigTemplate {
     const id=sourceModel(explicitModel??(classKey?unitObject(classKey)?.model??classKey:unitObject(defId)?.model??routeEnemy(defId)??defId));
     const look=(typeof DUNGEONRUSH_REFERENCE_GALLERY!=='undefined' && DUNGEONRUSH_REFERENCE_GALLERY)?undefined:classKey?classOutfits[id as typeof classKey]:enemyLooks.get(id)??(v.archetype==='humanoid'?'levy':undefined);
-    const useLow=!!look && low;
+    const useLow=low;
     const form = (typeof DUNGEONRUSH_REFERENCE_GALLERY!=='undefined' && DUNGEONRUSH_REFERENCE_GALLERY)?referenceForm(v, defId, classKey):'guard';
     const key = visualKey(v) + '|' + (look??form) + (!classKey&&!defId?'|custom':'') + (useLow?'|low':'');
     let t = this.cache.get(key);
@@ -1108,11 +1131,12 @@ export class RigLibrary {
       else switch (v.archetype) {
         case 'beast': t = buildBeast(key, v); break;
         case 'floater': t = buildFloater(key, v); break;
-        case 'golem': t = buildGolem(key, v); break;
+        case 'golem': t = buildGolem(key, v, false, low); break;
         case 'serpent': t = buildSerpent(key, v); break;
         case 'swarm': t = buildSwarm(key, v); break;
         default: t = (typeof DUNGEONRUSH_REFERENCE_GALLERY!=='undefined' && DUNGEONRUSH_REFERENCE_GALLERY)?buildHumanoid(key,v,form):castHumanoid(key,v,'levy',defId,low);
       }
+      bakeContactShade(t.body,t.height,low);
       t.look=look;
       this.cache.set(key, t);
     }

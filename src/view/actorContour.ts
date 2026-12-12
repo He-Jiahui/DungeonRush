@@ -28,7 +28,7 @@ function opaque(material: THREE.Material | undefined) {
 }
 function solid(node: THREE.Object3D): node is Mesh {
   const mesh = node as Mesh;
-  if (!mesh.isMesh || 'isInstancedMesh' in mesh || !mesh.geometry.attributes.normal || mesh.geometry.morphAttributes.position?.length) return false;
+  if (!mesh.isMesh || mesh.geometry.userData.surfaceInlay || 'isInstancedMesh' in mesh || !mesh.geometry.attributes.normal || mesh.geometry.morphAttributes.position?.length) return false;
   const mat = mesh.material;
   return Array.isArray(mat) ? mesh.geometry.groups.some(g => opaque(mat[g.materialIndex ?? 0])) : !!opaque(mat);
 }
@@ -40,14 +40,14 @@ function append(piece: Piece, width: number, position: number[], tone: number[],
   const begin = position.length / 3, weld = new Map<string, THREE.Vector3>(), at: THREE.Vector3[] = [];
   scale.setFromMatrixScale(piece.mesh.matrixWorld);
   const wx = width / Math.max(.0001, scale.x), wy = width / Math.max(.0001, scale.y), wz = width / Math.max(.0001, scale.z);
-  for (let i = 0; i < p.count; i++) {
+  for (let i = 0; i < piece.vertices; i++) {
     const key = `${Math.round(p.getX(i)*1e5)},${Math.round(p.getY(i)*1e5)},${Math.round(p.getZ(i)*1e5)}`;
     let sum = weld.get(key);
     if (!sum) weld.set(key, sum = new THREE.Vector3());
     sum.x += n.getX(i); sum.y += n.getY(i); sum.z += n.getZ(i); at.push(sum);
   }
   for (const v of weld.values()) v.normalize();
-  for (let i = 0; i < p.count; i++) {
+  for (let i = 0; i < piece.vertices; i++) {
     const v = at[i];
     position.push(p.getX(i)+wx*v.x, p.getY(i)+wy*v.y, p.getZ(i)+wz*v.z);
     const light = Math.round(255*(.36 + .64*THREE.MathUtils.smoothstep(v.y, -.75, .55)));
@@ -57,7 +57,7 @@ function append(piece: Piece, width: number, position: number[], tone: number[],
   const ranges = Array.isArray(mat) ? g.groups.filter(group=>opaque(mat[group.materialIndex ?? 0])) : [g.drawRange];
   for (const r of ranges) {
     const start = Math.max(g.drawRange.start,r.start);
-    const end = Math.min(idx?.count ?? p.count,g.drawRange.start+g.drawRange.count,r.start+r.count);
+    const end = Math.min(g.userData.contourRange?.indices ?? idx?.count ?? p.count,g.drawRange.start+g.drawRange.count,r.start+r.count);
     for (let i = start; i < end; i++) indices.push(begin + (idx ? idx.getX(i) : i));
   }
 }
@@ -79,7 +79,7 @@ export class ActorContour {
     this.source.updateWorldMatrix(true, true);
     this.source.traverse(node => {
       if (!solid(node)) return;
-      const g = node.geometry, vertices = g.getAttribute('position').count;
+      const g = node.geometry, vertices = g.userData.contourRange?.vertices ?? g.getAttribute('position').count;
       if (!vertices || vertices > MAX_VERTICES) return;
       if (!g.boundingSphere) g.computeBoundingSphere();
       parts.push({mesh: node, vertices, size: g.boundingSphere!.radius * node.matrixWorld.getMaxScaleOnAxis()});
@@ -103,7 +103,15 @@ export class ActorContour {
       const first = group[0].mesh, mesh = new THREE.SkinnedMesh(geometry,material), hull: Hull = {mesh};
       if ('isSkinnedMesh' in first) {
         const original = first as THREE.SkinnedMesh;
-        for (const key of ['skinIndex','skinWeight']) geometry.setAttribute(key, original.geometry.getAttribute(key).clone());
+        for (const key of ['skinIndex','skinWeight']) {
+          const attr=original.geometry.getAttribute(key), count=group[0].vertices;
+          if (count===attr.count) geometry.setAttribute(key,attr.clone());
+          else {
+            const data=key==='skinIndex'?new Uint16Array(count*4):new Float32Array(count*4);
+            for(let i=0;i<count;i++)for(let j=0;j<4;j++)data[i*4+j]=attr.getComponent(i,j);
+            geometry.setAttribute(key,new THREE.BufferAttribute(data,4));
+          }
+        }
         original.add(mesh); mesh.bindMode = original.bindMode; mesh.bind(original.skeleton, original.bindMatrix);
       } else {
         // Every rigid piece moves with its original joint, even on a 40-piece guard.

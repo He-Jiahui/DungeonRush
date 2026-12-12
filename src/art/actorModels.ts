@@ -64,6 +64,23 @@ export function outfitParts(look:ActorLook):string[] {
   const [file,...parts]=outfit.split(' '); return parts.map(p=>file+'/'+p);
 }
 interface SourceMesh {p:number[]; uv:number[]; c:number[]; j:number[]; w:number[]; i:number[]}
+const bladeGuard: Record<string,number> = {'gear/dagger':.065,'gear/shortsword':.085,'gear/longsword':.095,'gear/greatsword':.12};
+/** Several baked prop material names fell through to the black-shirt cell. Keep the
+ * authored blade and grip geometry, but split shared vertices at the material boundary:
+ * a face interpolating between the leather and metal atlas cells samples both neighbours. */
+function bladeMaterials(mesh:SourceMesh,guard:number) {
+  const out:SourceMesh={p:[],uv:[],c:[],j:[],w:[],i:[]}, remap=new Map<number,number>();
+  for(let f=0;f<mesh.i.length;f+=3){
+    const tri=mesh.i.slice(f,f+3),z=tri.map(i=>mesh.p[3*i+2]/4096),mid=(z[0]+z[1]+z[2])/3;
+    const metal=Math.max(...z)>guard+.11||mid>guard+.035, wrap=!metal&&mid>-.079&&mid<guard-.03;
+    const tile=wrap?10:9, pigment=metal?0xb6c4ca:wrap?0x60483c:0xcfaa73,part=metal?0:wrap?1:2;
+    for(const i of tri){const key=i*3+part;let k=remap.get(key);
+      if(k===undefined){k=out.p.length/3;remap.set(key,k);out.p.push(...mesh.p.slice(i*3,i*3+3));out.uv.push(mesh.uv[3*i],mesh.uv[3*i+1],tile);
+        out.c.push(pigment,0);out.j.push(...mesh.j.slice(i*4,i*4+4));out.w.push(...mesh.w.slice(i*4,i*4+4));}out.i.push(k);
+    }
+  }
+  return out;
+}
 function unpackDungeonMesh(bytes:Uint8Array):SourceMesh {
   const view=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength);
   const vertices=view.getUint32(0,true), indices=view.getUint32(4,true);
@@ -96,13 +113,23 @@ export function actorMesh(name:string, dye:number, remap?:(bone:number)=>number,
     if (!data) throw new Error('Missing actor mesh '+name);
     const bytes=unzlibSync(Uint8Array.from(atob(data),c=>c.charCodeAt(0)));
     s=humanoid?unpackDungeonMesh(bytes):JSON.parse(strFromU8(bytes)) as SourceMesh;
+    if(Object.hasOwn(bladeGuard,name))s=bladeMaterials(s,bladeGuard[name]);
     decoded.set(name,s);
   }
   const count=s.p.length/3, color=new THREE.Color(), uniform=new THREE.Color(dye);
   const colors=new Float32Array(count*3),uv=new Float32Array(count*2),weights=new Float32Array(count*4);
+  const blade=Object.hasOwn(bladeGuard,name), hide=name.startsWith('minotaur/Minotaur');
   for(let i=0;i<count;i++) {
-    color.setHex(s.c[i*2]??0xffffff); if(s.c[i*2+1]) color.lerp(uniform,.62); color.toArray(colors,i*3);
-    const tile=s.uv[i*3+2];
+    color.setHex(s.c[i*2]??0xffffff); if(s.c[i*2+1]) color.lerp(uniform,.62);
+    let tile=s.uv[i*3+2];
+    // The minotaur's exposed hide was exported from an untextured flesh slot.
+    // Its original UV unwrap is intact. Keep the ivory, eyes and hooves untouched.
+    if(hide && tile===0 && s.c[i*2]===0xc99877) {
+      tile=10;
+      const h=s.p[3*i+1]/4096;
+      color.setHex(0xaa8067).multiplyScalar(2.25 + .32*Math.max(0,Math.min(1,h-1)));
+    } else if(blade) color.multiplyScalar(tile===9?2.9:2.1);
+    color.toArray(colors,i*3);
     uv[2*i]=(tile%4+(2+252*s.uv[i*3]/4095)/256)/4;
     uv[2*i+1]=(7-Math.floor(tile/4)+(2+252*s.uv[i*3+1]/4095)/256)/8;
     const k=i*4,sum=s.w[k]+s.w[k+1]+s.w[k+2]+s.w[k+3]||1;
