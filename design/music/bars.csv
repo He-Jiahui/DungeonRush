@@ -1,0 +1,609 @@
+﻿地图ID,小节,和弦,Pad实音,持续声部,渐入,渐出,处理
+dg.emberfall,1,E5,E2 · B2 · E3 · B3,E2 · B2 · E3 · B3,—,—,同音跨回环，不重新起音
+dg.emberfall,2,E5,E2 · B2 · E3 · B3,E2 · B2 · E3 · B3,—,—,延音
+dg.emberfall,3,E5,E2 · B2 · E3 · B3,E2 · B2 · E3 · B3,—,—,延音
+dg.emberfall,4,Em,E2 · B2 · G3 · B3,E2 · B2 · B3,G3,E3,仅变更内声，公共音延续
+dg.emberfall,5,Em,E2 · B2 · G3 · B3,E2 · B2 · G3 · B3,—,—,延音
+dg.emberfall,6,Em,E2 · B2 · G3 · B3,E2 · B2 · G3 · B3,—,—,延音
+dg.emberfall,7,Em,E2 · B2 · G3 · B3,E2 · B2 · G3 · B3,—,—,延音
+dg.emberfall,8,Em,E2 · B2 · G3 · B3,E2 · B2 · G3 · B3,—,—,延音
+dg.emberfall,9,Esus♭2,E2 · B2 · F3 · B3,E2 · B2 · B3,F3,G3,仅变更内声，公共音延续
+dg.emberfall,10,Esus♭2,E2 · B2 · F3 · B3,E2 · B2 · F3 · B3,—,—,延音
+dg.emberfall,11,Esus♭2,E2 · B2 · F3 · B3,E2 · B2 · F3 · B3,—,—,延音
+dg.emberfall,12,Esus♭2,E2 · B2 · F3 · B3,E2 · B2 · F3 · B3,—,—,延音
+dg.emberfall,13,E5,E2 · B2 · E3 · B3,E2 · B2 · B3,E3,F3,仅变更内声，公共音延续
+dg.emberfall,14,E5,E2 · B2 · E3 · B3,E2 · B2 · E3 · B3,—,—,延音
+dg.emberfall,15,E5,E2 · B2 · E3 · B3,E2 · B2 · E3 · B3,—,—,延音
+dg.emberfall,16,Am/E,E2 · C3 · E3 · A3,E2 · E3,C3 · A3,B2 · B3,仅变更内声，公共音延续
+dg.emberfall,17,Am/E,E2 · C3 · E3 · A3,E2 · C3 · E3 · A3,—,—,延音
+dg.emberfall,18,Am/E,E2 · C3 · E3 · A3,E2 · C3 · E3 · A3,—,—,延音
+dg.emberfall,19,Am/E,E2 · C3 · E3 · A3,E2 · C3 · E3 · A3,—,—,延音
+dg.emberfall,20,Am/E,E2 · C3 · E3 · A3,E2 · C3 · E3 · A3,—,—,延音
+dg.emberfall,21,C/E,E2 · C3 · E3 · G3,E2 · C3 · E3,G3,A3,仅变更内声，公共音延续
+dg.emberfall,22,C/E,E2 · C3 · E3 · G3,E2 · C3 · E3 · G3,—,—,延音
+dg.emberfall,23,C/E,E2 · C3 · E3 · G3,E2 · C3 · E3 · G3,—,—,延音
+dg.emberfall,24,C/E,E2 · C3 · E3 · G3,E2 · C3 · E3 · G3,—,—,延音
+dg.emberfall,25,Dm/E,E2 · A2 · D3 · F3,E2,A2 · D3 · F3,C3 · E3 · G3,仅变更内声，公共音延续
+dg.emberfall,26,Dm/E,E2 · A2 · D3 · F3,E2 · A2 · D3 · F3,—,—,延音
+dg.emberfall,27,Dm/E,E2 · A2 · D3 · F3,E2 · A2 · D3 · F3,—,—,延音
+dg.emberfall,28,Dm/E,E2 · A2 · D3 · F3,E2 · A2 · D3 · F3,—,—,延音
+dg.emberfall,29,Dm/E,E2 · A2 · D3 · F3,E2 · A2 · D3 · F3,—,—,延音
+dg.emberfall,30,E5,E2 · B2 · E3 · B3,E2,B2 · E3 · B3,A2 · D3 · F3,仅变更内声，公共音延续
+dg.emberfall,31,E5,E2 · B2 · E3 · B3,E2 · B2 · E3 · B3,—,—,延音
+dg.emberfall,32,E5,E2 · B2 · E3 · B3,E2 · B2 · E3 · B3,—,—,同音跨回环，不重新起音
+dg.reliquary,1,D5,D2 · A2 · D3 · A3,D2 · A2 · D3 · A3,—,—,同音跨回环，不重新起音
+dg.reliquary,2,D5,D2 · A2 · D3 · A3,D2 · A2 · D3 · A3,—,—,延音
+dg.reliquary,3,D5,D2 · A2 · D3 · A3,D2 · A2 · D3 · A3,—,—,延音
+dg.reliquary,4,Dm,D2 · A2 · F3 · A3,D2 · A2 · A3,F3,D3,仅变更内声，公共音延续
+dg.reliquary,5,Dm,D2 · A2 · F3 · A3,D2 · A2 · F3 · A3,—,—,延音
+dg.reliquary,6,Dm,D2 · A2 · F3 · A3,D2 · A2 · F3 · A3,—,—,延音
+dg.reliquary,7,Dm,D2 · A2 · F3 · A3,D2 · A2 · F3 · A3,—,—,延音
+dg.reliquary,8,Dsus2,D2 · A2 · E3 · A3,D2 · A2 · A3,E3,F3,仅变更内声，公共音延续
+dg.reliquary,9,Dsus2,D2 · A2 · E3 · A3,D2 · A2 · E3 · A3,—,—,延音
+dg.reliquary,10,Dsus2,D2 · A2 · E3 · A3,D2 · A2 · E3 · A3,—,—,延音
+dg.reliquary,11,Dsus2,D2 · A2 · E3 · A3,D2 · A2 · E3 · A3,—,—,延音
+dg.reliquary,12,Dsus2,D2 · A2 · E3 · A3,D2 · A2 · E3 · A3,—,—,延音
+dg.reliquary,13,D5,D2 · A2 · D3 · A3,D2 · A2 · A3,D3,E3,仅变更内声，公共音延续
+dg.reliquary,14,D5,D2 · A2 · D3 · A3,D2 · A2 · D3 · A3,—,—,延音
+dg.reliquary,15,D5,D2 · A2 · D3 · A3,D2 · A2 · D3 · A3,—,—,延音
+dg.reliquary,16,D5,D2 · A2 · D3 · A3,D2 · A2 · D3 · A3,—,—,延音
+dg.reliquary,17,C/D,D2 · C3 · E3 · G3,D2,C3 · E3 · G3,A2 · D3 · A3,仅变更内声，公共音延续
+dg.reliquary,18,C/D,D2 · C3 · E3 · G3,D2 · C3 · E3 · G3,—,—,延音
+dg.reliquary,19,C/D,D2 · C3 · E3 · G3,D2 · C3 · E3 · G3,—,—,延音
+dg.reliquary,20,C/D,D2 · C3 · E3 · G3,D2 · C3 · E3 · G3,—,—,延音
+dg.reliquary,21,G/D,D2 · B2 · D3 · G3,D2 · G3,B2 · D3,C3 · E3,仅变更内声，公共音延续
+dg.reliquary,22,G/D,D2 · B2 · D3 · G3,D2 · B2 · D3 · G3,—,—,延音
+dg.reliquary,23,G/D,D2 · B2 · D3 · G3,D2 · B2 · D3 · G3,—,—,延音
+dg.reliquary,24,G/D,D2 · B2 · D3 · G3,D2 · B2 · D3 · G3,—,—,延音
+dg.reliquary,25,G/D,D2 · B2 · D3 · G3,D2 · B2 · D3 · G3,—,—,延音
+dg.reliquary,26,Dm7,D2 · C3 · F3 · A3,D2,C3 · F3 · A3,B2 · D3 · G3,仅变更内声，公共音延续
+dg.reliquary,27,Dm7,D2 · C3 · F3 · A3,D2 · C3 · F3 · A3,—,—,延音
+dg.reliquary,28,Dm7,D2 · C3 · F3 · A3,D2 · C3 · F3 · A3,—,—,延音
+dg.reliquary,29,Dm7,D2 · C3 · F3 · A3,D2 · C3 · F3 · A3,—,—,延音
+dg.reliquary,30,D5,D2 · A2 · D3 · A3,D2 · A3,A2 · D3,C3 · F3,仅变更内声，公共音延续
+dg.reliquary,31,D5,D2 · A2 · D3 · A3,D2 · A2 · D3 · A3,—,—,延音
+dg.reliquary,32,D5,D2 · A2 · D3 · A3,D2 · A2 · D3 · A3,—,—,同音跨回环，不重新起音
+dg.moonwake,1,D5,D2 · A2 · D3 · A3,D2 · A2 · D3 · A3,—,—,同音跨回环，不重新起音
+dg.moonwake,2,D5,D2 · A2 · D3 · A3,D2 · A2 · D3 · A3,—,—,延音
+dg.moonwake,3,D5,D2 · A2 · D3 · A3,D2 · A2 · D3 · A3,—,—,延音
+dg.moonwake,4,Dm,D2 · A2 · F3 · A3,D2 · A2 · A3,F3,D3,仅变更内声，公共音延续
+dg.moonwake,5,Dm,D2 · A2 · F3 · A3,D2 · A2 · F3 · A3,—,—,延音
+dg.moonwake,6,Dm,D2 · A2 · F3 · A3,D2 · A2 · F3 · A3,—,—,延音
+dg.moonwake,7,Dm,D2 · A2 · F3 · A3,D2 · A2 · F3 · A3,—,—,延音
+dg.moonwake,8,Dm,D2 · A2 · F3 · A3,D2 · A2 · F3 · A3,—,—,延音
+dg.moonwake,9,Dsus2,D2 · A2 · E3 · A3,D2 · A2 · A3,E3,F3,仅变更内声，公共音延续
+dg.moonwake,10,Dsus2,D2 · A2 · E3 · A3,D2 · A2 · E3 · A3,—,—,延音
+dg.moonwake,11,Dsus2,D2 · A2 · E3 · A3,D2 · A2 · E3 · A3,—,—,延音
+dg.moonwake,12,D5,D2 · A2 · D3 · A3,D2 · A2 · A3,D3,E3,仅变更内声，公共音延续
+dg.moonwake,13,D5,D2 · A2 · D3 · A3,D2 · A2 · D3 · A3,—,—,延音
+dg.moonwake,14,D5,D2 · A2 · D3 · A3,D2 · A2 · D3 · A3,—,—,延音
+dg.moonwake,15,D5,D2 · A2 · D3 · A3,D2 · A2 · D3 · A3,—,—,延音
+dg.moonwake,16,D5,D2 · A2 · D3 · A3,D2 · A2 · D3 · A3,—,—,延音
+dg.moonwake,17,B♭/D,D2 · Bb2 · D3 · F3,D2 · D3,Bb2 · F3,A2 · A3,仅变更内声，公共音延续
+dg.moonwake,18,B♭/D,D2 · Bb2 · D3 · F3,D2 · Bb2 · D3 · F3,—,—,延音
+dg.moonwake,19,B♭/D,D2 · Bb2 · D3 · F3,D2 · Bb2 · D3 · F3,—,—,延音
+dg.moonwake,20,B♭/D,D2 · Bb2 · D3 · F3,D2 · Bb2 · D3 · F3,—,—,延音
+dg.moonwake,21,A/D,D2 · A2 · C#3 · E3,D2,A2 · C#3 · E3,Bb2 · D3 · F3,仅变更内声，公共音延续
+dg.moonwake,22,A/D,D2 · A2 · C#3 · E3,D2 · A2 · C#3 · E3,—,—,延音
+dg.moonwake,23,A/D,D2 · A2 · C#3 · E3,D2 · A2 · C#3 · E3,—,—,延音
+dg.moonwake,24,A/D,D2 · A2 · C#3 · E3,D2 · A2 · C#3 · E3,—,—,延音
+dg.moonwake,25,Dm,D2 · A2 · F3 · A3,D2 · A2,F3 · A3,C#3 · E3,仅变更内声，公共音延续
+dg.moonwake,26,Dm,D2 · A2 · F3 · A3,D2 · A2 · F3 · A3,—,—,延音
+dg.moonwake,27,Dm,D2 · A2 · F3 · A3,D2 · A2 · F3 · A3,—,—,延音
+dg.moonwake,28,Dm,D2 · A2 · F3 · A3,D2 · A2 · F3 · A3,—,—,延音
+dg.moonwake,29,Dm,D2 · A2 · F3 · A3,D2 · A2 · F3 · A3,—,—,延音
+dg.moonwake,30,D5,D2 · A2 · D3 · A3,D2 · A2 · A3,D3,F3,仅变更内声，公共音延续
+dg.moonwake,31,D5,D2 · A2 · D3 · A3,D2 · A2 · D3 · A3,—,—,延音
+dg.moonwake,32,D5,D2 · A2 · D3 · A3,D2 · A2 · D3 · A3,—,—,同音跨回环，不重新起音
+dg.steppe,1,G5,G2 · D3 · G3 · D4,G2 · D3 · G3 · D4,—,—,同音跨回环，不重新起音
+dg.steppe,2,G5,G2 · D3 · G3 · D4,G2 · D3 · G3 · D4,—,—,延音
+dg.steppe,3,G5,G2 · D3 · G3 · D4,G2 · D3 · G3 · D4,—,—,延音
+dg.steppe,4,G,G2 · D3 · B3 · D4,G2 · D3 · D4,B3,G3,仅变更内声，公共音延续
+dg.steppe,5,G,G2 · D3 · B3 · D4,G2 · D3 · B3 · D4,—,—,延音
+dg.steppe,6,G,G2 · D3 · B3 · D4,G2 · D3 · B3 · D4,—,—,延音
+dg.steppe,7,G,G2 · D3 · B3 · D4,G2 · D3 · B3 · D4,—,—,延音
+dg.steppe,8,G,G2 · D3 · B3 · D4,G2 · D3 · B3 · D4,—,—,延音
+dg.steppe,9,Gsus2,G2 · D3 · A3 · D4,G2 · D3 · D4,A3,B3,仅变更内声，公共音延续
+dg.steppe,10,Gsus2,G2 · D3 · A3 · D4,G2 · D3 · A3 · D4,—,—,延音
+dg.steppe,11,Gsus2,G2 · D3 · A3 · D4,G2 · D3 · A3 · D4,—,—,延音
+dg.steppe,12,Gsus2,G2 · D3 · A3 · D4,G2 · D3 · A3 · D4,—,—,延音
+dg.steppe,13,G5,G2 · D3 · G3 · D4,G2 · D3 · D4,G3,A3,仅变更内声，公共音延续
+dg.steppe,14,G5,G2 · D3 · G3 · D4,G2 · D3 · G3 · D4,—,—,延音
+dg.steppe,15,G5,G2 · D3 · G3 · D4,G2 · D3 · G3 · D4,—,—,延音
+dg.steppe,16,C/G,G2 · C3 · E3 · G3,G2 · G3,C3 · E3,D3 · D4,仅变更内声，公共音延续
+dg.steppe,17,C/G,G2 · C3 · E3 · G3,G2 · C3 · E3 · G3,—,—,延音
+dg.steppe,18,C/G,G2 · C3 · E3 · G3,G2 · C3 · E3 · G3,—,—,延音
+dg.steppe,19,C/G,G2 · C3 · E3 · G3,G2 · C3 · E3 · G3,—,—,延音
+dg.steppe,20,C/G,G2 · C3 · E3 · G3,G2 · C3 · E3 · G3,—,—,延音
+dg.steppe,21,F/G,G2 · C3 · F3 · A3,G2 · C3,F3 · A3,E3 · G3,仅变更内声，公共音延续
+dg.steppe,22,F/G,G2 · C3 · F3 · A3,G2 · C3 · F3 · A3,—,—,延音
+dg.steppe,23,F/G,G2 · C3 · F3 · A3,G2 · C3 · F3 · A3,—,—,延音
+dg.steppe,24,F/G,G2 · C3 · F3 · A3,G2 · C3 · F3 · A3,—,—,延音
+dg.steppe,25,Gsus4,G2 · C3 · G3 · D4,G2 · C3,G3 · D4,F3 · A3,仅变更内声，公共音延续
+dg.steppe,26,Gsus4,G2 · C3 · G3 · D4,G2 · C3 · G3 · D4,—,—,延音
+dg.steppe,27,Gsus4,G2 · C3 · G3 · D4,G2 · C3 · G3 · D4,—,—,延音
+dg.steppe,28,Gsus4,G2 · C3 · G3 · D4,G2 · C3 · G3 · D4,—,—,延音
+dg.steppe,29,Gsus4,G2 · C3 · G3 · D4,G2 · C3 · G3 · D4,—,—,延音
+dg.steppe,30,G5,G2 · D3 · G3 · D4,G2 · G3 · D4,D3,C3,仅变更内声，公共音延续
+dg.steppe,31,G5,G2 · D3 · G3 · D4,G2 · D3 · G3 · D4,—,—,延音
+dg.steppe,32,G5,G2 · D3 · G3 · D4,G2 · D3 · G3 · D4,—,—,同音跨回环，不重新起音
+dg.tallowgate,1,F5,F2 · C3 · F3 · C4,F2 · C3 · F3 · C4,—,—,同音跨回环，不重新起音
+dg.tallowgate,2,F5,F2 · C3 · F3 · C4,F2 · C3 · F3 · C4,—,—,延音
+dg.tallowgate,3,F5,F2 · C3 · F3 · C4,F2 · C3 · F3 · C4,—,—,延音
+dg.tallowgate,4,F,F2 · C3 · A3 · C4,F2 · C3 · C4,A3,F3,仅变更内声，公共音延续
+dg.tallowgate,5,F,F2 · C3 · A3 · C4,F2 · C3 · A3 · C4,—,—,延音
+dg.tallowgate,6,F,F2 · C3 · A3 · C4,F2 · C3 · A3 · C4,—,—,延音
+dg.tallowgate,7,F,F2 · C3 · A3 · C4,F2 · C3 · A3 · C4,—,—,延音
+dg.tallowgate,8,Fsus♭2,F2 · C3 · Gb3 · C4,F2 · C3 · C4,Gb3,A3,仅变更内声，公共音延续
+dg.tallowgate,9,Fsus♭2,F2 · C3 · Gb3 · C4,F2 · C3 · Gb3 · C4,—,—,延音
+dg.tallowgate,10,Fsus♭2,F2 · C3 · Gb3 · C4,F2 · C3 · Gb3 · C4,—,—,延音
+dg.tallowgate,11,Fsus♭2,F2 · C3 · Gb3 · C4,F2 · C3 · Gb3 · C4,—,—,延音
+dg.tallowgate,12,Fsus♭2,F2 · C3 · Gb3 · C4,F2 · C3 · Gb3 · C4,—,—,延音
+dg.tallowgate,13,F5,F2 · C3 · F3 · C4,F2 · C3 · C4,F3,Gb3,仅变更内声，公共音延续
+dg.tallowgate,14,F5,F2 · C3 · F3 · C4,F2 · C3 · F3 · C4,—,—,延音
+dg.tallowgate,15,F5,F2 · C3 · F3 · C4,F2 · C3 · F3 · C4,—,—,延音
+dg.tallowgate,16,F5,F2 · C3 · F3 · C4,F2 · C3 · F3 · C4,—,—,延音
+dg.tallowgate,17,G♭/F,F2 · Db3 · Gb3 · Bb3,F2,Db3 · Gb3 · Bb3,C3 · F3 · C4,仅变更内声，公共音延续
+dg.tallowgate,18,G♭/F,F2 · Db3 · Gb3 · Bb3,F2 · Db3 · Gb3 · Bb3,—,—,延音
+dg.tallowgate,19,G♭/F,F2 · Db3 · Gb3 · Bb3,F2 · Db3 · Gb3 · Bb3,—,—,延音
+dg.tallowgate,20,G♭/F,F2 · Db3 · Gb3 · Bb3,F2 · Db3 · Gb3 · Bb3,—,—,延音
+dg.tallowgate,21,B♭m/F,F2 · Db3 · F3 · Bb3,F2 · Db3 · Bb3,F3,Gb3,仅变更内声，公共音延续
+dg.tallowgate,22,B♭m/F,F2 · Db3 · F3 · Bb3,F2 · Db3 · F3 · Bb3,—,—,延音
+dg.tallowgate,23,B♭m/F,F2 · Db3 · F3 · Bb3,F2 · Db3 · F3 · Bb3,—,—,延音
+dg.tallowgate,24,B♭m/F,F2 · Db3 · F3 · Bb3,F2 · Db3 · F3 · Bb3,—,—,延音
+dg.tallowgate,25,B♭m/F,F2 · Db3 · F3 · Bb3,F2 · Db3 · F3 · Bb3,—,—,延音
+dg.tallowgate,26,Fsus2,F2 · C3 · F3 · G3,F2 · F3,C3 · G3,Db3 · Bb3,仅变更内声，公共音延续
+dg.tallowgate,27,Fsus2,F2 · C3 · F3 · G3,F2 · C3 · F3 · G3,—,—,延音
+dg.tallowgate,28,Fsus2,F2 · C3 · F3 · G3,F2 · C3 · F3 · G3,—,—,延音
+dg.tallowgate,29,Fsus2,F2 · C3 · F3 · G3,F2 · C3 · F3 · G3,—,—,延音
+dg.tallowgate,30,F5,F2 · C3 · F3 · C4,F2 · C3 · F3,C4,G3,仅变更内声，公共音延续
+dg.tallowgate,31,F5,F2 · C3 · F3 · C4,F2 · C3 · F3 · C4,—,—,延音
+dg.tallowgate,32,F5,F2 · C3 · F3 · C4,F2 · C3 · F3 · C4,—,—,同音跨回环，不重新起音
+dg.crags,1,C5,C2 · G2 · C3 · G3,C2 · G2 · C3 · G3,—,—,同音跨回环，不重新起音
+dg.crags,2,C5,C2 · G2 · C3 · G3,C2 · G2 · C3 · G3,—,—,延音
+dg.crags,3,C5,C2 · G2 · C3 · G3,C2 · G2 · C3 · G3,—,—,延音
+dg.crags,4,C,C2 · G2 · E3 · G3,C2 · G2 · G3,E3,C3,仅变更内声，公共音延续
+dg.crags,5,C,C2 · G2 · E3 · G3,C2 · G2 · E3 · G3,—,—,延音
+dg.crags,6,C,C2 · G2 · E3 · G3,C2 · G2 · E3 · G3,—,—,延音
+dg.crags,7,C,C2 · G2 · E3 · G3,C2 · G2 · E3 · G3,—,—,延音
+dg.crags,8,C,C2 · G2 · E3 · G3,C2 · G2 · E3 · G3,—,—,延音
+dg.crags,9,Csus2,C2 · G2 · D3 · G3,C2 · G2 · G3,D3,E3,仅变更内声，公共音延续
+dg.crags,10,Csus2,C2 · G2 · D3 · G3,C2 · G2 · D3 · G3,—,—,延音
+dg.crags,11,Csus2,C2 · G2 · D3 · G3,C2 · G2 · D3 · G3,—,—,延音
+dg.crags,12,C5,C2 · G2 · C3 · G3,C2 · G2 · G3,C3,D3,仅变更内声，公共音延续
+dg.crags,13,C5,C2 · G2 · C3 · G3,C2 · G2 · C3 · G3,—,—,延音
+dg.crags,14,C5,C2 · G2 · C3 · G3,C2 · G2 · C3 · G3,—,—,延音
+dg.crags,15,C5,C2 · G2 · C3 · G3,C2 · G2 · C3 · G3,—,—,延音
+dg.crags,16,C5,C2 · G2 · C3 · G3,C2 · G2 · C3 · G3,—,—,延音
+dg.crags,17,D/C,C2 · A2 · D3 · Gb3,C2,A2 · D3 · Gb3,G2 · C3 · G3,仅变更内声，公共音延续
+dg.crags,18,D/C,C2 · A2 · D3 · Gb3,C2 · A2 · D3 · Gb3,—,—,延音
+dg.crags,19,D/C,C2 · A2 · D3 · Gb3,C2 · A2 · D3 · Gb3,—,—,延音
+dg.crags,20,D/C,C2 · A2 · D3 · Gb3,C2 · A2 · D3 · Gb3,—,—,延音
+dg.crags,21,G/C,C2 · G2 · B2 · D3,C2 · D3,G2 · B2,A2 · Gb3,仅变更内声，公共音延续
+dg.crags,22,G/C,C2 · G2 · B2 · D3,C2 · G2 · B2 · D3,—,—,延音
+dg.crags,23,G/C,C2 · G2 · B2 · D3,C2 · G2 · B2 · D3,—,—,延音
+dg.crags,24,G/C,C2 · G2 · B2 · D3,C2 · G2 · B2 · D3,—,—,延音
+dg.crags,25,Csus2,C2 · G2 · D3 · G3,C2 · G2 · D3,G3,B2,仅变更内声，公共音延续
+dg.crags,26,Csus2,C2 · G2 · D3 · G3,C2 · G2 · D3 · G3,—,—,延音
+dg.crags,27,Csus2,C2 · G2 · D3 · G3,C2 · G2 · D3 · G3,—,—,延音
+dg.crags,28,Csus2,C2 · G2 · D3 · G3,C2 · G2 · D3 · G3,—,—,延音
+dg.crags,29,Csus2,C2 · G2 · D3 · G3,C2 · G2 · D3 · G3,—,—,延音
+dg.crags,30,C5,C2 · G2 · C3 · G3,C2 · G2 · G3,C3,D3,仅变更内声，公共音延续
+dg.crags,31,C5,C2 · G2 · C3 · G3,C2 · G2 · C3 · G3,—,—,延音
+dg.crags,32,C5,C2 · G2 · C3 · G3,C2 · G2 · C3 · G3,—,—,同音跨回环，不重新起音
+gw.courtyard,1,D5,D2 · A2 · D3 · A3,D2 · A2 · D3 · A3,—,—,同音跨回环，不重新起音
+gw.courtyard,2,D5,D2 · A2 · D3 · A3,D2 · A2 · D3 · A3,—,—,延音
+gw.courtyard,3,D5,D2 · A2 · D3 · A3,D2 · A2 · D3 · A3,—,—,延音
+gw.courtyard,4,Dm,D2 · A2 · F3 · A3,D2 · A2 · A3,F3,D3,仅变更内声，公共音延续
+gw.courtyard,5,Dm,D2 · A2 · F3 · A3,D2 · A2 · F3 · A3,—,—,延音
+gw.courtyard,6,Dm,D2 · A2 · F3 · A3,D2 · A2 · F3 · A3,—,—,延音
+gw.courtyard,7,Dm,D2 · A2 · F3 · A3,D2 · A2 · F3 · A3,—,—,延音
+gw.courtyard,8,Dm,D2 · A2 · F3 · A3,D2 · A2 · F3 · A3,—,—,延音
+gw.courtyard,9,Dsus2,D2 · A2 · E3 · A3,D2 · A2 · A3,E3,F3,仅变更内声，公共音延续
+gw.courtyard,10,Dsus2,D2 · A2 · E3 · A3,D2 · A2 · E3 · A3,—,—,延音
+gw.courtyard,11,Dsus2,D2 · A2 · E3 · A3,D2 · A2 · E3 · A3,—,—,延音
+gw.courtyard,12,Dsus2,D2 · A2 · E3 · A3,D2 · A2 · E3 · A3,—,—,延音
+gw.courtyard,13,D5,D2 · A2 · D3 · A3,D2 · A2 · A3,D3,E3,仅变更内声，公共音延续
+gw.courtyard,14,D5,D2 · A2 · D3 · A3,D2 · A2 · D3 · A3,—,—,延音
+gw.courtyard,15,D5,D2 · A2 · D3 · A3,D2 · A2 · D3 · A3,—,—,延音
+gw.courtyard,16,G/D,D2 · B2 · D3 · G3,D2 · D3,B2 · G3,A2 · A3,仅变更内声，公共音延续
+gw.courtyard,17,G/D,D2 · B2 · D3 · G3,D2 · B2 · D3 · G3,—,—,延音
+gw.courtyard,18,G/D,D2 · B2 · D3 · G3,D2 · B2 · D3 · G3,—,—,延音
+gw.courtyard,19,G/D,D2 · B2 · D3 · G3,D2 · B2 · D3 · G3,—,—,延音
+gw.courtyard,20,G/D,D2 · B2 · D3 · G3,D2 · B2 · D3 · G3,—,—,延音
+gw.courtyard,21,Am/D,D2 · A2 · C3 · F#3,D2,A2 · C3 · F#3,B2 · D3 · G3,仅变更内声，公共音延续
+gw.courtyard,22,Am/D,D2 · A2 · C3 · F#3,D2 · A2 · C3 · F#3,—,—,延音
+gw.courtyard,23,Am/D,D2 · A2 · C3 · F#3,D2 · A2 · C3 · F#3,—,—,延音
+gw.courtyard,24,Am/D,D2 · A2 · C3 · F#3,D2 · A2 · C3 · F#3,—,—,延音
+gw.courtyard,25,Dm7,D2 · A2 · C3 · F3,D2 · A2 · C3,F3,F#3,仅变更内声，公共音延续
+gw.courtyard,26,Dm7,D2 · A2 · C3 · F3,D2 · A2 · C3 · F3,—,—,延音
+gw.courtyard,27,Dm7,D2 · A2 · C3 · F3,D2 · A2 · C3 · F3,—,—,延音
+gw.courtyard,28,Dm7,D2 · A2 · C3 · F3,D2 · A2 · C3 · F3,—,—,延音
+gw.courtyard,29,Dm7,D2 · A2 · C3 · F3,D2 · A2 · C3 · F3,—,—,延音
+gw.courtyard,30,D5,D2 · A2 · D3 · A3,D2 · A2,D3 · A3,C3 · F3,仅变更内声，公共音延续
+gw.courtyard,31,D5,D2 · A2 · D3 · A3,D2 · A2 · D3 · A3,—,—,延音
+gw.courtyard,32,D5,D2 · A2 · D3 · A3,D2 · A2 · D3 · A3,—,—,同音跨回环，不重新起音
+gw.outpost,1,C5,C2 · G2 · C3 · G3,C2 · G2 · C3 · G3,—,—,同音跨回环，不重新起音
+gw.outpost,2,C5,C2 · G2 · C3 · G3,C2 · G2 · C3 · G3,—,—,延音
+gw.outpost,3,C5,C2 · G2 · C3 · G3,C2 · G2 · C3 · G3,—,—,延音
+gw.outpost,4,C,C2 · G2 · E3 · G3,C2 · G2 · G3,E3,C3,仅变更内声，公共音延续
+gw.outpost,5,C,C2 · G2 · E3 · G3,C2 · G2 · E3 · G3,—,—,延音
+gw.outpost,6,C,C2 · G2 · E3 · G3,C2 · G2 · E3 · G3,—,—,延音
+gw.outpost,7,C,C2 · G2 · E3 · G3,C2 · G2 · E3 · G3,—,—,延音
+gw.outpost,8,Csus♭2,C2 · G2 · Db3 · G3,C2 · G2 · G3,Db3,E3,仅变更内声，公共音延续
+gw.outpost,9,Csus♭2,C2 · G2 · Db3 · G3,C2 · G2 · Db3 · G3,—,—,延音
+gw.outpost,10,Csus♭2,C2 · G2 · Db3 · G3,C2 · G2 · Db3 · G3,—,—,延音
+gw.outpost,11,Csus♭2,C2 · G2 · Db3 · G3,C2 · G2 · Db3 · G3,—,—,延音
+gw.outpost,12,Csus♭2,C2 · G2 · Db3 · G3,C2 · G2 · Db3 · G3,—,—,延音
+gw.outpost,13,C5,C2 · G2 · C3 · G3,C2 · G2 · G3,C3,Db3,仅变更内声，公共音延续
+gw.outpost,14,C5,C2 · G2 · C3 · G3,C2 · G2 · C3 · G3,—,—,延音
+gw.outpost,15,C5,C2 · G2 · C3 · G3,C2 · G2 · C3 · G3,—,—,延音
+gw.outpost,16,C5,C2 · G2 · C3 · G3,C2 · G2 · C3 · G3,—,—,延音
+gw.outpost,17,D♭/C,C2 · Ab2 · Db3 · F3,C2,Ab2 · Db3 · F3,G2 · C3 · G3,仅变更内声，公共音延续
+gw.outpost,18,D♭/C,C2 · Ab2 · Db3 · F3,C2 · Ab2 · Db3 · F3,—,—,延音
+gw.outpost,19,D♭/C,C2 · Ab2 · Db3 · F3,C2 · Ab2 · Db3 · F3,—,—,延音
+gw.outpost,20,D♭/C,C2 · Ab2 · Db3 · F3,C2 · Ab2 · Db3 · F3,—,—,延音
+gw.outpost,21,Fm/C,C2 · Ab2 · C3 · F3,C2 · Ab2 · F3,C3,Db3,仅变更内声，公共音延续
+gw.outpost,22,Fm/C,C2 · Ab2 · C3 · F3,C2 · Ab2 · C3 · F3,—,—,延音
+gw.outpost,23,Fm/C,C2 · Ab2 · C3 · F3,C2 · Ab2 · C3 · F3,—,—,延音
+gw.outpost,24,Fm/C,C2 · Ab2 · C3 · F3,C2 · Ab2 · C3 · F3,—,—,延音
+gw.outpost,25,Fm/C,C2 · Ab2 · C3 · F3,C2 · Ab2 · C3 · F3,—,—,延音
+gw.outpost,26,Csus♭2,C2 · G2 · Db3 · G3,C2,G2 · Db3 · G3,Ab2 · C3 · F3,仅变更内声，公共音延续
+gw.outpost,27,Csus♭2,C2 · G2 · Db3 · G3,C2 · G2 · Db3 · G3,—,—,延音
+gw.outpost,28,Csus♭2,C2 · G2 · Db3 · G3,C2 · G2 · Db3 · G3,—,—,延音
+gw.outpost,29,Csus♭2,C2 · G2 · Db3 · G3,C2 · G2 · Db3 · G3,—,—,延音
+gw.outpost,30,C5,C2 · G2 · C3 · G3,C2 · G2 · G3,C3,Db3,仅变更内声，公共音延续
+gw.outpost,31,C5,C2 · G2 · C3 · G3,C2 · G2 · C3 · G3,—,—,延音
+gw.outpost,32,C5,C2 · G2 · C3 · G3,C2 · G2 · C3 · G3,—,—,同音跨回环，不重新起音
+gw.sunken_bell_mine,1,C♯5,C#2 · G#2 · C#3 · G#3,C#2 · G#2 · C#3 · G#3,—,—,同音跨回环，不重新起音
+gw.sunken_bell_mine,2,C♯5,C#2 · G#2 · C#3 · G#3,C#2 · G#2 · C#3 · G#3,—,—,延音
+gw.sunken_bell_mine,3,C♯5,C#2 · G#2 · C#3 · G#3,C#2 · G#2 · C#3 · G#3,—,—,延音
+gw.sunken_bell_mine,4,C♯m,C#2 · G#2 · E3 · G#3,C#2 · G#2 · G#3,E3,C#3,仅变更内声，公共音延续
+gw.sunken_bell_mine,5,C♯m,C#2 · G#2 · E3 · G#3,C#2 · G#2 · E3 · G#3,—,—,延音
+gw.sunken_bell_mine,6,C♯m,C#2 · G#2 · E3 · G#3,C#2 · G#2 · E3 · G#3,—,—,延音
+gw.sunken_bell_mine,7,C♯m,C#2 · G#2 · E3 · G#3,C#2 · G#2 · E3 · G#3,—,—,延音
+gw.sunken_bell_mine,8,C♯m,C#2 · G#2 · E3 · G#3,C#2 · G#2 · E3 · G#3,—,—,延音
+gw.sunken_bell_mine,9,C♯sus♭2,C#2 · G#2 · D3 · G#3,C#2 · G#2 · G#3,D3,E3,仅变更内声，公共音延续
+gw.sunken_bell_mine,10,C♯sus♭2,C#2 · G#2 · D3 · G#3,C#2 · G#2 · D3 · G#3,—,—,延音
+gw.sunken_bell_mine,11,C♯sus♭2,C#2 · G#2 · D3 · G#3,C#2 · G#2 · D3 · G#3,—,—,延音
+gw.sunken_bell_mine,12,C♯5,C#2 · G#2 · C#3 · G#3,C#2 · G#2 · G#3,C#3,D3,仅变更内声，公共音延续
+gw.sunken_bell_mine,13,C♯5,C#2 · G#2 · C#3 · G#3,C#2 · G#2 · C#3 · G#3,—,—,延音
+gw.sunken_bell_mine,14,C♯5,C#2 · G#2 · C#3 · G#3,C#2 · G#2 · C#3 · G#3,—,—,延音
+gw.sunken_bell_mine,15,C♯5,C#2 · G#2 · C#3 · G#3,C#2 · G#2 · C#3 · G#3,—,—,延音
+gw.sunken_bell_mine,16,C♯5,C#2 · G#2 · C#3 · G#3,C#2 · G#2 · C#3 · G#3,—,—,延音
+gw.sunken_bell_mine,17,D/C♯,C#2 · A2 · D3 · F#3,C#2,A2 · D3 · F#3,G#2 · C#3 · G#3,仅变更内声，公共音延续
+gw.sunken_bell_mine,18,D/C♯,C#2 · A2 · D3 · F#3,C#2 · A2 · D3 · F#3,—,—,延音
+gw.sunken_bell_mine,19,D/C♯,C#2 · A2 · D3 · F#3,C#2 · A2 · D3 · F#3,—,—,延音
+gw.sunken_bell_mine,20,D/C♯,C#2 · A2 · D3 · F#3,C#2 · A2 · D3 · F#3,—,—,延音
+gw.sunken_bell_mine,21,A/C♯,C#2 · A2 · C#3 · E3,C#2 · A2,C#3 · E3,D3 · F#3,仅变更内声，公共音延续
+gw.sunken_bell_mine,22,A/C♯,C#2 · A2 · C#3 · E3,C#2 · A2 · C#3 · E3,—,—,延音
+gw.sunken_bell_mine,23,A/C♯,C#2 · A2 · C#3 · E3,C#2 · A2 · C#3 · E3,—,—,延音
+gw.sunken_bell_mine,24,A/C♯,C#2 · A2 · C#3 · E3,C#2 · A2 · C#3 · E3,—,—,延音
+gw.sunken_bell_mine,25,C♯m,C#2 · G#2 · E3 · G#3,C#2 · E3,G#2 · G#3,A2 · C#3,仅变更内声，公共音延续
+gw.sunken_bell_mine,26,C♯m,C#2 · G#2 · E3 · G#3,C#2 · G#2 · E3 · G#3,—,—,延音
+gw.sunken_bell_mine,27,C♯m,C#2 · G#2 · E3 · G#3,C#2 · G#2 · E3 · G#3,—,—,延音
+gw.sunken_bell_mine,28,C♯m,C#2 · G#2 · E3 · G#3,C#2 · G#2 · E3 · G#3,—,—,延音
+gw.sunken_bell_mine,29,C♯m,C#2 · G#2 · E3 · G#3,C#2 · G#2 · E3 · G#3,—,—,延音
+gw.sunken_bell_mine,30,C♯5,C#2 · G#2 · C#3 · G#3,C#2 · G#2 · G#3,C#3,E3,仅变更内声，公共音延续
+gw.sunken_bell_mine,31,C♯5,C#2 · G#2 · C#3 · G#3,C#2 · G#2 · C#3 · G#3,—,—,延音
+gw.sunken_bell_mine,32,C♯5,C#2 · G#2 · C#3 · G#3,C#2 · G#2 · C#3 · G#3,—,—,同音跨回环，不重新起音
+gw.huangquan_ferry,1,A5,A2 · E3 · A3 · E4,A2 · E3 · A3 · E4,—,—,同音跨回环，不重新起音
+gw.huangquan_ferry,2,A5,A2 · E3 · A3 · E4,A2 · E3 · A3 · E4,—,—,延音
+gw.huangquan_ferry,3,A5,A2 · E3 · A3 · E4,A2 · E3 · A3 · E4,—,—,延音
+gw.huangquan_ferry,4,Am,A2 · E3 · C4 · E4,A2 · E3 · E4,C4,A3,仅变更内声，公共音延续
+gw.huangquan_ferry,5,Am,A2 · E3 · C4 · E4,A2 · E3 · C4 · E4,—,—,延音
+gw.huangquan_ferry,6,Am,A2 · E3 · C4 · E4,A2 · E3 · C4 · E4,—,—,延音
+gw.huangquan_ferry,7,Am,A2 · E3 · C4 · E4,A2 · E3 · C4 · E4,—,—,延音
+gw.huangquan_ferry,8,Am,A2 · E3 · C4 · E4,A2 · E3 · C4 · E4,—,—,延音
+gw.huangquan_ferry,9,Asus2,A2 · E3 · B3 · E4,A2 · E3 · E4,B3,C4,仅变更内声，公共音延续
+gw.huangquan_ferry,10,Asus2,A2 · E3 · B3 · E4,A2 · E3 · B3 · E4,—,—,延音
+gw.huangquan_ferry,11,Asus2,A2 · E3 · B3 · E4,A2 · E3 · B3 · E4,—,—,延音
+gw.huangquan_ferry,12,Asus2,A2 · E3 · B3 · E4,A2 · E3 · B3 · E4,—,—,延音
+gw.huangquan_ferry,13,A5,A2 · E3 · A3 · E4,A2 · E3 · E4,A3,B3,仅变更内声，公共音延续
+gw.huangquan_ferry,14,A5,A2 · E3 · A3 · E4,A2 · E3 · A3 · E4,—,—,延音
+gw.huangquan_ferry,15,A5,A2 · E3 · A3 · E4,A2 · E3 · A3 · E4,—,—,延音
+gw.huangquan_ferry,16,F/A,A2 · F3 · A3 · C4,A2 · A3,F3 · C4,E3 · E4,仅变更内声，公共音延续
+gw.huangquan_ferry,17,F/A,A2 · F3 · A3 · C4,A2 · F3 · A3 · C4,—,—,延音
+gw.huangquan_ferry,18,F/A,A2 · F3 · A3 · C4,A2 · F3 · A3 · C4,—,—,延音
+gw.huangquan_ferry,19,F/A,A2 · F3 · A3 · C4,A2 · F3 · A3 · C4,—,—,延音
+gw.huangquan_ferry,20,F/A,A2 · F3 · A3 · C4,A2 · F3 · A3 · C4,—,—,延音
+gw.huangquan_ferry,21,Em/A,A2 · E3 · G3 · B3,A2,E3 · G3 · B3,F3 · A3 · C4,仅变更内声，公共音延续
+gw.huangquan_ferry,22,Em/A,A2 · E3 · G3 · B3,A2 · E3 · G3 · B3,—,—,延音
+gw.huangquan_ferry,23,Em/A,A2 · E3 · G3 · B3,A2 · E3 · G3 · B3,—,—,延音
+gw.huangquan_ferry,24,Em/A,A2 · E3 · G3 · B3,A2 · E3 · G3 · B3,—,—,延音
+gw.huangquan_ferry,25,Am,A2 · E3 · C4 · E4,A2 · E3,C4 · E4,G3 · B3,仅变更内声，公共音延续
+gw.huangquan_ferry,26,Am,A2 · E3 · C4 · E4,A2 · E3 · C4 · E4,—,—,延音
+gw.huangquan_ferry,27,Am,A2 · E3 · C4 · E4,A2 · E3 · C4 · E4,—,—,延音
+gw.huangquan_ferry,28,Am,A2 · E3 · C4 · E4,A2 · E3 · C4 · E4,—,—,延音
+gw.huangquan_ferry,29,Am,A2 · E3 · C4 · E4,A2 · E3 · C4 · E4,—,—,延音
+gw.huangquan_ferry,30,A5,A2 · E3 · A3 · E4,A2 · E3 · E4,A3,C4,仅变更内声，公共音延续
+gw.huangquan_ferry,31,A5,A2 · E3 · A3 · E4,A2 · E3 · A3 · E4,—,—,延音
+gw.huangquan_ferry,32,A5,A2 · E3 · A3 · E4,A2 · E3 · A3 · E4,—,—,同音跨回环，不重新起音
+gw.yanluo_hall,1,D5,D2 · A2 · D3 · A3,D2 · A2 · D3 · A3,—,—,同音跨回环，不重新起音
+gw.yanluo_hall,2,D5,D2 · A2 · D3 · A3,D2 · A2 · D3 · A3,—,—,延音
+gw.yanluo_hall,3,D5,D2 · A2 · D3 · A3,D2 · A2 · D3 · A3,—,—,延音
+gw.yanluo_hall,4,D,D2 · A2 · F#3 · A3,D2 · A2 · A3,F#3,D3,仅变更内声，公共音延续
+gw.yanluo_hall,5,D,D2 · A2 · F#3 · A3,D2 · A2 · F#3 · A3,—,—,延音
+gw.yanluo_hall,6,D,D2 · A2 · F#3 · A3,D2 · A2 · F#3 · A3,—,—,延音
+gw.yanluo_hall,7,D,D2 · A2 · F#3 · A3,D2 · A2 · F#3 · A3,—,—,延音
+gw.yanluo_hall,8,Dsus♭2,D2 · A2 · Eb3 · A3,D2 · A2 · A3,Eb3,F#3,仅变更内声，公共音延续
+gw.yanluo_hall,9,Dsus♭2,D2 · A2 · Eb3 · A3,D2 · A2 · Eb3 · A3,—,—,延音
+gw.yanluo_hall,10,Dsus♭2,D2 · A2 · Eb3 · A3,D2 · A2 · Eb3 · A3,—,—,延音
+gw.yanluo_hall,11,Dsus♭2,D2 · A2 · Eb3 · A3,D2 · A2 · Eb3 · A3,—,—,延音
+gw.yanluo_hall,12,Dsus♭2,D2 · A2 · Eb3 · A3,D2 · A2 · Eb3 · A3,—,—,延音
+gw.yanluo_hall,13,D5,D2 · A2 · D3 · A3,D2 · A2 · A3,D3,Eb3,仅变更内声，公共音延续
+gw.yanluo_hall,14,D5,D2 · A2 · D3 · A3,D2 · A2 · D3 · A3,—,—,延音
+gw.yanluo_hall,15,D5,D2 · A2 · D3 · A3,D2 · A2 · D3 · A3,—,—,延音
+gw.yanluo_hall,16,D5,D2 · A2 · D3 · A3,D2 · A2 · D3 · A3,—,—,延音
+gw.yanluo_hall,17,Gm/D,D2 · Bb2 · D3 · G3,D2 · D3,Bb2 · G3,A2 · A3,仅变更内声，公共音延续
+gw.yanluo_hall,18,Gm/D,D2 · Bb2 · D3 · G3,D2 · Bb2 · D3 · G3,—,—,延音
+gw.yanluo_hall,19,Gm/D,D2 · Bb2 · D3 · G3,D2 · Bb2 · D3 · G3,—,—,延音
+gw.yanluo_hall,20,Gm/D,D2 · Bb2 · D3 · G3,D2 · Bb2 · D3 · G3,—,—,延音
+gw.yanluo_hall,21,E♭/D,D2 · Bb2 · Eb3 · G3,D2 · Bb2 · G3,Eb3,D3,仅变更内声，公共音延续
+gw.yanluo_hall,22,E♭/D,D2 · Bb2 · Eb3 · G3,D2 · Bb2 · Eb3 · G3,—,—,延音
+gw.yanluo_hall,23,E♭/D,D2 · Bb2 · Eb3 · G3,D2 · Bb2 · Eb3 · G3,—,—,延音
+gw.yanluo_hall,24,E♭/D,D2 · Bb2 · Eb3 · G3,D2 · Bb2 · Eb3 · G3,—,—,延音
+gw.yanluo_hall,25,E♭/D,D2 · Bb2 · Eb3 · G3,D2 · Bb2 · Eb3 · G3,—,—,延音
+gw.yanluo_hall,26,Gm/D,D2 · Bb2 · D3 · G3,D2 · Bb2 · G3,D3,Eb3,仅变更内声，公共音延续
+gw.yanluo_hall,27,Gm/D,D2 · Bb2 · D3 · G3,D2 · Bb2 · D3 · G3,—,—,延音
+gw.yanluo_hall,28,Gm/D,D2 · Bb2 · D3 · G3,D2 · Bb2 · D3 · G3,—,—,延音
+gw.yanluo_hall,29,Gm/D,D2 · Bb2 · D3 · G3,D2 · Bb2 · D3 · G3,—,—,延音
+gw.yanluo_hall,30,D5,D2 · A2 · D3 · A3,D2 · D3,A2 · A3,Bb2 · G3,仅变更内声，公共音延续
+gw.yanluo_hall,31,D5,D2 · A2 · D3 · A3,D2 · A2 · D3 · A3,—,—,延音
+gw.yanluo_hall,32,D5,D2 · A2 · D3 · A3,D2 · A2 · D3 · A3,—,—,同音跨回环，不重新起音
+scene.stonehenge-solstice,1,F5,F2 · C3 · F3 · C4,F2 · C3 · F3 · C4,—,—,同音跨回环，不重新起音
+scene.stonehenge-solstice,2,F5,F2 · C3 · F3 · C4,F2 · C3 · F3 · C4,—,—,延音
+scene.stonehenge-solstice,3,F5,F2 · C3 · F3 · C4,F2 · C3 · F3 · C4,—,—,延音
+scene.stonehenge-solstice,4,Fm,F2 · C3 · Ab3 · C4,F2 · C3 · C4,Ab3,F3,仅变更内声，公共音延续
+scene.stonehenge-solstice,5,Fm,F2 · C3 · Ab3 · C4,F2 · C3 · Ab3 · C4,—,—,延音
+scene.stonehenge-solstice,6,Fm,F2 · C3 · Ab3 · C4,F2 · C3 · Ab3 · C4,—,—,延音
+scene.stonehenge-solstice,7,Fm,F2 · C3 · Ab3 · C4,F2 · C3 · Ab3 · C4,—,—,延音
+scene.stonehenge-solstice,8,Fm,F2 · C3 · Ab3 · C4,F2 · C3 · Ab3 · C4,—,—,延音
+scene.stonehenge-solstice,9,Fsus2,F2 · C3 · G3 · C4,F2 · C3 · C4,G3,Ab3,仅变更内声，公共音延续
+scene.stonehenge-solstice,10,Fsus2,F2 · C3 · G3 · C4,F2 · C3 · G3 · C4,—,—,延音
+scene.stonehenge-solstice,11,Fsus2,F2 · C3 · G3 · C4,F2 · C3 · G3 · C4,—,—,延音
+scene.stonehenge-solstice,12,F5,F2 · C3 · F3 · C4,F2 · C3 · C4,F3,G3,仅变更内声，公共音延续
+scene.stonehenge-solstice,13,F5,F2 · C3 · F3 · C4,F2 · C3 · F3 · C4,—,—,延音
+scene.stonehenge-solstice,14,F5,F2 · C3 · F3 · C4,F2 · C3 · F3 · C4,—,—,延音
+scene.stonehenge-solstice,15,F5,F2 · C3 · F3 · C4,F2 · C3 · F3 · C4,—,—,延音
+scene.stonehenge-solstice,16,F5,F2 · C3 · F3 · C4,F2 · C3 · F3 · C4,—,—,延音
+scene.stonehenge-solstice,17,B♭/F,F2 · D3 · F3 · Bb3,F2 · F3,D3 · Bb3,C3 · C4,仅变更内声，公共音延续
+scene.stonehenge-solstice,18,B♭/F,F2 · D3 · F3 · Bb3,F2 · D3 · F3 · Bb3,—,—,延音
+scene.stonehenge-solstice,19,B♭/F,F2 · D3 · F3 · Bb3,F2 · D3 · F3 · Bb3,—,—,延音
+scene.stonehenge-solstice,20,B♭/F,F2 · D3 · F3 · Bb3,F2 · D3 · F3 · Bb3,—,—,延音
+scene.stonehenge-solstice,21,Cm/F,F2 · C3 · Eb3 · G3,F2,C3 · Eb3 · G3,D3 · F3 · Bb3,仅变更内声，公共音延续
+scene.stonehenge-solstice,22,Cm/F,F2 · C3 · Eb3 · G3,F2 · C3 · Eb3 · G3,—,—,延音
+scene.stonehenge-solstice,23,Cm/F,F2 · C3 · Eb3 · G3,F2 · C3 · Eb3 · G3,—,—,延音
+scene.stonehenge-solstice,24,Cm/F,F2 · C3 · Eb3 · G3,F2 · C3 · Eb3 · G3,—,—,延音
+scene.stonehenge-solstice,25,Fm,F2 · C3 · Ab3 · C4,F2 · C3,Ab3 · C4,Eb3 · G3,仅变更内声，公共音延续
+scene.stonehenge-solstice,26,Fm,F2 · C3 · Ab3 · C4,F2 · C3 · Ab3 · C4,—,—,延音
+scene.stonehenge-solstice,27,Fm,F2 · C3 · Ab3 · C4,F2 · C3 · Ab3 · C4,—,—,延音
+scene.stonehenge-solstice,28,Fm,F2 · C3 · Ab3 · C4,F2 · C3 · Ab3 · C4,—,—,延音
+scene.stonehenge-solstice,29,Fm,F2 · C3 · Ab3 · C4,F2 · C3 · Ab3 · C4,—,—,延音
+scene.stonehenge-solstice,30,F5,F2 · C3 · F3 · C4,F2 · C3 · C4,F3,Ab3,仅变更内声，公共音延续
+scene.stonehenge-solstice,31,F5,F2 · C3 · F3 · C4,F2 · C3 · F3 · C4,—,—,延音
+scene.stonehenge-solstice,32,F5,F2 · C3 · F3 · C4,F2 · C3 · F3 · C4,—,—,同音跨回环，不重新起音
+scene.lanterntown,1,G5,G2 · D3 · G3 · D4,G2 · D3 · G3 · D4,—,—,同音跨回环，不重新起音
+scene.lanterntown,2,G5,G2 · D3 · G3 · D4,G2 · D3 · G3 · D4,—,—,延音
+scene.lanterntown,3,G5,G2 · D3 · G3 · D4,G2 · D3 · G3 · D4,—,—,延音
+scene.lanterntown,4,G,G2 · D3 · B3 · D4,G2 · D3 · D4,B3,G3,仅变更内声，公共音延续
+scene.lanterntown,5,G,G2 · D3 · B3 · D4,G2 · D3 · B3 · D4,—,—,延音
+scene.lanterntown,6,G,G2 · D3 · B3 · D4,G2 · D3 · B3 · D4,—,—,延音
+scene.lanterntown,7,G,G2 · D3 · B3 · D4,G2 · D3 · B3 · D4,—,—,延音
+scene.lanterntown,8,G,G2 · D3 · B3 · D4,G2 · D3 · B3 · D4,—,—,延音
+scene.lanterntown,9,Gsus2,G2 · D3 · A3 · D4,G2 · D3 · D4,A3,B3,仅变更内声，公共音延续
+scene.lanterntown,10,Gsus2,G2 · D3 · A3 · D4,G2 · D3 · A3 · D4,—,—,延音
+scene.lanterntown,11,Gsus2,G2 · D3 · A3 · D4,G2 · D3 · A3 · D4,—,—,延音
+scene.lanterntown,12,Gsus2,G2 · D3 · A3 · D4,G2 · D3 · A3 · D4,—,—,延音
+scene.lanterntown,13,G5,G2 · D3 · G3 · D4,G2 · D3 · D4,G3,A3,仅变更内声，公共音延续
+scene.lanterntown,14,G5,G2 · D3 · G3 · D4,G2 · D3 · G3 · D4,—,—,延音
+scene.lanterntown,15,G5,G2 · D3 · G3 · D4,G2 · D3 · G3 · D4,—,—,延音
+scene.lanterntown,16,Em/G,G2 · E3 · G3 · B3,G2 · G3,E3 · B3,D3 · D4,仅变更内声，公共音延续
+scene.lanterntown,17,Em/G,G2 · E3 · G3 · B3,G2 · E3 · G3 · B3,—,—,延音
+scene.lanterntown,18,Em/G,G2 · E3 · G3 · B3,G2 · E3 · G3 · B3,—,—,延音
+scene.lanterntown,19,Em/G,G2 · E3 · G3 · B3,G2 · E3 · G3 · B3,—,—,延音
+scene.lanterntown,20,Em/G,G2 · E3 · G3 · B3,G2 · E3 · G3 · B3,—,—,延音
+scene.lanterntown,21,Cm/G,G2 · C3 · G3 · Bb3,G2 · G3,C3 · Bb3,E3 · B3,仅变更内声，公共音延续
+scene.lanterntown,22,Cm/G,G2 · C3 · G3 · Bb3,G2 · C3 · G3 · Bb3,—,—,延音
+scene.lanterntown,23,Cm/G,G2 · C3 · G3 · Bb3,G2 · C3 · G3 · Bb3,—,—,延音
+scene.lanterntown,24,Cm/G,G2 · C3 · G3 · Bb3,G2 · C3 · G3 · Bb3,—,—,延音
+scene.lanterntown,25,Gsus4,G2 · C3 · G3 · D4,G2 · C3 · G3,D4,Bb3,仅变更内声，公共音延续
+scene.lanterntown,26,Gsus4,G2 · C3 · G3 · D4,G2 · C3 · G3 · D4,—,—,延音
+scene.lanterntown,27,Gsus4,G2 · C3 · G3 · D4,G2 · C3 · G3 · D4,—,—,延音
+scene.lanterntown,28,Gsus4,G2 · C3 · G3 · D4,G2 · C3 · G3 · D4,—,—,延音
+scene.lanterntown,29,Gsus4,G2 · C3 · G3 · D4,G2 · C3 · G3 · D4,—,—,延音
+scene.lanterntown,30,G5,G2 · D3 · G3 · D4,G2 · G3 · D4,D3,C3,仅变更内声，公共音延续
+scene.lanterntown,31,G5,G2 · D3 · G3 · D4,G2 · D3 · G3 · D4,—,—,延音
+scene.lanterntown,32,G5,G2 · D3 · G3 · D4,G2 · D3 · G3 · D4,—,—,同音跨回环，不重新起音
+scene.golden-line,1,D5,D2 · A2 · D3 · A3,D2 · A2 · D3 · A3,—,—,同音跨回环，不重新起音
+scene.golden-line,2,D5,D2 · A2 · D3 · A3,D2 · A2 · D3 · A3,—,—,延音
+scene.golden-line,3,D5,D2 · A2 · D3 · A3,D2 · A2 · D3 · A3,—,—,延音
+scene.golden-line,4,D,D2 · A2 · F#3 · A3,D2 · A2 · A3,F#3,D3,仅变更内声，公共音延续
+scene.golden-line,5,D,D2 · A2 · F#3 · A3,D2 · A2 · F#3 · A3,—,—,延音
+scene.golden-line,6,D,D2 · A2 · F#3 · A3,D2 · A2 · F#3 · A3,—,—,延音
+scene.golden-line,7,D,D2 · A2 · F#3 · A3,D2 · A2 · F#3 · A3,—,—,延音
+scene.golden-line,8,Dsus2,D2 · A2 · E3 · A3,D2 · A2 · A3,E3,F#3,仅变更内声，公共音延续
+scene.golden-line,9,Dsus2,D2 · A2 · E3 · A3,D2 · A2 · E3 · A3,—,—,延音
+scene.golden-line,10,Dsus2,D2 · A2 · E3 · A3,D2 · A2 · E3 · A3,—,—,延音
+scene.golden-line,11,Dsus2,D2 · A2 · E3 · A3,D2 · A2 · E3 · A3,—,—,延音
+scene.golden-line,12,Dsus2,D2 · A2 · E3 · A3,D2 · A2 · E3 · A3,—,—,延音
+scene.golden-line,13,D5,D2 · A2 · D3 · A3,D2 · A2 · A3,D3,E3,仅变更内声，公共音延续
+scene.golden-line,14,D5,D2 · A2 · D3 · A3,D2 · A2 · D3 · A3,—,—,延音
+scene.golden-line,15,D5,D2 · A2 · D3 · A3,D2 · A2 · D3 · A3,—,—,延音
+scene.golden-line,16,D5,D2 · A2 · D3 · A3,D2 · A2 · D3 · A3,—,—,延音
+scene.golden-line,17,C/D,D2 · C3 · E3 · G3,D2,C3 · E3 · G3,A2 · D3 · A3,仅变更内声，公共音延续
+scene.golden-line,18,C/D,D2 · C3 · E3 · G3,D2 · C3 · E3 · G3,—,—,延音
+scene.golden-line,19,C/D,D2 · C3 · E3 · G3,D2 · C3 · E3 · G3,—,—,延音
+scene.golden-line,20,C/D,D2 · C3 · E3 · G3,D2 · C3 · E3 · G3,—,—,延音
+scene.golden-line,21,G/D,D2 · B2 · D3 · G3,D2 · G3,B2 · D3,C3 · E3,仅变更内声，公共音延续
+scene.golden-line,22,G/D,D2 · B2 · D3 · G3,D2 · B2 · D3 · G3,—,—,延音
+scene.golden-line,23,G/D,D2 · B2 · D3 · G3,D2 · B2 · D3 · G3,—,—,延音
+scene.golden-line,24,G/D,D2 · B2 · D3 · G3,D2 · B2 · D3 · G3,—,—,延音
+scene.golden-line,25,G/D,D2 · B2 · D3 · G3,D2 · B2 · D3 · G3,—,—,延音
+scene.golden-line,26,Dsus2,D2 · A2 · E3 · A3,D2,A2 · E3 · A3,B2 · D3 · G3,仅变更内声，公共音延续
+scene.golden-line,27,Dsus2,D2 · A2 · E3 · A3,D2 · A2 · E3 · A3,—,—,延音
+scene.golden-line,28,Dsus2,D2 · A2 · E3 · A3,D2 · A2 · E3 · A3,—,—,延音
+scene.golden-line,29,Dsus2,D2 · A2 · E3 · A3,D2 · A2 · E3 · A3,—,—,延音
+scene.golden-line,30,D5,D2 · A2 · D3 · A3,D2 · A2 · A3,D3,E3,仅变更内声，公共音延续
+scene.golden-line,31,D5,D2 · A2 · D3 · A3,D2 · A2 · D3 · A3,—,—,延音
+scene.golden-line,32,D5,D2 · A2 · D3 · A3,D2 · A2 · D3 · A3,—,—,同音跨回环，不重新起音
+scene.unsung-vale,1,E♭5,Eb2 · Bb2 · Eb3 · Bb3,Eb2 · Bb2 · Eb3 · Bb3,—,—,同音跨回环，不重新起音
+scene.unsung-vale,2,E♭5,Eb2 · Bb2 · Eb3 · Bb3,Eb2 · Bb2 · Eb3 · Bb3,—,—,延音
+scene.unsung-vale,3,E♭5,Eb2 · Bb2 · Eb3 · Bb3,Eb2 · Bb2 · Eb3 · Bb3,—,—,延音
+scene.unsung-vale,4,E♭,Eb2 · Bb2 · G3 · Bb3,Eb2 · Bb2 · Bb3,G3,Eb3,仅变更内声，公共音延续
+scene.unsung-vale,5,E♭,Eb2 · Bb2 · G3 · Bb3,Eb2 · Bb2 · G3 · Bb3,—,—,延音
+scene.unsung-vale,6,E♭,Eb2 · Bb2 · G3 · Bb3,Eb2 · Bb2 · G3 · Bb3,—,—,延音
+scene.unsung-vale,7,E♭,Eb2 · Bb2 · G3 · Bb3,Eb2 · Bb2 · G3 · Bb3,—,—,延音
+scene.unsung-vale,8,E♭,Eb2 · Bb2 · G3 · Bb3,Eb2 · Bb2 · G3 · Bb3,—,—,延音
+scene.unsung-vale,9,E♭sus2,Eb2 · Bb2 · F3 · Bb3,Eb2 · Bb2 · Bb3,F3,G3,仅变更内声，公共音延续
+scene.unsung-vale,10,E♭sus2,Eb2 · Bb2 · F3 · Bb3,Eb2 · Bb2 · F3 · Bb3,—,—,延音
+scene.unsung-vale,11,E♭sus2,Eb2 · Bb2 · F3 · Bb3,Eb2 · Bb2 · F3 · Bb3,—,—,延音
+scene.unsung-vale,12,E♭5,Eb2 · Bb2 · Eb3 · Bb3,Eb2 · Bb2 · Bb3,Eb3,F3,仅变更内声，公共音延续
+scene.unsung-vale,13,E♭5,Eb2 · Bb2 · Eb3 · Bb3,Eb2 · Bb2 · Eb3 · Bb3,—,—,延音
+scene.unsung-vale,14,E♭5,Eb2 · Bb2 · Eb3 · Bb3,Eb2 · Bb2 · Eb3 · Bb3,—,—,延音
+scene.unsung-vale,15,E♭5,Eb2 · Bb2 · Eb3 · Bb3,Eb2 · Bb2 · Eb3 · Bb3,—,—,延音
+scene.unsung-vale,16,E♭5,Eb2 · Bb2 · Eb3 · Bb3,Eb2 · Bb2 · Eb3 · Bb3,—,—,延音
+scene.unsung-vale,17,F/E♭,Eb2 · C3 · F3 · A3,Eb2,C3 · F3 · A3,Bb2 · Eb3 · Bb3,仅变更内声，公共音延续
+scene.unsung-vale,18,F/E♭,Eb2 · C3 · F3 · A3,Eb2 · C3 · F3 · A3,—,—,延音
+scene.unsung-vale,19,F/E♭,Eb2 · C3 · F3 · A3,Eb2 · C3 · F3 · A3,—,—,延音
+scene.unsung-vale,20,F/E♭,Eb2 · C3 · F3 · A3,Eb2 · C3 · F3 · A3,—,—,延音
+scene.unsung-vale,21,Cm/E♭,Eb2 · C3 · Eb3 · G3,Eb2 · C3,Eb3 · G3,F3 · A3,仅变更内声，公共音延续
+scene.unsung-vale,22,Cm/E♭,Eb2 · C3 · Eb3 · G3,Eb2 · C3 · Eb3 · G3,—,—,延音
+scene.unsung-vale,23,Cm/E♭,Eb2 · C3 · Eb3 · G3,Eb2 · C3 · Eb3 · G3,—,—,延音
+scene.unsung-vale,24,Cm/E♭,Eb2 · C3 · Eb3 · G3,Eb2 · C3 · Eb3 · G3,—,—,延音
+scene.unsung-vale,25,E♭sus2,Eb2 · Bb2 · F3 · Bb3,Eb2,Bb2 · F3 · Bb3,C3 · Eb3 · G3,仅变更内声，公共音延续
+scene.unsung-vale,26,E♭sus2,Eb2 · Bb2 · F3 · Bb3,Eb2 · Bb2 · F3 · Bb3,—,—,延音
+scene.unsung-vale,27,E♭sus2,Eb2 · Bb2 · F3 · Bb3,Eb2 · Bb2 · F3 · Bb3,—,—,延音
+scene.unsung-vale,28,E♭sus2,Eb2 · Bb2 · F3 · Bb3,Eb2 · Bb2 · F3 · Bb3,—,—,延音
+scene.unsung-vale,29,E♭sus2,Eb2 · Bb2 · F3 · Bb3,Eb2 · Bb2 · F3 · Bb3,—,—,延音
+scene.unsung-vale,30,E♭5,Eb2 · Bb2 · Eb3 · Bb3,Eb2 · Bb2 · Bb3,Eb3,F3,仅变更内声，公共音延续
+scene.unsung-vale,31,E♭5,Eb2 · Bb2 · Eb3 · Bb3,Eb2 · Bb2 · Eb3 · Bb3,—,—,延音
+scene.unsung-vale,32,E♭5,Eb2 · Bb2 · Eb3 · Bb3,Eb2 · Bb2 · Eb3 · Bb3,—,—,同音跨回环，不重新起音
+scene.night-watch,1,F♯5,F#2 · C#3 · F#3 · C#4,F#2 · C#3 · F#3 · C#4,—,—,同音跨回环，不重新起音
+scene.night-watch,2,F♯5,F#2 · C#3 · F#3 · C#4,F#2 · C#3 · F#3 · C#4,—,—,延音
+scene.night-watch,3,F♯5,F#2 · C#3 · F#3 · C#4,F#2 · C#3 · F#3 · C#4,—,—,延音
+scene.night-watch,4,F♯m,F#2 · C#3 · A3 · C#4,F#2 · C#3 · C#4,A3,F#3,仅变更内声，公共音延续
+scene.night-watch,5,F♯m,F#2 · C#3 · A3 · C#4,F#2 · C#3 · A3 · C#4,—,—,延音
+scene.night-watch,6,F♯m,F#2 · C#3 · A3 · C#4,F#2 · C#3 · A3 · C#4,—,—,延音
+scene.night-watch,7,F♯m,F#2 · C#3 · A3 · C#4,F#2 · C#3 · A3 · C#4,—,—,延音
+scene.night-watch,8,F♯m,F#2 · C#3 · A3 · C#4,F#2 · C#3 · A3 · C#4,—,—,延音
+scene.night-watch,9,F♯sus2,F#2 · C#3 · G#3 · C#4,F#2 · C#3 · C#4,G#3,A3,仅变更内声，公共音延续
+scene.night-watch,10,F♯sus2,F#2 · C#3 · G#3 · C#4,F#2 · C#3 · G#3 · C#4,—,—,延音
+scene.night-watch,11,F♯sus2,F#2 · C#3 · G#3 · C#4,F#2 · C#3 · G#3 · C#4,—,—,延音
+scene.night-watch,12,F♯sus2,F#2 · C#3 · G#3 · C#4,F#2 · C#3 · G#3 · C#4,—,—,延音
+scene.night-watch,13,F♯5,F#2 · C#3 · F#3 · C#4,F#2 · C#3 · C#4,F#3,G#3,仅变更内声，公共音延续
+scene.night-watch,14,F♯5,F#2 · C#3 · F#3 · C#4,F#2 · C#3 · F#3 · C#4,—,—,延音
+scene.night-watch,15,F♯5,F#2 · C#3 · F#3 · C#4,F#2 · C#3 · F#3 · C#4,—,—,延音
+scene.night-watch,16,D/F♯,F#2 · D3 · F#3 · A3,F#2 · F#3,D3 · A3,C#3 · C#4,仅变更内声，公共音延续
+scene.night-watch,17,D/F♯,F#2 · D3 · F#3 · A3,F#2 · D3 · F#3 · A3,—,—,延音
+scene.night-watch,18,D/F♯,F#2 · D3 · F#3 · A3,F#2 · D3 · F#3 · A3,—,—,延音
+scene.night-watch,19,D/F♯,F#2 · D3 · F#3 · A3,F#2 · D3 · F#3 · A3,—,—,延音
+scene.night-watch,20,D/F♯,F#2 · D3 · F#3 · A3,F#2 · D3 · F#3 · A3,—,—,延音
+scene.night-watch,21,Bm/F♯,F#2 · D3 · F#3 · B3,F#2 · D3 · F#3,B3,A3,仅变更内声，公共音延续
+scene.night-watch,22,Bm/F♯,F#2 · D3 · F#3 · B3,F#2 · D3 · F#3 · B3,—,—,延音
+scene.night-watch,23,Bm/F♯,F#2 · D3 · F#3 · B3,F#2 · D3 · F#3 · B3,—,—,延音
+scene.night-watch,24,Bm/F♯,F#2 · D3 · F#3 · B3,F#2 · D3 · F#3 · B3,—,—,延音
+scene.night-watch,25,F♯m,F#2 · C#3 · A3 · C#4,F#2,C#3 · A3 · C#4,D3 · F#3 · B3,仅变更内声，公共音延续
+scene.night-watch,26,F♯m,F#2 · C#3 · A3 · C#4,F#2 · C#3 · A3 · C#4,—,—,延音
+scene.night-watch,27,F♯m,F#2 · C#3 · A3 · C#4,F#2 · C#3 · A3 · C#4,—,—,延音
+scene.night-watch,28,F♯m,F#2 · C#3 · A3 · C#4,F#2 · C#3 · A3 · C#4,—,—,延音
+scene.night-watch,29,F♯m,F#2 · C#3 · A3 · C#4,F#2 · C#3 · A3 · C#4,—,—,延音
+scene.night-watch,30,F♯5,F#2 · C#3 · F#3 · C#4,F#2 · C#3 · C#4,F#3,A3,仅变更内声，公共音延续
+scene.night-watch,31,F♯5,F#2 · C#3 · F#3 · C#4,F#2 · C#3 · F#3 · C#4,—,—,延音
+scene.night-watch,32,F♯5,F#2 · C#3 · F#3 · C#4,F#2 · C#3 · F#3 · C#4,—,—,同音跨回环，不重新起音
+scene.rune-court,1,E5,E2 · B2 · E3 · B3,E2 · B2 · E3 · B3,—,—,同音跨回环，不重新起音
+scene.rune-court,2,E5,E2 · B2 · E3 · B3,E2 · B2 · E3 · B3,—,—,延音
+scene.rune-court,3,E5,E2 · B2 · E3 · B3,E2 · B2 · E3 · B3,—,—,延音
+scene.rune-court,4,Em,E2 · B2 · G3 · B3,E2 · B2 · B3,G3,E3,仅变更内声，公共音延续
+scene.rune-court,5,Em,E2 · B2 · G3 · B3,E2 · B2 · G3 · B3,—,—,延音
+scene.rune-court,6,Em,E2 · B2 · G3 · B3,E2 · B2 · G3 · B3,—,—,延音
+scene.rune-court,7,Em,E2 · B2 · G3 · B3,E2 · B2 · G3 · B3,—,—,延音
+scene.rune-court,8,Esus2,E2 · B2 · F#3 · B3,E2 · B2 · B3,F#3,G3,仅变更内声，公共音延续
+scene.rune-court,9,Esus2,E2 · B2 · F#3 · B3,E2 · B2 · F#3 · B3,—,—,延音
+scene.rune-court,10,Esus2,E2 · B2 · F#3 · B3,E2 · B2 · F#3 · B3,—,—,延音
+scene.rune-court,11,Esus2,E2 · B2 · F#3 · B3,E2 · B2 · F#3 · B3,—,—,延音
+scene.rune-court,12,Esus2,E2 · B2 · F#3 · B3,E2 · B2 · F#3 · B3,—,—,延音
+scene.rune-court,13,E5,E2 · B2 · E3 · B3,E2 · B2 · B3,E3,F#3,仅变更内声，公共音延续
+scene.rune-court,14,E5,E2 · B2 · E3 · B3,E2 · B2 · E3 · B3,—,—,延音
+scene.rune-court,15,E5,E2 · B2 · E3 · B3,E2 · B2 · E3 · B3,—,—,延音
+scene.rune-court,16,E5,E2 · B2 · E3 · B3,E2 · B2 · E3 · B3,—,—,延音
+scene.rune-court,17,Am/E,E2 · C3 · E3 · A3,E2 · E3,C3 · A3,B2 · B3,仅变更内声，公共音延续
+scene.rune-court,18,Am/E,E2 · C3 · E3 · A3,E2 · C3 · E3 · A3,—,—,延音
+scene.rune-court,19,Am/E,E2 · C3 · E3 · A3,E2 · C3 · E3 · A3,—,—,延音
+scene.rune-court,20,Am/E,E2 · C3 · E3 · A3,E2 · C3 · E3 · A3,—,—,延音
+scene.rune-court,21,B/E,E2 · B2 · D#3 · F#3,E2,B2 · D#3 · F#3,C3 · E3 · A3,仅变更内声，公共音延续
+scene.rune-court,22,B/E,E2 · B2 · D#3 · F#3,E2 · B2 · D#3 · F#3,—,—,延音
+scene.rune-court,23,B/E,E2 · B2 · D#3 · F#3,E2 · B2 · D#3 · F#3,—,—,延音
+scene.rune-court,24,B/E,E2 · B2 · D#3 · F#3,E2 · B2 · D#3 · F#3,—,—,延音
+scene.rune-court,25,B/E,E2 · B2 · D#3 · F#3,E2 · B2 · D#3 · F#3,—,—,延音
+scene.rune-court,26,Am/E,E2 · C3 · E3 · A3,E2,C3 · E3 · A3,B2 · D#3 · F#3,仅变更内声，公共音延续
+scene.rune-court,27,Am/E,E2 · C3 · E3 · A3,E2 · C3 · E3 · A3,—,—,延音
+scene.rune-court,28,Am/E,E2 · C3 · E3 · A3,E2 · C3 · E3 · A3,—,—,延音
+scene.rune-court,29,Am/E,E2 · C3 · E3 · A3,E2 · C3 · E3 · A3,—,—,延音
+scene.rune-court,30,E5,E2 · B2 · E3 · B3,E2 · E3,B2 · B3,C3 · A3,仅变更内声，公共音延续
+scene.rune-court,31,E5,E2 · B2 · E3 · B3,E2 · B2 · E3 · B3,—,—,延音
+scene.rune-court,32,E5,E2 · B2 · E3 · B3,E2 · B2 · E3 · B3,—,—,同音跨回环，不重新起音
+scene.bending-yard,1,F5,F2 · C3 · F3 · C4,F2 · C3 · F3 · C4,—,—,同音跨回环，不重新起音
+scene.bending-yard,2,F5,F2 · C3 · F3 · C4,F2 · C3 · F3 · C4,—,—,延音
+scene.bending-yard,3,F5,F2 · C3 · F3 · C4,F2 · C3 · F3 · C4,—,—,延音
+scene.bending-yard,4,Fm,F2 · C3 · Ab3 · C4,F2 · C3 · C4,Ab3,F3,仅变更内声，公共音延续
+scene.bending-yard,5,Fm,F2 · C3 · Ab3 · C4,F2 · C3 · Ab3 · C4,—,—,延音
+scene.bending-yard,6,Fm,F2 · C3 · Ab3 · C4,F2 · C3 · Ab3 · C4,—,—,延音
+scene.bending-yard,7,Fm,F2 · C3 · Ab3 · C4,F2 · C3 · Ab3 · C4,—,—,延音
+scene.bending-yard,8,Fm,F2 · C3 · Ab3 · C4,F2 · C3 · Ab3 · C4,—,—,延音
+scene.bending-yard,9,Fsus2,F2 · C3 · G3 · C4,F2 · C3 · C4,G3,Ab3,仅变更内声，公共音延续
+scene.bending-yard,10,Fsus2,F2 · C3 · G3 · C4,F2 · C3 · G3 · C4,—,—,延音
+scene.bending-yard,11,Fsus2,F2 · C3 · G3 · C4,F2 · C3 · G3 · C4,—,—,延音
+scene.bending-yard,12,F5,F2 · C3 · F3 · C4,F2 · C3 · C4,F3,G3,仅变更内声，公共音延续
+scene.bending-yard,13,F5,F2 · C3 · F3 · C4,F2 · C3 · F3 · C4,—,—,延音
+scene.bending-yard,14,F5,F2 · C3 · F3 · C4,F2 · C3 · F3 · C4,—,—,延音
+scene.bending-yard,15,F5,F2 · C3 · F3 · C4,F2 · C3 · F3 · C4,—,—,延音
+scene.bending-yard,16,F5,F2 · C3 · F3 · C4,F2 · C3 · F3 · C4,—,—,延音
+scene.bending-yard,17,E♭/F,F2 · Eb3 · G3 · Bb3,F2,Eb3 · G3 · Bb3,C3 · F3 · C4,仅变更内声，公共音延续
+scene.bending-yard,18,E♭/F,F2 · Eb3 · G3 · Bb3,F2 · Eb3 · G3 · Bb3,—,—,延音
+scene.bending-yard,19,E♭/F,F2 · Eb3 · G3 · Bb3,F2 · Eb3 · G3 · Bb3,—,—,延音
+scene.bending-yard,20,E♭/F,F2 · Eb3 · G3 · Bb3,F2 · Eb3 · G3 · Bb3,—,—,延音
+scene.bending-yard,21,B♭/F,F2 · D3 · F3 · Bb3,F2 · Bb3,D3 · F3,Eb3 · G3,仅变更内声，公共音延续
+scene.bending-yard,22,B♭/F,F2 · D3 · F3 · Bb3,F2 · D3 · F3 · Bb3,—,—,延音
+scene.bending-yard,23,B♭/F,F2 · D3 · F3 · Bb3,F2 · D3 · F3 · Bb3,—,—,延音
+scene.bending-yard,24,B♭/F,F2 · D3 · F3 · Bb3,F2 · D3 · F3 · Bb3,—,—,延音
+scene.bending-yard,25,Fm,F2 · C3 · Ab3 · C4,F2,C3 · Ab3 · C4,D3 · F3 · Bb3,仅变更内声，公共音延续
+scene.bending-yard,26,Fm,F2 · C3 · Ab3 · C4,F2 · C3 · Ab3 · C4,—,—,延音
+scene.bending-yard,27,Fm,F2 · C3 · Ab3 · C4,F2 · C3 · Ab3 · C4,—,—,延音
+scene.bending-yard,28,Fm,F2 · C3 · Ab3 · C4,F2 · C3 · Ab3 · C4,—,—,延音
+scene.bending-yard,29,Fm,F2 · C3 · Ab3 · C4,F2 · C3 · Ab3 · C4,—,—,延音
+scene.bending-yard,30,F5,F2 · C3 · F3 · C4,F2 · C3 · C4,F3,Ab3,仅变更内声，公共音延续
+scene.bending-yard,31,F5,F2 · C3 · F3 · C4,F2 · C3 · F3 · C4,—,—,延音
+scene.bending-yard,32,F5,F2 · C3 · F3 · C4,F2 · C3 · F3 · C4,—,—,同音跨回环，不重新起音
+scene.ritual-circle,1,C5,C2 · G2 · C3 · G3,C2 · G2 · C3 · G3,—,—,同音跨回环，不重新起音
+scene.ritual-circle,2,C5,C2 · G2 · C3 · G3,C2 · G2 · C3 · G3,—,—,延音
+scene.ritual-circle,3,C5,C2 · G2 · C3 · G3,C2 · G2 · C3 · G3,—,—,延音
+scene.ritual-circle,4,Cm,C2 · G2 · Eb3 · G3,C2 · G2 · G3,Eb3,C3,仅变更内声，公共音延续
+scene.ritual-circle,5,Cm,C2 · G2 · Eb3 · G3,C2 · G2 · Eb3 · G3,—,—,延音
+scene.ritual-circle,6,Cm,C2 · G2 · Eb3 · G3,C2 · G2 · Eb3 · G3,—,—,延音
+scene.ritual-circle,7,Cm,C2 · G2 · Eb3 · G3,C2 · G2 · Eb3 · G3,—,—,延音
+scene.ritual-circle,8,Cm,C2 · G2 · Eb3 · G3,C2 · G2 · Eb3 · G3,—,—,延音
+scene.ritual-circle,9,Csus♭2,C2 · G2 · Db3 · G3,C2 · G2 · G3,Db3,Eb3,仅变更内声，公共音延续
+scene.ritual-circle,10,Csus♭2,C2 · G2 · Db3 · G3,C2 · G2 · Db3 · G3,—,—,延音
+scene.ritual-circle,11,Csus♭2,C2 · G2 · Db3 · G3,C2 · G2 · Db3 · G3,—,—,延音
+scene.ritual-circle,12,Csus♭2,C2 · G2 · Db3 · G3,C2 · G2 · Db3 · G3,—,—,延音
+scene.ritual-circle,13,C5,C2 · G2 · C3 · G3,C2 · G2 · G3,C3,Db3,仅变更内声，公共音延续
+scene.ritual-circle,14,C5,C2 · G2 · C3 · G3,C2 · G2 · C3 · G3,—,—,延音
+scene.ritual-circle,15,C5,C2 · G2 · C3 · G3,C2 · G2 · C3 · G3,—,—,延音
+scene.ritual-circle,16,D♭/C,C2 · Ab2 · Db3 · F3,C2,Ab2 · Db3 · F3,G2 · C3 · G3,仅变更内声，公共音延续
+scene.ritual-circle,17,D♭/C,C2 · Ab2 · Db3 · F3,C2 · Ab2 · Db3 · F3,—,—,延音
+scene.ritual-circle,18,D♭/C,C2 · Ab2 · Db3 · F3,C2 · Ab2 · Db3 · F3,—,—,延音
+scene.ritual-circle,19,D♭/C,C2 · Ab2 · Db3 · F3,C2 · Ab2 · Db3 · F3,—,—,延音
+scene.ritual-circle,20,D♭/C,C2 · Ab2 · Db3 · F3,C2 · Ab2 · Db3 · F3,—,—,延音
+scene.ritual-circle,21,A♭/C,C2 · Ab2 · C3 · Eb3,C2 · Ab2,C3 · Eb3,Db3 · F3,仅变更内声，公共音延续
+scene.ritual-circle,22,A♭/C,C2 · Ab2 · C3 · Eb3,C2 · Ab2 · C3 · Eb3,—,—,延音
+scene.ritual-circle,23,A♭/C,C2 · Ab2 · C3 · Eb3,C2 · Ab2 · C3 · Eb3,—,—,延音
+scene.ritual-circle,24,A♭/C,C2 · Ab2 · C3 · Eb3,C2 · Ab2 · C3 · Eb3,—,—,延音
+scene.ritual-circle,25,Cm,C2 · G2 · Eb3 · G3,C2 · Eb3,G2 · G3,Ab2 · C3,仅变更内声，公共音延续
+scene.ritual-circle,26,Cm,C2 · G2 · Eb3 · G3,C2 · G2 · Eb3 · G3,—,—,延音
+scene.ritual-circle,27,Cm,C2 · G2 · Eb3 · G3,C2 · G2 · Eb3 · G3,—,—,延音
+scene.ritual-circle,28,Cm,C2 · G2 · Eb3 · G3,C2 · G2 · Eb3 · G3,—,—,延音
+scene.ritual-circle,29,Cm,C2 · G2 · Eb3 · G3,C2 · G2 · Eb3 · G3,—,—,延音
+scene.ritual-circle,30,C5,C2 · G2 · C3 · G3,C2 · G2 · G3,C3,Eb3,仅变更内声，公共音延续
+scene.ritual-circle,31,C5,C2 · G2 · C3 · G3,C2 · G2 · C3 · G3,—,—,延音
+scene.ritual-circle,32,C5,C2 · G2 · C3 · G3,C2 · G2 · C3 · G3,—,—,同音跨回环，不重新起音
