@@ -123,6 +123,8 @@ A concurrent merge on main interrupted integration of the last material change. 
 
 ## Integrated checks
 
+**Integration boundary:** all ten implementation commits were verified in local `main` through `05c2aba9`. Before the report fast-forward, a separate merge in the main checkout reported conflicts in `public/hd/fx-native/frame.mjs` and `public/hd/fx-native/sources.json`. I left its index and files alone. Measurements here apply to the committed renderer, not that pending merge. After combining renderer source changes, regenerate the native frame and its hash together with `node scripts/reference-fx/rebuild-frame.mjs` against the matching split pack, then recheck WebGPU clarity and Pages before relying on the combined build.
+
 Final `npm run check` at `05c2aba9` passed typecheck, then stopped at tests (**1,967/2,101 passed, 134 failed**). Compared failure names and locations as multisets: no additions versus the original 135; identical to the 134 on the merged baseline. See `.cache/shade-merged-check.log`, `.cache/aaa-validation.log` and `node .cache/review-sets.cjs shade-merged-check`. The separate normal build was before the final montage rebase, the Pages build was repeated after it.
 
 Final Pages output at `05c2aba9`: **982 files, 566,175,255 B** (+142,960 vs c7f6e475), **base 7,854,300 B** (+40,750, 145,700 below cap), **HD 93,208,829 B** (+102,210), **game.js.gz 5,059,712 B** (+38,095). Includes concurrent montage code. `DR_DIST=.cache/upper-pages npm run smoke:pages` built the Pages target and passed ten cases. `npm run verify:pages -- .cache/upper-pages` passed. See `.cache/shade-merged-{pages,verify}.log`.
