@@ -7,7 +7,7 @@ import { cropBatch, crops } from './crops';
 import { droveCamp } from './drove-camp';
 import { buildSurvey, payload, routeDetail } from './route-detail';
 import { droveVerge } from './field-edge';
-import { trees as fieldTrees } from './golden-fields.json';
+import { steppeGroves } from './steppe-groves';
 // adapted from StarKnightt/golden-line/src/vegetation/grass.js and trees.js at 279ad16b35cb5518c3bb581a433df336e0761625
 import * as T from 'three';
 import type { DungeonLayout } from '../../core/types';
@@ -36,6 +36,7 @@ export function grassland(
   blades.setIndex(ix);
   blades.computeVertexNormals();
   const green = d.add(new T.MeshLambertMaterial({ side: T.DoubleSide, color: 0x566a32 }));
+  green.userData.steppe = { kind:'turf', time };
   green.onBeforeCompile = (s) => {
     withAtmosphere(s);
     s.uniforms.uTime = time;
@@ -98,6 +99,7 @@ export function grassland(
   const lm = d.add(
     new T.MeshStandardMaterial({ map: leaves, alphaTest: 0.42, side: T.DoubleSide, roughness: 0.9 }),
   );
+  lm.userData.steppe = { kind:'crown', time };
   lm.onBeforeCompile = (s) => {
     withAtmosphere(s);
     s.vertexShader =
@@ -115,18 +117,7 @@ export function grassland(
         diffuseColor.rgb=mix(leaf,vBark*(.45+.9*tx.r),vCrown.y)*mix(.50,1.,vCrown.x);`,
       );
   };
-  // Move a second copy of the reference's field-edge copse to the outside of the west camp bank.
-  // Preserve the actual tree types, spacings, rotations and sizes; never grow a trunk on the fight floor.
-  const copse = fieldTrees.filter(([, x, z]) => x >= 600 && x <= 700 && z >= 80 && z <= 370);
-  const placements = [
-    ...fieldTrees,
-    ...copse.map(([k, x, z, size, yaw]) => [k, x - 398, z + 104, size, yaw]),
-  ];
-  // The Long Grass has a high chalk lip where the original has a low wooded field boundary.
-  // Replant the source line of poplars and oaks along that bank, outside the Stone Row walk.
-  for (const [k, x, z, size, yaw] of fieldTrees)
-    if (x >= 610 && x < 820 && z >= 80 && z <= 850 && Math.sin(z * 0.014) > 0.05)
-      placements.push([k, 200 + z, 1057 + (x - 700) * 0.022, size * (k === 3 ? 0.61 : 0.9), yaw]);
+  const placements=steppeGroves(l);
   for (const [type, id] of [0, 2, 4, 6].entries()) {
     const geo = d.add(buildPrototype(PROTOS[id])),
       cells = new Map<string, T.Matrix4[]>();
@@ -134,17 +125,12 @@ export function grassland(
       if (kind !== type) continue;
       const x = px / 10,
         z = pz / 10;
-      if (
-        x >= 0 &&
-        z >= 0 &&
-        x < l.cols &&
-        z < l.rows &&
-        l.tiles[Math.floor(z) * l.cols + Math.floor(x)] === 1
-      )
-        continue;
       const key = Math.floor(x / 64) + ':' + Math.floor(z / 64);
       const group = cells.get(key) ?? [];
-      group.push(pose(x, height(x, z) - 0.11, z, angle / 100, sc / 135));
+      const tree = pose(x, height(x, z) - 0.11, z, angle / 100, sc / 135);
+      const spread = .85 + hash2(px, pz) * .31;
+      tree.scale(new T.Vector3(spread, 1, spread));
+      group.push(tree);
       cells.set(key, group);
     }
     const card = treeCard(type, d);

@@ -72,6 +72,7 @@ export function droveCamp(l: DungeonLayout, root: T.Group, d: Disposer, time: T.
   const map = picture(d, 'drove-materials');
   map.flipY = false;
   const material = d.add(new T.MeshStandardMaterial({ map, vertexColors: true, roughness: 1 }));
+  material.userData.steppe = { kind:'wagon' };
   material.onBeforeCompile = (s) => {
     withAtmosphere(s);
     s.uniforms.campTime = time;

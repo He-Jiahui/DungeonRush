@@ -6,6 +6,7 @@ import { Atmosphere, atmosphereUniforms } from '../../src/view/atmosphere';
 import { groundY } from '../../src/view/ground';
 import { isDroveWagon } from '../../src/view/scenes/drove-camp';
 import { campEdge, cropCover, droveTrack, steppeHeight } from '../../src/view/scenes/steppe-land';
+import { steppeContact, steppeGroves } from '../../src/view/scenes/steppe-groves';
 import { grassMid } from '../../src/view/scenes/wheat.js';
 import { cropBatch, crops } from '../../src/view/scenes/crops';
 import { grassland } from '../../src/view/scenes/grassland';
@@ -13,6 +14,20 @@ import { qualityProfile } from '../../src/view/quality';
 import { Disposer } from '../../src/view/util';
 
 const layout = buildLayout('dg.steppe', 7);
+
+test('field groves keep trunks off the combat floor and contact shade out of the departure lane', () => {
+  for (const l of [layout, buildLayout('dg.steppe', 32)]) {
+    const shade = steppeContact(l);
+    for (const [, px, pz] of steppeGroves(l)) {
+      const x = Math.floor(px / 10), z = Math.floor(pz / 10);
+      if (x >= 0 && z >= 0 && x < l.cols && z < l.rows) assert.notEqual(l.tiles[z * l.cols + x], 1);
+    }
+    for (const wagon of l.props.filter(isDroveWagon)) {
+      assert.ok(shade(Math.round(wagon.pos.x), Math.round(wagon.pos.z)) > .25);
+    }
+    for (let z = 31; z <= 42; z++) assert.equal(shade(44, z), 0);
+  }
+});
 
 test('distant tree batches follow the original LOD switches, tree positions and camera bounds', () => {
   const owner = new Disposer(), native = new T.Group(), original = new T.Group();

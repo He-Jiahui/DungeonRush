@@ -9,9 +9,10 @@ import { field } from './fields';
 import { bakeNoise } from './sarsen.js';
 import { campEdge, cropCover, droveTrack, steppeHeight } from './steppe-land';
 import { addTerrainTiles } from './terrain-tiles';
+import { steppeContact } from './steppe-groves';
 
 export function steppeGround(l: DungeonLayout, root: T.Group, d: Disposer) {
-  const height = steppeHeight(l),
+  const height = steppeHeight(l), contact=steppeContact(l),
     pigment: number[] = [],
     surface: number[] = [],
     p: number[] = [],
@@ -29,7 +30,7 @@ export function steppeGround(l: DungeonLayout, root: T.Group, d: Disposer) {
       pigment.push(field(x, z, 1), field(x, z, 2), field(x, z, 3));
       const track = droveTrack(x, z),
         edge = campEdge(x, z);
-      surface.push(track, edge, cropCover(x, z, track, edge));
+      surface.push(track, edge, cropCover(x, z, track, edge), contact(x,z));
       const k = i * zs.length + j;
       if (i + 1 < xs.length && j + 1 < zs.length)
         idx.push(k, k + 1, k + zs.length, k + 1, k + zs.length + 1, k + zs.length);
@@ -37,7 +38,7 @@ export function steppeGround(l: DungeonLayout, root: T.Group, d: Disposer) {
   const g = new T.BufferGeometry();
   g.setAttribute('position', new T.Float32BufferAttribute(p, 3));
   g.setAttribute('color', new T.Float32BufferAttribute(pigment, 3));
-  g.setAttribute('fieldCover', new T.Float32BufferAttribute(surface, 3));
+  g.setAttribute('fieldCover', new T.Float32BufferAttribute(surface, 4));
   g.setIndex(idx);
   g.computeVertexNormals();
   const [noise, relief] = bakeNoise();
@@ -45,17 +46,18 @@ export function steppeGround(l: DungeonLayout, root: T.Group, d: Disposer) {
   d.add(relief);
   const m = d.add(new T.MeshStandardMaterial({ roughness: 0.96, vertexColors: true }));
   const road = artMap(d, 'overlay.road');
+  m.userData.steppe = { kind:'earth', noise, relief, road };
   m.onBeforeCompile = (s) => {
     withAtmosphere(s);
     Object.assign(s.uniforms, { soilNoise: { value: noise }, soilRelief: { value: relief }, roadPigment: { value: road.texture }, roadReady: road.ready });
     s.vertexShader =
-      'attribute vec3 fieldCover; varying vec3 cover; varying vec2 gp; varying vec2 bank;\n' +
+      'attribute vec4 fieldCover; varying vec4 cover; varying vec2 gp; varying vec2 bank;\n' +
       s.vertexShader.replace(
         '#include <begin_vertex>',
         '#include <begin_vertex>\ngp=position.xz; cover=fieldCover; bank=vec2(position.y,normal.y);',
       );
     s.fragmentShader =
-      'varying vec3 cover; varying vec2 gp; varying vec2 bank; uniform sampler2D soilNoise,soilRelief,roadPigment;uniform float roadReady;\n' +
+      'varying vec4 cover; varying vec2 gp; varying vec2 bank; uniform sampler2D soilNoise,soilRelief,roadPigment;uniform float roadReady;\n' +
       s.fragmentShader
         .replace(
           '#include <color_fragment>',
@@ -92,7 +94,8 @@ export function steppeGround(l: DungeonLayout, root: T.Group, d: Disposer) {
         if(roadReady*lane>0.){
           float chalkDetail=dot(texture2D(roadPigment,gp*.23).rgb,vec3(.2126,.7152,.0722));
           diffuseColor.rgb*=1.+roadReady*lane*(clamp(chalkDetail*1.8,0.,1.)-.45)*.30;
-        }`,
+        }
+        diffuseColor.rgb*=mix(vec3(1.),vec3(.57,.61,.66),cover.w);`,
         )
         .replace(
           '#include <normal_fragment_maps>',

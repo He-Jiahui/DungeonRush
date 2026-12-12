@@ -326,6 +326,7 @@ export function sarsen(w, h, d, seed, cap = false) {
 export function stoneMaterial(d, sunDir, noise) {
   const [a, b] = noise;
   function patch(mat, o) {
+    mat.userData.steppe = {kind:'stone', noise:a, relief:b};
     mat.onBeforeCompile = (sh) => {
     withAtmosphere(sh);
       Object.assign(sh.uniforms, {

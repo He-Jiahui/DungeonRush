@@ -6,6 +6,7 @@ import { bloom } from 'three/addons/tsl/display/BloomNode.js';
 import { particleMaterial } from './particles';
 import { prepareSceneObject, RenderPipeline } from './sceneObjects';
 import { greywolfMaterial } from './greywolf-materials';
+import { steppeMaterial } from './steppe-materials';
 import { combatMaterial, loadSourcePrograms, syncPipelineState } from './combat-materials';
 import { particleGeometry } from './particle-geometry';
 import { pointSpriteMesh } from './point-sprites';
@@ -137,7 +138,7 @@ export class NativeFrame {
     const cache=spell?this.spellMaterials:this.sceneMaterials;
     const disposers=spell?this.releaseSpellMaterials:this.releaseMaterials;
     if(!cache.has(source)){
-      const mapped=greywolfMaterial(source,object) ?? combatMaterial(source,object);
+      const mapped=source.userData.steppe ? steppeMaterial(source) : greywolfMaterial(source,object) ?? combatMaterial(source,object);
       cache.set(source,mapped);
       if(mapped){
         const release=()=>{

@@ -49,7 +49,9 @@ export function buildSurvey(root: T.Group, d: Disposer, mat: T.Material) {
     geo.setAttribute('position',new T.BufferAttribute(pos,3));
     geo.setAttribute('color',new T.BufferAttribute(new Uint8Array(raw,8+vertices*6,vertices*3),3,true));
     geo.computeVertexNormals();
-    const colored = d.add(mat.clone());
+    // The relief maps belong to this scene. Cloning userData would serialize both DataTextures.
+    const colored = d.add(new T.MeshStandardMaterial({roughness:1}));
+    colored.userData.steppe = mat.userData.steppe;
     // This surveyed mesh carries the upstream object's normals, tint and metre coordinates.
     // Its source sunrise is at 0.8 degrees. The shadow-casting direction is raised to
     // 9.5 degrees in the original. Applying the Steppe sun to the unrotated surface

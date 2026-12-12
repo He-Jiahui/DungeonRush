@@ -3,7 +3,7 @@
 import * as T from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { DungeonLayout } from '../../core/types';
-import { hash2, smoothstep, type Disposer } from '../util';
+import { hash2, smoothstep, valueNoise, type Disposer } from '../util';
 import { picture } from './assets';
 import { field } from './fields';
 import { campEdge, cropCover, droveTrack, steppeHeight } from './steppe-land';
@@ -75,6 +75,7 @@ function cropMaterial(
     new T.MeshStandardMaterial({ map: atlas, alphaTest: 0.5, side: T.DoubleSide, roughness: 0.92 }),
   );
   m.customProgramCacheKey = () => `drove:${wheat}:${ring.inner}:${ring.outer}`;
+  m.userData.steppe = {kind:'crop', wheat, time, sun, range:new T.Vector3(ring.inner, ring.outer, ring.overlap)};
   const varying = 'varying vec4 stalk; varying vec3 soilColor; varying vec3 cropNormal;';
   m.onBeforeCompile = (s) => {
     withAtmosphere(s);
@@ -275,7 +276,8 @@ export function crops(
               const wheel = Math.abs(track - 0.72),
                 fire = Math.hypot(x - 44, z - 24);
               const grass =
-                (0.28 + 0.6 * smoothstep((edge + 7) / 9)) *
+                (0.20 + 0.74 * smoothstep((edge + 7) / 9)) *
+                (0.55 + 0.60 * valueNoise(x * .22, z * .22)) *
                 (0.08 + 0.92 * smoothstep((wheel - 0.14) / 0.65)) *
                 smoothstep((fire - 1.15) / 0.9);
               const kind = r < cover ? 0 : 1;

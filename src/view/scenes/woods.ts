@@ -12,6 +12,7 @@ export function treeCard(type: number, d: Disposer) {
     normals = picture(d, 'woods-normal', true);
   color.flipY = normals.flipY = false;
   const m = d.add(new T.MeshStandardMaterial({ map: color, roughness: 0.9, alphaTest: 0.42, side: T.DoubleSide }));
+  m.userData.steppe = { kind:'treeline', row:type, normals };
   m.onBeforeCompile = (s) => {
     withAtmosphere(s);
     s.uniforms.treeNormal = { value: normals };
