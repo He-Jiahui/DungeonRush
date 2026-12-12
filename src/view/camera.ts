@@ -1,4 +1,6 @@
 import * as THREE from 'three';
+import { dragRadiansPerPixel } from '../core/cameraControl';
+import { angleDiff, clamp, wrapAngle } from '../core/math';
 import type { AimState, DungeonLayout, FeelTier, Settings, Vec2 } from '../core/types';
 import { TUNING } from '../core/tuning';
 import { cellElevation, groundY } from './ground';
@@ -86,7 +88,7 @@ export function boomLength(
 }
 
 const MIN_BOOM = 0.6;
-const LOOK_RAD_PER_PX = 0.0022;
+const STICK_RAD_PER_UNIT = 0.0022;
 const SHAKE_OFFSET = 0.42;
 const SHAKE_ROLL = 0.035;
 
@@ -169,8 +171,8 @@ export class CameraRig {
     return TUNING.camera.maxDistance * (this.openAir ? 1.25 : 1);
   }
 
-  look(dx: number, dy: number, zoom: number): void {
-    const k = LOOK_RAD_PER_PX * finiteOr(this.settings.mouseSensitivity, 1);
+  look(dx: number, dy: number, zoom: number, stick = false): void {
+    const k = stick ? STICK_RAD_PER_UNIT : dragRadiansPerPixel(this.settings.mouseSensitivity);
     const inv = this.settings.invertY ? -1 : 1;
     this.yaw -= finiteOr(dx, 0) * k;
     this.yaw = Math.atan2(Math.sin(this.yaw), Math.cos(this.yaw));
@@ -180,13 +182,13 @@ export class CameraRig {
     if (z !== 0) this.distance = Math.min(this.maxDistance(), Math.max(c.minDistance, this.distance * (1 + z * 0.12)));
   }
 
-  /** damped auto-align of the yaw toward targetYaw (attract / autoplay framing); rate in 1/s */
-  autoAlign(targetYaw: number, dt: number, rate: number): void {
+  /** Ease along the shortest horizontal arc, preserving pitch and zoom. */
+  autoAlign(targetYaw: number, dt: number, rate: number, maxSpeed = Infinity): void {
     if (!Number.isFinite(targetYaw)) return;
-    let d = targetYaw - this.yaw;
-    d = Math.atan2(Math.sin(d), Math.cos(d));
-    this.yaw += d * damp(rate, Math.max(0, finiteOr(dt, 0)));
-    this.yaw = Math.atan2(Math.sin(this.yaw), Math.cos(this.yaw));
+    dt = finiteOr(dt, 0);
+    if (dt <= 0) return;
+    const step = angleDiff(this.yaw, targetYaw) * damp(rate, dt);
+    this.yaw = wrapAngle(this.yaw + clamp(step, -maxSpeed * dt, maxSpeed * dt));
   }
 
   /** feel-tier trauma from an impact at distance d; several hits in one frame keep the strongest */

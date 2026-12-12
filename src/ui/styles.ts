@@ -319,6 +319,8 @@ box-shadow:inset 0 0 .9em color-mix(in srgb,var(--rar) 22%,transparent)}
 .dr-set-group legend{padding:0 .5em;font-size:.72em;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--gold)}
 .dr-set-row{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(8em,1.4fr) 4.2em;gap:.8em;align-items:center;padding:.45em 0;border-bottom:1px solid rgba(255,255,255,.04)}
 .dr-set-row:last-child{border-bottom:0}
+.dr-set-row>[data-k="cameraMode"]{grid-column:2/-1}
+.dr-set-row>[data-k="cameraMode"] .dr-seg-btn{flex:1 0 auto;justify-content:center;padding-inline:.55em}
 .dr-set-label{display:flex;flex-direction:column;font-weight:600}
 .dr-set-label small{font-weight:400;font-size:.78em;color:var(--muted)}
 .dr-set-val{text-align:right;color:var(--gold2);font-weight:700}

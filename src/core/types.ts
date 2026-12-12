@@ -1659,9 +1659,13 @@ export interface RoleProgress {
   talents: Record<string, number>;
   gear: Record<GearSlot, Item | null>;
 }
+export const CAMERA_MODES = ['auto', 'movement', 'target', 'manual'] as const;
+export type CameraMode = typeof CAMERA_MODES[number];
+
 export interface Settings {
   companionLead?: 'auto'|'follow';
   areaTargeting?: 'auto'|'manual';
+  cameraMode?: CameraMode;
   enemySigns?: 'all'|'elite'|'off';
   folioEntries?: 'found'|'all';
   bindMode?: 'classic'|'numbers'|'hybrid'|'custom';
@@ -2043,6 +2047,9 @@ export type InputAction = 'move' | 'look' | 'zoom' | 'lockTarget' | 'pause' | 'j
 
 /** raw per-frame control state gathered by the input module */
 export interface ControlState {
+  cameraMode?: CameraMode;
+  draggingCamera?: boolean;
+  stickLook?: boolean;
   autoArea?: boolean;
   cursor?: CursorPosition;
   targeting?: SlotKey;
@@ -2129,7 +2136,8 @@ export interface IView {
   /** feed sim events from the ticks stepped this frame (spawn VFX, shake, floating numbers…) */
   handleEvents(events: SimEvent[]): void;
   /** apply mouse-look to the camera rig */
-  look(dx: number, dy: number, zoom: number): void;
+  look(dx: number, dy: number, zoom: number, stick?: boolean): void;
+  followYaw?(heading: number, dt: number): void;
   /** current aim derived from the camera */
   getAim(cursor?: CursorPosition): AimState;
   /** render one frame. realDt = wall-clock seconds; simDt = scaled game seconds this frame (0 while hit-stopped / paused); alpha = interpolation 0..1 between sim ticks */

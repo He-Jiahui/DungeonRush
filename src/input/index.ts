@@ -51,7 +51,9 @@ export class Input implements IInput {
   private bindings: BindMap = KEY_BINDINGS;
   private jump=false;
   private autoArea = true;
-  applySettings(settings:Pick<Settings,'bindMode'|'customBinds'|'areaTargeting'>):void {
+  private cameraMode: Settings['cameraMode'] = 'auto';
+  applySettings(settings:Pick<Settings,'bindMode'|'customBinds'|'areaTargeting'|'cameraMode'>):void {
+    this.cameraMode = settings.cameraMode ?? 'auto';
     const auto = settings.areaTargeting !== 'manual';
     if (auto !== this.autoArea) {
       this.autoArea = auto;
@@ -286,7 +288,7 @@ export class Input implements IInput {
     const dx = this.cursor.x - from.x, dy = this.cursor.y - from.y;
     if (!left.dragging && Math.hypot(dx, dy) < DRAG_THRESHOLD) return;
     left.dragging = true;
-    if (Math.abs(dx) > MAX_MOUSE_DELTA || Math.abs(dy) > MAX_MOUSE_DELTA) return;
+    if (!(Math.abs(dx) <= MAX_MOUSE_DELTA && Math.abs(dy) <= MAX_MOUSE_DELTA)) return;
     this.lookX += dx;
     this.lookY += dy;
   }
@@ -415,6 +417,9 @@ export class Input implements IInput {
       for (const s of this.padSlots) held[s] = true;
     }
     const state: ControlState = {
+      cameraMode: this.cameraMode,
+      draggingCamera: !!this.left?.dragging,
+      stickLook: this.lastDevice === 'pad',
       autoArea: this.autoArea,
       cursor: this.usingMouse ? this.cursor : undefined,
       targeting: this.targeting,

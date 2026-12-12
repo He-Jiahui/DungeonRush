@@ -6,6 +6,7 @@ import {coverageProbe} from './coverageProbe';
  * Not part of the game bundle (src/main.ts never imports it).
  */
 import { allEnemies } from '../../core/registry';
+import { dragRadiansPerPixel } from '../../core/cameraControl';
 import { SIM_DT } from '../../core/types';
 import type { ClassKey, Entity, IGameSession, IView, RunOptions, Settings, SimEvent, Vec2 } from '../../core/types';
 import { specRole } from '../../core/specs';
@@ -207,7 +208,7 @@ class Harness {
     const cur = this.view.getAim().yaw;
     let d = yaw - cur;
     d = Math.atan2(Math.sin(d), Math.cos(d));
-    this.view.look(-d / (0.0022 * (this.settings.mouseSensitivity || 1)), 0, 0);
+    this.view.look(-d / dragRadiansPerPixel(this.settings.mouseSensitivity), 0, 0);
   }
 
   /** put the player 0.7 m from the nearest wall and swing the camera so its boom points into that wall */

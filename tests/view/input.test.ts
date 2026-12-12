@@ -46,6 +46,32 @@ function rig() {
 const mage = createSession({dungeonId:'dg.moonwake',depth:1,role:'dps',classKey:'mage',partyMode:'party',seed:242},newProfile()).player;
 const key = (t: FakeTarget, type: 'keydown' | 'keyup', code: string, repeat = false) => t.fire(type, { code, repeat });
 
+test('camera defaults to auto and the saved mode and drag sensitivity survive reload',()=>{
+  const {input,canvas,doc,win}=rig();
+  const profile = newProfile();
+  assert.equal(profile.settings.cameraMode,'auto');
+  const saved=JSON.parse(JSON.stringify(profile));
+  delete saved.settings.cameraMode;
+  assert.equal(sanitizeProfile(saved).settings.cameraMode,'auto');
+  saved.settings.cameraMode='bad';
+  assert.equal(sanitizeProfile(saved).settings.cameraMode,'auto');
+  for(const mode of ['auto','movement','target','manual']){
+    saved.settings.cameraMode=mode;
+    saved.settings.mouseSensitivity=2.25;
+    const settings=sanitizeProfile(saved).settings;
+    assert.equal(settings.mouseSensitivity,2.25);
+    input.applySettings(settings);
+    assert.equal(input.consume().cameraMode,mode);
+  }
+  input.capture();
+  canvas.fire('mousedown',{button:0,clientX:20,clientY:50});
+  doc.fire('mousemove',{buttons:1,clientX:550,clientY:50});
+  assert.equal(input.consume().lookX,530);
+  assert.equal(input.consume().draggingCamera,true);
+  win.fire('mouseup',{button:0,clientX:550,clientY:50});
+  assert.equal(input.consume().draggingCamera,false);
+});
+
 test('default and legacy profiles auto-cast areas and manual mode survives a save', () => {
   const {input, win} = rig();
   const profile = newProfile();

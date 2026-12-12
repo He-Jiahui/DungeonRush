@@ -515,10 +515,15 @@ class View implements IView {
     }
   }
 
-  look(dx: number, dy: number, zoom: number): void {
+  followYaw(heading: number, dt: number): void {
+    this.rig?.autoAlign(heading, Math.min(dt, .1), 5, Math.PI);
+  }
+
+  look(dx: number, dy: number, zoom: number, stick = false): void {
+    if (!dx && !dy && !zoom) return;
     if (Math.abs(finiteOr(dx, 0)) + Math.abs(finiteOr(dy, 0)) > 0.5) this.manualLook = 2.5;
-    if(this.referenceScene?.camera && this.settings && this.rig)this.referenceScene.camera.look(dx,dy,zoom,this.settings,this.rig);
-    else this.rig?.look(dx, dy, zoom);
+    if(this.referenceScene?.camera && this.settings && this.rig)this.referenceScene.camera.look(dx,dy,zoom,this.settings,this.rig,stick);
+    else this.rig?.look(dx, dy, zoom, stick);
   }
 
   private preview: import('../core/types').ResolvedShape | null = null;

@@ -328,7 +328,7 @@ class App implements IApp {
       if (ctl.pause && !lan.ended) this.setPaused(!this._paused);
       const playing = this.input.active && !document.hidden && !this._paused && !lan.ended;
       if (playing) {
-        this.control.readFrame(replica, ctl, this.view);
+        this.control.readFrame(replica, ctl, this.view, realDt);
       } else {
         this.control.idle(); this.view.setGroundPreview?.(null);
         replica.player.intent.move = { x: 0, z: 0 };
@@ -362,13 +362,13 @@ class App implements IApp {
       if (live) {
         const playing = !this.runEnded && this.input.active && !session.options.autoplay;
         if (playing) {
-          this.control.readFrame(session, ctl, this.view);
+          this.control.readFrame(session, ctl, this.view, realDt);
         } else if (!session.options.autoplay) {
           // Outside gameplay, forget queued presses so nothing fires on resume.
           session.player.intent.move = { x: 0, z: 0 };
           this.control.idle(); this.view.setGroundPreview?.(null);
         } else {
-          this.view.look(ctl.lookX, ctl.lookY, ctl.zoom);
+          this.view.look(ctl.lookX, ctl.lookY, ctl.zoom, ctl.stickLook);
         }
 
         const scale = this.hitStop.update(realDt);

@@ -66,6 +66,8 @@ Use `BASE=/ npm run smoke:pages` to test the same build at the site root.
 
 In Settings → Controls, choose Classic, Numbers (`1/2/3/4`, `5`, `Shift`), Hybrid (`1/2/3/Q`, `F`, `E`), or Custom. These keys activate the four skills, ultimate and spec utility. Space jumps in every preset. Time the jump so the low attack passes while you are airborne.
 
+**Settings → Camera & Controls → Camera mode** defaults to **Auto**, which combines your current target and direction of travel. **Movement** faces your travel direction, **Target** follows the selected unit, and **Manual** leaves rotation to you. Automatic turns preserve pitch and zoom. Left-drag works in every mode. Camera drag sensitivity sets the rotation per 100 pixels, with a default of 20°.
+
 Single-target abilities always pick a unit automatically. **Settings → Camera & Controls → Area targeting** defaults to **Auto**. Healing areas prioritize missing health and allies covered. Damage areas consider enemy coverage, active casts, bosses and the current target.
 
 In **Manual**, press an area skill to preview its footprint, move the cursor and left-click to confirm. Right-click or Esc cancels. Left-drag turns the camera and keeps the preview open. On gamepad, hold the area skill to preview and release to confirm. Tab hard-locks a target for regular attacks. Gamepad support has been exercised with simulated inputs.

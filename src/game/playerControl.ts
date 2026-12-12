@@ -3,7 +3,8 @@
  * Presses are queued until a sim tick actually consumes them, so nothing is lost on frames with zero ticks
  * (hit-stop, high refresh rates) and nothing double-fires on frames with two ticks.
  */
-import { angleDiff, vclampLen, vdist, yawDir, yawTo } from '../core/math';
+import { angleDiff, vclampLen, vdist, yawTo } from '../core/math';
+import { CameraFollow } from '../core/cameraControl';
 import type { AbilityDef, AimState, ControlState, ReplicatedEntity, ISessionView, SlotKey, Vec2, ResolvedShape, IView } from '../core/types';
 import { areaSkill, groundFootprint, groundPoint } from '../core/groundCast';
 
@@ -17,6 +18,7 @@ function placementPoint(session: ISessionView, def: AbilityDef, aim: AimState) {
 }
 
 export class PlayerControl {
+  private readonly camera = new CameraFollow();
   private interact=false;
   private jump=false;
   private pending: string[] = [];
@@ -32,6 +34,7 @@ export class PlayerControl {
 
   /** call on frames where the player is not in control: drops queued presses (the target lock is kept) */
   idle(): void {
+    this.camera.reset();
     this.padAim = null;
     this.preview = null;
     this.points.clear();
@@ -41,16 +44,20 @@ export class PlayerControl {
   }
 
   /** call once per rendered frame */
-  readFrame(session:ISessionView, ctl:ControlState, view:Pick<IView,'look'|'getAim'|'setGroundPreview'>):void {
+  readFrame(session:ISessionView, ctl:ControlState, view:Pick<IView,'look'|'getAim'|'setGroundPreview'|'followYaw'>, dt=0):void {
     let dx=0,dy=0;
     const snapshots = ctl.slotEdges?.map(edge=>{
-      view.look(edge.dx-dx,edge.dy-dy,0);
+      view.look(edge.dx-dx,edge.dy-dy,0,ctl.stickLook);
       dx=edge.dx;dy=edge.dy;
       return view.getAim(edge.click);
     });
-    view.look(ctl.lookX-dx,ctl.lookY-dy,ctl.zoom);
+    view.look(ctl.lookX-dx,ctl.lookY-dy,ctl.zoom,ctl.stickLook);
     this.frame(session,ctl,view.getAim(ctl.cursor),snapshots);
     view.setGroundPreview?.(this.preview);
+    const p = session.player, id = p.intent.targetId ?? p.targetId;
+    const target = id === null ? undefined : session.world.getEntity(id);
+    const heading = this.camera.heading(ctl, p, target, dt);
+    if (heading !== undefined && !this.preview && dt > 0) view.followYaw?.(heading, dt);
   }
 
   frame(session: ISessionView, ctl: ControlState, aim: AimState, snapshots?:AimState[]): void {
@@ -58,10 +65,7 @@ export class PlayerControl {
     this.jump ||= !!ctl.jump;
     const p = session.player;
     const it = p.intent;
-    const fwd = yawDir(aim.yaw);
-    // camera-right on the ground plane for a Y-up right-handed world: forward × up
-    const right = { x: -fwd.z, z: fwd.x };
-    it.move = vclampLen({ x: fwd.x * ctl.moveY + right.x * ctl.moveX, z: fwd.z * ctl.moveY + right.z * ctl.moveX }, 1);
+    it.move = this.camera.movement(ctl, aim.yaw);
     const point = aim.cursorPoint ?? aim.point;
     it.aimYaw = aim.cursorPoint && vdist(p.pos, point) > .05 ? yawTo(p.pos, point) : aim.yaw;
     it.aimPoint = it.cursorPoint = point;
