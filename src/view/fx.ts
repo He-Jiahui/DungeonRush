@@ -304,7 +304,7 @@ export class FxSystem {
     this.dungeon = dungeon;
     if (world) {
       const player: string[] = [], companions: string[] = [];
-      const standalone = world.layout.dungeonId.startsWith('scene.');
+      const standalone = this.d.native && world.layout.dungeonId.startsWith('scene.');
       if (!preview) for (const member of world.party(true)) {
         (standalone || member.id === playerId ? player : companions).push(...Object.values(member.loadout));
       }

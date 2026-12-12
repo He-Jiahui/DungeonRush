@@ -7,8 +7,28 @@ import { allClasses, getAbility } from '../../src/core/registry';
 import type { SimEvent, WorldView } from '../../src/core/types';
 import { defaultSettings } from '../../src/meta/profile';
 import { ClarityGovernor } from '../../src/view/clarity';
+import { FxSystem } from '../../src/view/fx';
 import { ReferenceCasts, referenceBindings, sourceForAbility } from '../../src/view/vfx/referenceCasts';
 installContent();
+
+test('WebGL arenas keep the other four kits off the foreground loading path', () => {
+  const members = [1, 2, 3, 4, 5].map(id => ({id, loadout: {primary: 'spell' + id}}));
+  const world = {layout: {dungeonId: 'scene.bending-yard', theme: {}}, party: () => members};
+  const requests: string[][][] = [];
+  function bind(native: boolean) {
+    const fx = {
+      d: {native, decals: {}}, signatures: {}, contacts: {preload() {}},
+      prewarmLoadout(player: string[], allies: string[]) { requests.push([player, allies]); },
+    };
+    FxSystem.prototype.bind.call(fx as unknown as FxSystem, world as unknown as WorldView, 3, null);
+  }
+  bind(false);
+  bind(true);
+  assert.deepEqual(requests, [
+    [['spell3'], ['spell1', 'spell2', 'spell4', 'spell5']],
+    [['spell1', 'spell2', 'spell3', 'spell4', 'spell5'], []],
+  ]);
+});
 
 test('party warmup gates entry on player variants and queues unique companion variants in order', async t => {
   const layer = new ReferenceCasts(new THREE.Group(), () => 0, new ClarityGovernor());

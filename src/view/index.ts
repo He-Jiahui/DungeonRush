@@ -31,7 +31,7 @@ import { QuarksLayer } from './quarksLayer';
 import { qualityProfile, type QualityProfile } from './quality';
 import { RigLibrary } from './rig';
 import { ScreenOverlay } from './screen';
-import { linkNativeBatch, NativeShaderCache, PostShaderCache } from './shaderWarmup';
+import { linkNativeBatch, NativeShaderCache, PostShaderCache, warmShaderPasses } from './shaderWarmup';
 import type { NativeFrame } from './webgpu/frame';
 import { openRenderCanvas } from './renderCanvas';
 import { readAndroidModel, recommendGraphics } from './frameBudget';
@@ -395,10 +395,21 @@ class View implements IView {
     const current = () => !!this.session && !this.lost && this.entry === entry &&
       (this.session === session || (!!previewScene && this.referenceScene === previewScene));
     const ready = () => this.referenceScene?.entryReady() ?? this.standaloneScene?.ready;
+    const stage = this.standaloneScene, renderer = this.renderer, camera = this.rig?.camera;
+    // The embedded stage and the host use separate GL contexts. Once the
+    // stage installs its lights, link the host's actors and detached FX too.
+    const foreground = stage?.foreground;
+    const actorsReady = foreground && renderer && camera && stage.ready.then(() => {
+      const cancelled = () => !current() || stage !== this.standaloneScene;
+      if (cancelled()) return;
+      return warmShaderPasses(renderer, [{
+        scene: foreground, root: foreground, camera, target: () => null, detached: this.fx?.shaderSamples(),
+      }], cancelled);
+    });
     let sceneReady;
     do {
       sceneReady = ready();
-      await Promise.all([sceneReady, this.loadoutReady]);
+      await Promise.all([sceneReady, actorsReady, this.loadoutReady]);
       if (!current()) return;
     } while (sceneReady !== ready());
     // Shadows, height baking and native compositors select additional programs during a draw.
@@ -422,7 +433,7 @@ class View implements IView {
   }
 
   prewarmLoadout(ids: readonly string[], dungeonId?: string, companionIds: readonly string[] = []) {
-    if (dungeonId?.startsWith('scene.')) {
+    if (this.native && dungeonId?.startsWith('scene.')) {
       ids = [...ids, ...companionIds];
       companionIds = [];
     }

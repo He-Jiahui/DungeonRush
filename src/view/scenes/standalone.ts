@@ -18,6 +18,8 @@ export interface StandaloneGraphics {
 
 export interface StandaloneScene {
   ready: Promise<unknown>;
+  /** WebGL combat stages composite this scene over their own canvas. */
+  readonly foreground?: THREE.Scene;
   readonly entryTarget?:THREE.RenderTarget;
   stats?():{calls:number;triangles:number}|undefined;
   setGraphics?(options: StandaloneGraphics):void;

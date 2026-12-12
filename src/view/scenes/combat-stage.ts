@@ -135,7 +135,7 @@ export function combatStage(id:string,content:THREE.Scene,renderer:THREE.WebGLRe
     boot();
   }).catch(fail);
   return {
-    ready,
+    ready, foreground,
     setGraphics(options){graphics=options;app?.dungeonOutput.setGraphics(options);},
     draw(camera,delta,worldTime,player){
       if(!app||!actorLayerReady)return;

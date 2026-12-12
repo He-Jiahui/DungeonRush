@@ -313,7 +313,9 @@ export class DungeonView {
     this.buildHalos(layout.lights, time, kd, q.composer ? 1 : 0.5);
     // The borrowed rig draws flickering braziers. The Reliquary uses steady glass lamps
     // and tide crystals instead; two fixed slots light the actors, pillars and vault nearby.
-    const localSlots=nativeLighting ? (layout.dungeonId==='dg.reliquary'?2:0) : 8;
+    // Even zero-intensity slots add a light to every lit shader. Arena maps
+    // with no fixtures only need the separate impact lights below.
+    const localSlots=nativeLighting ? (layout.dungeonId==='dg.reliquary'?2:0) : Math.min(8,layout.lights.length);
     for (let i = 0; i < localSlots; i++) {
       // over the open citadel a lantern is shaded from above: a downward spot pools its light on the paving and the
       // foot of the walls instead of washing whole facades orange (the baked lamp light follows the same cone)
