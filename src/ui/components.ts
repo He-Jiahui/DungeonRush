@@ -156,15 +156,19 @@ export function classSwitch(ctx: UiCtx, selected: ClassKey, onPick: (cls: ClassK
   const group = h('div', { class: 'dr-seg dr-role-switch', role: 'radiogroup', 'aria-label': t('ui.class') });
   for (const cls of registeredClasses()) {
     const on = cls.key === selected;
-    group.appendChild(h('button', {
+    const label = className(cls) + ' · ' + roleLabel(cls.role);
+    const button = h('button', {
       class: 'dr-seg-btn' + (on ? ' is-on' : ''), type: 'button', role: 'radio', 'aria-checked': String(on), style: roleStyle(cls),
-      'data-k': 'sw-' + cls.key, title: className(cls) + ' · ' + roleLabel(cls.role),
+      'data-k': 'sw-' + cls.key, title: label, 'aria-label': label,
       onclick: () => {
         if (on) return;
         ctx.sfx('click');
         onPick(cls.key);
       },
-    }, h('span', { class: 'dr-seg-glyph', 'aria-hidden': 'true' }, iconArt('class.crest.' + cls.key, () => roleGlyph(cls.role))), className(cls), h('small', null, roleLabel(cls.role))));
+    }, h('span', { class: 'dr-seg-glyph', 'aria-hidden': 'true' }, iconArt('class.crest.' + cls.key, () => roleGlyph(cls.role))),
+    h('span', { class: 'dr-switch-name' }, className(cls)));
+    ctx.tip.bind(button, () => label);
+    group.append(button);
   }
   return group;
 }

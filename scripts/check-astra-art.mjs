@@ -1,5 +1,6 @@
 // Exercise the shipped Pages entry below its repository prefix (not a gallery or a mocked DOM).
 import assert from 'node:assert/strict';
+import { sortiePane } from './sortie-controls.mjs';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { spawn } from 'node:child_process';
@@ -70,6 +71,7 @@ try {
   await narrow.goto(url); await narrow.waitForFunction(() => window.__omGame?.getState().phase==='hub');
   assert.ok(await narrow.locator('.dr-hero-portrait').evaluate(async el=>{await el.decode();const r=el.getBoundingClientRect();return r.top>=0 && r.bottom<=innerHeight;}),'first narrow visit must show the selected hero without scrolling');
   if(out) await narrow.screenshot({path:resolve(out,'after-narrow-first-visit.png')});
+  await sortiePane(narrow, 'class');
   await narrow.locator('[data-k=class-priest]').click();
   await narrow.locator('.dr-hero-portrait').scrollIntoViewIfNeeded(); await narrow.locator('.dr-hero-portrait').evaluate(i=>i.decode());
   assert.equal(await narrow.locator('.dr-hub').evaluate(e=>e.scrollWidth<=e.clientWidth+1),true,'narrow hub overflows');

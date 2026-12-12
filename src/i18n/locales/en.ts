@@ -61,6 +61,8 @@ export const en = {
   'route.reserve': 'Final boss reserve · {thread} {n}/{max}',
   'route.forces': 'Boss gate · {pct}%',
   'route.stage': 'Room {n}/{max} · {room}',
+  'sortie.routes': 'Dungeon atlas',
+  'sortie.routeNotes': 'Field notes',
   'route.brief': 'Build enemy forces to open the final gate. Defeat {boss} within {time} to raise your Seal.',
   'route.first': 'First encounter · {job}',
   'route.banked': 'Earned {earned} · Spent on healing {spent} · Kept {kept}',

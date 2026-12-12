@@ -110,20 +110,26 @@ export function buildGear(ctx: UiCtx, state: HubState, refresh: () => void): HTM
   const left = h('section', { class: 'dr-panel dr-equipped', style: roleStyle(cls), 'aria-label': tr('gear.equipped') },
     h('div', { class: 'dr-gs' }, h('small', null, tr('gear.gearScore')), h('b', null, fmtInt(meta.gearScore(p, role)))),
     slots,
-    h('h3', { class: 'dr-h3' }, tr('gear.characterSheet')),
-    sheet,
+    h('details', { class: 'dr-field-note dr-equipment-sheet', open: state.sheetOpen,
+      ontoggle: (e: Event) => { const d = e.currentTarget as HTMLDetailsElement; if (d.isConnected) state.sheetOpen = d.open; } },
+      h('summary', { 'data-k': 'character-sheet' }, tr('gear.characterSheet')), sheet),
   );
 
   // ── inventory ──
   const filters = h('div', { class: 'dr-seg dr-filter', role: 'radiogroup', 'aria-label': tr('gear.filterBySlot') },
-    (['all', ...GEAR_SLOTS] as const).map((f) => h('button', {
+    (['all', ...GEAR_SLOTS] as const).map((f) => {
+      const label = f === 'all' ? tr('gear.all') : slotLabel(f);
+      const btn = h('button', {
       class: 'dr-seg-btn' + (state.gearFilter === f ? ' is-on' : ''), type: 'button', role: 'radio', 'aria-checked': String(state.gearFilter === f), 'data-k': 'flt-' + f,
-      onclick: () => {
+      'aria-label': label, title: label, onclick: () => {
         ctx.sfx('click');
         state.gearFilter = f;
         refresh();
       },
-    }, f === 'all' ? tr('gear.all') : slotLabel(f))));
+      }, f === 'all' ? label : iconArt('slot.' + f, () => gearGlyph(f, label)));
+      ctx.tip.bind(btn, () => label);
+      return btn;
+    }));
   const sort = choiceStrip(ctx, { kind: 'segments', key: 'sort', label: tr('gear.sort'), value: state.gearSort,
     options: (Object.keys(SORT_LABEL) as GearSort[]).map(value => ({ value, label: tr('gear.sort.by', {value: tr(SORT_LABEL[value])}) })),
     onPick: value => { state.gearSort = value; refresh(); },

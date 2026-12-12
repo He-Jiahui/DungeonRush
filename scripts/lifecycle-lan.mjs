@@ -1,5 +1,6 @@
 // Integration fixtures drive the host clock in this process; the shipped server has no test-control endpoint.
 import { chromium } from 'playwright-core';
+import { sortiePane } from './sortie-controls.mjs';
 import assert from 'node:assert/strict';
 import { parseCli } from '../src/server/cli.ts';
 import { startHost } from '../src/server/transport.ts';
@@ -95,6 +96,7 @@ try {
   const savedLoan=await p.evaluate(key=>JSON.parse(localStorage.getItem(key)).inventory.find(item=>item.uid==='lifecycle-loan'),PROFILE_KEY);
   assert.equal(savedLoan.dropIlvl,24);
   await p.locator('[data-k=tab-play]').click();
+  await sortiePane(p, 'party');
   await p.locator('[data-k=lan]').click();
   await p.getByLabel('Join code').fill('K7QP2M');
   await p.getByRole('button', { name: 'Join lobby' }).click();

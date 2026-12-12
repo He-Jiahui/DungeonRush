@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { sortiePane } from './sortie-controls.mjs';
 import { once } from 'node:events';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { spawn } from 'node:child_process';
@@ -33,6 +34,7 @@ try{
       await page.addInitScript(()=>localStorage.setItem('dungeonrush.profile.v1',JSON.stringify({version:1,settings:{quality:'low',language:'en'}})));
       await page.goto(url,{waitUntil:'domcontentloaded'});
       await page.locator(`[data-k="dg-${id}"]`).click();
+      await sortiePane(page, 'party');
       await page.locator('[data-k="mode-solo"]').click();
       await page.locator('[data-k="start"]').click();
       await page.locator('.dr-enter').click();

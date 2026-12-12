@@ -1,5 +1,6 @@
 // Run against a locally served build:pages artifact. Optional second argument saves the live hover/focus views.
 import assert from 'node:assert/strict';
+import { sortiePane } from './sortie-controls.mjs';
 import { mkdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import { chromium } from 'playwright-core';
@@ -80,6 +81,7 @@ try {
       await page.keyboard.press('Enter');
       assert.equal(await selected('loadout-1'), recoil);
       await el('tab-play').click();
+      await sortiePane(page, 'class');
       await el('class-galecarver').click();
       const groundwire = cell('sortie-spec', '2');
       await painted('.dr-spec-strip .dr-art');

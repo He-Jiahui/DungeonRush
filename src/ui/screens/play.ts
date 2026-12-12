@@ -5,33 +5,25 @@ import { specArt } from '../composedArt';
 import { choiceStrip } from '../choiceStrip';
 import { iconArt, roleArt, resourceArt } from '../iconArt';
 import { presetPanel } from './presetEditor';
-import { localGearPlan, planScore } from '../../meta/gearPlan';
-import { itemName, abilityDesc, abilityName, affixDesc, affixName, className, classText, companionName, dungeonBlurb, dungeonName, finalBossName, initial, vigilText } from '../content';
-import { companionOrdinals } from '../../data';
+import { frameIcon, type FrameMark } from '../frameIcon';
+import { sortieParty } from './sortieParty';
+import { abilityDesc, abilityName, affixDesc, affixName, className, classText, dungeonBlurb, dungeonName, finalBossName, initial } from '../content';
 import { specDescription, specResource } from './skillPicker';
-import {specOf,specsFor} from '../../core/specs';
+import {specOf} from '../../core/specs';
 import {companionSpec, resolveCompanion} from '../../core/party';
 import {EQUIPPED_SLOTS} from '../../core/types';
 import {specEditor,specName} from './specEditor';
 import { tn } from '../i18n-dom';
-import type { LabelKey } from '../../i18n/types';
 import { t as tr } from '../../i18n';
 /** Hub "Play" tab: class picker (cards grouped by seat), class kit, dungeon + Seal depth + party mode + companions, Start. */
-import type { ClassDef, ClassKey, DungeonInfo, PartyMode, PartySeat } from '../../core/types';
-import { CLASS_ROLE, companionSeats, seatNumber, seatRole, SLOT_KEYS } from '../../core/types';
+import type { ClassDef, ClassKey, DungeonInfo } from '../../core/types';
+import { companionSeats } from '../../core/types';
 import type { UiCtx } from '../context';
-import { abilityDef, abilityFacts, abilityGlyph, abilityTip, classesInSeat, registeredClasses, roleStyle, slotName, tagChips } from '../components';
+import { abilityFacts, abilityGlyph, abilityTip, classesInSeat, registeredClasses, roleStyle, slotName, tagChips } from '../components';
 import { h } from '../dom';
 import { fmtClock, hex, roleLabel, ROLE_ORDER, rgbTriplet } from '../format';
 import { newItemCount, type HubState, type HubTab } from './state';
 import { routeBrief } from '../routeBrief';
-
-declare const DUNGEONRUSH_PAGES: boolean;
-
-const PARTY_COPY: Record<PartyMode, { title: LabelKey; line: LabelKey }> = {
-  party: { title: 'play.party', line: 'play.fiveSeatParty' },
-  solo: { title: 'play.solo', line: 'play.justYouEnemiesAreAlso' },
-};
 
 export function clampDepth(ctx: UiCtx, depth: number): number {
   const max = sealDepth(ctx.app.profile.sealDepth);
@@ -65,7 +57,7 @@ export function buildPlay(ctx: UiCtx, state: HubState, refresh: () => void, goTa
     const need = Math.max(1, app.meta.xpToNext(prog.level));
     const free = app.meta.talentPoints(profile, cls.key).free;
     const on = cls.key === state.classKey;
-    return h('button', {
+    const card = h('button', {
       class: 'dr-role-card' + (on ? ' is-on' : ''), type: 'button', role: 'radio', 'aria-checked': String(on),
       'aria-label': tr('play.classCard', { name: className(cls), role: roleLabel(cls.role), level: prog.level }) + (free > 0 ? tr('play.toSpend', { n: free }) : ''),
       'data-k': 'class-' + cls.key, style: roleStyle(cls), title: classText(cls,'tagline'),
@@ -87,6 +79,10 @@ export function buildPlay(ctx: UiCtx, state: HubState, refresh: () => void, goTa
       h('span', { class: 'dr-mini-bar', 'aria-hidden': 'true' }, h('i', { style: 'transform:scaleX(' + Math.min(1, Math.max(0, prog.xp / need)).toFixed(3) + ')' })),
       free > 0 ? h('span', { class: 'dr-pts-chip', 'aria-hidden': 'true' }, tr('play.pt', { n: free })) : null,
     ));
+    ctx.tip.bind(card, () => h('div', { class: 'dr-tip-body' },
+      h('b', { class: 'dr-tip-title' }, className(cls)), h('span', null, classText(cls, 'tagline')),
+      h('small', null, tr('play.xpToLevel', { xp: Math.floor(prog.xp), need, level: prog.level + 1 }))));
+    return card;
   };
   const roleCards = h('div', { class: 'dr-role-cards', role: 'radiogroup', 'aria-label': tr('play.chooseClass') },
     ROLE_ORDER.map((seat) => {
@@ -182,25 +178,20 @@ export function buildPlay(ctx: UiCtx, state: HubState, refresh: () => void, goTa
   const dungeonCards = h('div', { class: 'dr-dungeons', role: 'radiogroup', 'aria-label': tr('play.dungeon') }, dungeons.map((d) => {
     const on = d.id === state.dungeonId;
     const best = profile.bestDepth[d.id] ?? 0;
-    return h('button', {
-      class: 'dr-dungeon' + (on ? ' is-on' : ''), type: 'button', role: 'radio', 'aria-checked': String(on), 'data-k': 'dg-' + d.id,
-      style: '--accent:' + hex(d.theme.glow) + ';--accent-rgb:' + rgbTriplet(d.theme.glow) + ';--accent2:' + hex(d.theme.accent),
+    const name = dungeonName(d);
+    const record = best > 0 ? tr('play.bestDepth', { best }) : tr('play.notYetSealed');
+    const card = h('button', {
+      class: 'dr-dungeon' + (on ? ' is-on' : ''), type: 'button', role: 'radio', 'aria-checked': String(on),
+      'aria-label': name, 'data-k': 'dg-' + d.id,
+      style: '--accent:' + hex(d.theme.glow) + ';--accent-rgb:' + rgbTriplet(d.theme.glow),
       onclick: () => {
-        if (state.dungeonId === d.id) return;
-        state.dungeonId = d.id;
-        ctx.sfx('click');
-        remember();
-        refresh();
+        if (on) return;
+        state.dungeonId = d.id; ctx.sfx('click'); remember(); refresh();
       },
-    },
-    illustration('route.' + d.id, 'dr-route-matte', true),
-    h('span', { class: 'dr-dungeon-name' }, dungeonName(d)),
-    h('span', { class: 'dr-dungeon-blurb' }, dungeonBlurb(d)),
-    h('span', { class: 'dr-dungeon-meta' },
-      d.recommendedDepth ? h('span',null,tr('play.recommendedFrom',{depth:d.recommendedDepth})) : null,
-      h('span', null, iconArt('ui.boss', '\u2620'), ' ', finalBossName(d)),
-      h('span', null, best > 0 ? tr('play.bestDepth', { best }) : tr('play.notYetSealed')),
-    ));
+    }, illustration('route.' + d.id, 'dr-route-stamp', true), h('span', { class: 'dr-dungeon-name' }, name));
+    ctx.tip.bind(card, () => h('div', { class: 'dr-tip-body' }, h('b', { class: 'dr-tip-title' }, name),
+      h('p', null, dungeonBlurb(d)), h('small', { class: 'dr-tip-facts' }, finalBossName(d) + ' · ' + record)));
+    return card;
   }));
 
   const maxDepth = sealDepth(profile.sealDepth);
@@ -220,103 +211,38 @@ export function buildPlay(ctx: UiCtx, state: HubState, refresh: () => void, goTa
     h('button', { class: 'dr-btn dr-step', type: 'button', 'aria-label': tr('play.raiseDepth'), 'data-k': 'depth-up', disabled: state.depth >= maxDepth, onclick: () => stepDepth(1) }, '+'),
   );
 
-  let facts: HTMLElement | null = null;
-  let affixList: HTMLElement | null = null;
+  const fact = (mark: FrameMark, label: string, value: string) => h('span', { class: 'dr-route-fact', title: label },
+    frameIcon(mark), h('span', null, h('small', null, label), h('b', null, value)));
+  const route = h('section', { class: 'dr-panel dr-setup dr-game-frame', 'data-scroll': 'route', 'aria-label': tr('play.runSetup') });
   if (dungeon) {
-    const limit = app.timeLimitFor(dungeon.id, state.depth);
-    const affixes = app.affixesFor(dungeon.id, state.depth);
-    facts = h('div', { class: 'dr-facts' },
-      state.depth >= 3 && h('div', null,
-        h('small', null, tr('play.sealEquipment')),
-        h('b', null, String(targetItemLevel(state.depth))),
-        h('small', null, tr(state.depth >= 5 ? 'play.deepEquipment' : 'play.lowEquipment'))),
-      h('div', null, h('small', null, tr('play.timeLimit')), h('b', null, fmtClock(limit))),
-      h('div', null, h('small', null, tr('play.deathLimit')), h('b', null, String(app.deathLimitFor(state.depth, state.partyMode)))),
-      h('div', null, h('small', null, tr('play.sealDepth')), h('b', null, tr('route.tiers', { two: fmtClock(limit * 0.8), three: fmtClock(limit * 0.6) }))),
-    );
-    affixList = affixes.length
-      ? h('ul', { class: 'dr-affixes' }, affixes.map((a) => {
-        const li = h('li', { class: 'dr-affix', tabindex: '0' },
-          h('span', { class: 'dr-affix-icon', 'aria-hidden': 'true' }, iconArt(a.id, a.icon ?? '\u2726')),
-          h('span', null, h('b', null, affixName(a)), h('small', null, affixDesc(a))));
-        ctx.tip.bind(li, () => h('div', { class: 'dr-tip-body' }, h('div', { class: 'dr-tip-title' }, affixName(a)), h('p', { class: 'dr-tip-text' }, affixDesc(a))));
-        return li;
-      }))
-      : h('p', { class: 'dr-muted dr-affix-none' }, tr('play.noAffixesAtThisDepth'));
+    const limit = app.timeLimitFor(dungeon.id, state.depth), affixes = app.affixesFor(dungeon.id, state.depth);
+    const best = profile.bestDepth[dungeon.id] ?? 0;
+    const notes = h('details', { class: 'dr-field-note' }, h('summary', null, tr('sortie.routeNotes')),
+      h('p', null, dungeonBlurb(dungeon)), h('p', null, tr('route.brief', { time: fmtClock(limit), boss: finalBossName(dungeon) })),
+      (dungeon.id.startsWith('gw.') || dungeon.id.startsWith('scene.')) && h('p', null, tr('key.flanks')),
+      h('p', null, tr('sortie.open', { seal: profile.sealDepth })),
+      dungeon.recommendedDepth && h('p', null, tr('play.recommendedFrom', { depth: dungeon.recommendedDepth })),
+      h('p', null, best ? tr('play.bestDepth', { best }) : tr('play.notYetSealed')),
+      h('p', null, tr('route.tiers', { two: fmtClock(limit * .8), three: fmtClock(limit * .6) })),
+      state.depth >= 3 && h('p', null, tr('play.sealEquipment') + ' · ' + targetItemLevel(state.depth) + ' · ' + tr(state.depth >= 5 ? 'play.deepEquipment' : 'play.lowEquipment')),
+      !affixes.length && h('p', null, tr('play.noAffixesAtThisDepth')),
+      state.depth >= 6 && h('p', null, tr('beat.hard')));
+    const first = brief && tr('route.first', { job: tr(brief.first.instruction) });
+    route.append(h('figure', { class: 'dr-route-banner' }, illustration('route.' + dungeon.id, 'dr-route-matte'),
+      h('figcaption', null, h('small', null, frameIcon('flag'), tr('play.dungeon')),
+        h('h2', null, dungeonName(dungeon)), h('span', null, iconArt('ui.boss', '◆'), finalBossName(dungeon)))));
+    route.append(h('div', { class: 'dr-route-readout' },
+      fact('clock', tr('play.timeLimit'), fmtClock(limit)), fact('skull', tr('play.deathLimit'), String(app.deathLimitFor(state.depth, state.partyMode))),
+      ...affixes.map(a => {
+        const chip = h('span', { class: 'dr-affix dr-route-affix', tabIndex: 0, title: affixDesc(a) },
+          iconArt(a.id, a.icon ?? '✦'), affixName(a));
+        ctx.tip.bind(chip, () => h('div', { class: 'dr-tip-body' }, h('b', { class: 'dr-tip-title' }, affixName(a)), affixDesc(a)));
+        notes.append(h('p', null, affixName(a) + ' · ' + affixDesc(a)));
+        return chip;
+      })),
+      h('div', { class: 'dr-route-brief' }, first && h('p', { class: 'dr-first-job' }, frameIcon('flag'), first), notes));
   }
-
-  const partySeg = h('div', { class: 'dr-seg', role: 'radiogroup', 'aria-label': tr('play.partyMode') }, (['party', 'solo'] as const).map((mode) => {
-    const on = state.partyMode === mode;
-    return h('button', {
-      class: 'dr-seg-btn' + (on ? ' is-on' : ''), type: 'button', role: 'radio', 'aria-checked': String(on), 'data-k': 'mode-' + mode,
-      onclick: () => {
-        if (state.partyMode === mode) return;
-        state.partyMode = mode;
-        ctx.sfx('click');
-        remember();
-        refresh();
-      },
-    }, tr(PARTY_COPY[mode].title));
-  }));
-
-  // ── companions: the class each AI companion plays in the four unoccupied seats (party mode) ──
-  const ordinals = companionOrdinals(active.role, profile.companions);
-  const plan = state.partyMode === 'party' ? localGearPlan(profile,cls.key,profile.companions) : {};
-  const companions = state.partyMode === 'party'
-    ? h('div', { class: 'dr-companions', ...plate('plate.party'), 'data-k': 'companions' }, companionSeats(active.role).map(seat => {
-      const gear = plan[seat]!;
-      return h('div',null,companionRow(seat),h('details',null,h('summary',null,tr('sortie.score',{n:planScore(gear)})),
-        Object.values(gear).map(({item,source})=>h('div',null,tr('sortie.piece',{name:itemName(item),n:item.ilvl,source:tr(`sortie.${source}`)})))));
-    }))
-    : null;
-  function companionRow(seat: PartySeat): HTMLElement {
-    const role = seatRole(seat);
-    const n = seatNumber(seat);
-    const seatLabel = n ? tr('party.numbered', { name: tr('party.dpsSeat'), n }) : roleLabel(role);
-    const options = registeredClasses().filter(c=>specsFor(c).some(s=>s.role===role&&s.ai==='ready'));
-    const picked = options.find((c) => c.key === profile.companions[seat]) ?? options.find((c) => c.key === role) ?? options[0];
-    const label = h('span', { class: 'dr-comp-seat' }, h('span', { 'aria-hidden': 'true' }, roleArt(role), ' '), seatLabel);
-    if (!picked) return h('div', { class: 'dr-comp-row' }, label, h('span', { class: 'dr-muted' }, tr('play.noClass')));
-    const ready=specsFor(picked).filter(s=>s.role===role&&s.ai==='ready');
-    if(ready.length>1 || options.some(c=>c.role!==role)){
-      const strip = choiceStrip(ctx, { kind: 'segments', key: 'comp-'+seat, label: tr('play.companionSeat',{seat:seatLabel}),
-        value: `${picked.key}:${(ready.find(s => s.index === profile.companionSpecs?.[seat]) ?? ready[0]).index}`,
-        options: options.flatMap(c => specsFor(c).filter(s => s.role === role && s.ai === 'ready')
-          .map(s => ({value: `${c.key}:${s.index}`, label: `${className(c)} · ${specName(c,s)}`}))),
-        onPick: value => {
-          const [key,index] = value.split(':');
-          const c = options.find(c => c.key === key)!;
-          profile.companions[seat] = c.key;
-          (profile.companionSpecs ??= {})[seat] = specsFor(c).find(s => s.index === Number(index))!.index;
-          remember(); refresh();
-        },
-      });
-      strip.el.classList.add('dr-comp-seg');
-      return h('div',{class:'dr-comp-row'},label,strip.el,h('small',{class:'dr-comp-name'},companionName(picked.key,ordinals[seat])));
-    }
-    if (options.length < 2) {
-      return h('div', { class: 'dr-comp-row', style: roleStyle(picked) }, label,
-        h('span', { class: 'dr-comp-one', 'data-k': 'comp-' + seat + '-' + picked.key }, h('b', null, className(picked)), ' \u00B7 ' + companionName(picked.key, ordinals[seat])));
-    }
-    return h('div', { class: 'dr-comp-row' }, label,
-      h('div', { class: 'dr-seg dr-choice dr-role-switch dr-comp-seg', 'data-k': 'comp-' + seat, role: 'radiogroup', 'aria-label': tr('play.companionSeat', { seat: seatLabel }) }, options.map((c) => {
-        const on = c.key === picked.key;
-        const specs = specsFor(c).filter(s => s.role === role && s.ai === 'ready');
-        const spec = specs.find(s => s.index === profile.companionSpecs?.[seat]) ?? specs[0];
-        const name = companionName(c.key, on ? ordinals[seat] : undefined);
-        return h('button', {
-          class: 'dr-seg-btn' + (on ? ' is-on' : ''), type: 'button', role: 'radio', 'aria-checked': String(on), style: roleStyle(c),
-          'data-k': 'comp-' + seat + '-' + c.key, 'data-value': `${c.key}:${spec.index}`, title: tr('play.companionClass', { name: name, cls: className(c) }),
-          onclick: () => {
-            if (on) return;
-            profile.companions[seat] = c.key;
-            ctx.sfx('click');
-            remember();
-            refresh();
-          },
-        }, className(c), h('small', null, name));
-      })));
-  }
+  route.append(h('div', { class: 'dr-atlas-head' }, h('h3', null, tr('sortie.routes')), h('span', null, String(dungeons.length))), dungeonCards);
 
   const start = h('button', {
     class: 'dr-btn dr-btn-primary dr-start', type: 'button', 'data-k': 'start', 'data-autofocus': '', disabled: !dungeon,
@@ -330,43 +256,22 @@ export function buildPlay(ctx: UiCtx, state: HubState, refresh: () => void, goTa
       });
     },
   },
-  h('span', null, tr('play.enterTheDungeon')),
+  h('span', { class: 'dr-start-title' }, frameIcon('play'), tr('play.enterTheDungeon')),
   h('small', null, tr('play.depth', { name: className(cls), value: (dungeon ? dungeonName(dungeon) : ''), depth: state.depth })));
 
-  const setup = h('section', { class: 'dr-panel dr-setup', ...plate('plate.sortie'), 'aria-label': tr('play.runSetup') },
-    h('h2', { class: 'dr-h2' }, tr('play.dungeon')),
-    dungeonCards,
-    dungeon && h('p', { class: 'dr-mode-line' }, tr('route.brief', { time: fmtClock(app.timeLimitFor(dungeon.id, state.depth)), boss: finalBossName(dungeon) })),
-    brief && h('p', { class: 'dr-mode-line' }, tr('route.first', { job: tr(brief.first.instruction) })),
-    dungeon && (dungeon.id.startsWith('gw.') || dungeon.id.startsWith('scene.')) &&
-      h('p',{class:'dr-mode-line'},tr('key.flanks')),
-    h('div', { class: 'dr-setup-row' },
-      h('div', { class: 'dr-setup-depth' }, h('h3', { class: 'dr-h3' }, tr('play.sealDepth')), stepper, h('small',null,tr('sortie.open',{seal:profile.sealDepth}))),
-      facts,
-    ),
-    start,
-    dungeon && app.affixesFor(dungeon.id, state.depth).length > 0 && h('div', null,
-      h('h3', { class: 'dr-h3' }, tr('play.affixes')), affixList, state.depth>=6?h('small',null,tr('beat.hard')):null),
-    h('h3', { class: 'dr-h3' }, tr('play.party')),
-    partySeg,
-    typeof DUNGEONRUSH_PAGES !== 'undefined' && DUNGEONRUSH_PAGES && h('p', { class: 'dr-muted' }, tr('play.pagesLanNote')),
-    h('p', { class: 'dr-muted dr-mode-line' }, tr(PARTY_COPY[state.partyMode].line)),
-    companions ? h('h3', { class: 'dr-h3' }, tr('play.companions')) : null,
-    companions,
-    companions && h('p',{class:'dr-muted'},tr('sortie.loanNote')),
-    companions && Object.values(plan).every(gear => Object.values(gear).every(p => p.source === 'standard')) && h('p',null,tr('sortie.loanEmpty')),
-    state.partyMode === 'solo'
-      ? h('div', { class: 'dr-oath', style: roleStyle(cls), 'data-k': 'oath' },
-        h('b', null, tr('play.loneVigil')),
-        h('p', null, vigilText(active.role)))
-      : null,
-  );
-
-  picker.append(h('button',{type:'button',class:'dr-btn','data-k':'lan',onclick:()=>app.openLan?.()},tr('lan.entry')));
+  const launch = h('footer', { class: 'dr-launch dr-game-frame' },
+    h('div', { class: 'dr-launch-label' }, frameIcon('seal'), h('span', null, tr('play.sealDepth'))), stepper, start);
   const identity = h('figure', { class: 'dr-hero-card', ...plate('plate.banner') },
     portrait(cls.key, active.index, 'dr-hero-portrait'),
-    h('figcaption', null, h('small', null, roleLabel(active.role)), h('b', null, className(cls)),
-      h('span', null, specName(cls, active))),
+    h('figcaption', null, h('small', null, roleArt(active.role), roleLabel(active.role)), h('b', null, className(cls)),
+      h('span', null, specName(cls, active) + ' · ' + tr('play.lv', { level: profile.roles[cls.key].level }))),
     h('img', { class: 'dr-hero-model', src: `./classes/${cls.key}.webp`, alt: className(cls), width: 240, height: 300 }));
-  return h('div', { class:'dr-play dr-sortie' },identity,picker,presets,setup);
+  const pane = state.sortiePane ?? 'route';
+  const panes = choiceStrip(ctx, { kind: 'segments', key: 'sortie-pane', label: tr('play.runSetup'), value: pane,
+    options: ([['route', 'flag', 'sortie.routes'], ['class', 'gear', 'ui.class'], ['party', 'party', 'play.party']] as const).map(([value, mark, key]) => ({
+      value, label: tr(key), face: h('span', { class: 'dr-mode-face' }, frameIcon(mark), tr(key)),
+    })), onPick: value => { state.sortiePane = value; refresh(); },
+  }).el;
+  return h('div', { class: 'dr-play dr-sortie', 'data-pane': pane }, identity, panes,
+    h('section', { class: 'dr-class-bench dr-game-frame', 'data-scroll': 'class' }, picker, presets), route, sortieParty(ctx, state, active.role, refresh), launch);
 }

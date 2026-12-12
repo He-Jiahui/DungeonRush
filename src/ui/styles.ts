@@ -1,3 +1,4 @@
+import { SORTIE_CSS } from './sortieStyles';
 import { ASTRA_CSS } from './astraStyles';
 /** The whole UI stylesheet, injected once as a single <style> element (locally packaged art). */
 export const CSS_TEXT = String.raw`.dr{--font-ui:system-ui,-apple-system,"Segoe UI",Roboto,"PingFang SC","Hiragino Sans GB","Microsoft YaHei UI","Microsoft YaHei","Noto Sans CJK SC","Noto Sans SC","Source Han Sans SC",sans-serif;
@@ -845,4 +846,4 @@ color:var(--good);font-size:.72em;font-weight:900;letter-spacing:.25em;text-tran
 .dr .dr-dungeon-meta{font-variant-numeric:tabular-nums}
 .dr[data-realm] .dr-h2,.dr[data-realm] .dr-h3{color:var(--realm)}
 .dr .dr-kbd{border-radius:2px;color:#eee6d4;box-shadow:0 1px 0 #000}
-`;
+` + SORTIE_CSS;

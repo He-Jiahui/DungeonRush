@@ -69,6 +69,8 @@ export const zhCN = {
   'route.reserve': '尾王储备 · {thread} {n}/{max}',
   'route.forces': '开门兵力 {pct}%',
   'route.stage': '第 {n}/{max} 间 · {room}',
+  'sortie.routes': '地下城图册',
+  'sortie.routeNotes': '行动笔记',
   'route.brief': '积攒敌军兵力开启尾王大门。在 {time} 内击败{boss}即可升层。',
   'route.first': '第一场挑战 · {job}',
   'route.banked': '本局获得 {earned} 份 · 治疗用去 {spent} 份 · 留存 {kept} 份',

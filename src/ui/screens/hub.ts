@@ -1,4 +1,5 @@
 import { plate } from '../astraArt';
+import { frameIcon } from '../frameIcon';
 import {buildFolio} from './folio';
 import {currencyGlyph} from '../glyphs';
 import { choiceFocus } from '../choiceStrip';
@@ -75,7 +76,7 @@ export class HubScreen {
       talentFocus: null,
       newItems: new Set<string>(),
     };
-    this.tabBar = h('nav', { class: 'dr-tabs', role: 'tablist', 'aria-label': tr('hub.hub') });
+    this.tabBar = h('nav', { class: 'dr-tabs dr-hub-tabs', role: 'tablist', 'aria-label': tr('hub.hub') });
     this.shards = h('b', { class: 'dr-shard' });
     this.freePts = h('span', { class: 'dr-free-badge', hidden: true });
     this.newGear = h('span', { class: 'dr-free-badge is-new', hidden: true });
@@ -160,14 +161,16 @@ export class HubScreen {
     ctx.tip.hide();
 
     this.tabBar.replaceChildren(...TABS.map((t) => {
+      const label = tr(t.label);
       const on = t.id === state.tab;
       const btn = h('button', {
-        class: 'dr-tab' + (on ? ' is-on' : ''), type: 'button', role: 'tab', 'aria-selected': String(on), 'data-k': 'tab-' + t.id,
+        class: 'dr-tab' + (on ? ' is-on' : ''), type: 'button', role: 'tab', 'aria-selected': String(on), 'data-k': 'tab-' + t.id, title: label,
         onclick: () => {
           if (state.tab !== t.id) ctx.sfx('click');
           this.setTab(t.id);
         },
-      }, tr(t.label));
+      }, frameIcon(t.id), h('span', { class: 'dr-tab-label' }, label));
+      ctx.tip.bind(btn, () => label);
       if (t.id === 'talents') btn.appendChild(this.freePts);
       if (t.id === 'gear') btn.appendChild(this.newGear);
       return btn;
@@ -199,13 +202,16 @@ export class HubScreen {
       case 'howto': content = buildHowTo(ctx); break;
     }
     const scroll = this.body.scrollTop;
-    const setupScroll = this.body.querySelector('.dr-setup')?.scrollTop;
+    const panelScroll = [...this.body.querySelectorAll<HTMLElement>('.dr-sortie [data-scroll]')]
+      .map(el => [el.dataset.scroll!, el.scrollTop] as const);
     this.body.replaceChildren(content);
     this.body.dataset.tab = state.tab;
     if (!focusDefault) {
       this.body.scrollTop = scroll;
-      const setup = content.querySelector('.dr-setup');
-      if (setup && setupScroll !== undefined) setup.scrollTop = setupScroll;
+      for (const [key, offset] of panelScroll) {
+        const panel = content.querySelector<HTMLElement>(`[data-scroll="${CSS.escape(key)}"]`);
+        if (panel) panel.scrollTop = offset;
+      }
     }
 
     const again = prevKey && !focusDefault ? this.el.querySelector<HTMLElement>('[data-k="' + CSS.escape(prevKey) + '"]') : null;

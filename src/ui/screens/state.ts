@@ -1,4 +1,4 @@
-import type { ClassKey, GearSlot, PartyMode } from '../../core/types';
+import type { ClassKey, GearSlot, PartyMode, PartySeat } from '../../core/types';
 import type { UiCtx } from '../context';
 
 export type HubTab = 'play' | 'skills' | 'folio' | 'records' | 'talents' | 'gear' | 'settings' | 'howto';
@@ -8,6 +8,8 @@ export type GearSort = 'rarity' | 'ilvl' | 'slot' | 'new';
 export interface HubState {
   tab: HubTab;
   editPreset?: string;
+  sortiePane?: 'route' | 'class' | 'party';
+  companionSeat?: PartySeat;
   /** the class picked on Play and shown on Talents / Gear (its seat is CLASS_ROLE[classKey]) */
   classKey: ClassKey;
   dungeonId: string | null;
@@ -16,6 +18,7 @@ export interface HubState {
   gearFilter: GearSlot | 'all';
   gearSort: GearSort;
   gearSelected: string | null;
+  sheetOpen?: boolean;
   talentFocus: string | null;
   /** uids of items looted since the player last visited the Gear tab (UI-only; cleared on leaving Gear) */
   newItems: Set<string>;

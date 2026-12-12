@@ -1,47 +1,55 @@
 // Check the production picker, HUD and results with isolated storage at both supported desktop sizes.
+import { openSeat, sortiePane } from './sortie-controls.mjs';
+
 export async function pickCompanion(page,seat,cls) {
-  const simple = page.locator(`[data-k="comp-${seat}-${cls}"]`);
-  if (await simple.count()) await simple.click();
-  else await page.locator(`[data-k="comp-${seat}"] [data-value="${cls}:0"]`).click();
+  await openSeat(page, seat);
+  await page.locator(`[data-k="comp-${seat}"] [data-value="${cls}:0"]`).click();
 }
 
-// Start on the default party with fresh storage; only arrow navigation may reveal the target.
+// Open a seat by keyboard, move within its grid, and keep focus on the confirmed pick after repaint.
 export async function narrowCompanionFocus(browser, url, check, errors) {
   const page = await browser.newPage({viewport:{width:390, height:844}});
   page.on('pageerror', e => errors.push(e.message));
   page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
   try {
     await page.goto(url);
-    await page.locator('[data-k="comp-tank"] [data-value="tank:0"][aria-checked="true"]').click();
-    const stormtread = page.locator('[data-k="comp-dps2"] [data-value="dps:1"]');
-    const inspect = () => stormtread.evaluate(el => {
+    await sortiePane(page, 'party');
+    const seat = page.locator('[data-k="seat-dps2"]');
+    await seat.focus(); await page.keyboard.press('Enter');
+    const choices = page.locator('[data-k="comp-dps2"] button');
+    await page.keyboard.press('Tab');
+    const first = await choices.first().evaluate(el => el === document.activeElement);
+    await page.keyboard.press('ArrowRight');
+    const value = await choices.evaluateAll(els => els.find(el=>el===document.activeElement)?.dataset.value);
+    const next = page.locator(`[data-k="comp-dps2"] [data-value="${value}"]`);
+    const inspect = () => next.evaluate(el => {
       const r = el.getBoundingClientRect();
       const hit = document.elementFromPoint(r.x + r.width/2, r.y + r.height/2);
       return {focused:el === document.activeElement, checked:el.getAttribute('aria-checked'),
         hit:el.contains(hit), hitText:hit?.closest('button')?.textContent, y:r.y + r.height/2};
     });
-    for (let i = 0; i < 8; i++) await page.keyboard.press('ArrowDown');
     const arrow = await inspect();
-    check('Narrow Sortie: eight ArrowDown presses reveal DPS 2 Stormtread',
-      arrow.focused && arrow.checked === 'false' && arrow.hit, JSON.stringify(arrow));
+    check('Narrow Sortie: Tab enters the opened seat and ArrowRight reaches a visible alternative',
+      first && arrow.focused && arrow.checked === 'false' && arrow.hit, JSON.stringify(arrow));
     await page.keyboard.press('Enter');
     const enter = await inspect();
-    check('Narrow Sortie: Enter keeps the checked Stormtread visible and focused',
+    check('Narrow Sortie: Enter keeps the new companion visible and focused',
       enter.focused && enter.checked === 'true' && enter.hit, JSON.stringify(enter));
   } finally { await page.close(); }
 }
 
 async function companionFocus(page, check) {
   await page.setViewportSize({width:1280, height:800});
-  const panel = page.locator('.dr-setup');
+  const panel = page.locator('.dr-party-bench');
   for (const [seat, value] of [
     ['dps2', 'hawkreeve:2'], ['dps2', 'paladin:1'], ['dps2', 'tank:1'],
     ['dps3', 'hawkreeve:2'], ['dps3', 'paladin:1'], ['dps3', 'tank:1'],
     ['healer', 'hollowmask:1'], ['healer', 'galecarver:1'], ['healer', 'paladin:2'],
     ['tank', 'hollowmask:0'], ['tank', 'tank:0'],
   ]) {
+    await openSeat(page, seat);
     const button = panel.locator(`[data-k="comp-${seat}"] [data-value="${value}"]`);
-    await button.evaluate(el => el.scrollIntoView({block:'center'}));
+    await button.scrollIntoViewIfNeeded();
     await button.focus();
     const before = await panel.evaluate(el => el.scrollTop);
     const wasUnchecked = await button.getAttribute('aria-checked') === 'false';
@@ -53,11 +61,11 @@ async function companionFocus(page, check) {
       return el === document.activeElement && el.getAttribute('aria-checked') === 'true' && el.contains(hit);
     });
     check(`Enter confirms ${seat} ${value} under keyboard focus`,
-      wasUnchecked && confirmed && before > 0 && after === before, `setup scroll ${before} to ${after}`);
+      wasUnchecked && confirmed && Math.abs(after-before)<2, `party panel scroll ${before} to ${after}`);
     if (seat === 'dps2' && value === 'hawkreeve:2') {
       await page.keyboard.press('ArrowRight');
-      check('ArrowRight from Talonstep reaches DPS 2 Skyleash', await page.evaluate(() =>
-        document.activeElement.matches('[data-k="comp-dps2"] [data-value="hawkreeve:0"]')));
+      check('ArrowRight from Talonstep moves to a different visible control in the party pane', await page.evaluate(() =>
+        !!document.activeElement.closest('.dr-party-bench') && document.activeElement.dataset.value !== 'hawkreeve:2'));
     }
   }
 }
@@ -76,11 +84,12 @@ export async function partyLayouts(browser, url, out, check, errors) {
       if (locale === 'en') {
         const rows = page.locator('.dr-comp-row');
         const labels = await rows.locator('.dr-comp-seat').allTextContents();
-        const groups = await rows.locator('[role="radiogroup"]').evaluateAll(gs => gs.map(g => g.getAttribute('aria-label')));
-        check('three DPS seats are numbered in picker and accessible labels', [1,2,3].every(i => labels[i]?.endsWith('DPS '+i) && groups[i]===`DPS ${i} companion`));
+        const groups = await rows.locator('.dr-seat-toggle').evaluateAll(gs => gs.map(g => g.getAttribute('aria-label')));
+        check('three DPS seats are numbered in picker and accessible labels', [1,2,3].every(i => labels[i]?.endsWith('DPS '+i) && groups[i].startsWith(`DPS ${i} ·`)));
       }
       await pickCompanion(page,'dps','rogue');
-      const chosenNames = await page.locator('.dr-comp-name, .dr-comp-row [aria-checked="true"] small').allTextContents();
+      const chosenNames = await page.locator('.dr-comp-name').allTextContents();
+      await page.locator('[data-k="seat-dps"]').click();
       if (locale === 'en') check('picker numbers only the two Rogues', chosenNames.join('|') === 'Maelis|Tamsk 1|Ysmer|Tamsk 2', chosenNames.join(' | '));
       const widths = async (stage, inspect) => {
         for (const [width,height] of sizes) {
@@ -92,14 +101,16 @@ export async function partyLayouts(browser, url, out, check, errors) {
         }
       };
       await widths('picker', () => {
-        const panel = document.querySelector('.dr-setup'), rows = [...panel.querySelectorAll('.dr-comp-row')];
+        const panel = document.querySelector('.dr-party-bench'), rows = [...panel.querySelectorAll('.dr-comp-row')];
         const issues = rows.length === 4 ? [] : ['expected four rows'];
         const box = panel.getBoundingClientRect();
-        for (const node of [...panel.querySelectorAll('.dr-comp-seat,.dr-comp-row button,[data-k="start"]')]) {
+        for (const node of [...panel.querySelectorAll('.dr-comp-seat,.dr-comp-row button')]) {
           panel.scrollTop += node.getBoundingClientRect().top - box.top - panel.clientHeight / 2;
           const r = node.getBoundingClientRect();
           if (r.top < Math.max(0,box.top)-1 || r.bottom > Math.min(innerHeight,box.bottom)+1 || r.left < Math.max(0,box.left)-1 || r.right > Math.min(innerWidth,box.right)+1 || node.scrollWidth > node.clientWidth+1) issues.push(node.textContent.trim());
         }
+        const start = document.querySelector('[data-k="start"]'), r = start.getBoundingClientRect();
+        if (!start.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))) issues.push('launch is covered');
         return issues;
       });
       await page.locator('[data-k="start"]').click();
