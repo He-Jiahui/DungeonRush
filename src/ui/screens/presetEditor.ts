@@ -2,7 +2,10 @@ import { leashPreview } from '../hud/leash';
 import { choiceStrip } from '../choiceStrip';
 import { specsFor } from '../../core/specs';
 import { chooseKit } from '../../meta/specPick';
-import { skillOption, skillPreview, specResource, specStrip } from './skillPicker';
+import { skillPreview, specName, specResource, specStrip } from './skillPicker';
+import { slotPicker } from './specEditor';
+import { frameIcon } from '../frameIcon';
+import { specArt } from '../composedArt';
 import type { ClassDef } from '../../core/types';
 import {
   builtinId,
@@ -17,7 +20,7 @@ import {
 } from '../../meta/presets';
 import { t } from '../../i18n';
 import type { UiCtx } from '../context';
-import { h } from '../dom';
+import { append, h } from '../dom';
 import { abilityName } from '../content';
 import { playerAbilityResolver } from '../../meta/progression';
 import { abilityGlyph } from '../components';
@@ -45,15 +48,17 @@ export function presetPanel(
     ctx.app.commitProfile();
     refresh();
   };
-  const button = (label: string, action: () => void, disabled = false) =>
-    h('button', { type: 'button', class: 'dr-btn', disabled, onclick: action }, label);
+  const button = (label: string, action: () => void) =>
+    h('button', { type: 'button', class: 'dr-btn', onclick: action }, label);
+  const tool = (label: string, mark: Node | string, action: () => void) => {
+    const control = h('button', { class: 'dr-btn', type: 'button', 'aria-label': label, onclick: action }, mark);
+    ctx.tip.bind(control, () => label);
+    return control;
+  };
   const specs = specsFor(cls);
   const activeSpec = specs.find(s => s.index === index)!;
   const resolve = playerAbilityResolver(p, cls.key, index);
   const resource = specResource(cls, activeSpec);
-  const spec = specStrip(ctx, cls, activeSpec, 'sortie-spec', next => {
-    if (chooseKit(p, cls, next.index).ok) { state.editPreset = undefined; commit(); }
-  });
   const presets = [
     { id: builtin, name: t('skills.recommended'), skills: recommended(cls,index) },
     ...(current.id.endsWith('#current') ? [{ id: current.id, name: t('skills.current'), skills: current.skills }] : []),
@@ -72,12 +77,17 @@ export function presetPanel(
             h('p', { class: 'dr-tip-text' }, description)) };
       }),
       onPick: value => {
-        if (editing) { state.editPreset = value; refresh(); }
+        if (editing) { state.editPreset = value; state.presetSlot = 0; refresh(); }
         else if (usePreset(p, cls, value)) commit();
       },
     }).el;
-  const field = h('section', { class: 'dr-panel dr-preset' },
-    h('div', null, h('h2', { class: 'dr-h2' }, t('skills.spec')), spec),
+  const field = h('section', { class: editing ? 'dr-game-frame dr-preset' : 'dr-panel dr-preset' },
+    editing ? h('header', { class: 'dr-preset-head' },
+      h('h2', { class: 'dr-frame-title' }, specArt(activeSpec), specName(cls, activeSpec)),
+      tool(t('skills.settings'), frameIcon('settings'), () => go('settings')))
+      : h('div', null, h('h2', { class: 'dr-h2' }, t('skills.spec')), specStrip(ctx, cls, activeSpec, 'sortie-spec', next => {
+        if (chooseKit(p, cls, next.index).ok) { state.editPreset = undefined; commit(); }
+      })),
     h('div', null, h('h2', { class: 'dr-h2' }, t('skills.preset')), picker));
   if (!editing && current.invalid)
     field.append(h('p', { role: 'status' }, t('skills.fallback', { name: current.invalid })));
@@ -92,31 +102,13 @@ export function presetPanel(
     field.append(h('div', { class: 'dr-skill-previews' }, ids.map((id, i) => id &&
       skillPreview(ctx, resolve(id), t('skills.slot', { n: i + 1 }), ctx.app.input.label(slots[i]), resource))));
   } else {
-    const controls: { setValue(value: string): void }[] = [];
-    const pool = specs.flatMap(s => s.pool.map(resolve));
-    ids.forEach((id, i) => {
-      const label = t('skills.slot', { n: i + 1 });
-      const strip = choiceStrip(ctx, { key: `skill-${i + 1}`, label, value: id ?? '', iconGrid: true,
-        options: pool.map(def => skillOption(def, resource)),
-        onPick: value => {
-          const other = ids.indexOf(value);
-          if (other >= 0 && other !== i) {
-            ids[other] = ids[i];
-            controls[other].setValue(ids[other] ?? '');
-          }
-          ids[i] = value;
-          updatePreview();
-        },
-      });
-      controls.push(strip);
-      field.append(h('div', { class: 'dr-choice-field' }, h('span', { class: 'dr-choice-name' }, label,
-        h('kbd', { class: 'dr-kbd' }, ctx.app.input.label(slots[i]))), strip.el));
-    });
+    field.append(slotPicker(ctx, cls, activeSpec, state, { draft: true, ids, update: updatePreview }));
   }
   if (!editing) {
     field.append(
       button(t('skills.edit'), () => {
         state.editPreset = current.id;
+        state.skillsPane = 'preset';
         go('skills');
       }),
     );
@@ -132,25 +124,24 @@ export function presetPanel(
       return;
     }
     state.editPreset = saved.id;
+    if (copy) state.presetSlot = 0;
     commit();
   };
-  field.append(
-    h('label', null, t('skills.name'), name),
+  append(field, [
+    user && h('label', null, t('skills.name'), name),
     h(
       'div',
       { class: 'dr-preset-actions' },
-      button(t('skills.new'), () => store(true)),
-      button(t('skills.duplicate'), () => store(true)),
-      button(t('skills.save'), () => store(false), !user),
-      button(
-        t('skills.delete'),
-        () => {
-          deletePreset(p, cls, active);
-          state.editPreset = builtin;
-          commit();
-        },
-        !user,
-      ),
+      user ? tool(t('skills.new'), '+', () => store(true)) : button(t('skills.new'), () => store(true)),
+      user && tool(t('skills.duplicate'), frameIcon('folio'), () => store(true)),
+      user && tool(t('skills.save'), frameIcon('seal'), () => store(false)),
+      user && tool(t('skills.delete'), '\u00d7', async () => {
+        const label = t('skills.delete');
+        if (!await ctx.modal.confirm({ title: label, body: user.name, confirm: label, danger: true })) return;
+        deletePreset(p, cls, active);
+        state.editPreset = builtin;
+        commit();
+      }),
       button(t('skills.use'), () => {
         if (user && !savePreset(p, cls, name.value, ids, active)) {
           msg.textContent = t('skills.invalid');
@@ -162,10 +153,11 @@ export function presetPanel(
         }
       }),
     ),
-    h('small', null, active === current.id ? t('skills.selected') : ''),
+    active === current.id && h('small', { class: 'dr-active-preset' }, frameIcon('seal'), t('skills.selected')),
     user && !validSkills(cls, user.skills,index) ? h('p', null, t('skills.invalid')) : '',
     msg,
-    button(t('skills.settings'), () => go('settings')),
-  );
+    !user && h('figure', { class: 'dr-preset-model', 'aria-hidden': 'true' },
+      h('img', { src: `./classes/${cls.key}.webp`, alt: '', width: 240, height: 300, draggable: false })),
+  ]);
   return field;
 }

@@ -8,6 +8,9 @@ export type GearSort = 'rarity' | 'ilvl' | 'slot' | 'new';
 export interface HubState {
   tab: HubTab;
   editPreset?: string;
+  skillsPane?: 'class' | 'book' | 'preset';
+  skillSlot?: number;
+  presetSlot?: number;
   sortiePane?: 'route' | 'class' | 'party';
   companionSeat?: PartySeat;
   /** the class picked on Play and shown on Talents / Gear (its seat is CLASS_ROLE[classKey]) */

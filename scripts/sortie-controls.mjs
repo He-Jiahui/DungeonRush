@@ -4,6 +4,11 @@ export async function sortiePane(page, pane) {
   if (await tab.isVisible() && await tab.getAttribute('aria-checked') !== 'true') await tab.click();
 }
 
+export async function skillsPane(page, pane) {
+  const tab = page.locator(`[data-k="skills-pane"] [data-value="${pane}"]`);
+  if (await tab.isVisible() && await tab.getAttribute('aria-checked') !== 'true') await tab.click();
+}
+
 export async function openSeat(page, seat) {
   await sortiePane(page, 'party');
   const toggle = page.locator(`[data-k="seat-${seat}"]`);

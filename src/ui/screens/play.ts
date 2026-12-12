@@ -1,17 +1,15 @@
 import { sealDepth } from '../../core/sealDepth';
 import { targetItemLevel } from '../../run/sealPressure';
 import { illustration, plate, portrait } from '../astraArt';
-import { specArt } from '../composedArt';
 import { choiceStrip } from '../choiceStrip';
 import { iconArt, roleArt, resourceArt } from '../iconArt';
 import { presetPanel } from './presetEditor';
 import { frameIcon, type FrameMark } from '../frameIcon';
 import { sortieParty } from './sortieParty';
-import { abilityDesc, abilityName, affixDesc, affixName, className, classText, dungeonBlurb, dungeonName, finalBossName, initial } from '../content';
-import { specDescription, specResource } from './skillPicker';
+import { abilityName, affixDesc, affixName, className, classText, dungeonBlurb, dungeonName, finalBossName, initial } from '../content';
+import { specResource } from './skillPicker';
 import {specOf} from '../../core/specs';
 import {companionSpec, resolveCompanion} from '../../core/party';
-import {EQUIPPED_SLOTS} from '../../core/types';
 import {specEditor,specName} from './specEditor';
 import { tn } from '../i18n-dom';
 import { t as tr } from '../../i18n';
@@ -19,7 +17,7 @@ import { t as tr } from '../../i18n';
 import type { ClassDef, ClassKey, DungeonInfo } from '../../core/types';
 import { companionSeats } from '../../core/types';
 import type { UiCtx } from '../context';
-import { abilityFacts, abilityGlyph, abilityTip, classesInSeat, registeredClasses, roleStyle, slotName, tagChips } from '../components';
+import { classesInSeat, registeredClasses, roleStyle, slotName } from '../components';
 import { h } from '../dom';
 import { fmtClock, hex, roleLabel, ROLE_ORDER, rgbTriplet } from '../format';
 import { newItemCount, type HubState, type HubTab } from './state';
@@ -64,6 +62,7 @@ export function buildPlay(ctx: UiCtx, state: HubState, refresh: () => void, goTa
       onclick: () => {
         if (state.classKey === cls.key) return;
         state.classKey = cls.key;
+        state.editPreset = undefined;
         ctx.sfx('click');
         remember();
         refresh();
@@ -72,7 +71,6 @@ export function buildPlay(ctx: UiCtx, state: HubState, refresh: () => void, goTa
     h('span', { class: 'dr-role-badge', 'aria-hidden': 'true' }, illustration('crest.' + cls.key) ?? iconArt('class.crest.' + cls.key, initial(className(cls)))),
     h('span', { class: 'dr-role-text' },
       h('span', { class: 'dr-role-name' }, className(cls)),
-      state.tab === 'skills' ? h('span', { class: 'dr-role-tag' }, classText(cls,'tagline')) : null,
     ),
     h('span', { class: 'dr-role-lvl', title: tr('play.xpToLevel', { xp: Math.floor(prog.xp), need, level: prog.level + 1 }) },
       h('b', null, tr('play.lv', { level: prog.level })),
@@ -138,39 +136,30 @@ export function buildPlay(ctx: UiCtx, state: HubState, refresh: () => void, goTa
     nudges.length ? h('div',{class:'dr-nudges'},nudges) : null);
   const presets = presetPanel(ctx,state,cls,refresh,goTab);
   if (state.tab === 'skills') {
-    const resource=specResource(cls,active);
-    const member=app.meta.buildMemberSpec(profile,cls.key,{isPlayer:true});
-    const kit = h('ul', { class: 'dr-kit' }, EQUIPPED_SLOTS.map((slot) => {
-      const def = member.abilities.find(a=>a.id===member.loadout[slot]);
-      const key = app.input.label(slot);
-      if (!def) return null;
-      const row = h('li', { class: 'dr-kit-row', tabindex: '0', 'data-k': 'kit-' + slot },
-        h('span', { class: 'dr-kit-icon', 'aria-hidden': 'true' }, abilityGlyph(def), h('kbd', { class: 'dr-kbd' }, key)),
-        h('span', { class: 'dr-kit-text' },
-          h('span', { class: 'dr-kit-name' }, abilityName(def), h('small', null, slotName(slot))),
-          h('span', { class: 'dr-kit-facts' }, abilityFacts(def, resource)),
-          h('span', { class: 'dr-kit-desc' }, abilityDesc(def)),
-          h('span', { class: 'dr-chips' }, tagChips(def)),
-        ));
-      ctx.tip.bind(row, () => abilityTip(def, key, resource));
-      return row;
-    }));
-    const classPanel = h('section', { class: 'dr-panel dr-class-panel', style: roleStyle(cls), 'aria-label': className(cls) },
+    const resource = specResource(cls, active);
+    const classPanel = h('section', { class: 'dr-game-frame dr-class-panel', style: roleStyle(cls), 'aria-label': className(cls) },
       h('header', { class: 'dr-class-head' },
         portrait(cls.key, active.index, 'dr-class-portrait'),
-        h('span', { class: 'dr-role-badge big', 'aria-hidden': 'true' }, specArt(active)),
         h('div', null,
           h('h2', { class: 'dr-class-name' }, className(cls)),
-          h('div', { class: 'dr-class-tagline' }, roleLabel(active.role) + ' · ' + specName(cls,active)),
+          h('div', { class: 'dr-class-tagline' }, roleArt(active.role), roleLabel(active.role)),
+          h('span', { class: 'dr-res-chip' }, resourceArt(cls, active), resource),
         ),
-        h('span', { class: 'dr-res-chip', title:resource }, resourceArt(cls, active), resource),
+        h('figure', { class: 'dr-signature-card' }, illustration('signature.' + active.kit.ult),
+          h('figcaption', null, h('small', null, slotName('ult')), h('b', null, abilityName(active.kit.ult)))),
       ),
-      h('p', { class: 'dr-class-desc' }, specDescription(cls,active)),
-      h('figure', { class: 'dr-signature-card' }, illustration('signature.' + active.kit.ult),
-        h('figcaption', null, h('small', null, slotName('ult')), h('b', null, abilityName(active.kit.ult)))),
-      specEditor(ctx,cls,active,refresh),kit,
+      specEditor(ctx, cls, active, state, refresh),
     );
-    return h('div',{class:'dr-play'},picker,classPanel,presets);
+    const pane = state.skillsPane ?? 'book';
+    const book = h('div', { class: 'dr-spellbook', 'data-pane': pane });
+    const tabs = choiceStrip(ctx, { key: 'skills-pane', kind: 'segments', label: tr('hub.skills'), value: pane,
+      options: ([['class', 'gear', 'ui.class'], ['book', 'skills', 'loadout.title'], ['preset', 'folio', 'skills.preset']] as const)
+        .map(([value, mark, key]) => ({ value, label: tr(key), face: h('span', { class: 'dr-mode-face' }, frameIcon(mark), tr(key)) })),
+      // Switching pages must not rebuild a partially edited preset.
+      onPick: value => { state.skillsPane = value; book.dataset.pane = value; },
+    });
+    book.append(tabs.el, picker, classPanel, presets);
+    return book;
   }
 
   // ── run setup ──

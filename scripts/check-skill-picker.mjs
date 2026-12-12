@@ -1,6 +1,6 @@
 // Run against a locally served build:pages artifact. Optional second argument saves the live hover/focus views.
 import assert from 'node:assert/strict';
-import { sortiePane } from './sortie-controls.mjs';
+import { skillsPane, sortiePane } from './sortie-controls.mjs';
 import { mkdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import { chromium } from 'playwright-core';
@@ -40,10 +40,20 @@ try {
         }, selector);
       };
       await el('tab-skills').click();
+      await skillsPane(page, 'class');
       await el('class-snarewright').click();
+      await skillsPane(page, 'book');
       const jaw = 'snare.gripjaw', recoil = 'snare.recoil';
-      await painted('.dr-skill-grid .dr-art');
-      for (const row of await page.locator('.dr-loadout-choice').all()) {
+      for (const sel of ['.dr-hub-body', '.dr-class-panel']) {
+        assert.ok(await page.locator(sel).evaluate(e => e.scrollHeight <= e.clientHeight + 1 && e.scrollWidth <= e.clientWidth + 1), sel);
+      }
+      assert.equal(await page.locator('.dr-class-panel .dr-kit-row').count(), 8);
+      assert.equal(await page.locator('.dr-class-panel .dr-skill-grid').count(), 1);
+      for (const i of [2, 3, 4, 1]) {
+        await el(`kit-a${i}`).click();
+        assert.equal(await el(`kit-a${i}`).getAttribute('aria-pressed'), 'true');
+        const row = page.locator('.dr-class-panel .dr-loadout-choice');
+        await painted(`[data-k="loadout-${i}"] .dr-art`);
         const buttons = row.getByRole('radio');
         assert.ok(await buttons.count() > 4);
         assert.ok(await buttons.evaluateAll(bs => bs.every(b => !b.innerText.trim() && b.ariaLabel &&
@@ -58,8 +68,8 @@ try {
       await checkTip(first);
       assert.ok(await tip.locator('.dr-chip').count() > 0);
       await shot('class-hover');
-      // Enter the grid from the preceding specialization strip, inspect the next skill, then equip it.
-      await el('class-spec').getByRole('tab').last().focus();
+      // Enter the grid from the action belt, inspect the next skill, then equip it.
+      await el('kit-dodge').focus();
       await page.keyboard.press('Tab');
       assert.equal(await el('loadout-1').locator(':focus').getAttribute('data-value'), jaw);
       await page.keyboard.press('ArrowRight');
@@ -68,11 +78,15 @@ try {
       await checkTip(next, 'focus');
       await page.keyboard.press('Enter');
       assert.equal(await selected('loadout-1'), recoil);
-      assert.equal(await selected('loadout-2'), jaw);
       assert.ok(await next.evaluate(b => b === document.activeElement));
+      await el('kit-a2').click();
+      assert.equal(await selected('loadout-2'), jaw);
       // At the borrowing limit, the next off-spec choice still explains itself and cannot change the kit.
+      await el('kit-a3').click();
       await cell('loadout-3', 'snare.fs.quick').click();
+      await el('kit-a4').click();
       await cell('loadout-4', 'snare.fs.through').click();
+      await el('kit-a1').click();
       const locked = cell('loadout-1', 'snare.fs.whistle');
       assert.equal(await locked.getAttribute('aria-disabled'), 'true');
       await checkTip(locked);
@@ -110,7 +124,11 @@ try {
         await checkTip(cell('skill-1', skills[1]));
         await shot('preset-edit-hover');
         await cell('skill-1', skills[1]).click();
+        await el('preset-a2').click();
         assert.equal(await selected('skill-2'), skills[0]);
+        await page.getByRole('button', { name: 'Delete', exact: true }).click();
+        await page.getByRole('alertdialog').getByRole('button', { name: 'Cancel' }).click();
+        assert.equal(await el('preset-name').inputValue(), 'Storm pair');
         await page.getByRole('button', { name: 'Use for Sortie' }).click();
         await el('tab-play').click();
         const custom = el('preset-select').getByRole('tab', { name: 'Storm pair' });

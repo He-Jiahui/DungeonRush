@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import { skillsPane, sortiePane } from './sortie-controls.mjs';
 
 /** Exercise the actual Pages artifact, including both sides of an in-place preset swap. */
 export async function checkLanternPips(browser, url, output) {
@@ -46,17 +47,20 @@ export async function checkLanternPips(browser, url, output) {
         await read('kit', kit);
         await read('pool', card);
         await read('loadout', choice('loadout-1'));
+        await skillsPane(page, 'preset');
+        const second = page.locator('[data-k="preset-a2"]');
         await read('preset', choice('skill-1'));
-        const otherPips = await tile(choice('skill-2'), other).locator('.dr-mods svg').evaluateAll(ns => ns.map(n => n.dataset.mark));
+        const otherPips = await tile(second, other).locator('.dr-mods svg').evaluateAll(ns => ns.map(n => n.dataset.mark));
         // Switch slot 1 to slot 2's spell. The displaced Lantern moves to slot 2, then back to slot 1.
         await page.locator(`[data-k="skill-1"] [data-value="${other}"]`).click();
-        await read('swap-displaced', choice('skill-2'));
+        await read('swap-displaced', second);
         await read('swap-selected-other', choice('skill-1'), other, otherPips);
         await page.locator(`[data-k="skill-1"] [data-value="${lantern}"]`).click();
         await read('swap-selected', choice('skill-1'));
-        await read('swap-displaced-other', choice('skill-2'), other, otherPips);
+        await read('swap-displaced-other', second, other, otherPips);
         await page.getByRole('button', { name: 'Use for Sortie', exact: true }).click();
         await tab('Sortie');
+        await sortiePane(page, 'class');
         const preview = page.locator('.dr-skill-preview').filter({ has: page.locator(`[data-icon="skill.${lantern}"]`) });
         await read('sortie', preview);
       } finally { await context.close(); }

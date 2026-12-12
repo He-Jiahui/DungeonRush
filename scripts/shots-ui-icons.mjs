@@ -6,6 +6,7 @@ import { mkdir, readFile } from 'node:fs/promises';
 import { createInterface } from 'node:readline';
 import { build } from 'esbuild';
 import { chromium } from 'playwright-core';
+import { skillsPane } from './sortie-controls.mjs';
 
 const shots = process.argv[2];
 if (!shots) throw Error('Usage: node scripts/shots-ui-icons.mjs <screenshot directory> (after build:pages)');
@@ -38,8 +39,11 @@ try {
       await page.waitForFunction(()=>[...document.querySelectorAll('.dr-art')].filter(el=>el.offsetWidth>0 && el.dataset.icon!=='skill.').every(el=>el.style.backgroundImage));
       await page.screenshot({path:`${shots}/${width}-${name}.png`});
     };
-    await hub('skills');await shot('class-picker','.dr-role-card');await shot('spec-picker','.dr-set-group legend');
+    await hub('skills');await skillsPane(page,'class');await shot('class-picker','.dr-role-card');
+    await skillsPane(page,'book');await shot('spec-picker','.dr-spec-strip');
+    await skillsPane(page,'preset');
     await shot('preset','.dr-preset .dr-skill-preview');
+    await skillsPane(page,'book');
     await shot('kit','.dr-kit-row');
     await page.locator('.dr-pool summary').first().click();await shot('spec-pool','.dr-pool[open] .dr-tip-body');
     await hub('talents');await shot('talents','.dr-talent');
@@ -64,6 +68,6 @@ try {
   await page.route('**/hd/ui-skills/**',r=>r.abort());
   await page.goto(url);await page.getByRole('tab',{name:'Class Skills',exact:true}).click();
   await page.waitForFunction(()=>document.querySelector('.dr-kit-icon .dr-art')?.textContent?.trim());
-  assert.ok(await page.locator('.dr-role-card .dr-art').first().evaluate(el=>el.style.backgroundImage));
+  assert.ok(await page.locator('.dr-role-card img').first().evaluate(el=>el.complete && el.naturalWidth>0));
   console.log('Desktop/narrow captures complete; a failed skill atlas restored the legacy icon while the class atlas stayed visible.');
 } finally {await browser?.close();server.kill();}

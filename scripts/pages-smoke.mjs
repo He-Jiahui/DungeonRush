@@ -108,7 +108,7 @@ try {
       } else {
         await page.waitForFunction(() => window.__omGame?.getState().phase === 'hub');
         const tabs = page.locator('.dr-hub-top').getByRole('tab');
-        assert.deepEqual(await tabs.evaluateAll(nodes => nodes.map(n => n.firstChild.textContent)), ['Sortie','Class Skills','Talents','Gear','Records','Folio','Settings','How to Play']);
+        assert.deepEqual(await tabs.locator('.dr-tab-label').allTextContents(), ['Sortie','Class Skills','Talents','Gear','Records','Folio','Settings','How to Play']);
         assert.equal(await page.locator('[data-k="aiGear"]').count(), 0);
         assert.equal(await page.getByText(/every seated player's bag/i).count(), 0);
         await page.getByRole('tab',{name:'Records',exact:true}).click();
@@ -120,6 +120,7 @@ try {
         const slot = page.locator('[data-k="skill-1"]');
         const previous = await slot.locator('.is-on').getAttribute('data-value');
         await slot.getByRole('tab').nth(2).click();
+        await page.locator('[data-k=preset-a3]').click();
         assert.equal(await page.locator('[data-k=skill-3] .is-on').getAttribute('data-value'), previous);
         await page.getByRole('button',{name:'Use for Sortie',exact:true}).click();
         await page.getByRole('tab',{name:'Sortie',exact:true}).click();
@@ -143,6 +144,7 @@ try {
           assert.equal(await poolCard('Trailing Star').getByText('Charge', {exact:true}).count(), 1);
           assert.equal(await poolCard('Hail Quills').getByText('Channel', {exact:true}).count(), 1);
           console.log('PASS: pool cards show Charge, Channel and the active spec’s ranked cast time.');
+          await page.locator('[data-k="kit-a4"]').click();
           await page.locator('[data-k="loadout-4"]').locator('[data-value="mage.ss.trailing"]').click();
           await hub({tab:'settings'});
           const language = page.locator('[data-k="set-locale"]');
