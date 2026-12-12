@@ -10,7 +10,8 @@ import { serveViewArt } from './view-art-files.mjs';
 const [out='.cache/render-audit/lighting',...args]=process.argv.slice(2);
 const names=args.filter(x=>!x.startsWith('--'));
 const direct=args.includes('--direct');
-const omit=args.filter(x=>x.startsWith('--') && x!=='--direct').map(x=>x.slice(2));
+const buffers=args.includes('--buffers');
+const omit=args.filter(x=>x.startsWith('--') && x!=='--direct' && x!=='--buffers').map(x=>x.slice(2));
 if(omit.some(x=>!['contacts','film','plumes'].includes(x)))throw Error('Optional omissions: --contacts --film --plumes');
 if(!names.length)names.push('dg.emberfall','dg.steppe','combat','cast','hero-tank');
 await mkdir(out,{recursive:true});
@@ -74,8 +75,50 @@ try{
         surfaces:v.contacts?.active?.surfaces.map(t=>[t.width,t.height,t.format])};
     },{name,omit,direct});
     await page.screenshot({path:join(out,name+'.png')});
+    if(buffers)info.readback=await page.evaluate(async()=>{
+      const h=window.__viewHarness,f=h.view.native;
+      const pass=f.stageSource,target=pass?.target??f.world;
+      const textures=pass?.attachments??f.surfaceTextures;
+      if(!textures?.length)throw Error('No surface textures');
+      const read=async texture=>{
+        const index=target.textures.indexOf(texture);
+        const raw=await f.renderer.readRenderTargetPixelsAsync(target,0,0,target.width,target.height,index);
+        return new Float16Array(raw.buffer,raw.byteOffset,raw.byteLength/2);
+      };
+      const surface=await read(textures[0]);
+      let world=0,actor=0,invalid=0;
+      const coverage=new Uint16Array(64*36);
+      for(let i=0;i<surface.length;i+=4){
+        const n=surface[i]**2+surface[i+1]**2+surface[i+2]**2;
+        if(!Number.isFinite(n+surface[i+3]))invalid++;
+        if(n>.8 && n<1.2){
+          if(surface[i+3]<0){
+            actor++;
+            coverage[Math.floor(i/4/1280/20)*64+Math.floor(i/4%1280/20)]++;
+          }else world++;
+        }
+      }
+      const activity=async t=>{
+        let moving=0;
+        for(const v of await read(t)){
+          if(!Number.isFinite(v))invalid++;
+          if(Math.abs(v)>.0001)moving++;
+        }
+        return moving;
+      };
+      const emissionMetal=await activity(textures[1]),still=await activity(textures[2]);
+      h.camera(h.session.player.yaw+.025,.4,8.5,1);
+      await f.waitForSubmittedWork();
+      const pan=await activity(textures[2]);
+      const tiles=[];
+      for(const [i,count] of coverage.entries())if(count>320)tiles.push([i%64*20,Math.floor(i/64)*20]);
+      return {world,actor,invalid,emissionMetal,still,pan,tiles};
+    });
+    if(buffers && (!info.readback.world || !info.readback.actor || info.readback.invalid || !info.readback.pan))
+      errors.push('Invalid surface readback: '+JSON.stringify(info.readback));
     await writeFile(join(out,name+'.json'),JSON.stringify({info,errors},null,2));
-    console.log(name,info.size,info.surfaces,errors.slice(0,2));
+    const {tiles,...counts}=info.readback??{};
+    console.log(name,info.size,info.surfaces,counts,errors.slice(0,2));
     if(errors.length)process.exitCode=1;
     await page.close();
   }

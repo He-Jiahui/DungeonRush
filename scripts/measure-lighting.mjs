@@ -10,11 +10,16 @@ const { PNG }=createRequire(import.meta.url)('playwright-core/lib/utilsBundle');
 const floor=[228,586,304,116];
 // The newer release pose brings the arm across the lower centre of the tank.
 const battle={floor,purple:[842,446,49,33],blue:[621,429,12,17]};
+const stage={floor:[200,570,320,120],purple:[562,401,35,18],blue:[668,443,27,14]};
 const boxes={
   'dg.emberfall':{purple:[582,444,56,35],blue:[831,484,26,57],floor,wall:[758,120,54,72],shade:[90,105,200,120]},
   'dg.steppe':{purple:[606,412,31,25],blue:[734,450,42,29],floor:[267,523,258,172]},
   combat:battle,cast:battle,
   'hero-tank':{skin:[564,321,20,6]},
+  'scene.bending-yard':stage,'scene.rune-court':stage,'scene.ritual-circle':stage,
+  'scene.night-watch':stage,'scene.stonehenge-solstice':stage,'scene.golden-line':stage,
+  'scene.lanterntown':{floor:stage.floor,purple:[441,461,16,17],blue:[800,620,20,50]},
+  'scene.unsung-vale':{floor:stage.floor,purple:[540,420,20,20],blue:[700,480,20,20]},
 };
 const round=x=>Math.round(x*100)/100;
 const luma=(data,i)=>.2126*data[i]+.7152*data[i+1]+.0722*data[i+2];
@@ -60,7 +65,7 @@ function measure(path,name){
 
 const [reference,candidate,...poses]=process.argv.slice(2);
 if(!candidate)throw Error('measure-lighting.mjs before-dir after-dir [pose ...]');
-for(const name of poses.length?poses:Object.keys(boxes)){
+for(const name of poses.length?poses:Object.keys(boxes).filter(name=>!name.startsWith('scene.'))){
   const [before,after]=[reference,candidate].map(dir=>measure(join(dir,name+'.png'),name));
   const losses=[];
   for(const dye of ['purple','blue','skin'])if(before[dye]){

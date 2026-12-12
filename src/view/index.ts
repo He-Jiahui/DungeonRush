@@ -275,18 +275,19 @@ class View implements IView {
       // Explicit post effects opts medium/high into the shadow march. Auto retains its device budget.
       Object.assign(this.native.shaftFrame,{quality:this.appliedQuality,postEffects:post==='on' && postEffects,
         reduceFlash:!!this.settings?.reduceFlash});
-      // Vale already resolves its own AO. Keep the mobile, reduced-effects and preview paths unchanged.
-      if (this.session && !this.editorScene && this.activeLayout?.dungeonId !== 'scene.unsung-vale' &&
-          this.q.contactPixels && postEffects && !this.settings?.reduceFlash && this.settings?.fxDensity !== 'essential' &&
-          !isMobileDevice(navigator.userAgent,navigator.maxTouchPoints)) {
-        this.native.setSurfaces(!!this.referenceScene);
-        this.contacts ??= new ContactLighting(this.native, this.native.spellSamples || 1, this.q.contactPixels);
+      const detailed=!!(this.session && !this.editorScene && this.q.contactPixels && postEffects && !this.settings?.reduceFlash &&
+        this.settings?.fxDensity !== 'essential' && !isMobileDevice(navigator.userAgent,navigator.maxTouchPoints));
+      // Vale shades its custom fragments and water before its own temporal AO.
+      const shared=detailed && !!(this.referenceScene || this.standaloneScene) && this.activeLayout?.dungeonId!=='scene.unsung-vale';
+      this.native.setSurfaces(shared,detailed);
+      if (shared) {
+        this.contacts ??= new ContactLighting(this.native, this.native.spellSamples || 1, this.q.contactPixels,
+          this.activeLayout?.dungeonId==='scene.lanterntown');
       } else {
-        this.native.setSurfaces(false);
         this.contacts?.dispose();
         this.contacts = undefined;
       }
-      if(this.native.surfaceTextures && this.activeLayout){
+      if(this.native.surfaceTextures && this.activeLayout && this.referenceScene){
         this.film??=new Film(this.native,this.activeLayout.dungeonId);
         this.film.motion=!this.settings?.reduceMotion;
         this.native.jitter=(frame,camera)=>this.film?.jitter(frame,camera);
@@ -830,7 +831,12 @@ class View implements IView {
 
   private draw(dt=0): void {
     if(this.referenceScene && this.rig){this.referenceScene.draw(this.rig.camera,dt,this.session?.run);return;}
-    if(this.standaloneScene && this.rig){this.standaloneScene.draw(this.rig.camera,dt,this.session?.world.time,this.session?.player.pos);return;}
+    if(this.standaloneScene && this.rig){
+      const stage=this.standaloneScene,camera=this.rig.camera;
+      if(this.native && this.contacts)this.native.drawStage(stage.entryTarget,()=>stage.draw(camera,dt,this.session?.world.time,this.session?.player.pos));
+      else stage.draw(camera,dt,this.session?.world.time,this.session?.player.pos);
+      return;
+    }
     if(this.native && this.rig){
       const frame=this.native, camera=this.rig.camera;
       frame.draw(this.scene,camera,()=>this.drawNativeLayers(frame,camera));

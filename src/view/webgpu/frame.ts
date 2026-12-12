@@ -15,7 +15,7 @@ import { pointSpriteMesh } from './point-sprites';
 import { SpellInstanceDraws } from './spell-instance-draws';
 import { SpellGrade } from './spell-grade';
 import { dungeonOutput } from './dungeon-output';
-import { motionSkin, surfaceFrame, surfaceFragment } from './surfaceFrame';
+import { motionSkin, stageSurfaces, surfaceFrame, surfaceFragment } from './surfaceFrame';
 import { nearShadows } from './nearShadows';
 import { warningEdge } from './warningEdge';
 import type { DirectionalLight } from 'three';
@@ -90,9 +90,19 @@ export class NativeFrame {
     this.shadows?.dispose();
     this.shadows=scene && sun?.isDirectionalLight ? nearShadows(scene,sun) : undefined;
   }
-  get surfaceTextures(){return this.sceneTarget ? undefined : this.surfaces?.attachments;}
-  setSurfaces(enabled:boolean) {
-    if(enabled===!!this.surfaces)return;
+  private stage?:ReturnType<typeof stageSurfaces>;
+  get stageSource(){return this.stage?.active;}
+  get surfaceTextures(){return this.sceneTarget ? this.stageSource?.attachments : this.surfaces?.attachments;}
+  drawStage(target:RenderTarget|undefined,draw:()=>void){
+    if(!this.surfaces)return draw();
+    this.stage??=stageSurfaces(this.renderer);
+    this.stage.draw(target,draw);
+  }
+  private paintedFinish=false;
+  setSurfaces(enabled:boolean,paintedFinish=enabled) {
+    if(enabled===!!this.surfaces && paintedFinish===this.paintedFinish)return;
+    this.paintedFinish=paintedFinish;
+    this.stage?.release();this.stage=undefined;
     for(const release of this.releaseMaterials)release();
     this.worldTarget.dispose();
     this.worldTarget.textures=[this.worldTarget.texture];
@@ -186,7 +196,8 @@ export class NativeFrame {
     const disposers=spell?this.releaseSpellMaterials:this.releaseMaterials;
     if(!cache.has(source)){
       const mapped=source.userData.cragsTerrain ? cragsTerrainMaterial(source,!!this.surfaces) :
-        source.userData.steppe ? steppeMaterial(source,!!this.surfaces) : greywolfMaterial(source,object,!!this.surfaces,this.grain) ?? combatMaterial(source,object);
+        source.userData.steppe ? steppeMaterial(source,!!this.surfaces) : greywolfMaterial(source,object,
+          source.userData.paintedActor ? this.paintedFinish : !!this.surfaces,this.grain) ?? combatMaterial(source,object);
       cache.set(source,mapped);
       if(mapped){
         if(this.surfaces && !spell && !source.transparent && mapped.fragmentNode)surfaceFragment(mapped);
@@ -469,24 +480,25 @@ export class NativeFrame {
     const r=this.renderer, previous=r.getRenderTarget(), mrt=r.getMRT();
     const clear=r.autoClear, background=scene.background;
     const opaque=r.opaque,transparent=r.transparent;
-    const auxiliary=target.textures.slice(1);
+    const full=target.textures,pass=this.stageSource;
+    const opaqueMRT=pass?.graph??sceneMRT;
     this.sceneTarget=target;
     try {
       r.setRenderTarget(target);
       r.autoClear=false;
       scene.background=null;
       this.submit(scene,()=>{
-        if(sceneMRT || afterOpaque){
+        if(opaqueMRT || afterOpaque){
           // Opaque actors replace the street's wetness and velocity at the pixels they cover.
-          r.setMRT(sceneMRT);
+          r.setMRT(opaqueMRT);
           r.transparent=false;
           r.render(scene,camera);
           r.transparent=transparent;
         }
-        target.textures.length=1;
+        target.textures=pass?.beauty??[target.texture];
         r.setMRT(null);
         afterOpaque?.();
-        if(sceneMRT || afterOpaque)r.opaque=false;
+        if(opaqueMRT || afterOpaque)r.opaque=false;
         r.render(scene,camera);
       },false,false,this.hasVisibleSpells?.()!==false);
       r.opaque=opaque;
@@ -497,8 +509,7 @@ export class NativeFrame {
       this.cueScene.children.length=0;
       this.sceneTarget=undefined;
       this.depthReady=false;
-      target.textures.length=1;
-      target.textures.push(...auxiliary);
+      target.textures=full;
       scene.background=background;
       r.autoClear=clear;
       r.opaque=opaque;

@@ -1,6 +1,7 @@
-import { Vector3, type DirectionalLight, type Object3D, type PerspectiveCamera, type PointLight, type SpotLight } from 'three';
+import { Vector3, type DirectionalLight, type HemisphereLight, type Object3D, type PerspectiveCamera, type PointLight, type SpotLight } from 'three';
 
 type Lamp=PointLight|SpotLight;
+export type StageSource={scene:Object3D;camera:PerspectiveCamera};
 const slots=8;
 
 // Integer metre cells follow the camera in whole steps. Retain the previous
@@ -8,19 +9,31 @@ const slots=8;
 export class FieldSources {
   private root?:Object3D;
   private readonly lamps:Lamp[]=[];
+  private stage?:Object3D;
+  private stageStart=0;
+  private sky?:HemisphereLight;
   private sun?:DirectionalLight;
   private readonly direction=new Vector3();
 
-  update(values:Float32Array,camera:PerspectiveCamera,root:Object3D,launches?:Float32Array){
-    if(this.root!==root){
+  update(values:Float32Array,camera:PerspectiveCamera,root:Object3D,launches?:Float32Array,stage?:StageSource){
+    if(this.root!==root || this.stage!==stage?.scene){
       this.root=root;
+      this.stage=stage?.scene;
+      this.sky=undefined;
       this.sun=root.getObjectByName('sun') as DirectionalLight|undefined;
       this.lamps.length=0;
-      root.traverse(o=>{
+      const collect=(o:Object3D)=>{
+        if((o as HemisphereLight).isHemisphereLight && o.visible)this.sky=o as HemisphereLight;
         if((o as PointLight).isPointLight || (o as SpotLight).isSpotLight)this.lamps.push(o as Lamp);
-      });
+      };
+      root.traverse(collect);
+      this.stageStart=this.lamps.length;
+      this.stage?.traverse(collect);
     }
     const m=camera.matrixWorld.elements;
+    // Zero denotes a host world. Stages carry their authored sky irradiance
+    // plus one, including when their hemisphere is currently extinguished.
+    values[35]=stage ? 1+(this.sky?.intensity??0) : 0;
     values.set(m,36);
     values.copyWithin(56,52,56);
     values.set([Math.floor(m[12]-m[8]*7)-16,Math.floor(m[13])-8,Math.floor(m[14]-m[10]*7)-16],52);
@@ -32,11 +45,15 @@ export class FieldSources {
       values.set([launches[i],launches[i+1],launches[i+2],2.1,
         launches[i+4]*power,launches[i+5]*power,launches[i+6]*power,0],60+8*count++);
     }
-    for(const l of this.lamps){
+    // Stage cameras track the same orientation with a translated origin.
+    // Golden Line can change that translation while the scene is still live.
+    for(let i=0;i<this.lamps.length;i++){
+      const l=this.lamps[i];
       if(!l.visible || !(l.intensity>.001) || !l.parent)continue;
       const p=l.matrixWorld.elements, c=l.color, power=Math.min(90,l.intensity);
       const offset=60+count*8;
-      values.set([p[12],p[13],p[14],Math.min(14,l.distance||10),c.r*power,c.g*power,c.b*power,0],offset);
+      const eye=i>=this.stageStart && stage ? stage.camera.matrixWorld.elements : m;
+      values.set([p[12]+m[12]-eye[12],p[13]+m[13]-eye[13],p[14]+m[14]-eye[14],Math.min(14,l.distance||10),c.r*power,c.g*power,c.b*power,0],offset);
       if(++count===slots)break;
     }
     values[55]=count;
@@ -52,12 +69,12 @@ export class FieldSources {
   }
 }
 
-export const fieldCode=(hasEmission:boolean)=>`
+export const fieldCode=(hasEmission:boolean,msaa=false)=>`
 @group(0) @binding(10) var probes: texture_3d<f32>;
 @group(0) @binding(11) var linearSampler: sampler;
 @group(0) @binding(12) var previous: texture_3d<f32>;
 @group(0) @binding(13) var nextField: texture_storage_3d<rgba16float,write>;
-@group(0) @binding(14) var sunlight: texture_depth_2d;
+@group(0) @binding(14) var sunlight: ${msaa?'texture_depth_multisampled_2d':'texture_depth_2d'};
 const extent = vec3f(32.,16.,32.);
 fn project(v:vec3f)->vec2f {
   return ((v.xy/max(.01,-v.z)-lens.ray.zw)/lens.ray.xy)*vec2f(.5,-.5)+.5;
@@ -112,7 +129,7 @@ fn inject(@builtin(global_invocation_id) id:vec3u){
     let gap=abs(position(p).z-v.z);
     valid=1.-smoothstep(.32,1.05,gap);
     let lit=textureLoad(scene,p,0).rgb;
-    let emitted=${hasEmission?'textureLoad(radiance,p,0).rgb':'max(lit-1.,vec3f(0.))*.35'};
+    let emitted=${hasEmission?'emissionAt(p).rgb':'max(lit-1.,vec3f(0.))*.35'};
     surfaceLight=clamp(lit*.43+emitted,vec3f(0.),vec3f(3.));
   }
   // Retain off-camera hits briefly. Newly exposed cells start from live lights.

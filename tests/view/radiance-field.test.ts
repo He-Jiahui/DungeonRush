@@ -3,6 +3,24 @@ import test from 'node:test';
 import { DepthTexture, DirectionalLight, Group, PerspectiveCamera, PointLight, Scene, SpotLight, WebGLRenderTarget } from 'three';
 import { FieldSources } from '../../src/view/webgpu/radianceField';
 
+test('stage lamps follow a moving source origin without translating party lights',()=>{
+  const root=new Scene(),camera=new PerspectiveCamera(),p=new Float32Array(148),field=new FieldSources();
+  const stage={scene:new Scene(),camera:new PerspectiveCamera()};
+  camera.position.set(5,3,7);camera.updateMatrixWorld();
+  stage.camera.position.set(15,3,57);stage.camera.updateMatrixWorld();
+  const fixture=new PointLight(0xffffff,12,8);
+  fixture.position.set(14,1,59);stage.scene.add(fixture);stage.scene.updateMatrixWorld();
+  root.add(new PointLight(0xffffff,4,2));
+  field.update(p,camera,root,undefined,stage);
+  assert.deepEqual([...p.slice(60,63)],[0,0,0]);
+  assert.deepEqual([...p.slice(68,71)],[4,1,9]);
+  stage.camera.position.z+=3;stage.camera.updateMatrixWorld();
+  field.update(p,camera,root,undefined,stage);
+  assert.equal(p[70],6);
+  field.update(p,camera,root);
+  assert.equal(p[55],1);
+});
+
 test('the volume scrolls in whole cells and injects offscreen lights in world space',()=>{
   const root=new Scene(), offset=new Group(), fire=new PointLight(0xff0000,32,6), spell=new SpotLight(0x0000ff,0,4);
   root.add(offset);offset.position.set(2,0,4);offset.add(fire,spell);fire.position.set(1,2,3);

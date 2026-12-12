@@ -1,5 +1,5 @@
 import { Matrix4, type DirectionalLight, type Object3D, type PerspectiveCamera, type Texture } from 'three';
-import { FieldSources, fieldCode } from './radianceField';
+import { FieldSources, fieldCode, type StageSource } from './radianceField';
 import type { NativeFrame } from './frame';
 import type { ShaftFrame } from '../lighting-t840u/shaftBudget';
 
@@ -41,7 +41,7 @@ export class ContactHistory {
 }
 
 // Positive linear distance, top-left texture coordinates. Keep projection offsets for jittered scenes.
-function shader(msaa: boolean, physical:boolean) {
+function shader(msaa: boolean, physical:boolean, packed:boolean) {
   return `
 struct Lamp { pos:vec4f, flux:vec4f }
 struct Lens {
@@ -80,7 +80,14 @@ fn tangentAt(p: vec2i, center: vec3f, step: vec2i) -> vec3f {
 fn pixelAt(cell: vec2i) -> vec2i {
   return vec2i((vec2f(cell)+.5)*lens.size/lens.grid);
 }
-${fieldCode(physical)}
+fn emissionAt(p:vec2i)->vec4f {
+  let value=textureLoad(radiance,p,0);
+  ${packed?`let high=floor(value.xy/32.);
+  let low=value.xy-32.*high;
+  let rgb=vec3f(low.x,high.x,low.y)/vec3f(31.,63.,31.);
+  return vec4f(rgb*rgb*8.,high.y/63.);`:'return value;'}
+}
+${fieldCode(physical,msaa)}
 
 // Only filter indirect light. Never feed previous beauty, spells or UI into this frame.
 fn reproject(cell: vec2i, p: vec2i, center: vec3f, n: vec3f, current: vec4f) -> vec4f {
@@ -159,7 +166,7 @@ struct Sample { @location(0) light: vec4f, @location(1) geometry: vec4f }
   // square root disproportionately lights dark grout and weak dye channels.
   var bounce = incoming * .021 * min(base,vec3f(1.));
   ${physical?`let s = textureLoad(material,p,0);
-  let e = textureLoad(radiance,p,0);
+  let e = emissionAt(p);
   if (dot(s.xyz,s.xyz)>.8) {
     let eye = normalize(-center);
     let facing = clamp(dot(s.xyz,eye),0.,1.);
@@ -173,7 +180,9 @@ struct Sample { @location(0) light: vec4f, @location(1) geometry: vec4f }
     // Replace a fraction of the uniform fill with hemispheric diffuse and a
     // broad reflected sky lobe. Avoid tinting emitters or adding to black chrome.
     let mask = 1.-smoothstep(.04,.6,max(e.x,max(e.y,e.z)));
-    let loss = (.17+.27*(1.-sky)) * (1.-e.a);
+    let stage=lens.up.w>0.;
+    let daylight=smoothstep(2.,2.7,lens.up.w);
+    let loss = select(.17+.27*(1.-sky),.02*(1.-sky)+daylight*(.18+.22*(1.-sky)),stage) * (1.-e.a);
     shadow = mask*(loss+(1.-loss)*cavity);
     let f = mix(vec3f(.04),base,e.a);
     let fresnel = f+(1.-f)*grazing;
@@ -192,6 +201,13 @@ struct Sample { @location(0) light: vec4f, @location(1) geometry: vec4f }
     let energy=mix(.92,.10,sky);
     let diffuse=min(base,vec3f(1.))*irradiance*(1.-e.a)*select(energy,.28,actor);
     bounce = mask*(bounce + (1.-cavity)*(sheen + diffuse + base*sky*sky*.045));
+    if(stage && !actor){
+      // The outdoor passes have no host ambient probe. Preserve directional
+      // skylight on their paving without putting a constant under the blacks.
+      let open=sky*sky*(1.-cavity)*(1.-e.a)*mask*(1.-daylight);
+      let fill=vec3f(.10,.128,.164)*open*smoothstep(.0001,.002,peak)/(.07+peak*1.9);
+      bounce+=base*fill*(1.-smoothstep(.026,.16,peak));
+    }
   }
   // Do not put a second layer of unshadowed air over dark architecture.
   let fog=mist(center,cell)*smoothstep(.01,.08,peak);
@@ -291,11 +307,11 @@ function targets(device: GPUDevice, pipelines: GPURenderPipeline[], inject:GPUCo
   params.set([color.width,color.height,width,height],6);
   return {
     color, depth, multisample, history, surfaces,sunDepth,
-    draw(camera: PerspectiveCamera, gain: number, scene:Object3D, launches?:Float32Array) {
+    draw(camera: PerspectiveCamera, gain: number, scene:Object3D, launches?:Float32Array,stage?:StageSource) {
       history.update(camera,gain,params);
       const m=camera.matrixWorldInverse.elements;
       params.set([m[4],m[5],m[6]],32);
-      sources.update(params,camera,scene,launches);
+      sources.update(params,camera,scene,launches,stage);
       if(!sunDepth)params[147]=0;
       const {colorAttachments,samples,update} = frames[next];
       const inputs = frames[1-next].history;
@@ -325,10 +341,10 @@ export class ContactLighting {
   readonly ready: Promise<void>;
   private readonly backend: Backend;
 
-  constructor(frame: NativeFrame, private readonly samples: number, private readonly budget: number) {
+  constructor(frame: NativeFrame, private readonly samples: number, private readonly budget: number, packed=false) {
     this.backend = frame.renderer.backend as unknown as Backend;
     const device = this.backend.device;
-    const module = device.createShaderModule({label:'Contact lighting',code:shader(samples>1,!!frame.surfaceTextures)});
+    const module = device.createShaderModule({label:'Contact lighting',code:shader(samples>1,!!frame.surfaceTextures,packed)});
     const vertex = {module,entryPoint:'triangle'};
     const format = 'rgba16float';
     this.ready = Promise.all([
@@ -361,7 +377,8 @@ export class ContactLighting {
       if(!t || t.width!==width || t.height!==height)return this.active?.history.reset();
       surfaces.push(t);
     }
-    const sun=frame.surfaceTextures && scene.getObjectByName('sun') as DirectionalLight|undefined;
+    if(surfaces.length!==3)return this.active?.history.reset();
+    const sun=frame.surfaceTextures && !frame.stageSource && scene.getObjectByName('sun') as DirectionalLight|undefined;
     const map=sun?.castShadow && sun.shadow.map?.depthTexture;
     const sunDepth=map?this.backend.get(map).texture:undefined;
     if (this.active?.color!==color || this.active.depth!==depth || this.active.multisample!==msaaTexture || this.active.sunDepth!==sunDepth ||
@@ -369,7 +386,7 @@ export class ContactLighting {
       this.dispose();
       this.active = targets(this.backend.device,this.pipelines,this.inject,color,depth,msaaTexture,this.budget,surfaces,sunDepth);
     }
-    this.active.draw(camera,gain,scene,launches);
+    this.active.draw(camera,gain,scene,launches,frame.stageSource);
   }
 
   dispose() { this.active?.dispose(); this.active=undefined; }

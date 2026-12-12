@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { Color, DirectionalLight, HalfFloatType, PerspectiveCamera, PointLight, RGFormat, Scene, SpotLight } from 'three';
+import { Color, DirectionalLight, HalfFloatType, PerspectiveCamera, PointLight, RGFormat, Scene, SpotLight, WebGLRenderTarget } from 'three';
 import { DecalPool, DK, DS } from '../../src/view/decals';
 
 // Always exercise the actual module loaded by openRenderCanvas, not the host Three copy.
@@ -64,6 +64,35 @@ test('transparent continuation cannot clear color or write opaque history, even 
   assert.equal(frame.world.textures.length,4);
   assert.ok(renderer.opaque && renderer.transparent && renderer.autoClear);
   frame.dispose();
+});
+
+test('stage surfaces exclude reflections, restore on interruption and release on tier change',async()=>{
+  const {frame,renderer}=await setup();
+  const scene=new Scene(),camera=new PerspectiveCamera(),background=scene.background=new Color(0x141413);
+  const target=new WebGLRenderTarget(48,32,{type:HalfFloatType}),reflection=target.clone();
+  const original=target.textures,draws:unknown[]=[];
+  const draw=renderer.render=()=>draws.push([renderer.target===target,!!renderer.mrt,renderer.opaque,renderer.transparent]);
+  assert.throws(()=>frame.drawStage(target,()=>{
+    const r=frame.renderer;
+    r.setRenderTarget(reflection);r.render(scene,camera);
+    r.setRenderTarget(target);r.render(scene,camera);
+    frame.drawOverlay(target,null,new Scene(),camera,()=>{
+      assert.equal(target.textures.length,1);
+      assert.equal(frame.surfaceTextures.length,3);
+      throw Error('interrupted');
+    });
+  }),/interrupted/);
+  assert.deepEqual(draws.slice(0,3),[[false,false,true,true],[true,true,true,false],[true,false,false,true]]);
+  assert.equal(renderer.render,draw);
+  assert.equal(scene.background,background);
+  assert.equal(renderer.mrt,null);
+  assert.equal(target.textures.length,4);
+  assert.equal(reflection.textures.length,1);
+  frame.setSurfaces(false);
+  assert.equal(target.textures,original);
+  assert.equal(target.texture.name,'');
+  assert.equal(frame.stageSource,undefined);
+  frame.dispose();target.dispose();reflection.dispose();
 });
 
 test('warning shadows stay behind all cues, test actor depth and leave intentional gaps alone',async()=>{

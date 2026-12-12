@@ -8,7 +8,7 @@ import { hdIndex, hdIndexPath, hdFiles } from './hd-packs.mjs';
 const files = new Set(['actors/character-paint.webp', ...sceneFiles, ...Object.entries(catalog).filter(([key]) => key.startsWith('overlay.')).map(([,name]) => 'astra/'+name)]);
 const hd = await hdIndex();
 const optional = new Set(hdFiles(hd));
-const mediaTypes={'.mjs':'text/javascript; charset=utf-8','.json':'application/json','.webp':'image/webp','.png':'image/png'};
+const mediaTypes={'.mjs':'text/javascript; charset=utf-8','.js':'text/javascript; charset=utf-8','.json':'application/json','.webp':'image/webp','.png':'image/png'};
 export async function stageViewArt(dir) {
   const staged = [...files, ...optional].filter(path => path !== hdIndexPath);
   await Promise.all([...new Set([...staged.map(dirname), 'hd'])].map(folder => mkdir(join(dir,folder),{recursive:true})));
