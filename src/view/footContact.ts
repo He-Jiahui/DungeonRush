@@ -1,4 +1,4 @@
-import { Box3, MathUtils, Matrix4, Vector3, type InstancedMesh, type Object3D } from 'three';
+import { Box3, MathUtils, Matrix4, Vector3, type Bone, type InstancedMesh, type Object3D } from 'three';
 import type { GroundFn } from './ground';
 import { HB, type RigTemplate } from './rig';
 
@@ -38,6 +38,57 @@ export function fitSoles(rig: RigTemplate): readonly Sole[] {
   }
   fits.set(rig, soles);
   return soles;
+}
+
+const hip = new Vector3(), knee = new Vector3();
+
+/** The fitted rig has no independent ankle. Lower the pelvis toward the
+ * downhill foot and absorb the rise with the upper leg and knee. Sample only
+ * the difference in terrain height so the clip owns the entire swing arc. */
+export class FootPlacement {
+  private readonly feet;
+  private lower=0;
+  constructor(rig:RigTemplate){
+    this.feet=fitSoles(rig).map(sole=>({sole,rise:0,bend:0}));
+  }
+  fit(bones:Bone[], floor:number, ground:GroundFn, scale:number, dt:number, active:boolean){
+    if(scale<.1 || this.feet.length!==2)return;
+    let drop=0;
+    for(const foot of this.feet){
+      const {sole}=foot;
+      point.copy(sole.local).applyMatrix4(bones[sole.bone].matrixWorld);
+      const h=active?ground(point.x,point.z)-floor:0;
+      const contact=1-MathUtils.smoothstep((point.y-floor)/scale,.045,.21);
+      foot.rise=Math.abs(h)<.2?MathUtils.clamp(h/scale,-.09,.12)*contact:0;
+      drop=Math.min(drop,foot.rise);
+    }
+    this.lower=MathUtils.damp(this.lower,drop,22,dt);
+    if(Math.abs(this.lower)<.0001)this.lower=0;
+    bones[HB.hips].position.y+=this.lower;
+    let changed=this.lower!==0;
+    for(const foot of this.feet){
+      const {sole}=foot;
+      const shin=bones[sole.bone],thigh=bones[sole.bone-1];
+      const lift=foot.rise-drop;
+      let bend=0;
+      if(lift>.0001){
+        hip.setFromMatrixPosition(thigh.matrixWorld);
+        knee.setFromMatrixPosition(shin.matrixWorld);
+        point.copy(sole.local).applyMatrix4(shin.matrixWorld);
+        const a=hip.distanceTo(knee),b=knee.distanceTo(point);
+        const flex=()=>Math.acos(MathUtils.clamp((hip.distanceToSquared(point)-a*a-b*b)/Math.max(.0001,2*a*b),-1,1));
+        const before=flex();
+        point.y+=lift*scale;
+        bend=MathUtils.clamp(flex()-before,0,.82);
+      }
+      foot.bend=MathUtils.damp(foot.bend,bend,22,dt);
+      if(foot.bend<.0001)continue;
+      thigh.rotateX(-.5*foot.bend);
+      shin.rotateX(foot.bend);
+      changed=true;
+    }
+    if(changed)bones[HB.hips].updateMatrixWorld(true);
+  }
 }
 
 /** Fit a tangent plane at the actual landing point. A sharp drop is not a

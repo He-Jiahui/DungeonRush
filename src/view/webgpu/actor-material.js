@@ -1,6 +1,6 @@
 import { MeshStandardNodeMaterial, PhysicalLightingModel } from 'three/webgpu';
 import { abs, bitangentView, diffuseColor, dot, float, materialColor, materialEmissive, max, mix, normalMap,
-  normalView, normalViewGeometry, normalWorldGeometry, output, positionViewDirection, reference,
+  normalView, normalViewGeometry, normalWorldGeometry, output, positionGeometry, positionLocal, positionViewDirection, reference,
   smoothstep, texture, uniform, uv, vec2, vec3, vec4 } from 'three/tsl';
 import { OVERLAY, SKIN } from '../surfaceCodes';
 
@@ -85,6 +85,11 @@ export function actorMaterial(source,detailed=false) {
   m.metalnessNode = surface.x.equal(SKIN.stone).select(0, metal.mul(cover.oneMinus()));
   m.fuzz = fabric.select(.29, hair.select(.16, 0)).mul(cover.oneMinus());
   if(detailed){
+    if(actor.hair){
+      const lag=uniform(actor.hair);
+      const loose=smoothstep(lag.w.sub(.045),lag.w.add(.11),positionGeometry.y).oneMinus();
+      m.positionNode=positionLocal.add(lag.xyz.mul(hair.select(loose,0)));
+    }
     m.glaze=plate.or(chain).select(1,.10).mul(cover.oneMinus());
     m.strands=hair.select(1,0).mul(cover.oneMinus());
     m.weave=fabric.select(1,0).mul(cover.oneMinus());

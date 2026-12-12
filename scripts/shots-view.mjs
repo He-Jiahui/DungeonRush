@@ -4,7 +4,7 @@ import { measureContactPan, measureViewFrames } from './measure-view-frames.mjs'
 // headless Chrome through a fixed, reproducible table of camera shots and writes PNGs plus a stats JSON.
 // Usage: node scripts/shots-view.mjs [--set <name>] [--out <dir>] [--quality low|medium|high] [--only <shot,...>] [--harness <dir>] [--headed] [--backend auto|webgpu|webgl2] [--measure]
 //   sets: baseline (the two original dungeons), moonwake (the citadel art-direction angles), envlook (the environment-look
-//   handoff frames across all three dungeons), synthetic (dev test map)
+//   handoff frames across all three dungeons), synthetic (dev test map), transitions (party motion)
 // Shots stand the player on a fixed spot (debug teleport) with a fixed camera yaw / pitch / distance, so every round of
 // the art-direction loop captures exactly the same frames. Nothing here touches dist/ or playtest-out/.
 // --contact-pan compares raw vs reprojected shading on frozen high WebGPU fidelity poses.
@@ -49,7 +49,34 @@ await writeFile(dir + '/index.html', '<!doctype html><html><head><meta charset="
 
 // pose: player spot (x, z), camera yaw (radians, 0 = looking toward +z), pitch (radians, + looks down), distance (m)
 const still = ([name, x, z, yaw, pitch, distance]) => ({ name, run: new Function('h', 'h.ensure("dg.moonwake", Q); (' + standParty.toString() + ')(h, ' + JSON.stringify({ x, z, yaw }) + '); h.pose(' + JSON.stringify({ x, z, yaw, pitch, distance }) + ');') });
+async function transition(h,name){
+  h.gallery({dungeonId:'dg.emberfall',quality:Q,classes:['dps'],enemies:[]});
+  await h.sceneryReady();await h.view.entryReady();
+  const player=h.session.player,yaw=player.yaw,actor=h.view.actors.get(player.id);
+  h.camera(yaw+Math.PI-.35,.12,3.35,16);
+  // Feed a gallery actor velocity at a fixed position. No simulation ticks
+  // during the pose; a moving camera would confound the silhouette comparison.
+  function step(speed,n){
+    player.vel.x=speed*Math.sin(yaw);player.vel.z=speed*Math.cos(yaw);
+    for(let i=0;i<n;i++)h.view.render(1/60,1/60,1);
+  }
+  if(name==='turn'){
+    actor.currYaw=actor.prevYaw=player.yaw=yaw+.98;step(0,5);
+  }else{
+    step(5,name==='start'?6:25);
+    if(name==='brake')step(0,6);
+    if(name==='aim'||name==='cancel'){
+      player.action={phase:'windup',abilityId:'dps.cut2',castId:67,t:.22,duration:.45,yaw:yaw+.92,
+        aimPoint:{x:player.pos.x+4,z:player.pos.z}};
+      step(5,9);
+      if(name==='cancel'){player.action=null;actor.onStart();step(5,4);}
+    }
+  }
+  h.frozen=true;
+}
 const SETS = {
+  transitions:['start','run','brake','turn','aim','cancel'].map(name=>({name,
+    run:new Function('h',`return (${transition.toString()})(h,${JSON.stringify(name)})`)})),
   baseline: [
     { name: 'ember-start', run: (h) => { h.start({ dungeonId: 'dg.emberfall', seed: 7, quality: Q }); h.frames(90); } },
     { name: 'ember-25s', run: (h) => { h.start({ dungeonId: 'dg.emberfall', seed: 7, quality: Q }); h.fastForward(25); h.frames(60); } },
@@ -141,6 +168,15 @@ try {
       }
       h.frames(2);
       await h.view.native?.waitForSubmittedWork();
+      // A drained command queue need not be the image Chrome is presenting.
+      // Submit the final pose across refreshes without advancing either clock.
+      if(h.view.native){
+        for(let i=0;i<3;i++){
+          await new Promise(requestAnimationFrame);
+          h.frames(1,0);await h.view.native.waitForSubmittedWork();
+        }
+        await new Promise(requestAnimationFrame);
+      }
       if (!h.view.stats().triangles) throw new Error('No triangles drawn after entry');
     });
     await page.screenshot({ path: out + '/' + shot.name + '.png' });

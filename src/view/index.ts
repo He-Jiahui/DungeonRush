@@ -269,6 +269,8 @@ class View implements IView {
     const edgeAA=this.settings?.edgeAA??'auto';
     this.standaloneScene?.setGraphics?.({quality:this.appliedQuality,shadows:enabled,postEffects,edgeAA});
     if(this.native){
+      if(this.actors)this.actors.detailedMotion=this.appliedQuality==='high' && !this.settings?.reduceMotion &&
+        !this.editorScene && !isMobileDevice(navigator.userAgent,navigator.maxTouchPoints);
       Object.assign(this.native.graphics,{shadows:enabled,postEffects,edgeAA});
       // Explicit post effects opts medium/high into the shadow march. Auto retains its device budget.
       Object.assign(this.native.shaftFrame,{quality:this.appliedQuality,postEffects:post==='on' && postEffects,

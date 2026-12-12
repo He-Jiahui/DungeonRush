@@ -7,7 +7,7 @@ import {poseBaked} from '../objects/retargetMotion';
 import {axes as importedAxes,liveClips as activeClips,clipTime as startTime,phaseTime as actionTime} from '../timeline/axis';
 import { applyPaintedSurface } from '../art/paintedSurface';
 import { characterRelief, floorBounce } from './characterRelief';
-import { addFootContacts } from './footContact';
+import { addFootContacts, FootPlacement } from './footContact';
 import { axisPose, BeastMotion, CharacterMotion } from './characterMotion';
 import { ClothMotion } from './cloth';
 import { ActorContour, contourBudget, contourPigment, type ContourMode } from './actorContour';
@@ -147,6 +147,8 @@ export class ActorView {
   /** resting arm pose of the weapon (later classes only), dense channels or null */
   private readonly stance: Float32Array | null;
   private readonly cloth: ClothMotion | undefined;
+  private placement?:FootPlacement;
+  private hair?:THREE.Vector4;
   private imported?:Awaited<ReturnType<typeof instantiateModel>>;
   private disposed=false;
   lastStepPhase = 0;
@@ -183,6 +185,10 @@ export class ActorView {
       this.rim.setHex(own).multiplyScalar(0.55);
     } else this.rim.setHex(e.visual.glow ?? e.visual.secondary).multiplyScalar(0.18);
     this.mat = rimMaterial(this.rim, this.uniforms, this.bodyCeiling);
+    if(e.classKey==='rogue'||e.classKey==='priest'){
+      const neck=tpl.inverses[HB.head].clone().invert().elements[13];
+      this.mat.userData.paintedActor.hair=this.hair=new THREE.Vector4(0,0,0,neck);
+    }
     if (paint) this.mat.map=paint; // procedural fittings share the atlas; plain pieces already sample its white cell
     if (relief) this.mat.normalMap=relief;
     this.body = new THREE.SkinnedMesh(tpl.body, this.mat);
@@ -282,6 +288,8 @@ export class ActorView {
     this.contact.clear();
     this.socketOffsets = unitObject(e.classKey ?? e.defId)?.sockets;
     if (this.motion) this.motion = new CharacterMotion(this.tpl);
+    this.placement=undefined;
+    if(this.hair)this.hair.x=this.hair.y=this.hair.z=0;
     this.beastMotion = BeastMotion.forRig(this.tpl);
     this.prevX = this.currX = this.x = e.pos.x;
     this.prevZ = this.currZ = this.z = e.pos.z;
@@ -425,6 +433,8 @@ export class ActorView {
     low = false,
     dungeon = '',
     reduceFlash = false,
+    ground?: GroundFn,
+    focusYaw?: number,
   ): void {
     this.x = this.prevX + (this.currX - this.prevX) * alpha;
     this.z = this.prevZ + (this.currZ - this.prevZ) * alpha;
@@ -601,6 +611,7 @@ export class ActorView {
     P.charge = this.charge;
     P.armed = this.weapon !== 'none';
     P.bladeRun = e.classKey === 'dps' ? clamp01((this.speed - 2) / 4) : 0;
+    const detailed=ground && !this.imported && this.tpl.archetype==='humanoid' && !low;
     if (!held && !contactHeld) {
       animate(this.bones,this.tpl,P);
       this.beastMotion?.update(this.bones,P,this.speed,simDt,this.tpl.stride*this.scale,e.alive);
@@ -610,7 +621,9 @@ export class ActorView {
           ? 1-smoothstep(clamp01((this.swingT-.045)/.095))
           : clip?.contactOnRelease&&a?.phase==='windup'
             ? smoothstep(clamp01(1-(a.duration-a.t)/Math.max(.001,Math.min(.12,a.duration*.4)))) : 0;
-        this.motion.update(this.bones,e,P,this.speed,simDt,clip,atContact,this.castLook??undefined);
+        const lookYaw=a?.yaw??focusYaw??yawTarget;
+        this.motion.update(this.bones,e,P,this.speed,simDt,clip,atContact,this.castLook??undefined,
+          detailed?yawError:undefined,detailed?wrapPi(lookYaw-this.yaw):0);
       }
       axisPose(this.bones,this.tpl,e);
       if(!this.imported&&bakedMotions.size){
@@ -707,6 +720,22 @@ export class ActorView {
       if (this.glow) this.glow.visible = !this.imported && active !== OVERLAY.petrified;
     }
     this.group.updateMatrixWorld(true);
+    const graph=this.motion?.graph;
+    if(graph && (held||contactHeld))graph.markers.length=0;
+    if(this.hair){
+      const h=this.hair;
+      if(!graph||!detailed)h.x=h.y=h.z=0;
+      else if(!held&&!contactHeld){
+        const load=clamp01(this.speed/5);
+        h.x=THREE.MathUtils.damp(h.x,.044*Math.sin(yawError)-.025*load*this.side,13,simDt);
+        h.y=THREE.MathUtils.damp(h.y,.013*load*Math.sin(2*this.gait),19,simDt);
+        h.z=THREE.MathUtils.damp(h.z,-.034*load*this.fwd,11,simDt);
+      }
+    }
+    if(detailed && ground && graph && !held && !contactHeld){
+      this.placement??=new FootPlacement(this.tpl);
+      this.placement.fit(this.bones,this.gy,ground,this.group.scale.x,simDt,graph.stance!=='free'&&this.spawnT>=1);
+    }else if(!detailed)this.placement=undefined;
     if (!this.imported) this.cloth?.update(this.bones, this.group, simDt, this.gy, held || contactHeld);
   }
 
@@ -813,6 +842,7 @@ const BODY_SHADOWS = 160, CONTACT_ACTORS = 12;
 
 /** owns every entity's visual; reads the world, never writes it */
 export class ActorManager {
+  detailedMotion=false;
   readonly views = new Map<number, ActorView>();
   private readonly artOwner = new Disposer();
   private paint?:THREE.Texture;
@@ -997,7 +1027,11 @@ export class ActorManager {
       if (pose) { v.prevX = v.currX = pose.x; v.prevZ = v.currZ = pose.z; v.prevYaw = v.currYaw = pose.yaw; }
       v.gy = e.pos.y ?? this.ground(v.prevX + (v.currX - v.prevX) * a, v.prevZ + (v.currZ - v.prevZ) * a);
       const predicted=world.renderAction?.(e.id);
-      v.update(predicted?{...e,action:predicted}:e, this.looks, a, simDt, realDt, bossish,this.low,world.layout.dungeonId,reduceFlash);
+      const detailed=this.detailedMotion && e.team==='party' && !this.low;
+      const target=detailed && e.targetId!=null ? world.getEntity(e.targetId) : undefined;
+      const focus=target?.alive && target!==e ? Math.atan2(target.pos.x-e.pos.x,target.pos.z-e.pos.z) : undefined;
+      v.update(predicted?{...e,action:predicted}:e, this.looks, a, simDt, realDt, bossish,this.low,world.layout.dungeonId,reduceFlash,
+        detailed?this.ground:undefined,focus);
 
       if (e.dashing || v.uniforms.uSurface.value.y===OVERLAY.phased) {
         v.ghostT += simDt;

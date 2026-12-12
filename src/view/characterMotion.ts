@@ -3,6 +3,7 @@ import {axes,phaseTime,clipTime,liveClips} from '../timeline/axis';
 import {compatibleMotion,hasNativeMotion,motionAssets,nativeSource} from '../timeline/assets';
 import { Quaternion, type Bone } from 'three';
 import { rotationSamples } from './motionSamples';
+import { StrideGraph } from './strideGraph';
 import animalClips from '../art/beast-motion.json';
 import { getStatus, hasStatusDef } from '../core/registry';
 import { CLIPS, type Clip, type PoseIn } from './anim';
@@ -13,8 +14,8 @@ import type { ReplicatedEntity } from '../core/types';
 import { TUNING } from '../core/tuning';
 
 export type { MotionClip } from './motionSelection';
-type Travel = 'idle'|'walk'|'run'|'takeoff'|'airborne'|'land'|'dash'|'stagger'|'down';
-type Gesture = 'ready'|'windup'|'channel'|'release'|'recovery';
+export type Travel = 'idle'|'walk'|'run'|'takeoff'|'airborne'|'land'|'dash'|'stagger'|'down';
+export type Gesture = 'ready'|'windup'|'channel'|'release'|'recovery';
 const JOINTS=14;
 const library=motionAssets;
 type AnimalClip=keyof typeof animalClips;
@@ -64,6 +65,7 @@ const namedMotion = (id: string | undefined, fallback: MotionClip): MotionClip =
 /** One graph per visible actor. Timers use simulation seconds; travel phase follows distance.
  * The base layer owns the feet. Upper-body casts follow the authoritative action timeline. */
 export class CharacterMotion {
+  graph?:StrideGraph;
   travel:Travel='idle';gesture:Gesture='ready';action:MotionClip='cast';
   private elapsed=0;
   private clock=0;
@@ -125,8 +127,10 @@ export class CharacterMotion {
     this.dashClip=Math.abs(side)>Math.abs(fwd)?(side>0?'dashL':'dashR'):(fwd<0?'dashB':'dashF');
     this.dashDuration=Math.max(.06,duration);this.eventDash=true;
   }
-  update(bones:Bone[],e:ReplicatedEntity,p:PoseIn,speed:number,dt:number,active:Clip|null,contactPose:number,look?:AbilityLook):void {
-    if(dt<=0&&!this.initial)return this.restore(bones);
+  update(bones:Bone[],e:ReplicatedEntity,p:PoseIn,speed:number,dt:number,active:Clip|null,contactPose:number,look?:AbilityLook,
+    turn?:number,gaze=0):void {
+    if(turn===undefined)this.graph=undefined;
+    if(dt<=0&&!this.initial){if(this.graph)this.graph.markers.length=0;return this.restore(bones);}
     this.clock+=dt;
     const air=clamp((e.air??0)/TUNING.player.jump.airtime),landed=this.airborne&&air===0;
     const disabled=!e.alive||e.downed||e.stunned||p.slump>.6;
@@ -244,6 +248,12 @@ export class CharacterMotion {
       blend(this.target,this.flinchClip,phase,this.flinchWeight*(1-phase),true,true);
       this.flinchTime+=dt;
     }
+    if(turn!==undefined && !this.rider){
+      const graph=this.graph??=new StrideGraph();
+      graph.advance(dt,base,this.gesture,a?.castId,a?Math.max(0,a.duration-a.t):0,this.stride,
+        Math.hypot(e.vel.x,e.vel.z),turn,gaze);
+      hip+=graph.layer(this.target,this.runWeight,p.fwd,p.side);
+    }
     const offset=this.rider?17:0;
     // Accelerate into the contact frame and ease out of the follow-through. An instant
     // cast has no anticipation frames, so its first sample must still blend from the last pose.
@@ -274,7 +284,12 @@ export class CharacterMotion {
         const u=clamp(this.transitionAge/authoredBlend);
         previous.copy(this.transitionFrom[j]).slerp(this.target[j],u*u*(3-2*u));
       }else if(this.initial||authoredBlend===0)previous.copy(this.target[j]);
-      else {
+      else if(this.graph){
+        // Approach the timed strike sample on the last windup frames. Keep
+        // instant releases rate-limited and respect explicit authored blends.
+        const arrival=j>0&&j<10?approaching*approaching:0;
+        this.graph.resolve(j,previous,this.target[j],dt,Math.max(inertia,arrival),j===3?17:j<3?21:31);
+      }else {
         const angle=previous.angleTo(this.target[j]);
         const limit=dt*(j===3?17:j<3?21:31);
         const weight=Math.max(contactWeight,inertia);
