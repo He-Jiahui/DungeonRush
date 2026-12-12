@@ -18,6 +18,7 @@ import { SourceWarmup, sourceWarmupKey } from './sourceWarmup.js';
 import { NodeSpellWarmup } from './nodeSpellWarmup.js';
 import { SpellBackdrop, spellTargetState } from './spellBackdrop';
 import type { NativeFrame } from '../webgpu/frame';
+import { decodePrograms } from '../warmupWorkers';
 import { track } from '../scenes/assets';
 
 interface Binding {pack:string;placement:string;color:string}
@@ -74,6 +75,15 @@ function loadoutSources(ids:readonly string[]) {
     if(!variants.has(key))variants.set(key,{id,source});
   }
   return variants;
+}
+/** Fill the native family's shared promise cache during the playable entry frame. */
+export function prefetchSpellPrograms(frame:NativeFrame, world:WorldView) {
+  const ids = world.party(true).flatMap(member=>Object.values(member.loadout));
+  const families = new Set(Array.from(loadoutSources(ids).values(), v=>v.source.family));
+  for (const family of families) {
+    // Failed loads are evicted by the native loader. The detailed scene will retry.
+    void frame.loadSourcePrograms(family, decodePrograms).catch(()=>{});
+  }
 }
 export function referenceLifetime(id:string) {
   return castDuration(hasAbility(id)?getAbility(id):roomCastById.get(id)!);
@@ -241,11 +251,12 @@ export class ReferenceCasts {
     const turn = after?.then(() => {
       if (request === this.loadoutRequest) return new Promise<void>(resolve => setTimeout(resolve, 16));
     });
-    return track(Promise.all([loaded, turn]).then(([lib])=>{
+    const programs = native?.loadSourcePrograms(source.family, decodePrograms);
+    return track(Promise.all([loaded, turn, programs]).then(([lib,,converted])=>{
       if(after && request!==this.loadoutRequest)return;
       if(generation!==this.programs.generation)return;
       const distance=source.placement==='line'?Math.max(1.5,(hasAbility(id)?getAbility(id):roomCastById.get(id)!).range):0;
-      if(native)return this.warmNative(native,lib,distance);
+      if(native)return this.warmNative(native,lib,distance,converted);
       return (lib.nodeRenderer ? this.nodePrograms : this.programs).request(host,lib,distance);
     }));
   }
@@ -296,10 +307,10 @@ export class ReferenceCasts {
     for (const [variant, {id}] of variants) if (!player.has(id)) this.companionVariants.add(variant);
     if(typeof document!=='undefined')return this.prepareSources(variants,host,native,player);
   }
-  private async warmNative(frame:NativeFrame,lib:Awaited<ReturnType<typeof loadSourceSpell>>,distance:number) {
+  private async warmNative(frame:NativeFrame,lib:Awaited<ReturnType<typeof loadSourceSpell>>,distance:number,converted?:boolean) {
     if(lib.nodeRenderer)return this.nodePrograms.request(frame.renderer,lib,distance,frame);
     const generation=this.programs.generation;
-    if(await frame.loadSourcePrograms(lib.family) && generation===this.programs.generation){
+    if((converted ?? await frame.loadSourcePrograms(lib.family, decodePrograms)) && generation===this.programs.generation){
       return this.nativeGLSLPrograms.request(frame.renderer,lib,distance,frame);
     }
   }
@@ -337,6 +348,7 @@ export class ReferenceCasts {
       for (const cast of this.casts) {
         if (cast.actor !== ev.id || ('abilityId' in ev && ev.abilityId !== cast.id)) continue;
         if ('abilityId' in ev && ev.castId !== undefined && cast.castId !== ev.castId) continue;
+        if (cast.layer && ev.type === 'abilityEnd') continue;
         if(cast.layer && ev.type==='interrupted'){this.remove(cast);continue;}
         if (!cast.released || (cast.channel && ev.type !== 'abilityEnd')) this.remove(cast);
         else if (cast.channel) {
@@ -406,7 +418,7 @@ export class ReferenceCasts {
       // The base cast and warning are already live. Add the HD stage once its
       // shaders have linked, provided the cast is still on screen.
       if (cast.stopped) return;
-      if(this.native && !lib.nodeRenderer && !await this.native.loadSourcePrograms(lib.family))return;
+      if(this.native && !lib.nodeRenderer && !await this.native.loadSourcePrograms(lib.family, decodePrograms))return;
       if (cast.stopped) return;
       const distance = source.placement === 'line' ? Math.max(1.5, ability.range) : 0;
       if (this.companionVariants.has(sourceWarmupKey(source, distance))) {

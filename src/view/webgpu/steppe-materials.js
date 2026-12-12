@@ -2,9 +2,10 @@
 import { MeshLambertNodeMaterial, MeshStandardNodeMaterial } from 'three/webgpu';
 import { authoredBindings } from './combat-materials';
 import ground from './generated/steppe-ground.json';
+import { earthFinish } from './earthFinish';
 import { Fn, attribute, cameraPosition, cameraProjectionMatrix, cameraViewMatrix, diffuseColor, float,
   modelWorldMatrix, normalGeometry, positionGeometry, positionLocal, positionWorld, texture,
-  transformNormalToView, uniform, uv, varying, varyingProperty, vec3, vec4, wgslFn } from 'three/tsl';
+  smoothstep, transformNormalToView, uniform, uv, varying, varyingProperty, vec3, vec4, wgslFn } from 'three/tsl';
 
 const fieldPaint=wgslFn(ground.Paint.wgsl), fieldDetail=wgslFn(ground.Detail.wgsl);
 const stonePaint=wgslFn(ground.StonePaint.wgsl), stoneDetail=wgslFn(ground.StoneDetail.wgsl);
@@ -80,11 +81,12 @@ class CropMaterial extends MeshLambertNodeMaterial {
   setupDiffuseColor(){diffuseColor.assign(this.colorNode);diffuseColor.a.lessThan(.4).discard();}
 }
 
-export function steppeMaterial(source) {
+export function steppeMaterial(source, detailed=false) {
   const s=source.userData.steppe, p=positionGeometry;
   const mat=s.kind==='crop' ? new CropMaterial() : ['turf','crown','treeline'].includes(s.kind)
     ? new MeshLambertNodeMaterial() : new MeshStandardNodeMaterial();
   mat.name='Ashwind '+s.kind; mat.side=source.side; mat.roughness=source.roughness??1; mat.alphaTest=source.alphaTest;
+  if(detailed && ['crop','turf','crown'].includes(s.kind))mat.userData.windLeaf=true;
   const onFloor=(height,flat)=>foliageDepth({p:positionWorld,root:height,flat,eye:cameraPosition,view:cameraViewMatrix,proj:cameraProjectionMatrix});
   if(s.kind==='earth') {
     const inputs={in_soilP:positionWorld,in_soilN:normalGeometry,in_fieldTint:attribute('color','vec3'),
@@ -93,6 +95,7 @@ export function steppeMaterial(source) {
     const detail=fieldDetail({...authoredBindings(ground.Detail,s),...inputs}).toVar('ashwindDetail');
     mat.colorNode=surface.rgb; mat.roughnessNode=surface.a; mat.aoNode=detail.a;
     mat.normalNode=transformNormalToView(normalGeometry.add(detail.xyz).normalize());
+    if(detailed)earthFinish(mat,inputs.in_habitat.x,inputs.in_cover.z);
   } else if(s.kind==='crop'||s.kind==='turf') {
     const matrix=instanceTransform(),root=varying(matrix.element(3).xyz);
     if(s.kind==='crop') {
@@ -108,6 +111,13 @@ export function steppeMaterial(source) {
       mat.normalNode=transformNormalToView(varying(vec3(lean.mul(.86),.93,lean.mul(.51)).normalize()));
     } else {
       mat.positionNode=turfPose({m:matrix,p,t:clock(s.time)});
+      if(detailed){
+        const center=matrix.element(3).xyz;
+        // Collapse every vertex to the root together. Do not move the root
+        // or change the depth convention used to draw hazards above grass.
+        const keep=smoothstep(48,72,cameraPosition.distance(center)).oneMinus();
+        mat.positionNode=center.add(mat.positionNode.sub(center).mul(keep));
+      }
       mat.colorNode=uniform(source.color).mul(p.y.mix(vec3(.47,.63,.60),vec3(1.35,1.22,.96)));
       mat.normalNode=transformNormalToView(vec3(.22,.96,.17).normalize());
       mat.depthNode=onFloor(root.y,float(1));

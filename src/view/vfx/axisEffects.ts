@@ -11,7 +11,7 @@ import { AuthoredParticles, authoredSourceClip, emitterPoints, expandFx, impactC
 import { fxObject } from '../../objects/catalog';
 import {envelopeGain} from '../../objects/render';
 import * as THREE from 'three';
-import { axes, clipTrigger, liveClips, windupClipRate, type AxisClip } from '../../timeline/axis';
+import { axes, clipTrigger, fxInstances, liveClips, windupClipRate, type AxisClip } from '../../timeline/axis';
 import { parts, spells } from '../../timeline/assets';
 import { beamPool, pillarPool, shellPool, type MeshPool } from '../fxpools';
 import type { FxDeps } from '../fx';
@@ -100,14 +100,14 @@ export class AxisEffects {
       this.reset();
       return;
     }
-    if (e.type === 'death' || e.type === 'despawn' || e.type === 'interrupted' || e.type === 'abilityEnd') {
+    // Delayed and repeated FX can outlive the action that triggered them.
+    if (e.type === 'death' || e.type === 'despawn' || e.type === 'interrupted') {
       this.filterCues(
         (q) =>
           q.actor !== e.id ||
           ('castId' in e && e.castId !== undefined && e.castId !== q.cast) ||
           q.shot !== undefined ||
-          q.clip.trigger === 'hit' ||
-          (e.type === 'abilityEnd' && q.age >= 0),
+          q.clip.trigger === 'hit',
       );
       return;
     }
@@ -135,8 +135,8 @@ export class AxisEffects {
       if (entry.kind !== 'fx' || entry.trigger !== trigger ||
           (entry.event && entry.event !== e.timelineKey) || (only && entry.key !== only)) continue;
       const rate = windupClipRate(entry, axis, e);
-      if (!rate) continue;
-      for (const leaf of expandFx(entry, resolve)) {
+      if (!rate || entry.gain === 0) continue;
+      for (const instance of fxInstances(entry)) for (const leaf of expandFx(instance, resolve)) {
         const clip = leaf.clip;
         const t = age * rate - clip.at;
         if (t >= clip.duration) continue;
@@ -146,7 +146,7 @@ export class AxisEffects {
             (color, n) => color.multiply(new THREE.Color(n.fx.tint)),
             new THREE.Color(0xffffff),
           ),
-          gain: leaf.nodes.reduce((k, n) => k * n.fx.brightness * n.fx.opacity, 1),
+          gain: leaf.nodes.reduce((k, n) => k * n.fx.brightness * n.fx.opacity, entry.gain ?? 1),
           id,
           actor,
           target,

@@ -47,6 +47,27 @@ test('idle refresh limits adaptive FPS without shrinking resolution on a 60 Hz d
   }
 });
 
+test('only desktop lighting responds to small sustained misses and never cuts cadence for those misses',()=>{
+  for(const sensitive of [true,false]){
+    const budget=new FrameBudget();
+    let now=1;
+    for(let i=0;i<800;i++)budget.due(now+=18,60,true,false,sensitive);
+    assert.equal(budget.scale,sensitive ? .8 : 1);
+    assert.equal(budget.fps,60);
+    for(let i=0;i<1250;i++)budget.due(now+=16.67,60,true,false,sensitive);
+    assert.equal(budget.scale,1);
+  }
+});
+
+test('desktop lighting accepts callback jitter without exceeding its presentation cap',()=>{
+  for(const hz of [60,90,120,144]){
+    const budget=new FrameBudget();budget.reset(60);
+    let draws=0;
+    for(let i=0;i<hz*10;i++)if(budget.due(1000+1000*i/hz+(i%2?0:2),60,true,false,true))draws++;
+    assert.ok(Math.abs(draws-600)<=1,`${hz}: ${draws}`);
+  }
+});
+
 test('adaptive rendering reduces resolution under sustained load, recovers with headroom and ignores a suspended tab', () => {
   const budget=new FrameBudget();
   budget.reset(60);

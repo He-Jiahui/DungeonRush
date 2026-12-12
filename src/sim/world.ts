@@ -533,9 +533,10 @@ export class World implements IWorld {
 
   /** derives CC flags from statuses and dash state; a fresh stun or silence breaks the current cast */
   deriveFlags(e: Entity): void {
-    let stun = false, root = false, silence = false, invuln = false, slow = 0;
+    let stun = false, root = false, silence = false, invuln = false, slow = 0, bared = false;
     for (const s of e.statuses) {
       const d = getStatus(s.id);
+      if (s.id === ST_BARED) bared = true;
       if (d.stun) stun = true;
       if (d.root) root = true;
       if (d.silence) silence = true;
@@ -547,7 +548,7 @@ export class World implements IWorld {
     if(r.circuit)invuln=true;
     const newlyStunned = stun && !e.stunned;
     const newlySilenced = silence && !e.silenced;
-    e.bared = this.hasStatus(e, ST_BARED);
+    e.bared = bared;
     e.stunned = stun;
     e.rooted = root;
     e.silenced = silence;
@@ -684,12 +685,15 @@ export class World implements IWorld {
   }
 
   private updateStatuses(e: Entity, dt: number): void {
-    if (e.statuses.length === 0) return;
-    const list = e.statuses.slice();
-    for (const s of list) {
+    // Most ticks only advance clocks. Snapshot before the first operation that
+    // can change membership; new or replaced instances start on the next tick.
+    let list = e.statuses;
+    for (let i = 0; i < list.length; i++) {
       if (!e.alive) return;
-      if (!e.statuses.includes(s)) continue;
+      const s = list[i];
+      if (list !== e.statuses && !e.statuses.includes(s)) continue;
       const def = getStatus(s.id);
+      if (list === e.statuses && (def.stationaryStacks || def.authoredModifiers?.length)) list = list.slice();
       if (def.stationaryStacks) {
         const {status}=def.stationaryStacks;const interval=e.gearBuild?.bind&&e.gearBuild.set==='snarewright.farshot.set'?.8:def.stationaryStacks.interval;
         if (e.intent.move.x || e.intent.move.z || e.dashing || (e.air??0)>0) {
@@ -701,7 +705,11 @@ export class World implements IWorld {
         }
       }
       const periodic = def.dot ?? def.hot;
-      const sustained = periodic && s.srcId !== null && this.byId.get(s.srcId)?.statuses.some(buff=>getStatus(buff.id).sustainPeriodic?.status===s.id);
+      const buffs = periodic && s.srcId !== null ? this.byId.get(s.srcId)?.statuses : undefined;
+      let sustained = false;
+      if (buffs) for (const buff of buffs) {
+        if (getStatus(buff.id).sustainPeriodic?.status === s.id) { sustained = true; break; }
+      }
       const activeTime=Math.max(0,Math.min(dt,sustained?dt:s.timeLeft));
       if (!sustained) s.timeLeft -= dt;
       if(def.authoredModifiers?.length){
@@ -716,13 +724,17 @@ export class World implements IWorld {
         }
       }
       if (periodic && periodic.interval > 0) {
-        s.tickLeft -= dt*this.timerRate(s.srcId,'status',s.id);
+        // An authored pulse above may have changed the source's buffs.
+        const rate = buffs?.length || def.authoredModifiers?.length ? this.timerRate(s.srcId,'status',s.id) : 1;
+        s.tickLeft -= dt * rate;
+        if (s.tickLeft <= 1e-6 && list === e.statuses) list = list.slice();
         while (s.tickLeft <= 1e-6 && e.alive && e.statuses.includes(s)) {
           s.tickLeft += periodic.interval;
           this.withCast(this.statusCasts.get(s), () => this.periodicTick(e, s, def));
         }
       }
       if (s.timeLeft <= 1e-6 && e.alive && e.statuses.includes(s)) {
+        if (list === e.statuses) list = list.slice();
         if(def.decayOne && s.stacks>1){s.stacks--;s.timeLeft=def.duration;this.recomputeStats(e);continue;}
         this.removeStatusInternal(e, s.id, true);
         if (def.onExpire && def.onExpire.length) {
@@ -1015,10 +1027,16 @@ export class World implements IWorld {
     if(target.hp>1&&hpLoss>=target.hp&&powerFactor(target,'not-yet')&&avoidable&&this.gear.preventDeath(target)){hpLoss=target.hp-1;}
     const before = target.hp;
     target.hp -= hpLoss;
-    if(hpLoss>0)for(const s of target.statuses.slice())if(getStatus(s.id).breakOnDamage)this.removeStatus(target,s.id);
-    for(const s of target.statuses.slice()){
+    if (hpLoss > 0 && target.statuses.some(s => getStatus(s.id).breakOnDamage)) {
+      for (const s of target.statuses.slice()) if (getStatus(s.id).breakOnDamage) this.removeStatus(target,s.id);
+    }
+    // Threshold effects can remove other marks, so freeze the iteration only on a crossing.
+    let marks = target.statuses;
+    for (let i = 0; i < marks.length; i++) {
+      const s = marks[i];
       const trigger=getStatus(s.id).threshold;
       if(!trigger || before<target.stats.maxHp*trigger.below || target.hp>=target.stats.maxHp*trigger.below)continue;
+      if (marks === target.statuses) marks = marks.slice();
       const applier=s.srcId===null?target:this.byId.get(s.srcId);
       this.removeStatus(target,s.id);
       if(applier?.alive)this.applyEffects(applier,trigger.effects,{origin:{...target.pos},target,abilityId:s.id});

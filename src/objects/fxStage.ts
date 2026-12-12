@@ -11,7 +11,8 @@ import type { AxisClip } from '../timeline/axis';
 import type { FxDeps } from '../view/fx';
 import type { WorldView } from '../core/types';
 import { encodeWebP } from './webp';
-import { openRenderCanvas } from '../view/renderCanvas';
+import { openWebGPUFrame } from '../view/renderCanvas';
+import { decodePrograms } from '../view/warmupWorkers';
 import type { NativeFrame } from '../view/webgpu/frame';
 import { viewportControls } from '../timeline/viewportControls';
 
@@ -22,7 +23,6 @@ export class EffectStage {
   restoreCamera(pose:ReturnType<EffectStage['cameraPose']>){this.camera.position.copy(pose.position);if(this.orbit){this.orbit.target.copy(pose.target);this.orbit.update();}else this.camera.lookAt(pose.target);}
   private scene = new THREE.Scene();
   private camera = new THREE.PerspectiveCamera(42, 1.5, 0.05, 200);
-  private renderer: THREE.WebGLRenderer | NativeFrame['renderer'];
   private time = { value: 0 };
   private settings = defaultSettings();
   private source: ReferenceCasts;
@@ -32,10 +32,13 @@ export class EffectStage {
     projectiles: [],
     tick: 0,
   } as unknown as WorldView;
-  constructor(readonly canvas: HTMLCanvasElement, private native?: NativeFrame, interactive = false) {
-    this.renderer = native?.renderer ?? new THREE.WebGLRenderer({canvas, antialias: true, preserveDrawingBuffer: true});
-    this.renderer.setSize(240, 160, false);
-    native?.bind(0);
+  static async open(interactive = false) {
+    const canvas = document.createElement('canvas');
+    return new EffectStage(canvas, await openWebGPUFrame(canvas), interactive);
+  }
+  private constructor(readonly canvas: HTMLCanvasElement, private readonly native: NativeFrame, interactive: boolean) {
+    native.renderer.setSize(240, 160, false);
+    native.bind(0);
     this.scene.background = new THREE.Color(0x141c20);
     this.camera.position.set(4, 3, 5);
     this.camera.lookAt(0, 0.45, 0);
@@ -50,7 +53,7 @@ export class EffectStage {
     grid.position.y = -0.02;
     this.scene.add(grid);
     this.source = new ReferenceCasts(this.scene, () => 0, new ClarityGovernor(), this.camera);
-    if (native) this.source.prepareLoadout([], undefined, native);
+    this.source.prepareLoadout([], undefined, native);
     this.layers = new AxisEffects(
       {
         parent: this.scene,
@@ -65,7 +68,7 @@ export class EffectStage {
   }
   resize(w: number, h: number) {
     if (w < 1 || h < 1) return;
-    this.renderer.setSize(w, h, false);
+    this.native.renderer.setSize(w, h, false);
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
   }
@@ -94,8 +97,7 @@ export class EffectStage {
       expandFx(clip, resolve).map(async (l) => {
         const s = spells.get(l.clip.asset);
         if (!s) return;
-        const lib = await loadSourceSpell(s.family, s.key);
-        if (this.native && !lib.nodeRenderer) await this.native.loadSourcePrograms(s.family);
+        await Promise.all([loadSourceSpell(s.family, s.key), this.native.loadSourcePrograms(s.family, decodePrograms)]);
       }),
     );
     if (revision !== this.revision) return duration;
@@ -136,8 +138,7 @@ export class EffectStage {
   }
   private draw() {
     const native = this.native;
-    if (native) native.draw(this.scene, this.camera, () => this.source.drawNative(native, this.camera));
-    else this.renderer.render(this.scene, this.camera);
+    native.draw(this.scene, this.camera, () => this.source.drawNative(native, this.camera));
   }
   async capture(asset: string) {
     const duration = await this.load(asset);
@@ -159,10 +160,7 @@ let stage: EffectStage | undefined;
 let queue = Promise.resolve();
 export function animatedThumb(id: string) {
   const next = queue.then(async () => {
-    if (!stage) {
-      const {canvas, native} = await openRenderCanvas(document.createElement('canvas'));
-      stage = new EffectStage(canvas, native);
-    }
+    stage ??= await EffectStage.open();
     return stage.capture(id);
   });
   queue = next.then(

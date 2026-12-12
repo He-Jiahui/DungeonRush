@@ -1,6 +1,14 @@
 type Point = { x: number; y: number; z: number };
+export interface ScoreLayer {
+  readonly output: GainNode;
+  bow(inst: 'cello' | 'viola', midi: number, t: number, dur: number, vel: number,
+    opts: { atk: number; rel: number; bright: number; vib?: number; trem?: number; sus?: number }): void;
+  hit(name: 'mus_drum' | 'mus_tek' | 'mus_heart', t: number, gain: number, rate: number): void;
+  fade(seconds: number): void;
+}
 export interface SourceAudio {
   readonly ready: boolean;
+  createScoreLayer(): ScoreLayer;
   unlock(): void;
   play(name: string, options?: { pos?: Point; gain?: number; pitch?: number }): boolean;
   loop(name: string, options: { pos?: Point; gain: number; pitch?: number }): {

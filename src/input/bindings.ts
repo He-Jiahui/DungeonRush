@@ -33,8 +33,8 @@ export const RIGHT_CURVE = 1.6;
 export const PAD_LOOK_SPEED = 1100;
 /** d-pad zoom speed in wheel notches per second */
 export const PAD_ZOOM_RATE = 6;
-/** reject single mouse deltas larger than this (some browsers emit a spurious jump when the lock engages) */
-export const MAX_MOUSE_DELTA = 400;
+/** Allow long free-cursor sweeps but discard discontinuities between displays. */
+export const MAX_MOUSE_DELTA = 1024;
 
 /** first key code bound to a slot */
 export function codeForSlot(slot: Action,map=KEY_BINDINGS): string | null {

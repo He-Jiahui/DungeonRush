@@ -3,8 +3,103 @@ import assert from 'node:assert/strict';
 import { TUNING } from '../../src/core/tuning';
 import type { DungeonLayout, Settings } from '../../src/core/types';
 import { CameraRig, boomLength, layoutBlocked } from '../../src/view/camera';
+import { angleDiff, DEG, yawOf, yawTo } from '../../src/core/math';
+import { PlayerControl } from '../../src/game/playerControl';
+import { createSession } from '../../src/game/session';
+import { newProfile } from '../../src/meta';
+import type { CameraMode, ControlState } from '../../src/core/types';
 
 const SETTINGS: Settings = { masterVolume: 1, sfxVolume: 1, musicVolume: 1, shake: 1, reduceFlash: false, mouseSensitivity: 1, invertY: false, quality: 'medium', showDamageNumbers: true, fov: 62 };
+
+function controls(cameraMode: CameraMode) {
+  const session = createSession({dungeonId:'dg.moonwake',depth:1,role:'dps',classKey:'mage',partyMode:'party',seed:242},newProfile());
+  const player = session.player, rig = new CameraRig(SETTINGS), control = new PlayerControl();
+  rig.reset(0,player.pos);
+  const target = session.world.spawnEnemy('mob.ember.thrall',{x:player.pos.x,z:player.pos.z+6});
+  const view = {
+    look:rig.look.bind(rig),
+    getAim:()=>rig.getAim(player.pos),
+    followYaw:(yaw:number,dt:number)=>rig.autoAlign(yaw,dt,5,Math.PI),
+  };
+  const input: ControlState = {cameraMode,moveX:0,moveY:0,lookX:0,lookY:0,zoom:0,held:{},pressed:[],pause:false,interact:false,lockTarget:false};
+  const run=(change:Partial<ControlState>,frames=1)=>{
+    for(let i=0;i<frames;i++)control.readFrame(session,{...input,...change},view,1/60);
+  };
+  return {rig,run,player,target};
+}
+
+test('mouse drag is measured in degrees per 100 CSS pixels and does not change stick speed',()=>{
+  for(const sensitivity of [.1,1,1.5,5]){
+    const rig = new CameraRig({...SETTINGS,mouseSensitivity:sensitivity});
+    rig.look(100,0,0);
+    assert.ok(Math.abs(rig.yaw/DEG + 20*sensitivity)<1e-8);
+    const yaw=rig.yaw;
+    rig.look(-100,0,0,true);
+    assert.ok(Math.abs(rig.yaw-yaw-.22)<1e-8);
+  }
+});
+
+test('movement follow turns once, without feeding camera rotation back into held movement',()=>{
+  for(const mode of ['auto','movement'] as const) {
+    for(const [moveX,moveY] of [[1,0],[0,-1],[-1,1]]) {
+      const {rig,player,target,run} = controls(mode);
+      if(mode==='movement') player.targetId = target.id;
+      const {pitch,distance}=rig, expected=Math.atan2(-moveX,moveY);
+      run({moveX,moveY});
+      assert.ok(Math.abs(rig.yaw)<=Math.PI/60+.00001);
+      run({moveX,moveY},240);
+      assert.ok(Math.abs(angleDiff(expected,rig.yaw))<.001);
+      assert.ok(Math.abs(angleDiff(expected,yawOf(player.intent.move)))<.001);
+      assert.equal(rig.pitch,pitch);
+      assert.equal(rig.distance,distance);
+      const end=rig.yaw;
+      run({},90);
+      assert.equal(rig.yaw,end);
+    }
+  }
+});
+
+test('auto blends movement and current target across the yaw seam, target mode ignores movement',()=>{
+  for(const mode of ['target','auto'] as const){
+    const {player,target,rig,run}=controls(mode);
+    player.targetId=target.id;
+    const {pitch}=rig;
+    run({moveX:-1},120);
+    if(mode==='auto')assert.ok(rig.yaw > 0 && rig.yaw < 25*DEG);
+    else assert.equal(rig.yaw,0);
+    rig.yaw = Math.PI-.05;
+    target.pos={x:player.pos.x-.3,z:player.pos.z-5};
+    run({});
+    assert.ok(angleDiff(Math.PI-.05,rig.yaw)>0);
+    run({},120);
+    assert.ok(Math.abs(angleDiff(rig.yaw,yawTo(player.pos,target.pos)))<.001);
+    assert.equal(rig.pitch,pitch);
+    target.alive=false;
+    const end=rig.yaw;
+    run({},15);
+    assert.equal(rig.yaw,end);
+  }
+});
+
+test('manual rotation overrides all follow modes, including a stationary drag and skill preview',()=>{
+  for(const mode of ['auto','movement','target','manual'] as const) {
+    const {player,target,rig,run}=controls(mode);
+    player.targetId=target.id;
+    run({lookX:100,lookY:30,draggingCamera:true});
+    const {pitch,yaw}=rig;
+    assert.ok(Math.abs(yaw+20*DEG)<.0001);
+    run({draggingCamera:true,moveX:1},100);
+    run({},100);
+    assert.equal(rig.yaw,yaw);
+    target.pos={x:player.pos.x+7,z:player.pos.z};
+    run({targeting:'a1',moveX:-1},90);
+    assert.equal(rig.yaw,yaw);
+    run({moveX:-1},120);
+    if(mode==='manual')assert.equal(rig.yaw,yaw);
+    else assert.notEqual(rig.yaw,yaw);
+    assert.equal(rig.pitch,pitch);
+  }
+});
 
 /** 2 m cells; solid border plus an interior pillar block and a narrow corridor */
 function layout(): DungeonLayout {
@@ -82,6 +177,35 @@ test('the source camera takes the strongest contact direction once and respects 
   rig.applySourceImpact(source,1/60);
   assert.equal(kicks.length,1);
   assert.equal(shakes.length,1);
+});
+
+test('source impacts keep direction through a competing cue and bound repeated impulses',()=>{
+  const rig=new CameraRig({...SETTINGS});
+  const yaw:number[]=[],shake:number[]=[],lens:number[]=[];
+  const source={kick:(_:number,y:number)=>yaw.push(y),shake:(a:number)=>shake.push(a),fovPunch:(a:number)=>lens.push(a)};
+  for(let i=0;i<240;i++){
+    rig.addImpact('large',0,1,Math.PI/2);
+    rig.addTrauma(.75);
+    rig.applySourceImpact(source,0);
+  }
+  assert.ok(yaw[0]>0 && shake.reduce((a,b)=>a+b,0)<=.80001);
+  assert.ok(lens[0]>0 && lens.reduce((a,b)=>a+b,0)<2.5);
+  rig.reset(0,{x:0,z:0});
+  rig.addImpact('small',0,1,-Math.PI/2);
+  rig.applySourceImpact(source,1/60);
+  assert.ok(yaw.at(-1)!<0);
+});
+
+test('low tier and shake attenuate orbit FOV without changing aim',()=>{
+  const run=(shake:number,quality:Settings['quality'])=>{
+    const rig=new CameraRig({...SETTINGS,shake,quality}),at={x:0,z:0};
+    rig.reset(0,at);rig.addImpact('large',0,1,1);rig.update(1/60,at,null,false);
+    assert.equal(rig.getAim(at).yaw,0);
+    return rig.camera.fov-SETTINGS.fov!;
+  };
+  const full=run(1,'high');
+  assert.ok(full>0 && Math.abs(run(.5,'high')-full*.5)<1e-6 && run(1,'low')<full);
+  assert.equal(run(0,'high'),0);
 });
 
 test('trauma decays to rest in bounded real time and stays within [0, 1]', () => {

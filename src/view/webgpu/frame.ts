@@ -15,6 +15,8 @@ import { pointSpriteMesh } from './point-sprites';
 import { SpellInstanceDraws } from './spell-instance-draws';
 import { SpellGrade } from './spell-grade';
 import { dungeonOutput } from './dungeon-output';
+import { motionSkin, surfaceFrame, surfaceFragment } from './surfaceFrame';
+import { nearShadows } from './nearShadows';
 import type { DirectionalLight } from 'three';
 import type { ShaftFrame } from '../lighting-t840u/shaftBudget';
 
@@ -57,6 +59,24 @@ export class NativeFrame {
   private readonly worldTarget = new RenderTarget(1,1,{type:HalfFloatType,depthTexture:new DepthTexture(1,1),samples:0});
   private sceneTarget?:RenderTarget;
   get world(){return this.sceneTarget ?? this.worldTarget;}
+  internalScale=1;
+  jitter?: (frame:NativeFrame,camera:PerspectiveCamera)=>void;
+  private surfaces?:ReturnType<typeof surfaceFrame>;
+  private shadows?:ReturnType<typeof nearShadows>;
+  private syncShadows(scene?:Scene){
+    const sun=this.surfaces && this.graphics.shadows ? scene?.getObjectByName('sun') as DirectionalLight|undefined : undefined;
+    if(this.shadows?.sun===sun)return;
+    this.shadows?.dispose();
+    this.shadows=scene && sun?.isDirectionalLight ? nearShadows(scene,sun) : undefined;
+  }
+  get surfaceTextures(){return this.sceneTarget ? undefined : this.surfaces?.attachments;}
+  setSurfaces(enabled:boolean) {
+    if(enabled===!!this.surfaces)return;
+    for(const release of this.releaseMaterials)release();
+    this.worldTarget.dispose();
+    this.worldTarget.textures.length=1;
+    this.surfaces=enabled ? surfaceFrame(this.worldTarget) : undefined;
+  }
   private readonly before = new RenderTarget(1,1,{type:HalfFloatType,depthBuffer:false});
   private readonly after = this.before.clone();
   private readonly tint = uniform(new Color());
@@ -144,10 +164,11 @@ export class NativeFrame {
     const cache=spell?this.spellMaterials:this.sceneMaterials;
     const disposers=spell?this.releaseSpellMaterials:this.releaseMaterials;
     if(!cache.has(source)){
-      const mapped=source.userData.cragsTerrain ? cragsTerrainMaterial(source) :
-        source.userData.steppe ? steppeMaterial(source) : greywolfMaterial(source,object) ?? combatMaterial(source,object);
+      const mapped=source.userData.cragsTerrain ? cragsTerrainMaterial(source,!!this.surfaces) :
+        source.userData.steppe ? steppeMaterial(source,!!this.surfaces) : greywolfMaterial(source,object,!!this.surfaces) ?? combatMaterial(source,object);
       cache.set(source,mapped);
       if(mapped){
+        if(this.surfaces && !spell && !source.transparent && mapped.fragmentNode)surfaceFragment(mapped);
         // The mapped nave material must retain the floor's baked damp and contact tint.
         if(source.userData.masonryWear)mapped.vertexColors=true;
         if(source.userData.valeInterior)finishValeStone(source,mapped);
@@ -179,7 +200,7 @@ export class NativeFrame {
 
   // Existing controllers update the original material's uniform boxes every tick.
   // Substitute draw materials only while building/submitting the native render list.
-  private submit<T>(scene: Scene, fn: () => T, holdUntilCompiled=false, spell=false, deferCues=false) {
+  private submit<T>(scene: Scene, fn: () => T, holdUntilCompiled=false, spell=false, deferCues=false, camera?:PerspectiveCamera) {
     const restore: [Mesh, Mesh['material']][] = [];
     const geometries:[Mesh,Mesh['geometry']][]=[];
     const proxies:Mesh[]=[];
@@ -193,6 +214,7 @@ export class NativeFrame {
       scene.traverseVisible(object => {
         prepareSceneObject(this.renderer,object);
         const mesh = object as Mesh;
+        if(!spell)motionSkin(mesh,!!this.surfaces);
         const source = mesh.material;
         if (!source) return;
         if(deferCues && mesh.userData.afterSourceSpells){
@@ -221,7 +243,7 @@ export class NativeFrame {
           }
         }
         if(mesh.geometry?.isBufferGeometry){
-          const geometry=particleGeometry(mesh.geometry);
+          const geometry=this.surfaces && mesh.userData.earthTile ? mesh.userData.earthTile(camera?.position) : particleGeometry(mesh.geometry);
           if(geometry!==mesh.geometry){geometries.push([mesh,mesh.geometry]);mesh.geometry=geometry;}
         }
         const materials = Array.isArray(source) ? source.map(m=>this.material(m,mesh,spell)) : this.material(source,mesh,spell);
@@ -242,6 +264,7 @@ export class NativeFrame {
     }
   }
   async prepare(scene: Scene, camera: PerspectiveCamera, samples:readonly Object3D[] = [],scenePass?:RenderTarget) {
+    if(!scenePass)this.syncShadows(scene);
     const target = scenePass??this.world;
     if(!scenePass)this.resizeTarget(target);
     const previous = this.renderer.getRenderTarget();
@@ -275,7 +298,14 @@ export class NativeFrame {
       });
       scene.add(warm);
       this.renderer.setRenderTarget(target);
-      ready = this.submit(scene,()=>this.renderer.compileAsync(scene,camera));
+      const r=this.renderer, compile=()=>this.submit(scene,()=>r.compileAsync(scene,camera));
+      if(!scenePass && this.surfaces){
+        const original=r.getMRT(), transparent=r.transparent;
+        r.setMRT(this.surfaces.graph);r.transparent=false;
+        // r185 consults the live MRT and target after yielding between programs.
+        try {await compile();}
+        finally {r.setMRT(original);r.transparent=transparent;}
+      } else ready=compile();
     } finally {
       for(const mesh of offscreenSurfaces)mesh.frustumCulled=true;
       warm.removeFromParent();
@@ -285,6 +315,7 @@ export class NativeFrame {
   }
   private resizeTarget(target:RenderTarget,source?:RenderTarget) {
     if(source)this.size.set(source.width,source.height);else this.renderer.getDrawingBufferSize(this.size);
+    if(target===this.worldTarget && this.surfaces)this.size.multiplyScalar(this.internalScale).round();
     this.size.set(Math.max(1,this.size.x), Math.max(1,this.size.y));
     if(target.width===this.size.x && target.height===this.size.y)return;
     target.setSize(this.size.x,this.size.y);
@@ -349,13 +380,46 @@ export class NativeFrame {
     if (!this.pipeline) return;
     const r=this.renderer, previous=r.getRenderTarget();
     this.resizeTarget(this.world);
+    const surfaces=this.surfaces, original=r.getMRT(), opaque=r.opaque, transparent=r.transparent, clear=r.autoClear;
+    const background=scene.background;
+    const projection=camera.projectionMatrix.elements,x=projection[8],y=projection[9];
     try {
+      this.jitter?.(this,camera);
+      this.syncShadows(scene);
+      this.shadows?.update(camera);
       r.setRenderTarget(this.world);
-      this.submit(scene,()=>r.render(scene,camera),false,false,this.hasVisibleSpells?.()!==false);
+      this.submit(scene,()=>{
+        if(surfaces){
+          r.setMRT(surfaces.graph);
+          r.transparent=false;
+          r.render(scene,camera);
+          surfaces.advance(camera);
+          r.setMRT(null);
+          this.world.textures.length=1;
+          // A color background forces a clear even with autoClear disabled.
+          scene.background=null;
+          r.transparent=transparent;r.opaque=false;r.autoClear=false;
+        }
+        r.render(scene,camera);
+      },false,false,this.hasVisibleSpells?.()!==false,camera);
+      r.opaque=opaque;r.autoClear=clear;
       this.depthReady=false;
       effects();
       this.drawCues(camera);
-    } finally { this.cueScene.children.length=0; r.setRenderTarget(previous); }
+    } finally {
+      if(this.jitter){
+        projection[8]=x;projection[9]=y;
+        camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
+      }
+      this.shadows?.restore();
+      if(surfaces){
+        scene.background=background;
+        this.world.textures.length=1;
+        this.world.textures.push(...surfaces.attachments);
+        r.setMRT(original);r.opaque=opaque;r.transparent=transparent;r.autoClear=clear;
+      }
+      this.cueScene.children.length=0;r.setRenderTarget(previous);
+    }
     this.output?.update(this.shaftSun,camera,this.shaftFrame);
     this.pipeline.render();
   }
@@ -426,6 +490,8 @@ export class NativeFrame {
     return this.submit(scene,()=>generator.fromScene(scene,0,.1,100,{size}));
   }
   unbind() {
+    this.syncShadows();
+    this.setSurfaces(false);
     this.multisamplePack?.material.dispose();
     this.multisamplePack=undefined;
     this.pack.input.value=this.pack.raw.value=this.worldTarget.depthTexture!;

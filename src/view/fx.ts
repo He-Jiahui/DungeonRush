@@ -9,6 +9,7 @@ import { t as tr } from '../i18n';
 import * as THREE from 'three';
 import type { ReplicatedEntity, Team, WorldView, ResolvedShape, School, Settings, SimEvent, Vec2, Zone } from '../core/types';
 import { TUNING } from '../core/tuning';
+import { isHighlight } from '../game/impact';
 import type { ActorManager, ActorView } from './actors';
 import type { CameraRig } from './camera';
 import { DK, DS, type DecalPool } from './decals';
@@ -304,9 +305,8 @@ export class FxSystem {
     this.dungeon = dungeon;
     if (world) {
       const player: string[] = [], companions: string[] = [];
-      const standalone = world.layout.dungeonId.startsWith('scene.');
       if (!preview) for (const member of world.party(true)) {
-        (standalone || member.id === playerId ? player : companions).push(...Object.values(member.loadout));
+        (member.id === playerId ? player : companions).push(...Object.values(member.loadout));
       }
       return this.prewarmLoadout(player, companions);
     }
@@ -484,6 +484,10 @@ export class FxSystem {
       }
     }
     switch (ev.type) {
+      case 'presentationCue':
+        if (ev.cue.type === 'hitPause' && ev.id === this.playerId && !this.d.settings().reduceMotion)
+          this.d.actors.get(ev.id)?.contact.pause(ev.cue.duration);
+        break;
       case 'damage': {
         if(ev.abilityId==='st.ash.warden' && ev.srcId!=null)this.cfx.wardenStrike(ev.srcId);
         const tv = this.d.actors.get(ev.targetId);
@@ -492,15 +496,22 @@ export class FxSystem {
         const p = this.chest(ev.targetId, ev.pos, V1);
         const heavy = ev.feel === 'large' || ev.feel === 'medium';
         const repeating=ev.dot || ev.pulseIndex!==undefined;
-        if (tv && ev.amount > 0 && !repeating) {
+        const highlight=isHighlight(ev,this.playerId);
+        if (!repeating && ev.amount > 0 && ev.primary !== false &&
+            (ev.srcId === this.playerId || ev.targetId === this.playerId) && !this.d.settings().reduceMotion) {
+          tv?.contact.hit(ev, this.playerId, highlight);
+          // A late projectile must not freeze the shooter's next action or a remote party member.
+          if (src && (src.id === this.playerId || src.team !== 'party') &&
+              (!src.action || (src.action.castId === ev.castId && src.action.abilityId === ev.abilityId)))
+            this.d.actors.get(src.id)?.contact.hit(ev, this.playerId, highlight);
+        }
+        if (tv && ev.amount > 0) {
           tv.onHit(
             src ? src.pos : null,
-            heavy,
+            ev,
             !!target && (target.knockbackImmune || target.tier === 'boss' || target.tier === 'miniboss'),
-            ev.incomingYaw,
+            this.d.settings(),
           );
-        } else if (tv && ev.amount > 0 && repeating) {
-          tv.flash = Math.max(tv.flash, 0.35);
         }
         const sig = playerSignature(ev.abilityId),
           own = ev.srcId === this.playerId;
@@ -572,8 +583,9 @@ export class FxSystem {
               else if (impact === 'shadow' || impact === 'holy') this.shell(x,p.y,z,.42,tint.getHex(),.22,impact === 'holy');
             }
           }
-          if (own && primary && ev.amount > 0)
-            this.d.camera.addImpact(ev.feel, dist, ev.feel === 'large' ? 1 : ev.crit ? .9 : .65, heavy ? yaw : undefined);
+          if (highlight) this.d.camera.addHighlight(ev.killed,dist,yaw);
+          else if (own && primary && ev.amount > 0)
+            this.d.camera.addImpact(ev.feel, dist, ev.feel === 'large' ? 1 : ev.crit ? .9 : .65, yaw);
           if (!ev.amount && ev.absorbed > 0 && !repeating && (own || ev.targetId === this.playerId))
             this.text(tr('hud.float.absorbed'), ev.targetId, ev.pos, TEXT_STYLES.absorb, .2);
         }
@@ -600,7 +612,7 @@ export class FxSystem {
         if (target && ev.targetId === this.playerId && ev.amount > 0) {
           const frac = ev.amount / Math.max(1, target.stats.maxHp);
           if (!repeating){
-            this.d.camera.addTrauma(TUNING.feel.traumaPlayerHurt * Math.min(1, Math.max(0.35, frac / 0.12)));
+            this.d.camera.addTrauma(TUNING.feel.traumaPlayerHurt * Math.min(1, Math.max(0.35, frac / 0.12)), ev.incomingYaw);
             this.d.overlay.hurt(Math.min(0.6, 0.18 + frac * 3));
           }
         }
@@ -1314,20 +1326,18 @@ export class FxSystem {
     }
   }
 
-  private number(ev: Extract<SimEvent, { type: 'damage' | 'heal' }>, target: ReplicatedEntity) {
+  number(ev: Extract<SimEvent, { type: 'damage' | 'heal' }>, target: ReplicatedEntity,
+         world = this.world!, playerId = this.playerId) {
     const cfg = this.d.settings();
-    if (!cfg.showDamageNumbers) return;
+    if (!cfg.showDamageNumbers || cfg.numberMode === 'off') return;
     const heal = ev.type === 'heal', amount = ev.amount;
     if (!amount) return;
-    const mine = ev.srcId === this.playerId,
-      received = target.id === this.playerId,
-      large = ev.crit || (amount >= 0.1 * target.stats.maxHp && (heal || received));
-    const world = this.world!,
-      dot =
-        (heal ? ev.hot : ev.dot) ||
-        (!!ev.abilityId &&
-          world.zones.some((z) => z.abilityId === ev.abilityId && z.ownerId === ev.srcId && z.duration > 0)),
-      style = heal ? 'heal' : received ? 'hurt' : ev.crit ? 'dealtCrit' : dot ? 'dot' : mine ? 'dealt' : 'ally';
+    const mine = ev.srcId === playerId,
+      received = target.id === playerId,
+      large = ev.crit || (!heal && ev.killed) || (amount >= 0.1 * target.stats.maxHp && (heal || received));
+    if (!mine && !received && (cfg.numberMode ?? 'mine') === 'mine') return;
+    const dot = !!(heal ? ev.hot : ev.dot) || ev.pulseIndex !== undefined || ev.zoneId !== undefined,
+      style = heal ? (ev.crit ? 'healCrit' : 'heal') : received ? 'hurt' : ev.crit ? 'dealtCrit' : dot ? 'dot' : mine ? 'dealt' : 'ally';
     const actor = this.d.actors.get(target.id),
       p = target.pos;
     let x = p.x,
@@ -1352,7 +1362,7 @@ export class FxSystem {
         killed: !heal && ev.killed,
         heal,
         tick: dot,
-        area: [world.tick, ev.srcId, ev.abilityId, style].join(':'),
+        area: `${ev.simTick ?? world.tick}:${ev.srcId}:${ev.abilityId}:${style}:${+dot}`,
         center: proj ? Math.hypot(proj.x, proj.y) : Infinity,
         x,
         y: (actor?.topY() ?? this.ground(x, z) + 2) + 1.5,

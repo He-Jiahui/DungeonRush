@@ -44,11 +44,16 @@ export function clipTrigger(event: SimEvent): AxisClip['trigger'] | undefined {
 }
 /** A clip wholly inside the windup follows the real cast duration, including haste or an instant proc. */
 export function windupClipRate(clip: AxisClip, axis: SkillAxis | undefined, event: SimEvent): number {
-  if (event.type !== 'abilityStart' || !axis?.windup || clip.at + clip.duration > axis.windup + .0001) return 1;
+  if (event.type !== 'abilityStart' || !axis?.windup || clip.at + clipSpan(clip) > axis.windup + .0001) return 1;
   return event.castTime > 0 ? axis.windup / event.castTime : 0;
 }
 export const anchors = ['caster', 'weapon', 'handR', 'handL', 'target', 'ground', 'projectile'] as const;
 export interface AxisClip {
+  /** FX instances per trigger, with start-to-start spacing in seconds. */
+  count?: number;
+  interval?: number;
+  yawStep?: number;
+  gain?: number;
   attributes?: Record<string,[number,number,number]|string|boolean>;
   poseLayer?: 'full'|'upper'|'additive';
   bones?: string[];
@@ -70,6 +75,18 @@ export interface AxisClip {
   blend: number;
   transition?: 'linear' | 'smooth';
   track?: string;
+}
+export const maxFxCount = 64;
+export function clipSpan(clip: AxisClip): number {
+  return clip.duration + ((clip.count ?? 1) - 1) * (clip.interval ?? clip.duration);
+}
+/** All instances share the authored key so one replay entry restores the entire sequence. */
+export function fxInstances(clip: AxisClip): AxisClip[] {
+  if (!clip.count || clip.count === 1) return [clip];
+  const { count, interval = clip.duration, yawStep = 0, ...base } = clip;
+  return Array.from({ length: Math.min(maxFxCount, count) }, (_, i) => ({
+    ...base, at: clip.at + i * interval, yaw: clip.yaw + i * yawStep,
+  }));
 }
 export type SkillRules = Pick<AbilityDef, 'name' | 'description' | 'cooldown'> &
   Partial<

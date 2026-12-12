@@ -220,7 +220,7 @@ try {
   ]) {
     await actor.bringToFront();
     await actor.locator('.dr-enter').click({ force: true, timeout: 60000 });
-    await actor.waitForFunction(() => !!document.pointerLockElement, undefined, { timeout: 60000, polling: 200 });
+    await actor.waitForFunction(() => window.__omGame.getState().inputActive && !document.pointerLockElement, undefined, { timeout: 60000, polling: 200 });
     const seat = await actor.waitForFunction(() => {
       const state = window.__omGame.getState();
       return state.run && state.selfId.startsWith('seat-') && state.selfId;
@@ -286,9 +286,9 @@ try {
   );
   await c.bringToFront();
   await c.locator('.dr-enter').click();
-  await c.waitForFunction(() => !!document.pointerLockElement);
+  await c.waitForFunction(() => window.__omGame.getState().inputActive && !document.pointerLockElement);
   await c.waitForTimeout(150);
-  await c.evaluate(() => document.exitPointerLock());
+  await c.keyboard.press('Escape');
   await c.getByText('The run continues while this menu is open.').waitFor();
   const tick = await c.evaluate(() => window.__omGame.getStats().tick);
   await c.waitForFunction((n) => window.__omGame.getStats().tick > n + 10, tick);

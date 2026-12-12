@@ -2,7 +2,7 @@ import { MeshStandardNodeMaterial, PhysicalLightingModel } from 'three/webgpu';
 import { abs, diffuseColor, dot, float, materialColor, materialEmissive, max, mix, normalMap,
   normalView, normalViewGeometry, normalWorldGeometry, output, positionViewDirection, reference,
   smoothstep, texture, uniform, uv, vec2, vec3, vec4 } from 'three/tsl';
-import { OVERLAY, SKIN } from '../surfaces';
+import { OVERLAY, SKIN } from '../surfaceCodes';
 
 const luma = vec3(.2126, .7152, .0722);
 const facing = abs(dot(normalViewGeometry, positionViewDirection));

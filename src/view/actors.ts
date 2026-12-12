@@ -17,6 +17,7 @@ import { patchSurface, surfaceUniforms, resolveOverlay, SKIN, OVERLAY, RIM } fro
 import * as THREE from 'three';
 import { SIM_DT, type ReplicatedEntity, type WorldView, type Settings, type Vec2 } from '../core/types';
 import { TUNING } from '../core/tuning';
+import { ContactHold, reactionWeight, type ContactFeedback } from '../game/feel';
 import { CH, CH_COUNT, CLIPS, STANCES, animate, poseArray, type Clip, type PoseIn } from './anim';
 import { getClass, hasClass } from '../core/registry';
 import { withAtmosphere } from './atmosphere';
@@ -67,6 +68,7 @@ function rimMaterial(rim: THREE.Color, uniforms: ReturnType<typeof surfaceUnifor
 }
 
 export class ActorView {
+  readonly contact = new ContactHold();
   readonly uniforms = surfaceUniforms();
   readonly bodyCeiling = { value: 100 };
   private socketOffsets?:Record<string,V3>;
@@ -112,6 +114,9 @@ export class ActorView {
   flinch = 0;
   flinchX = 0;
   flinchZ = 0;
+  private freshReaction = false;
+  private newFlash = false;
+  private flashGuard = 0;
   slump = 0;
   collapse = 0;
   downed = 0;
@@ -267,12 +272,14 @@ export class ActorView {
   }
 
   onStart(): void {
+    this.contact.clear();
     this.releaseMark = null;
     this.motion?.onStart();
     this.swingClip = null;
   }
 
   resetPreviewPose(e: ReplicatedEntity) {
+    this.contact.clear();
     this.socketOffsets = unitObject(e.classKey ?? e.defId)?.sockets;
     if (this.motion) this.motion = new CharacterMotion(this.tpl);
     this.beastMotion = BeastMotion.forRig(this.tpl);
@@ -282,6 +289,9 @@ export class ActorView {
     this.swingClip = this.castLook = this.releaseMark = null;
     this.leap = undefined;
     this.charge = this.flinch = this.flash = this.dash = this.downed = this.deathT = 0;
+    this.freshReaction = false;
+    this.newFlash = false;
+    this.flashGuard = 0;
     this.gait = this.speed = this.amp = this.alt = this.animT = this.chargeTime = 0;
     this.poseIn.swarmYaw = undefined;
     this.poseIn.charge = 0;
@@ -305,10 +315,17 @@ export class ActorView {
     this.alt ^= 1;
   }
 
-  onHit(src: Vec2 | null, heavy: boolean, resist: boolean, incomingYaw?:number): void {
-    this.flash = 1;
-    const k = (heavy ? 1 : 0.65) * (resist ? 0.35 : 1);
-    this.flinch = Math.max(this.flinch, k);
+  onHit(src: Vec2 | null, hit: ContactFeedback, resist: boolean, settings: Settings): void {
+    const weight = reactionWeight(hit,resist);
+    if (!settings.reduceFlash && !this.flashGuard) {
+      this.flash = Math.max(this.flash, weight ? .45 + .36 * Math.min(1,weight) : .28);
+      this.flashGuard = .36;
+      this.newFlash = true;
+    }
+    if (!weight || settings.reduceMotion || (this.freshReaction && weight <= this.flinch)) return;
+    this.freshReaction = true;
+    this.flinch = weight;
+    const k = Math.min(1,weight), incomingYaw = hit.incomingYaw;
     if (src || incomingYaw!==undefined) {
       let dx = incomingYaw!==undefined ? Math.sin(incomingYaw) : this.x - src!.x;
       let dz = incomingYaw!==undefined ? Math.cos(incomingYaw) : this.z - src!.z;
@@ -423,6 +440,7 @@ export class ActorView {
       this.uniforms.uFrostReady.value = layer.ready.value;
     }
     const held = active >= 5 || e.statuses.some((s) => s.id === 'st.e.dormant');
+    const contactHeld = this.contact.holdFrame(realDt, e.action?.phase === 'windup', !!e.dashing);
     if (!held) this.animT += simDt;
     u.x = SKIN[surface?.skin ?? 'default'];
     if (active && u.y !== active) {
@@ -470,6 +488,7 @@ export class ActorView {
     this.lastStepPhase = stepPhase;
 
     // An instant action can release and end between two presented frames.
+    const firstRelease = this.releaseMark && this.releaseAge === 0;
     if (this.releaseMark && (this.releaseAge += simDt) >= .3) this.releaseMark = null;
 
     // action pose
@@ -504,7 +523,7 @@ export class ActorView {
     let spin = 0;
     if (this.swingClip) {
       const clip = this.swingClip;
-      this.swingT += simDt;
+      if (!firstRelease || !clip.contactOnRelease) this.swingT += simDt;
       const k = this.swingT / clip.swing;
       const A = poseArray(clip.A);
       const S = poseArray(clip.S);
@@ -534,8 +553,14 @@ export class ActorView {
     this.ch[CH.spin] = spin;
 
     // reactions
-    this.flinch *= Math.exp(-9 * simDt);
-    this.flash = Math.max(0, this.flash - TUNING.feel.flashDecay * realDt);
+    // Time accumulated before the draw must not consume the initial recoil.
+    if (!this.freshReaction) this.flinch *= Math.exp(-9 * simDt);
+    this.freshReaction = false;
+    if (!this.newFlash) {
+      this.flashGuard = Math.max(0,this.flashGuard-realDt);
+      this.flash = Math.max(0, this.flash - TUNING.feel.flashDecay * realDt);
+    }
+    this.newFlash = false;
     let staggered = e.stunned;
     for (const st of e.statuses) if (st.id === 'st.staggered') staggered = true;
     this.slump += ((staggered && e.alive ? 1 : 0) - this.slump) * damp(10, simDt);
@@ -577,7 +602,7 @@ export class ActorView {
     if (!held) P.charge += (this.charge - P.charge) * damp(24, simDt);
     P.armed = this.weapon !== 'none';
     P.bladeRun = e.classKey === 'dps' ? clamp01((this.speed - 2) / 4) : 0;
-    if (!held) {
+    if (!held && !contactHeld) {
       animate(this.bones,this.tpl,P);
       this.beastMotion?.update(this.bones,P,this.speed,simDt,this.tpl.stride*this.scale,e.alive);
       if(this.motion){
@@ -626,6 +651,14 @@ export class ActorView {
       t.position.y += this.downed * 0.1;
     }
     if (this.tremble > 0.01) t.position.x = Math.sin(this.animT * 57) * 0.016 * this.tremble;
+    if (this.flinch > .01 && !e.dashing && this.downed < .01) {
+      // Read push along the blow, without translating the root or its telegraph.
+      const c = Math.cos(this.yaw), s = Math.sin(this.yaw);
+      const push = (vx*c-vz*s)*this.flinchX + (vx*s+vz*c)*this.flinchZ;
+      const lean = this.flinch * (low ? .65 : 1) * (e.alive ? .055 + .045*clamp01(push/6) + .035*this.slump : .14);
+      t.rotation.x += this.flinchZ * lean;
+      t.rotation.z -= this.flinchX * lean;
+    }
     const d = this.dash;
     const fl = this.flinch * 0.08;
     t.scale.set((1 - 0.12 * d) * (1 + fl * 0.5), (1 - 0.06 * d) * (1 - fl), (1 + 0.32 * d) * (1 + fl * 0.5));
@@ -635,7 +668,7 @@ export class ActorView {
     this.group.rotation.y = this.yaw;
     this.group.scale.setScalar(this.scale * spawnS);
     this.group.visible = this.fade > 0.001;
-    if(this.imported){
+    if(this.imported && !contactHeld){
       const unit=unitObject(this.definitionId),state=e.action?'attack':this.flinch>.1?'hit':this.speed>2?'run':this.speed>.1?'walk':'idle';
       const source=sourceModel(unit!.model);
       const clip=unit?.motions[state]??unit?.motions.idle??importedModels.get(source)?.motions[0]?.id;
@@ -675,7 +708,7 @@ export class ActorView {
       if (this.glow) this.glow.visible = !this.imported && active !== OVERLAY.petrified;
     }
     this.group.updateMatrixWorld(true);
-    if (!this.imported) this.cloth?.update(this.bones, this.group, simDt, this.gy, held);
+    if (!this.imported) this.cloth?.update(this.bones, this.group, simDt, this.gy, held || contactHeld);
   }
 
   private readonly poseIn: PoseIn = {
@@ -796,7 +829,7 @@ export class ActorManager {
   private frostMap?: ArtMap;
   private readonly frost = () => this.frostMap ??= artMap(this.artOwner, 'overlay.frost');
   readonly ghosts: GhostPool;
-  private readonly blobs: THREE.InstancedMesh;
+  readonly blobs: THREE.InstancedMesh;
   private bodyShadows = 0;
   private readonly blobTex: THREE.CanvasTexture;
   private readonly seen = new Set<number>();

@@ -34,10 +34,10 @@ export async function summonShots(out){
  const keyTarget=await page.evaluate(()=>{
    const h=window.__viewHarness;h.gallery({classes:['ashbinder'],enemies:[],depth:1,dungeonId:'dg.emberfall'});
    const p=h.session.player,w=h.session.world,f=w.spawnEnemy('mob.ember.thrall',{x:p.pos.x,z:p.pos.z+7},{inCombat:true});
-   const canvas=document.querySelector('canvas');window.input.attach(canvas);addEventListener('keydown',()=>canvas.requestPointerLock(),{once:true});
+   const canvas=document.querySelector('canvas');window.input.attach(canvas);window.input.capture();
    window.stepKeys=n=>{for(let i=0;i<n;i++){const ctl=window.input.consume(),pc=window.playerControls;pc.frame(h.session,ctl,{yaw:0,point:{x:p.pos.x,z:p.pos.z+7}});pc.beforeTick(h.session);h.session.step();pc.afterTick(h.session);}
      return {alive:p.alive,enemyAlive:f.alive,enemyHp:f.hp,bindings:w.zones.filter(z=>z.ownerId===p.id).map(z=>z.def.bound?.fiend)};};return f.id;});
- await page.keyboard.press('Enter');await page.waitForFunction(()=>!!document.pointerLockElement);let result;
+ let result;
  for(let cycle=0;cycle<12;cycle++){for(const key of ['Tab','x','q','e','r','f']){await page.keyboard.press(key);result=await page.evaluate(()=>window.stepKeys(40));if(!result.enemyAlive||!result.alive)break;}if(!result.enemyAlive||!result.alive)break;}
  console.log('F4.5 keyboard-only',keyTarget,result);if(!result.alive||result.enemyAlive)throw Error('Keyboard pull not cleared');
  if(errors.length)throw Error(errors.join('\n'));

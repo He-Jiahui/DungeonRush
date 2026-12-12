@@ -78,10 +78,10 @@ try {
   s = await state();
   check('run starts', s.run !== null && s.run.party.map(p => p.role).sort().join(',') === 'dps,dps,dps,healer,tank', JSON.stringify(s.run && { dungeon: s.run.dungeon, party: s.run.party.length }));
 
-  // ── 3. real inputs: click to capture, walk, look, attack, dodge ──
+  // ── 3. real inputs: enter, walk, turn, attack and jump ──
   await page.locator('.dr-enter').first().click();
   await sleep(500);
-  check('intro dismissed and mouse captured', await page.evaluate(() => document.pointerLockElement !== null), 'pointer lock');
+  check('intro dismissed and gameplay active', await page.evaluate(() => window.__omGame.getState().inputActive && !document.pointerLockElement), 'free cursor');
   await tallyControls(page,check);
   const p0 = (await state()).players['player-1'];
   await page.keyboard.down('w');
@@ -92,8 +92,10 @@ try {
   check('W moves the player', moved > 2, 'moved ' + moved.toFixed(2) + ' m');
   await page.mouse.move(700, 360);
   await page.mouse.down();
-  await sleep(700);
+  await page.mouse.move(765, 360, { steps: 4 });
   await page.mouse.up();
+  await page.mouse.click(700, 360);
+  await sleep(700);
   await page.keyboard.press('Space');
   await sleep(300);
   await page.keyboard.press('q');
@@ -104,10 +106,10 @@ try {
   const st = await stats();
   check('renders frames', st.drawCalls > 0 && st.triangles > 0, JSON.stringify(st));
 
-  // ── 4. losing the mouse (what Esc does in a browser) pauses; pause / resume ──
-  await page.evaluate(() => document.exitPointerLock());
+  // ── 4. pause and resume with a free cursor ──
+  await page.keyboard.press('Escape');
   await sleep(400);
-  check('pointer-lock loss pauses the game', (await state()).paused === true);
+  check('Escape pauses the game', (await state()).paused === true);
   await action('resume');
   await sleep(200);
   await action('pause');
@@ -310,7 +312,7 @@ try {
     const HEAVY = { mage: 'mage.lodestar', priest: 'priest.hush', paladin: 'pal.censure', ashbinder: 'ash.cinderheart', snarewright: 'snare.longdraw', galecarver: 'gale.nail' };
     const heavyOk = c.key === 'rogue' || usedNow.includes(HEAVY[c.key]);
     check('run: ' + c.key + ' answers real inputs', walked > 1.5 && q1.alive && chainUsed.length >= 1 && othersUsed.length >= 3 && heavyOk, 'moved ' + walked.toFixed(2) + ' m, abilities started: ' + usedNow.join(', '));
-    await page.evaluate(() => document.exitPointerLock());
+    await page.keyboard.press('Escape');
     await sleep(200);
     await action('failRun');
     await page.waitForFunction(() => window.__omGame.getState().phase === 'failed', null, { timeout: 5000 });
@@ -383,7 +385,7 @@ try {
   for (const [k, v] of Object.entries(tests)) check('selftest(moonwake explore) ' + k, v.pass, v.detail);
   const mst = await stats();
   check('Moonwake renders frames', mst.drawCalls > 0 && mst.triangles > 0, JSON.stringify(mst));
-  await page.evaluate(() => document.exitPointerLock());
+  await page.keyboard.press('Escape');
   await sleep(200);
   await action('failRun');
   await page.waitForFunction(() => window.__omGame.getState().phase === 'failed', null, { timeout: 5000 });

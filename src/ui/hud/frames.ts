@@ -170,6 +170,7 @@ export class PlayerHud {
       s.shownStep = 0;
       s.el.title = s.steps[0]?.title ?? '';
       flag(s.el, 'is-empty', !def);
+      flag(s.el, 'is-pressed', false);
       s.pipsEl.replaceChildren();
       s.pips = [];
       if (s.key === 'basic' && s.ids.length > 1) {
@@ -205,6 +206,8 @@ export class PlayerHud {
     const haste = 1 + Math.max(-0.75, Number.isFinite(st.haste) ? st.haste : 0);
     const cc = p.stunned || p.silenced || !p.alive;
     const acting = p.action?.abilityId ?? '';
+    const input = this.ctx.app.input;
+    const live = p.alive && input.active && !this.ctx.app.paused && !session.options.autoplay;
     const selected = p.targetId === null ? undefined : session.world.getEntity(p.targetId);
     const primers =
       selected?.statuses.flatMap((st) => {
@@ -234,7 +237,8 @@ export class PlayerHud {
       flag(s.el, 'is-poor', (def.cost ?? 0) > p.resource + 1e-6);
       flag(s.el, 'is-locked', a.lockout > 0);
       flag(s.el, 'is-cc', cc);
-      flag(s.el, 'is-active', acting !== '' && s.ids.includes(acting));
+      flag(s.el, 'is-pressed', live && !!input.recentPress?.(s.key));
+      flag(s.el, 'is-active', input.selectedSlot === s.key || (acting !== '' && s.ids.includes(acting)));
       if (s.pips.length) {
         // pips lit = chain steps already landed; the finisher pip glows when it is next
         const next = p.comboNext && p.comboTimer > 0 ? s.ids.indexOf(def.id) : -1;

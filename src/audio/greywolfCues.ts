@@ -1,5 +1,6 @@
 /** Dungeon rules select the cue; the source engine owns its voice, spatialization and synthesis. */
 const cues: Record<string, string> = {
+  'contact.stone':'arrow_hit_stone', 'contact.metal':'arrow_hit_shield', 'contact.spirit':'spark', 'contact.body':'cloth',
   'rel.swing':'swing1', 'rel.thrust':'swing3', 'rel.heavy':'longsword_swing2', 'rel.spin':'longsword_swing3',
   'weapon.gather':'longsword_swing1', 'miss.air':'swing2', 'hit.block':'block',
   'hit.physical.medium':'hit_flesh_longsword',

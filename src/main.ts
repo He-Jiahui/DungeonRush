@@ -19,10 +19,11 @@ import { meta } from './meta';
 import { affixesFor, deathLimitFor, listDungeons, oathDescription, timeLimitFor } from './run';
 import {specRole} from './core/specs';
 import { createSession } from './game/session';
-import { frameTimes, HitStop } from './game/feel';
+import { frameTimes, HitStop, PresentationBatch } from './game/feel';
 import { PlayerControl } from './game/playerControl';
 import { runSelfTests } from './game/selfTests';
 import { createCanvasView } from './view';
+import { WebGPUStartupError } from './view/renderCanvas';
 import { FrameBudget } from './view/frameBudget';
 import { createInput } from './input';
 import { createUi, type HubSelection, type UiShell } from './ui';
@@ -67,6 +68,7 @@ class App implements IApp {
   private renderReal = 0;
   private renderSim = 0;
   private renderSession: ISessionView | null = null;
+  private readonly presentation = new PresentationBatch();
   private readonly control = new PlayerControl();
 
   private _session: IGameSession | null = null;
@@ -117,7 +119,7 @@ class App implements IApp {
         this.assisted = this.tuned;
         this.hitStop.reset();
         this.control.reset();
-        if (!resumed) this.view.setSession(s);
+        if (!resumed) this.view.setSession(s, false, true);
         this.ui.onRunStart(s);
         this.audio.setMusic('explore');
       },
@@ -155,10 +157,6 @@ class App implements IApp {
     const unlock = (): void => this.audio.unlock();
     window.addEventListener('pointerdown', unlock);
     window.addEventListener('keydown', unlock);
-    // clicking the playfield during a run re-captures the mouse
-    this.canvas.addEventListener('click', () => {
-      if (this.session && !this._paused && !this.runEnded && !this.input.active) this.input.capture();
-    });
     document.addEventListener('visibilitychange', () => {
       if (document.hidden && this.session && !this.runEnded) this.setPaused(true);
     });
@@ -243,7 +241,7 @@ class App implements IApp {
     this.debugSpeed = 1;
     this.hitStop.reset();
     this.control.reset();
-    this.view.setSession(session);
+    this.view.setSession(session, false, showLoading || this.profile.settings.quality === 'low');
     const ready = showLoading && this.view.entryReady?.();
     const enter = () => {
       if (this._session !== session) return;
@@ -274,6 +272,7 @@ class App implements IApp {
     if (paused === this._paused) return;
     this._paused = paused;
     if(paused){if(this._session)this._session.world.clearInputBuffer(this._session.player);this.input.release();this.control.idle(); this.view.setGroundPreview?.(null);this.lan?.idle();}
+    else this.input.capture();
     this.ui.setPaused(paused);
   }
 
@@ -300,16 +299,24 @@ class App implements IApp {
     this.view.setResolutionScale?.(s.resolutionScale??1);
   }
 
-  private present(real: number, sim: number, alpha: number): void {
+  private present(real: number, sim: number, alpha: number, events: SimEvent[]): void {
     const session=this.session, settings=this.profile.settings;
     if (session!==this.renderSession) {
+      this.presentation.clear();
       this.renderSession=session;
       this.renderReal=this.renderSim=0;
       this.frameBudget.reset(this.frameCeiling);
     }
     this.renderReal+=real;
     this.renderSim+=sim;
-    if (!this.frameBudget.due(performance.now(),this.frameCeiling,!!session && !this._paused && settings.frameRate==='adaptive',!session)) return;
+    const due = this.frameBudget.due(performance.now(),this.frameCeiling,!!session && !this._paused && settings.frameRate==='adaptive',!session,this.view.adaptiveLighting);
+    const batch = this.presentation.take(events, due);
+    if (!batch) return;
+    if (session && batch.length) {
+      this.view.handleEvents(batch);
+      this.audio.handleEvents(batch, session);
+      if (!this._paused && !session.options.autoplay) this.input.feedback?.(batch,session.playerId);
+    }
     this.view.setResolutionScale?.((settings.resolutionScale??1)*this.frameBudget.scale);
     this.view.render(this.renderReal,this.renderSim,alpha);
     this.renderReal=this.renderSim=0;
@@ -319,7 +326,7 @@ class App implements IApp {
 
   private frame(realDt: number): void {
     const session = this._session;
-    const ctl = this.input.consume();
+    const ctl = this.input.consume(this.session?.player);
     if (session && this.loadingSession === session) return;
     const tallySession = this.session;
     if (ctl.tallyAction && tallySession && this.input.active && !this._paused && !tallySession.run.result) {
@@ -331,7 +338,7 @@ class App implements IApp {
       if (ctl.pause && !lan.ended) this.setPaused(!this._paused);
       const playing = this.input.active && !document.hidden && !this._paused && !lan.ended;
       if (playing) {
-        this.control.readFrame(replica, ctl, this.view);
+        this.control.readFrame(replica, ctl, this.view, realDt);
       } else {
         this.control.idle(); this.view.setGroundPreview?.(null);
         replica.player.intent.move = { x: 0, z: 0 };
@@ -346,12 +353,11 @@ class App implements IApp {
       if (ev.length) {
         observeFolio(replica,ev);
         this.hitStop.onEvents(ev, replica);
-        this.view.handleEvents(ev);
-        this.audio.handleEvents(ev, replica);
         this.ui.handleEvents(ev, replica);
       }
       const dt = frameTimes(realDt, this.hitStop.update(realDt), true);
-      if (!document.hidden) this.present(realDt, dt.presentation, 1);
+      if (!document.hidden) this.present(realDt, dt.presentation, 1, ev);
+      else this.presentation.clear();
       this.audio.update(realDt, replica);
       this.ui.update(realDt, replica);
       return;
@@ -365,13 +371,13 @@ class App implements IApp {
       if (live) {
         const playing = !this.runEnded && this.input.active && !session.options.autoplay;
         if (playing) {
-          this.control.readFrame(session, ctl, this.view);
+          this.control.readFrame(session, ctl, this.view, realDt);
         } else if (!session.options.autoplay) {
-          // not in control (mouse released, run over): stand still and forget queued presses so nothing fires on resume
+          // Outside gameplay, forget queued presses so nothing fires on resume.
           session.player.intent.move = { x: 0, z: 0 };
           this.control.idle(); this.view.setGroundPreview?.(null);
         } else {
-          this.view.look(ctl.lookX, ctl.lookY, ctl.zoom);
+          this.view.look(ctl.lookX, ctl.lookY, ctl.zoom, ctl.stickLook);
         }
 
         const scale = this.hitStop.update(realDt);
@@ -393,8 +399,6 @@ class App implements IApp {
         if (events.length) {
           observeFolio(session,events);
           this.hitStop.onEvents(events, session);
-          this.view.handleEvents(events);
-          this.audio.handleEvents(events, session);
           this.ui.handleEvents(events, session);
           for (const ev of events) {
             if (ev.type === 'runComplete') this.onRunComplete(ev.result);
@@ -409,7 +413,8 @@ class App implements IApp {
     }
 
     const alpha = session && !this._paused ? Math.min(this.acc / SIM_DT, 1) : 1;
-    if (!document.hidden) this.present(realDt, session && !this._paused ? simDt : 0, alpha);
+    if (!document.hidden) this.present(realDt, session && !this._paused ? simDt : 0, alpha, events);
+    else this.presentation.clear();
     this.audio.update(realDt, session);
     this.ui.update(realDt, session);
   }
@@ -518,6 +523,7 @@ class App implements IApp {
           phase: s ? s.run.phase : 'hub',
           result: s?.run.result ?? null,
           paused: app._paused,
+          inputActive: app.input.active,
           groundPreview: app.control.preview,
           playerAction: p?.action ? {abilityId:p.action.abilityId,phase:p.action.phase,point:{...p.action.aimPoint}} : null,
           assisted: app.assisted,
@@ -633,6 +639,18 @@ try {
 } catch (err) {
   console.error('[DungeonRush] boot failed', err);
   const boot = document.getElementById('boot');
-  if (boot) boot.textContent = tr('boot.failed');
+  if (boot && err instanceof WebGPUStartupError) {
+    boot.dataset.webgpuError = err.reason;
+    const panel = document.createElement('section');
+    panel.setAttribute('role', 'alert');
+    const title = document.createElement('strong'), message = document.createElement('p');
+    title.textContent = tr('boot.webgpuRequired');
+    message.textContent = tr(`boot.webgpu.${err.reason}`) + ' ' + tr('boot.webglWarning');
+    const retry = document.createElement('button');
+    retry.textContent = tr('boot.retry');
+    retry.onclick = () => location.reload();
+    panel.append(title, message, retry);
+    boot.replaceChildren(panel);
+  } else if (boot) boot.textContent = tr('boot.failed');
 }
 import { playerObjectivePos } from './run/beats/guidance';

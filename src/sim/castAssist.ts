@@ -227,13 +227,13 @@ export function alreadyCovered(incoming: IncomingStop | null | undefined, choice
   return missed(incoming.arrival) <= missed(choice.arrival);
 }
 
-export function chooseCast<T extends Unit>(w: ReadWorld<T>, player: Unit, base: AbilityDef, yaw: number, point: Vec2 | null, lock: number | null, candidates: readonly T[] = w.entities, pending?: ReadonlyMap<number, IncomingStop>): CastChoice<T> | null {
+export function chooseCast<T extends Unit>(w: ReadWorld<T>, player: Unit, base: AbilityDef, yaw: number, point: Vec2 | null, lock: number | null, candidates: readonly T[] = w.entities, pending?: ReadonlyMap<number, IncomingStop>, automatic = false): CastChoice<T> | null {
   if (!routesOf(base).length && !player.statuses.some(s => getStatus(s.id).castModifier?.extra)) return null;
   let best: CastChoice<T> | null = null, bestScore: number[] = [];
   for (const h of candidates) {
     if (!h.action || h.team !== 'hostile') continue;
     const distance = vdist(player.pos, h.pos), edge = Math.max(0, distance - h.radius);
-    if ((base.targeting === 'direction' || base.targeting === 'ground') && h.id !== lock && Math.abs(angleDiff(yaw, yawTo(player.pos, h.pos))) > assistHalfAngle(edge, responseReach(base))) continue;
+    if (!automatic && (base.targeting === 'direction' || base.targeting === 'ground') && h.id !== lock && Math.abs(angleDiff(yaw, yawTo(player.pos, h.pos))) > assistHalfAngle(edge, responseReach(base))) continue;
     const hit = answerAt(w,player,base,h);
     if (!hit) continue;
     const incoming = pending ? pending.get(h.id) : incomingStop(w,h);

@@ -894,7 +894,7 @@ export const SLOT_KEYS: readonly HeritageSlot[] = ['basic', 'heavy', 'a1', 'a2',
 /** what an entity wants to do this tick — written by input (player) or a Brain (AI), consumed by the sim */
 export interface Intent {
   cursorPoint?:Vec2;
-  /** Explicit ground casts keep their confirmed point while waiting in the input buffer. */
+  /** Mouse-confirmed skills and gamepad ground casts retain their point in the input buffer. */
   placements?: { abilityId: string; point: Vec2 }[];
   interact?: boolean;
   jump?:boolean;
@@ -1372,7 +1372,7 @@ export type UseCheck = 'ok' | 'cooldown' | 'cost' | 'busy' | 'cc' | 'range' | 'n
 
 // ───────────────────────────── world API ─────────────────────────────
 
-export interface AimInput { placement?: boolean; yaw?: number; point?: Vec2 | null; targetId?: number | null }
+export interface AimInput { automatic?: boolean; placement?: boolean; yaw?: number; point?: Vec2 | null; targetId?: number | null }
 export type TallySignal =
   | { type: 'damage'; srcId: number | null; targetId: number; dealt: number; absorbed: number; overkill: number; crit: boolean; killed: boolean; abilityId?: string; statusId?: string; absorbs?: { srcId: number | null; abilityId?: string; amount: number }[] }
   | { type: 'heal'; srcId: number | null; targetId: number; healed: number; overheal: number; crit: boolean; hot?: boolean; abilityId?: string; statusId?: string }
@@ -1659,8 +1659,13 @@ export interface RoleProgress {
   talents: Record<string, number>;
   gear: Record<GearSlot, Item | null>;
 }
+export const CAMERA_MODES = ['auto', 'movement', 'target', 'manual'] as const;
+export type CameraMode = typeof CAMERA_MODES[number];
+
 export interface Settings {
   companionLead?: 'auto'|'follow';
+  areaTargeting?: 'auto'|'manual';
+  cameraMode?: CameraMode;
   enemySigns?: 'all'|'elite'|'off';
   folioEntries?: 'found'|'all';
   bindMode?: 'classic'|'numbers'|'hybrid'|'custom';
@@ -1675,6 +1680,8 @@ export interface Settings {
   mouseSensitivity: number;
   invertY: boolean;
   quality: 'low' | 'medium' | 'high';
+  /** Distinguishes the original device-selected defaults from a new choice of Auto. */
+  graphicsVersion?: 1;
   deviceQuality?: boolean;
   frameRate?: 'adaptive' | 'display' | 30 | 60 | 90;
   resolutionScale?: number;
@@ -1687,6 +1694,7 @@ export interface Settings {
   numberMode?: 'mine'|'all'|'key'|'off';
   fxDensity?: 'full'|'focus'|'essential';
   reduceMotion?: boolean;
+  controllerRumble?: boolean;
   /** FOV degrees */
   fov: number;
 }
@@ -2035,11 +2043,20 @@ export interface AimState {
   point: Vec2;
 }
 
+/** Position in browser viewport CSS pixels, independent of render resolution. */
+export interface CursorPosition { x: number; y: number }
+
 export type InputAction = 'move' | 'look' | 'zoom' | 'lockTarget' | 'pause' | 'jump' | 'interact' | 'tallyView' | 'tallyMode' | 'tallyPrevious' | 'tallySpan';
 
 /** raw per-frame control state gathered by the input module */
 export interface ControlState {
-  slotEdges?: {slot: SlotKey; down: boolean; dx: number; dy: number}[];
+  cameraMode?: CameraMode;
+  draggingCamera?: boolean;
+  stickLook?: boolean;
+  autoArea?: boolean;
+  cursor?: CursorPosition;
+  targeting?: SlotKey;
+  slotEdges?: {slot: SlotKey; down: boolean; dx: number; dy: number; click?: CursorPosition}[];
   jump?:boolean;
   tallyAction?: 'view' | 'next' | 'previous' | 'span';
   /** camera-relative: x = strafe right (+1) / left (−1), y = forward (+1) / back (−1) */
@@ -2061,15 +2078,20 @@ export interface ControlState {
 
 export interface IInput {
   applySettings?(settings:Settings):void;
+  feedback?(events:readonly SimEvent[],playerId:number):void;
   attach(target: HTMLElement): void;
   detach(): void;
-  /** true while the pointer is locked / gameplay input is live */
+  /** true while gameplay input is live */
   readonly active: boolean;
-  /** request pointer lock (must be called from a user gesture) */
+  readonly selectedSlot?: SlotKey;
+  readonly usingMouse?: boolean;
+  /** enable gameplay while leaving the system cursor free */
   capture(): void;
   release(): void;
   /** read and clear edge-triggered state */
-  consume(): ControlState;
+  consume(player?: ReplicatedEntity): ControlState;
+  /** Local button acknowledgement only. Does not imply a cast or server acceptance. */
+  recentPress?(slot: SlotKey): boolean;
   /** human-readable key label for a slot, e.g. 'LMB', 'Q', 'Space' */
   label(slot: SlotKey): string;
   /** human-readable label for a non-ability control, e.g. 'W A S D', 'Mouse', 'Wheel', 'Tab', 'Esc' */
@@ -2105,13 +2127,14 @@ export interface LookStatus {
 export interface IView {
   graphicsRecommendation?(): { device: string; quality: Settings['quality']; fps: 30 | 60 | 90 };
   setResolutionScale?(scale: number): void;
+  readonly adaptiveLighting?: boolean;
   prewarmLoadout?(abilityIds: readonly string[], dungeonId?: string, companionIds?: readonly string[]): void;
   setGroundPreview?(shape: ResolvedShape | null): void;
   showLoot?(items:readonly Item[]):void;
   /** create renderer, scene, camera rig, post-processing */
   init(canvas: HTMLCanvasElement, settings: Settings): void;
   /** build (or tear down, when null) the dungeon scene for a session */
-  setSession(session: ISessionView | null, preview?: boolean): void;
+  setSession(session: ISessionView | null, preview?: boolean, progressive?: boolean): void;
   prewarmPreview?(ids: readonly string[]): Promise<void> | undefined;
   /** Restart an editor take in the identical seeded layout, retaining the compiled scene. */
   rewindPreview?(session: ISessionView, changedTake?: boolean): void;
@@ -2120,9 +2143,10 @@ export interface IView {
   /** feed sim events from the ticks stepped this frame (spawn VFX, shake, floating numbers…) */
   handleEvents(events: SimEvent[]): void;
   /** apply mouse-look to the camera rig */
-  look(dx: number, dy: number, zoom: number): void;
+  look(dx: number, dy: number, zoom: number, stick?: boolean): void;
+  followYaw?(heading: number, dt: number): void;
   /** current aim derived from the camera */
-  getAim(): AimState;
+  getAim(cursor?: CursorPosition): AimState;
   /** render one frame. realDt = wall-clock seconds; simDt = scaled game seconds this frame (0 while hit-stopped / paused); alpha = interpolation 0..1 between sim ticks */
   render(realDt: number, simDt: number, alpha: number, present?: boolean): void;
   resize(width: number, height: number): void;

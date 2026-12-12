@@ -169,7 +169,7 @@ try {
           await page.getByRole('tab',{name:'Sortie',exact:true}).click();
           await page.locator('[data-k="start"]').click();
           await page.locator('.dr-enter').click();
-          await page.waitForFunction(()=>!!document.pointerLockElement);
+          await page.waitForFunction(()=>window.__omGame.getState().inputActive && !document.pointerLockElement);
           const skill4 = page.locator('.dr-slot-a4 .dr-slot-key');
           assert.equal(await skill4.textContent(), 'X');
           await page.evaluate(() => window.__omGame.sendAction('pause'));
@@ -179,7 +179,7 @@ try {
           await settings.getByRole('button', {name:/Back/}).click();
           await page.getByRole('button', {name:'Resume', exact:true}).click();
           assert.equal(await skill4.textContent(), 'Q');
-          await page.waitForFunction(()=>!!document.pointerLockElement);
+          await page.waitForFunction(()=>window.__omGame.getState().inputActive && !document.pointerLockElement);
           const airborne=page.waitForFunction(()=>window.__omGame.getState().run.air>0,null,{polling:'raf',timeout:4500});
           await page.keyboard.press('Space');await airborne;
           const run=await page.evaluate(()=>window.__omGame.getState().run);

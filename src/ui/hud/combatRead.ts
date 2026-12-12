@@ -27,7 +27,7 @@ function preferCall(candidate: CastCall, prior?: CastCall) {
 }
 
 /** Read once per HUD update. All inputs (including the local aim) are available on a LAN guest. */
-export function readCombat(s: Pick<ISessionView, 'world' | 'player'> & {options: Pick<ISessionView['options'], 'autoplay'>}, bound?: (slot: SlotKey) => boolean): CombatRead {
+export function readCombat(s: Pick<ISessionView, 'world' | 'player'> & {options: Pick<ISessionView['options'], 'autoplay'>}, bound?: (slot: SlotKey) => boolean, automatic = false): CombatRead {
   const p = s.player, view: CombatRead = { pending: new Map(), marked: new Set(), lanes: [], counts: [0, 0] };
   if (p.alive) {
     for (const zone of s.world.zones) {
@@ -67,7 +67,7 @@ export function readCombat(s: Pick<ISessionView, 'world' | 'player'> & {options:
     if (!ready(p, a, def) || (bound && !bound(slot))) continue;
     if (def.targeting === 'ally' && def.hudTags?.includes('shield')) view.ward ??= def;
     if (slot !== 'ult' && def.targeting === 'none' && def.hudTags?.some(t => t === 'damage_reduction' || t === 'group_damage_reduction' || t === 'shield' || t === 'group_shield') && !def.tags?.includes('dodge')) view.guard ??= slot;
-    const choice = chooseCast(s.world, p, a.def, p.intent.aimYaw, p.intent.aimPoint, p.intent.targetId, casters, view.pending);
+    const choice = chooseCast(s.world, p, a.def, p.intent.aimYaw, p.intent.aimPoint, p.intent.targetId, casters, view.pending, automatic);
     if (!choice || choice.rank < 2 || alreadyCovered(view.pending.get(choice.target.id),choice)) continue; // a snare can aim at a caster, but never promises to stop the cast
     const call = { ...choice, slot };
     if (preferCall(call, view.call)) view.call = call;

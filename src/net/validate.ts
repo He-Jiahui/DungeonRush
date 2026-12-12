@@ -1,11 +1,12 @@
 import { MAX_SEAL_DEPTH } from '../core/sealDepth';
+import { areaSkill } from '../core/groundCast';
 import { sanitizeItem } from '../meta/profile';
 import { INVENTORY_CAP } from '../meta/gear';
 import type { Item,RoleSummary } from '../core/types';
 import type { Entity, Intent, IWorld, PartySeat, Vec2 } from '../core/types';
 import { integer, object, readSummary } from '../meta/summary';
 import type { ClientMessage } from './protocol';
-import { PARTY_SEATS, seatRole, isClassKey } from '../core/types';
+import { EQUIPPED_SLOTS, PARTY_SEATS, seatRole, isClassKey } from '../core/types';
 import {specsFor,validateLoadout} from '../core/specs';
 import {getClass, hasClass } from '../core/registry';
 const seat = (x: unknown): x is PartySeat => PARTY_SEATS.includes(x as PartySeat);
@@ -47,7 +48,8 @@ export function validatedIntent(v: unknown, p: Entity, world: IWorld): Intent | 
   const n = Math.max(1, Math.hypot(v.move.x, v.move.z));
   const pt = v.aimPoint;
   if (v.placements?.some(({abilityId,point}) => !v.use.includes(abilityId) ||
-    p.abilities.find(a=>a.def.id===abilityId)?.def.targeting!=='ground' ||
+    !p.abilities.some(({def}) => def.id === abilityId &&
+      EQUIPPED_SLOTS.some(slot => p.loadout[slot] === abilityId && areaSkill(def, slot))) ||
     Math.hypot(point.x-p.pos.x,point.z-p.pos.z)>48)) return null;
   return {
     move: { x: v.move.x / n, z: v.move.z / n },

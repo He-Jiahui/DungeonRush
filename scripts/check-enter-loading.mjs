@@ -63,7 +63,7 @@ try {
   assert.equal(await loading.isVisible(), false);
   await screenshot('03-intro');
   await page.locator('.dr-enter').click();
-  await page.waitForFunction(() => !!document.pointerLockElement);
+  await page.waitForFunction(() => window.__omGame.getState().inputActive && !document.pointerLockElement);
   assert.ok(await page.locator('.dr-hud').isVisible());
   await screenshot('04-hud');
   console.log('Chinese entry: loading at click and first frame; duplicate refused; chosen party reached the playable HUD.', JSON.stringify(run.specId));
@@ -77,13 +77,16 @@ try {
   assert.equal(await page.evaluate(() => window.__omGame.getState().run.specId), run.specId);
   console.log('Run Again: guarded entry returned to the intro with the same spec.');
 
-  // An invalid autostart exercises session construction failure. Then fail the intro once after scene setup.
+  // Obsolete dungeon links now fall back to an installed dungeon. Leave it
+  // before the detail pass starts, then exercise a failure after the first draw.
   await page.goto(new URL('?autostart=mage&dungeon=invalid', url).href);
+  await page.locator('.dr-enter').waitFor();
+  const fallback = await page.evaluate(() => window.__omGame.getState().run?.dungeon);
+  assert.ok(fallback && fallback !== 'invalid');
+  await page.evaluate(() => window.__omGame.sendAction('hub'));
+  await start.waitFor();
+  assert.equal(await page.locator('#game').getAttribute('data-detail'), null);
   const error = start.getByRole('alert');
-  await error.waitFor();
-  assert.equal(await error.textContent(), '未能进入地下城，请重试。');
-  assert.ok(await start.isEnabled());
-  assert.ok(await start.evaluate(el => el === document.activeElement));
   await page.evaluate(() => {
     const intro = document.querySelector('.dr-intro');
     intro.replaceChildren = () => { delete intro.replaceChildren; throw new Error('Test: failed to bind intro'); };
@@ -91,12 +94,15 @@ try {
   await start.click();
   await loading.waitFor({ state: 'hidden' });
   await error.waitFor();
+  assert.equal(await error.textContent(), '未能进入地下城，请重试。');
+  assert.ok(await start.isEnabled());
+  assert.ok(await start.evaluate(el => el === document.activeElement));
   assert.equal(await loading.isVisible(), false);
   assert.equal(await page.evaluate(() => window.__omGame.getState().run), null);
   await screenshot('05-retry');
   await start.click();
   await page.locator('.dr-enter').waitFor();
-  console.log('Construction and late intro failure: localized error, enabled retry, clean hub; retry succeeded.');
+  console.log('Fallback, early exit and intro failure returned to a clean hub. Retry succeeded.');
 
   await page.goto(new URL('?autostart=mage&mode=solo&autoplay=1', url).href);
   await page.locator('.dr-autoplay').waitFor();

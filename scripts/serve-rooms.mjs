@@ -11,7 +11,7 @@ import { hdIndex } from './hd-packs.mjs';
 import { iconFiles } from './icon-files.mjs';
 
 // Build the matching client in memory. Large scene assets stay on disk under public/.
-export async function serveRooms({ host, port, base, serveStatic }) {
+export async function serveRooms({ host, port, base, serveStatic, tls }) {
   const config = parseCli(['--host', host, '--port', String(port)]);
   // Windows can accept a wildcard bind even when localhost already serves a different app.
   // Bind the advertised interfaces together so the whole lobby moves to the same free port.
@@ -40,5 +40,5 @@ export async function serveRooms({ host, port, base, serveStatic }) {
   assets.set(base + 'hd/index.json', { body: Buffer.from(JSON.stringify(hd)), mime: 'application/json' });
   for (const file of iconFiles)
     assets.set(base + file, { body: await readFile(file), mime: file.endsWith('.json') ? 'application/json' : 'image/webp' });
-  return startHost(config, assets, { multiRoom: true, serveStatic });
+  return startHost(config, assets, { multiRoom: true, serveStatic, tls, localIndex:host === '0.0.0.0' ? base : undefined });
 }

@@ -8,7 +8,7 @@ import {nativeUnsungVale} from './scenes/unsung-vale';
 import {nativeCastingArena} from './scenes/casting-arena';
 import {LootBeams} from './loot';
 import * as THREE from 'three';
-import type { AimState, ReplicatedEntity, ISessionView, IView, LookStatus, Settings, SimEvent, Vec2 } from '../core/types';
+import type { AimState, CursorPosition, ReplicatedEntity, ISessionView, IView, LookStatus, Settings, SimEvent, Vec2 } from '../core/types';
 import { ActorManager } from './actors';
 import { CombatMarks } from './combatMarks';
 import { Atmosphere, installAtmosphere } from './atmosphere';
@@ -18,8 +18,10 @@ import { partySightOpacity } from './partyOcclusion';
 import { DecalPool, DS } from './decals';
 import { groundFootprint } from '../core/groundCast';
 import { DungeonView } from './dungeon';
+import { EntryScene } from './entryScene';
 import { playerObjectivePos } from '../run/beats/interact';
 import { FxSystem } from './fx';
+import { prefetchSpellPrograms } from './vfx/referenceCasts';
 import {trackHostRaster} from './vfx/hostRasterState';
 import { LightRig, SHADOW_HALF } from './lightrig';
 import { LookCache } from './looks';
@@ -30,10 +32,12 @@ import { QuarksLayer } from './quarksLayer';
 import { qualityProfile, type QualityProfile } from './quality';
 import { RigLibrary } from './rig';
 import { ScreenOverlay } from './screen';
-import { NativeShaderCache, PostShaderCache } from './shaderWarmup';
+import { linkNativeBatch, NativeShaderCache, PostShaderCache, warmShaderPasses } from './shaderWarmup';
 import type { NativeFrame } from './webgpu/frame';
-import { openRenderCanvas } from './renderCanvas';
-import { readAndroidModel, recommendGraphics } from './frameBudget';
+import { ContactLighting } from './webgpu/contactLighting';
+import { Film } from './webgpu/film';
+import { openRenderCanvas, type CanvasUse } from './renderCanvas';
+import { isMobileDevice, readAndroidModel, recommendGraphics } from './frameBudget';
 import { finiteOr } from './util';
 
 const KEY_DIR = new THREE.Vector3(0.42, 1, 0.3).normalize();
@@ -45,11 +49,12 @@ const spellSamplesFor = (dungeonId?: string) =>
 class View implements IView {
   constructor(private native?: NativeFrame) {}
   private lens=new SkillLens();
-  private cursorNdc:THREE.Vector2|null=null;
+  private readonly cursorNdc = new THREE.Vector2();
   private readonly cursorRay=new THREE.Raycaster();
-  private readonly trackCursor=(e:PointerEvent)=>{const rect=this.canvas?.getBoundingClientRect();if(rect&&rect.width&&rect.height)this.cursorNdc=new THREE.Vector2((e.clientX-rect.left)/rect.width*2-1,1-(e.clientY-rect.top)/rect.height*2);};
   private referenceScene: GreyWolfScene | null = null;
   private standaloneScene: StandaloneScene | null = null;
+  private contacts?: ContactLighting;
+  private film?: Film;
   private renderer: THREE.WebGLRenderer | null = null;
   private releaseRaster?:()=>void;
   private canvas: HTMLCanvasElement | null = null;
@@ -71,6 +76,7 @@ class View implements IView {
   private readonly lightInv = new THREE.Matrix4();
   private readonly time: THREE.IUniform = { value: 0 };
   private readonly fxRoot = new THREE.Group();
+  private readonly textRoot = new THREE.Group();
   private lib: RigLibrary | null = null;
   private looks = new LookCache();
   private actors: ActorManager | null = null;
@@ -86,6 +92,9 @@ class View implements IView {
   private fx: FxSystem | null = null;
   private dungeon: DungeonView | null = null;
   private activeLayout?: ISessionView['world']['layout'];
+  private entry?: EntryScene;
+  private entryTimer?: ReturnType<typeof setTimeout>;
+  private firstFrame?: Promise<void>;
   /** half extent of the key light's shadow box (wider over open-air instances) */
   private shadowHalf = SHADOW_HALF;
   private shadowAge = Infinity;
@@ -114,6 +123,7 @@ class View implements IView {
     }
     return this.hardware;
   }
+  get adaptiveLighting(){return !!this.contacts && !!this.native?.surfaceTextures;}
   setResolutionScale(scale: number) {
     if (scale === this.resolutionScale) return;
     this.resolutionScale = scale;
@@ -143,12 +153,13 @@ class View implements IView {
   };
 
   init(canvas: HTMLCanvasElement, settings: Settings): void {    if (this.renderer) this.dispose();
-    this.canvas = canvas;canvas.addEventListener('pointermove',this.trackCursor);
+    this.canvas = canvas;
     // applyQuality resizes during initialization. Start it at the layout size before
     // the renderer can write its temporary 1px dimensions into the canvas style.
     this.width = canvas.clientWidth || canvas.width || 1;
     this.height = canvas.clientHeight || canvas.height || 1;
     this.settings = settings;
+    this.resolutionScale = settings.resolutionScale ?? 1;
     this.q = qualityProfile(settings.quality);
     this.appliedQuality = settings.quality;
     // the shared fog model must be in place before the first material compiles
@@ -197,7 +208,8 @@ class View implements IView {
     this.glyphs = new GlyphLayer(160);
     this.bars = new HealthBars(64);
     this.fxRoot.add(this.glyphs.mesh, this.bars.mesh);
-    this.numbers = new FloatingText(this.fxRoot, 40);
+    this.fxRoot.add(this.textRoot);
+    this.numbers = new FloatingText(this.textRoot, 40);
     this.overlay = new ScreenOverlay();
     this.scene.add(this.overlay.mesh);
     this.fx = new FxSystem({
@@ -229,7 +241,6 @@ class View implements IView {
     const q = this.q;
     if (this.referenceScene) this.referenceScene.setQuality(this.appliedQuality);
     else {
-      r.setPixelRatio(Math.min(window.devicePixelRatio || 1, q.pixelRatioCap));
       r.shadowMap.enabled = q.shadows;
     }
     this.key.castShadow = q.shadows;
@@ -259,6 +270,25 @@ class View implements IView {
       // Explicit post effects opts medium/high into the shadow march. Auto retains its device budget.
       Object.assign(this.native.shaftFrame,{quality:this.appliedQuality,postEffects:post==='on' && postEffects,
         reduceFlash:!!this.settings?.reduceFlash});
+      // Vale already resolves its own AO. Keep the mobile, reduced-effects and preview paths unchanged.
+      if (this.session && !this.editorScene && this.activeLayout?.dungeonId !== 'scene.unsung-vale' &&
+          this.q.contactPixels && postEffects && !this.settings?.reduceFlash && this.settings?.fxDensity !== 'essential' &&
+          !isMobileDevice(navigator.userAgent,navigator.maxTouchPoints)) {
+        this.native.setSurfaces(!!this.referenceScene);
+        this.contacts ??= new ContactLighting(this.native, this.native.spellSamples || 1, this.q.contactPixels);
+      } else {
+        this.native.setSurfaces(false);
+        this.contacts?.dispose();
+        this.contacts = undefined;
+      }
+      if(this.native.surfaceTextures && this.activeLayout){
+        this.film??=new Film(this.native,this.activeLayout.dungeonId);
+        this.native.jitter=(frame,camera)=>this.film?.jitter(frame,camera);
+      }else{
+        this.film?.dispose();this.film=undefined;this.native.jitter=undefined;
+      }
+      this.native.internalScale=this.film?this.resolutionScale:1;
+      this.referenceScene?.gfx.resize(this.film?1:this.resolutionScale);
     }
     this.referenceScene?.gfx.setPostEffects(postEffects,edgeAA!=='off');
     this.referenceScene?.gfx.setShadows(enabled);
@@ -266,18 +296,69 @@ class View implements IView {
     this.key.castShadow=enabled;
   }
 
-  showLoot(items:readonly import('../core/types').Item[]){if(this.session&&this.dungeon){this.scene.add(this.loot);this.loot.display(items,this.session.player.pos,this.dungeon.ground);}}
+  showLoot(items:readonly import('../core/types').Item[]){
+    const ground = this.entry?.ground ?? this.dungeon?.ground;
+    if (!this.session || !ground) return;
+    (this.entry?.scene ?? this.scene).add(this.loot);
+    this.loot.display(items,this.session.player.pos,ground);
+  }
 
-  setSession(session: ISessionView | null, preview = false): void {
+  setSession(session: ISessionView | null, preview = false, progressive = false): void {
     clearTimeout(this.hubWarmTimer);
     this.hubLoadout = '';
     this.lens.clear();
-    this.preview=null;
+    this.setGroundPreview(null);
     this.teardownSession();
     this.editorScene = preview;
     this.session = session;
     if (!session || !(this.renderer || this.native) || !this.rig) return;
     const L = this.activeLayout=session.world.layout;
+    this.rig.setLayout(L);
+    this.rig.reset(session.player.yaw,session.player.pos);
+    if (progressive && !preview) {
+      const compact = this.appliedQuality === 'low';
+      const entry = this.entry = new EntryScene(session, compact);
+      if (compact && this.bars && this.actors) entry.scene.add(this.textRoot,this.bars.mesh,this.actors.blobs);
+      if (this.canvas) this.canvas.dataset.detail = compact ? 'compact' : 'streaming';
+      if (this.actors) this.actors.ground = entry.ground;
+      this.render(0,0,1);
+      this.firstFrame = Promise.resolve(this.native?.waitForSubmittedWork()).then(() => {
+        if (entry !== this.entry) return;
+        if (compact) {
+          entry.startDetails();
+          return;
+        }
+        if (this.native) prefetchSpellPrograms(this.native, session.world);
+        // Give the player time to dismiss the intro and act before synchronous
+        // world construction, especially on WebGL where the first draw can stall.
+        this.entryTimer = setTimeout(() => {
+          if (entry !== this.entry) return;
+          void this.loadDetail(session, entry).catch(error => {
+            if (this.entry === entry) {
+              if (this.canvas) this.canvas.dataset.detail = 'failed';
+              console.warn('[DungeonRush] detail loading failed',error);
+            }
+          });
+        }, 2500);
+      });
+      return;
+    }
+    this.buildScene(session);
+  }
+
+  private async loadDetail(session: ISessionView, entry: EntryScene) {
+    this.buildScene(session);
+    await this.prepareScene(entry);
+    if (entry !== this.entry || this.lost) return;
+    this.entry = undefined;
+    if (this.loot.parent === entry.scene) this.scene.add(this.loot);
+    if (this.canvas) this.canvas.dataset.detail = 'ready';
+    entry.dispose();
+  }
+
+  private buildScene(session: ISessionView) {
+    if (!this.rig) return;
+    const L = session.world.layout;
     const t = L.theme;
     this.keyDir.copy(KEY_DIR);
     if(t.style==='steppe')this.keyDir.set(.612,.108,.783).normalize(); // golden-line: azimuth 38掳, elevation 6.2掳
@@ -294,26 +375,24 @@ class View implements IView {
     const anisotropy = this.native?.renderer.getMaxAnisotropy() ?? this.renderer!.capabilities.getMaxAnisotropy();
     this.dungeon = new DungeonView(L, this.q, this.time, anisotropy >= 4 ? 4 : 1, this.keyDir, nativeLighting);
     this.scene.add(this.dungeon.root);
-    this.rig.setLayout(L);
     if (this.actors) this.actors.ground = this.dungeon.ground;
     if (this.decals) this.decals.ground = this.dungeon.ground;
     if(this.native)this.native.spellSamples=spellSamplesFor(L.dungeonId);
-    this.loadoutReady = this.fx?.bind(session.world, session.playerId, this.dungeon, this.dungeon.ground, preview);
-    const p = session.player;
-    this.rig.reset(p.yaw, p.pos);
+    this.loadoutReady = this.fx?.bind(session.world, session.playerId, this.dungeon, this.dungeon.ground, this.editorScene);
     if (this.native) {
       const frame=this.native;
+      const effects=(camera:THREE.PerspectiveCamera)=>this.drawNativeLayers(frame,camera);
       if(L.dungeonId==='scene.lanterntown'){
-        this.standaloneScene=nativeLanternTown(this.scene,frame,this.appliedQuality,camera=>this.fx?.drawNativeSpells(frame,camera));
+        this.standaloneScene=nativeLanternTown(this.scene,frame,this.appliedQuality,effects);
       }else if(L.dungeonId==='scene.golden-line'){
-        this.standaloneScene=nativeGoldenLine(L,this.scene,frame,camera=>this.fx?.drawNativeSpells(frame,camera));
+        this.standaloneScene=nativeGoldenLine(L,this.scene,frame,effects);
       }else if(L.dungeonId==='scene.unsung-vale'){
-        this.standaloneScene=nativeUnsungVale(this.scene,frame,this.appliedQuality,camera=>this.fx?.drawNativeSpells(frame,camera));
+        this.standaloneScene=nativeUnsungVale(this.scene,frame,this.appliedQuality,effects);
       }else if(L.dungeonId==='scene.stonehenge-solstice'||L.dungeonId==='scene.night-watch'){
-        this.standaloneScene=nativeCastingArena(L.dungeonId==='scene.night-watch'?'night-watch':'stonehenge-solstice',this.scene,frame,camera=>this.fx?.drawNativeSpells(frame,camera));
+        this.standaloneScene=nativeCastingArena(L.dungeonId==='scene.night-watch'?'night-watch':'stonehenge-solstice',this.scene,frame,effects);
       }else if(L.dungeonId==='scene.ritual-circle'||L.dungeonId==='scene.bending-yard'||L.dungeonId==='scene.rune-court'){
         const arena=L.dungeonId==='scene.bending-yard'?'bending-yard':L.dungeonId==='scene.rune-court'?'rune-court':'ritual-circle';
-        this.standaloneScene=nativeCastingArena(arena,this.scene,frame,camera=>this.fx?.drawNativeSpells(frame,camera));
+        this.standaloneScene=nativeCastingArena(arena,this.scene,frame,effects);
       }else frame.bind(this.q.bloomStrength);
       if (!this.standaloneScene && L.dungeonId.startsWith('scene.')) {
         this.shadowAge=Infinity;
@@ -327,14 +406,14 @@ class View implements IView {
       const native=this.native;
       this.referenceScene = new GreyWolfScene(this.scene, native?.renderer ?? this.renderer!, L, this.appliedQuality,
         this.postShaders, this.fx?.shaderSamples() ?? [],native,
-        native ? camera=>this.fx?.drawNativeSpells(native,camera) : undefined,this.settings?.textureDetail);
+        native ? camera=>this.drawNativeLayers(native,camera) : undefined,this.settings?.textureDetail);
       if(native && (L.dungeonId==='dg.crags' || L.dungeonId==='dg.reliquary' || L.dungeonId==='dg.steppe')){
         const sun=this.referenceScene.gfx.scene.getObjectByName('sun') as THREE.DirectionalLight | undefined;
         if(sun?.isDirectionalLight)native.shaftSun=sun;
       }
       this.referenceScene.setReducedFlash(!!this.settings?.reduceFlash);
       this.applyRenderOptions();
-      this.referenceScene.gfx.resize(this.resolutionScale);
+      if(!native)this.referenceScene.gfx.resize(this.resolutionScale);
       if (this.actors && this.bars) {
         this.bars.begin();
         this.actors.sync(session.world, 1, 0, 0, this.bars, this.ghostColor, session.player,!!this.settings?.reduceFlash);
@@ -347,52 +426,84 @@ class View implements IView {
     if(this.renderer)this.renderer.shadowMap.needsUpdate = true;
   }
 
-  async entryReady() {
+  entryReady() {
+    return this.firstFrame ?? this.prepareScene();
+  }
+
+  private async prepareScene(entry?: EntryScene) {
     const session = this.session;
     const previewScene = this.editorScene && this.referenceScene;
-    const current = () => !!this.session && !this.lost &&
+    const current = () => !!this.session && !this.lost && this.entry === entry &&
       (this.session === session || (!!previewScene && this.referenceScene === previewScene));
     const ready = () => this.referenceScene?.entryReady() ?? this.standaloneScene?.ready;
+    const stage = this.standaloneScene, renderer = this.renderer, camera = this.rig?.camera;
+    // The embedded stage and the host use separate GL contexts. Once the
+    // stage installs its lights, link the host's actors and detached FX too.
+    const foreground = stage?.foreground;
+    const actorsReady = foreground && renderer && camera && stage.ready.then(() => {
+      const cancelled = () => !current() || stage !== this.standaloneScene;
+      if (cancelled()) return;
+      return warmShaderPasses(renderer, [{
+        scene: foreground, root: foreground, camera, target: () => null, detached: this.fx?.shaderSamples(),
+      }], cancelled);
+    });
     let sceneReady;
     do {
       sceneReady = ready();
-      await Promise.all([sceneReady, this.loadoutReady]);
+      await Promise.all([sceneReady, actorsReady, this.loadoutReady, this.contacts?.ready, this.film?.ready]);
       if (!current()) return;
     } while (sceneReady !== ready());
     // Shadows, height baking and native compositors select additional programs during a draw.
-    // Exercise the actual entry camera under the loading dialog, without advancing simulation.
+    // Compile against the current camera without advancing simulation.
     this.referenceScene?.gfx.refreshHeightMap();
-    if (this.native && !this.referenceScene && this.rig)
-      await this.native.prepare(this.scene,this.rig.camera,this.fx?.shaderSamples(),this.standaloneScene?.entryTarget);
+    if (this.native && !this.referenceScene && this.rig) {
+      const frame = this.native, camera = this.rig.camera;
+      const prepare = () => frame.prepare(this.scene, camera, this.fx?.shaderSamples(), this.standaloneScene?.entryTarget);
+      if (this.editorScene) await prepare();
+      else await frame.enqueueWarm(async () => {
+        if (current()) await linkNativeBatch(frame.renderer, prepare);
+      });
+    }
     if (!current()) return;
-    this.render(0, 0, 1);
-    // The entry draw submits the first shadow and compositor work to the GPU.
-    // Keep simulation under the loading dialog until that frame has finished.
+    // Populate the live effect buffers (including instance counts) before the
+    // first detailed draw. Keep the entry pass available while the GPU finishes.
+    this.render(0, 0, 1, true, true);
     await this.native?.waitForSubmittedWork();
-    if (current() && this.native && this.referenceScene && !this.editorScene)
+    if (current() && this.native && !this.editorScene)
       this.nativeShaders.remember(this.native.renderer);
   }
 
   prewarmLoadout(ids: readonly string[], dungeonId?: string, companionIds: readonly string[] = []) {
-    if (dungeonId?.startsWith('scene.')) {
-      ids = [...ids, ...companionIds];
-      companionIds = [];
-    }
+    if (this.appliedQuality === 'low') return;
     const samples = this.native ? spellSamplesFor(dungeonId) : 0;
     const key = [samples, ...new Set(ids.slice().sort()), '/', ...new Set(companionIds.slice().sort())].join('|');
     if (this.session || key === this.hubLoadout || !(this.renderer || this.native)) return;
     this.hubLoadout = key;
     clearTimeout(this.hubWarmTimer);
-    // Coalesce rapid class/spec changes and paint the hub before submitting GPU work.
+    // Give quick launches priority over compiling the entire selected loadout.
+    // setSession cancels this timer and the detail pass requests the same work.
     this.hubWarmTimer = setTimeout(() => {
       if (!this.session && !this.lost) {
         if (this.native) this.native.spellSamples = samples;
         this.fx?.prewarmLoadout(ids, companionIds);
       }
-    }, 200);
+    }, 1600);
   }
 
   private teardownSession(): void {
+    this.contacts?.dispose();
+    this.contacts = undefined;
+    this.film?.dispose();this.film=undefined;
+    if(this.native){this.native.jitter=undefined;this.native.internalScale=1;}
+    clearTimeout(this.entryTimer);
+    if (this.canvas) delete this.canvas.dataset.detail;
+    this.firstFrame = undefined;
+    if (this.entry?.compact && this.bars && this.actors) {
+      this.fxRoot.add(this.textRoot,this.bars.mesh);
+      this.scene.add(this.actors.blobs);
+    }
+    this.entry?.dispose();
+    this.entry = undefined;
     this.native?.unbind();
     this.loadoutReady = undefined;
     this.standaloneScene?.dispose();
@@ -422,7 +533,7 @@ class View implements IView {
   rewindPreview(session: ISessionView, changedTake = false): void {
     this.session = session;
     this.lens.clear();
-    this.preview = null;
+    this.setGroundPreview(null);
     this.fx?.rewindPreview(session.world, session.playerId);
     this.quarks?.clear();
     if (changedTake) this.looks.clear();
@@ -435,6 +546,15 @@ class View implements IView {
   handleEvents(events: SimEvent[]): void {
     if (!this.session || !this.fx) return;
     for (const ev of events) {
+      if (this.entry) {
+        this.entry.event(ev);
+        if (this.entry.compact && (ev.type === 'damage' || ev.type === 'heal')) {
+          const {world,playerId} = this.session;
+          const target = world.getEntity(ev.targetId);
+          if (target) this.fx.number(ev,target,world,playerId);
+        }
+        continue;
+      }
       if(ev.type==='skillCamera'&&ev.id===this.session?.playerId&&!this.settings?.reduceMotion)this.lens.start(ev.cue,ev.point,ev.castId);
       if(ev.type==='interrupted'&&ev.id===this.session?.playerId)this.lens.stop(ev.castId);
       if(ev.type==='wipe')this.lens.clear();
@@ -446,10 +566,15 @@ class View implements IView {
     }
   }
 
-  look(dx: number, dy: number, zoom: number): void {
+  followYaw(heading: number, dt: number): void {
+    this.rig?.autoAlign(heading, Math.min(dt, .1), 5, Math.PI);
+  }
+
+  look(dx: number, dy: number, zoom: number, stick = false): void {
+    if (!dx && !dy && !zoom) return;
     if (Math.abs(finiteOr(dx, 0)) + Math.abs(finiteOr(dy, 0)) > 0.5) this.manualLook = 2.5;
-    if(this.referenceScene?.camera && this.settings && this.rig)this.referenceScene.camera.look(dx,dy,zoom,this.settings,this.rig);
-    else this.rig?.look(dx, dy, zoom);
+    if(this.referenceScene?.camera && this.settings && this.rig)this.referenceScene.camera.look(dx,dy,zoom,this.settings,this.rig,stick);
+    else this.rig?.look(dx, dy, zoom, stick);
   }
 
   private preview: import('../core/types').ResolvedShape | null = null;
@@ -461,16 +586,38 @@ class View implements IView {
     this.previewFocus.copy(target);
   }
   private readonly previewRim = new THREE.Color(0xdbfff0);
-  setGroundPreview(shape: import('../core/types').ResolvedShape | null) { this.preview = shape; }
+  setGroundPreview(shape: import('../core/types').ResolvedShape | null) {
+    if (this.canvas && !!shape !== !!this.preview) this.canvas.style.cursor = shape ? 'crosshair' : '';
+    this.preview = shape;
+  }
 
-  getAim(): AimState {
+  getAim(cursor?: CursorPosition): AimState {
     const p = this.session?.player.pos ?? { x: 0, z: 0 };
     if (!this.rig) return { yaw: 0, point: { ...p } };
     const aim=this.referenceScene?.camera?.aim(p)??this.rig.getAim(p);
-    if(!this.cursorNdc||document.pointerLockElement||!this.dungeon)return aim;
-    this.cursorRay.setFromCamera(this.cursorNdc,this.rig.camera);const ray=this.cursorRay.ray;
-    for(let t=.1;t<120;t+=.3){const v=ray.at(t,_v);if(v.y<=this.dungeon.ground(v.x,v.z))return {...aim,cursorPoint:{x:v.x,z:v.z}};}
-    return aim;
+    const ground = this.dungeon?.ground ?? this.entry?.ground;
+    if (!cursor || !this.canvas || !ground) return aim;
+    const rect = this.canvas.getBoundingClientRect();
+    if (!rect.width || !rect.height) return aim;
+    this.cursorNdc.set(2 * (cursor.x - rect.left) / rect.width - 1, 1 - 2 * (cursor.y - rect.top) / rect.height);
+    this.cursorRay.setFromCamera(this.cursorNdc, this.rig.camera);
+    const ray = this.cursorRay.ray;
+    // Intersect the rendered floor, never blades or characters. Refine the
+    // first crossing so the cursor doesn't jump between steps on a slope.
+    for (let t = .3; t < 120; t += .3) {
+      ray.at(t, _v);
+      if (_v.y > ground(_v.x, _v.z)) continue;
+      let lo = t - .3, hi = t;
+      for (let i = 0; i < 7; i++) {
+        const mid = (lo + hi) / 2;
+        ray.at(mid, _v);
+        if (_v.y > ground(_v.x, _v.z)) lo = mid;
+        else hi = mid;
+      }
+      break;
+    }
+    // Above the horizon, preserve the cursor bearing and let skill range clamp it.
+    return {...aim, cursorPoint: {x:_v.x, z:_v.z}};
   }
 
   private setShadowHalf(half: number): void {
@@ -498,7 +645,7 @@ class View implements IView {
 
   private ghostColor = (e: ReplicatedEntity): THREE.Color => _ghost.setHex(e.role ? ROLE_COLOR[e.role] : (e.visual.glow ?? e.visual.secondary ?? 0xffffff)).multiplyScalar(0.8);
 
-  render(realDt: number, simDt: number, alpha: number, present = true): void {
+  render(realDt: number, simDt: number, alpha: number, present = true, preparingDetail = false): void {
     const rdt = Math.min(0.25, Math.max(0, finiteOr(realDt, 0)));
     const sdt = Math.min(0.25, Math.max(0, finiteOr(simDt, 0)));
     if (rdt > 0) this.fps += (1 / Math.max(rdt, 1e-3) - this.fps) * Math.min(1, rdt * 2);
@@ -514,7 +661,7 @@ class View implements IView {
     }
     this.time.value = (this.time.value as number) + sdt;
     const world = session.world;
-    if(this.activeLayout!==world.layout){this.setSession(session,this.editorScene);return;}
+    if(this.activeLayout!==world.layout){this.setSession(session,this.editorScene,!!this.firstFrame);return;}
     this.bars.begin();
     this.actors.sync(world, alpha, sdt, rdt, this.bars, this.ghostColor,session.player,!!this.settings?.reduceFlash);
     this.referenceScene?.updateActors(this.actors,world.entities,sdt);
@@ -555,6 +702,28 @@ class View implements IView {
       this.referenceScene.camera.update(rdt,focus,height,pv?.speed??0,(pv?.gait??0)/Math.PI,rig,this.settings!,opponent);
       if(pv)pv.group.visible=!this.referenceScene.camera.bodyHidden;
     } else rig.update(rdt, focus, world.layout, boss, opponent);
+    if (this.entry && !preparingDetail) {
+      if (this.entry.compact) {
+        this.numbers.reduceMotion = !!this.settings?.reduceMotion;
+        this.numbers.update(rdt,rig.camera);
+      }
+      if (present) {
+        const gl=this.renderer, native=this.native;
+        const glTarget=gl?.getRenderTarget(), nativeTarget=native?.renderer.getRenderTarget(), clear=r.autoClear;
+        try {
+          r.setRenderTarget(null);
+          r.autoClear = true;
+          this.entry.update(this.actors.views,rig.camera,this.preview);
+          if (native) native.drawSource(this.entry.scene,rig.camera);
+          else gl?.render(this.entry.scene,rig.camera);
+        } finally {
+          if (native) native.renderer.setRenderTarget(nativeTarget ?? null);
+          else gl?.setRenderTarget(glTarget ?? null);
+          r.autoClear = clear;
+        }
+      }
+      return;
+    }
     const cam = rig.finalPos;
     const heroChest=pv && !this.referenceScene?.camera?.bodyHidden
       ? {x:pv.x,y:pv.chestY(),z:pv.z} : null;
@@ -629,12 +798,19 @@ class View implements IView {
     this.lens.render(rig.camera,sdt,()=>{ if (present) this.draw(sdt); });
   }
 
+  private drawNativeLayers(frame:NativeFrame,camera:THREE.PerspectiveCamera) {
+    this.contacts?.draw(frame,camera,this.referenceScene?.gfx.scene??this.scene);
+    const action=this.session?.player.action;
+    this.film?.draw(frame,camera,action?.phase==='windup' && action.duration>.6 ? Math.sin(Math.PI*Math.min(1,action.t/action.duration)):0);
+    this.fx?.drawNativeSpells(frame,camera);
+  }
+
   private draw(dt=0): void {
     if(this.referenceScene && this.rig){this.referenceScene.draw(this.rig.camera,dt,this.session?.run);return;}
     if(this.standaloneScene && this.rig){this.standaloneScene.draw(this.rig.camera,dt,this.session?.world.time,this.session?.player.pos);return;}
     if(this.native && this.rig){
       const frame=this.native, camera=this.rig.camera;
-      frame.draw(this.scene,camera,()=>this.fx?.drawNativeSpells(frame,camera));
+      frame.draw(this.scene,camera,()=>this.drawNativeLayers(frame,camera));
       return;
     }
     const r = this.renderer;
@@ -645,16 +821,18 @@ class View implements IView {
   }
 
   resize(width: number, height: number): void {
-    // Below 100% zoom a single CSS pixel may round down to zero device pixels.
-    const minSize = Math.max(1, Math.ceil(1 / (window.devicePixelRatio || 1)));
+    // Both browser zoom and resolution scaling affect the backing store.
+    const ratio = Math.min(window.devicePixelRatio || 1, this.q.pixelRatioCap) * this.resolutionScale;
+    const minSize = Math.max(1, Math.ceil(1 / ratio));
     this.width = Math.max(minSize, Math.floor(finiteOr(width, minSize)));
     this.height = Math.max(minSize, Math.floor(finiteOr(height, minSize)));
     const renderer = this.renderer ?? this.native?.renderer;
     if (!renderer) return;
-    if (!this.referenceScene) renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1,this.q.pixelRatioCap) * this.resolutionScale);
+    if (!this.referenceScene) renderer.setPixelRatio(ratio);
     renderer.setSize(this.width, this.height, false);
     this.rig?.setSize(this.width, this.height);
-    this.referenceScene?.gfx.resize(this.resolutionScale);
+    if(this.native)this.native.internalScale=this.film?this.resolutionScale:1;
+    this.referenceScene?.gfx.resize(this.film?1:this.resolutionScale);
     this.standaloneScene?.resize(this.width,this.height);
   }
 
@@ -668,8 +846,16 @@ class View implements IView {
     this.referenceScene?.setReducedFlash(!!settings.reduceFlash);
     if (this.actors) this.actors.low=settings.quality==='low';
     if (qualityChanged) {
+      const switchScene = this.firstFrame && this.session &&
+        (this.appliedQuality === 'low') !== (settings.quality === 'low');
       this.appliedQuality = settings.quality;
       this.q = qualityProfile(settings.quality);
+      if (settings.quality === 'low') {
+        clearTimeout(this.hubWarmTimer);
+        this.hubLoadout = '';
+      }
+      // Changing the renderer keeps the live game, party and clock intact.
+      if (switchScene && this.session) this.setSession(this.session,false,true);
       this.applyQuality();
       this.dungeon?.setQuality(this.q);
       this.referenceScene?.prepare(this.loadoutReady,this.editorScene);
@@ -787,7 +973,6 @@ class View implements IView {
     this.scene.remove(this.hemi, this.key, this.key.target, this.fxRoot);
     this.fx = this.actors = this.decals = this.add = this.norm = this.quarks = this.glyphs = this.bars = this.numbers = this.overlay = this.lib = null;
     if (this.canvas) {
-      this.canvas.removeEventListener('pointermove',this.trackCursor);
       this.canvas.removeEventListener('webglcontextlost', this.onLost);
       this.canvas.removeEventListener('webglcontextrestored', this.onRestored);
     }
@@ -802,8 +987,8 @@ class View implements IView {
   }
 }
 
-export async function createCanvasView(input: HTMLCanvasElement): Promise<{ canvas: HTMLCanvasElement; view: IView }> {
-  const [surface, model] = await Promise.all([openRenderCanvas(input),readAndroidModel(navigator)]);
+export async function createCanvasView(input: HTMLCanvasElement, use: CanvasUse = 'game'): Promise<{ canvas: HTMLCanvasElement; view: IView }> {
+  const [surface, model] = await Promise.all([openRenderCanvas(input,use),readAndroidModel(navigator)]);
   const view=new View(surface.native);
   view.deviceModel=model;
   return {canvas:surface.canvas, view};

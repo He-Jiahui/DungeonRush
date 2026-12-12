@@ -221,7 +221,9 @@ export class CharacterMotion {
       // Ease from the last channel sample to locomotion, without replaying the original impact.
       this.gesture='recovery';
     }else if(this.released||a?.phase==='recovery'){
-      const progress=a?.phase==='recovery'?clamp(a.t/Math.max(.001,a.duration)):clamp(this.releaseTime/this.swingDuration);
+      // A delayed draw may receive release several ticks into recovery. Sample contact once first.
+      const progress=this.released&&this.releaseTime===0?0:
+        a?.phase==='recovery'?clamp(a.t/Math.max(.001,a.duration)):clamp(this.releaseTime/this.swingDuration);
       this.recoverySeen=a?.phase==='recovery';
       this.gesture=progress<.30?'release':'recovery';upper=strike;
       phase=impact+(1-impact)*progress;

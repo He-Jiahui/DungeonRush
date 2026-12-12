@@ -34,7 +34,19 @@ export { slot as createActionSlot, cooldown as updateCooldown };
 `);
 const audio = modules.get('audio.js');
 assert.ok(audio?.endsWith('return { createAudio, synthSound };\n})();'));
-writeFileSync(resolve(directory, 'audio.js'), header + audio + '\nexport const {createAudio, synthSound} = __m176_audio_js;\n');
+// Expose the original bow, drums and music bus to the map sequencer without duplicating the mixer.
+const withScore = audio.replace('      list: listSounds', `      createScoreLayer: function () {
+        var L = newLayer('score', 0.09);
+        return {
+          output: L.g.perc,
+          bow: function (inst, midi, t, dur, vel, opts) { bow(L, inst, midi, t, dur, vel, opts); },
+          hit: function (name, t, gain, rate) { hit(L, name, t, gain, rate); },
+          fade: function (seconds) { dropLayer(L, seconds); }
+        };
+      },
+      list: listSounds`);
+assert.notEqual(withScore, audio);
+writeFileSync(resolve(directory, 'audio.js'), header + withScore + '\nexport const {createAudio, synthSound} = __m176_audio_js;\n');
 
 const main = modules.get('main.js');
 const loop = main?.match(/^  function loop\(\) \{[\s\S]*?^  \}/m)?.[0];

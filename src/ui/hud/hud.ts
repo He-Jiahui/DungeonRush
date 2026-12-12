@@ -154,7 +154,8 @@ export class Hud {
     const p = session.player;
     this.tally.update(dt, session, showTally && !this.el.hidden);
     this.player.update(dt, session);
-    const read = readCombat(session, slot => !!this.ctx.app.input.label(slot)), call = read.call;
+    const { input, profile } = this.ctx.app;
+    const read = readCombat(session, slot => !!input.label(slot), profile.settings.areaTargeting !== 'manual'), call = read.call;
     const hint = (id: number | null) => {
       if (id === null) return;
       const label = call?.target.id === id ? stopLabel(call.rank,this.ctx.app.input.label(call.slot)) : pendingLabel(read,id,session.playerId);
@@ -172,7 +173,8 @@ export class Hud {
     this.downed.update(session);
     this.recap.update(session, showTally);
     this.wipe.update(dt);
-    this.reticle.update(session);
+    if (this.ctx.app.input.usingMouse) this.reticle.el.hidden = true;
+    else this.reticle.update(session);
     this.objective.update(session);this.edges.update(session);
     if (this.comboClock > 0) this.comboClock -= dt;
   }

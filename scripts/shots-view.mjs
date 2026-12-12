@@ -1,11 +1,13 @@
 import { stageViewArt } from './view-art-files.mjs';
+import { measureContactPan, measureViewFrames } from './measure-view-frames.mjs';
 // View screenshot rig: bundles the view dev harness (src/view/dev/harness.ts) into .cache/harness, serves it, drives
 // headless Chrome through a fixed, reproducible table of camera shots and writes PNGs plus a stats JSON.
-// Usage: node scripts/shots-view.mjs [--set <name>] [--out <dir>] [--quality low|medium|high] [--only <shot,...>] [--harness <dir>] [--headed]
+// Usage: node scripts/shots-view.mjs [--set <name>] [--out <dir>] [--quality low|medium|high] [--only <shot,...>] [--harness <dir>] [--headed] [--backend auto|webgpu|webgl2] [--measure]
 //   sets: baseline (the two original dungeons), moonwake (the citadel art-direction angles), envlook (the environment-look
 //   handoff frames across all three dungeons), synthetic (dev test map)
 // Shots stand the player on a fixed spot (debug teleport) with a fixed camera yaw / pitch / distance, so every round of
 // the art-direction loop captures exactly the same frames. Nothing here touches dist/ or playtest-out/.
+// --contact-pan compares raw vs reprojected shading on frozen high WebGPU fidelity poses.
 import { build } from 'esbuild';
 import { chromium } from 'playwright-core';
 import { spawn } from 'node:child_process';
@@ -31,6 +33,7 @@ function standParty(h, o) {
 const arg = (k, d) => { const i = process.argv.indexOf('--' + k); return i > 0 ? process.argv[i + 1] : d; };
 const set = arg('set', 'moonwake');
 const quality = arg('quality', 'medium');
+const backend = arg('backend', 'auto');
 const out = arg('out', '.cache/shots/view/' + set);
 const only = arg('only', '') ? arg('only', '').split(',') : null;
 const headed = process.argv.includes('--headed');
@@ -110,6 +113,7 @@ if (!SHOTS) {
 }
 if (!SHOTS) throw new Error('unknown shot set ' + set);
 if (only) SHOTS = SHOTS.filter((s) => only.includes(s.name));
+if (!SHOTS.length) throw new Error('No matching shots in ' + set);
 
 const server = spawn('node', ['scripts/serve.mjs', dir], { env: { ...process.env, PORT: String(port) }, stdio: 'ignore' });
 await sleep(500);
@@ -120,30 +124,30 @@ try {
   const page = await browser.newPage({ viewport: { width: Number(arg('width','1280')), height: Number(arg('height','800')) } });
   page.on('pageerror', (e) => errors.push('pageerror: ' + e.message));
   page.on('console', (m) => { if (m.type() === 'error' || m.type() === 'warning') errors.push(m.type() + ': ' + m.text()); });
-  await page.goto('http://127.0.0.1:' + port + '/');
+  await page.goto('http://127.0.0.1:' + port + '/?backend=' + encodeURIComponent(backend));
   await page.waitForFunction(() => !!window.__viewHarness, null, { timeout: 30000 });
+  const actual = await page.evaluate(() => window.__viewHarness.canvas.dataset.renderer);
+  if (backend !== 'auto' && actual !== backend) throw new Error(`Requested ${backend}, got ${actual}`);
   for (const shot of SHOTS) {
     const t0 = Date.now();
     const src = '(' + shot.run.toString() + ')(window.__viewHarness)';
     await page.evaluate(([src, q]) => { window.Q = q; return (0, eval)(src); }, [src, quality]);
-    await page.evaluate(() => window.__viewHarness.sceneryReady());
-    await page.evaluate(() => window.__viewHarness.frames(2));
+    await page.evaluate(async () => {
+      const h = window.__viewHarness;
+      await h.sceneryReady();
+      if (h.session !== window.lastShotSession) {
+        await h.view.entryReady();
+        window.lastShotSession = h.session;
+      }
+      h.frames(2);
+      await h.view.native?.waitForSubmittedWork();
+      if (!h.view.stats().triangles) throw new Error('No triangles drawn after entry');
+    });
     await page.screenshot({ path: out + '/' + shot.name + '.png' });
     const rep = await page.evaluate(() => { const r = window.__viewHarness.report(); return { stats: r.stats, camera: r.debug.camera, cameraViolations: r.cameraViolations, render: window.__viewHarness.renderInfo?.() }; });
-    let frames;
-    if(process.argv.includes('--measure') && shot.name==='combat') frames=await page.evaluate(async()=>{
-      const times=[];
-      for(let i=0;i<38;i++){
-        await new Promise(resolve=>requestAnimationFrame(resolve));
-        const start=performance.now();window.__viewHarness.frames(1);
-        const gl=document.querySelector('canvas').getContext('webgl2');
-        // Synchronous readback brackets the rendered frame even on asynchronous GPU backends.
-        gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array(4));
-        if(i>=6)times.push(performance.now()-start);
-      }
-      times.sort((a,b)=>a-b);return {samples:times.length,medianMs:times[16],p95Ms:times[30]};
-    });
-    stats[shot.name] = { ...rep, ms: Date.now() - t0,frames };
+    const frames = process.argv.includes('--measure') ? await page.evaluate(measureViewFrames) : undefined;
+    const pan = process.argv.includes('--contact-pan') ? await measureContactPan(page, out + '/' + shot.name) : undefined;
+    stats[shot.name] = { ...rep, backend:actual, ms: Date.now() - t0,frames,pan };
     console.log(shot.name, JSON.stringify(rep.stats), rep.render ? JSON.stringify(rep.render) : '', (Date.now() - t0) + 'ms');
   }
 } finally {

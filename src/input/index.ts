@@ -1,9 +1,12 @@
 import { t as tr } from '../i18n';
+import { strongestContact, reactionWeight } from '../game/feel';
+import type { SimEvent } from '../core/types';
+import { areaSkill } from '../core/groundCast';
 import { EQUIPPED_SLOTS, type Settings } from '../core/types';
 import { bindingsFor, type BindMap } from './bindings';
-import type { ControlState, IInput, InputAction, SlotKey } from '../core/types';
+import type { ControlState, CursorPosition, IInput, InputAction, ReplicatedEntity, SlotKey } from '../core/types';
 import {
-  KEY_BINDINGS, LEFT_DEADZONE, MAX_MOUSE_DELTA, MOUSE_BINDINGS, PAD_BINDINGS, PAD_LABELS, PAD_LOOK_SPEED, PREVENT_DEFAULT,
+  KEY_BINDINGS, LEFT_DEADZONE, MAX_MOUSE_DELTA, PAD_BINDINGS, PAD_LABELS, PAD_LOOK_SPEED,
   PAD_ZOOM_RATE, RIGHT_CURVE, RIGHT_DEADZONE, TRIGGER_THRESHOLD, codeForSlot, codeLabel, radialDeadzone, wheelNotches, type Action, type MoveAction,
 } from './bindings';
 
@@ -15,6 +18,7 @@ interface Target {
   removeEventListener(type: string, fn: Listener, opts?: EventListenerOptions | boolean): void;
 }
 interface PadLike {
+  vibrationActuator?: Pick<GamepadHapticActuator,'playEffect'|'reset'> | null;
   connected: boolean;
   mapping: string;
   axes: readonly number[];
@@ -23,14 +27,16 @@ interface PadLike {
 /** the browser surface the input layer touches; injectable for tests */
 export interface InputEnv {
   window: Target;
-  document: Target & { pointerLockElement: unknown; exitPointerLock(): void; readonly hidden?: boolean };
+  document: Target & { readonly hidden?: boolean };
   now(): number;
   getGamepads(): readonly (PadLike | null)[];
   /** keyboard layout labels (KeyboardEvent.code → printed key), when the browser offers them */
   layoutMap?(): Promise<{ get(code: string): string | undefined }>;
 }
 
+const DRAG_THRESHOLD = 5; // CSS pixels of travel before a left click becomes camera movement
 const SLOTS = EQUIPPED_SLOTS;
+const PRESS_CUE_MS = 100;
 const isSlot = (a: Action): a is SlotKey => (SLOTS as readonly string[]).includes(a);
 const isMove = (a: Action): a is MoveAction => a === 'forward' || a === 'back' || a === 'left' || a === 'right';
 
@@ -48,7 +54,21 @@ function browserEnv(): InputEnv {
 export class Input implements IInput {
   private bindings: BindMap = KEY_BINDINGS;
   private jump=false;
-  applySettings(settings:Pick<Settings,'bindMode'|'customBinds'>):void {
+  private rumble = false;
+  private actuator?: PadLike['vibrationActuator'];
+  private nextRumble = 0;
+  private focused = true;
+  private autoArea = true;
+  private cameraMode: Settings['cameraMode'] = 'auto';
+  applySettings(settings:Pick<Settings,'bindMode'|'customBinds'|'areaTargeting'|'cameraMode'|'controllerRumble'|'reduceMotion'>):void {
+    this.rumble = !!settings.controllerRumble && !settings.reduceMotion;
+    if (!this.rumble) this.stopRumble();
+    this.cameraMode = settings.cameraMode ?? 'auto';
+    const auto = settings.areaTargeting !== 'manual';
+    if (auto !== this.autoArea) {
+      this.autoArea = auto;
+      this.left = this.targeting = undefined;
+    }
     const before = this.bindings, next = bindingsFor(settings);
     this.bindings = next; // Keep the preferred label even if only the order of aliases changed.
     if (before === next || (Object.keys(before).length === Object.keys(next).length &&
@@ -56,8 +76,34 @@ export class Input implements IInput {
     this.resetHeld();
     this.clearEdges();
   }
+  private stopRumble(): void {
+    if (this.nextRumble) {
+      try { this.actuator?.reset().catch(()=>{}); } catch { /* disconnected */ }
+    }
+    this.nextRumble = 0;
+  }
+  feedback(events: readonly SimEvent[], playerId: number): void {
+    if (!this.rumble || !this.actuator || !this.padEngaged || this.lastDevice!=='pad' ||
+        !this.focused || !this.env || this.env.document.hidden) return;
+    const now = this.env.now();
+    if (now < this.nextRumble) return;
+    const hit = strongestContact(events,playerId);
+    if (!hit) return;
+    const weight = reactionWeight(hit,false);
+    this.nextRumble = now + 130;
+    try {
+      this.actuator.playEffect('dual-rumble',{
+        duration: Math.round(60*weight), weakMagnitude:.38*weight, strongMagnitude:.42*weight*weight,
+      }).catch(()=>{});
+    } catch { /* unsupported effect or device lost between poll and draw */ }
+  }
   private env: InputEnv | null = null;
-  private target: (Target & { requestPointerLock?: () => unknown }) | null = null;
+  private target: Target | null = null;
+  private enabled = false;
+  private cursor?: CursorPosition;
+  private targeting?: SlotKey;
+  private player?: ReplicatedEntity;
+  private left?: { start: CursorPosition; dragging: boolean };
   /** move key → press order (larger = more recent); 0 = up */
   private readonly moveOrder: Record<MoveAction, number> = { forward: 0, back: 0, left: 0, right: 0 };
   private order = 0;
@@ -73,12 +119,10 @@ export class Input implements IInput {
   private lockTarget = false;
   private tallyAction: ControlState['tallyAction'];
   private interact = false;
-  private wasLocked = false;
-  private releasing = false;
-  private lockLostAt = -1e9;
   private padEngaged = false;
   private padPrev: boolean[] = [];
-  private lastPadT = -1;
+  private sampleMs = -1;
+  private readonly pressUntil = new Map<SlotKey, number>();
   private lastDevice: 'kbm' | 'pad' = 'kbm';
   private layout: { get(code: string): string | undefined } | null = null;
   private readonly stick = { x: 0, y: 0 };
@@ -87,12 +131,11 @@ export class Input implements IInput {
   constructor(private readonly envFactory: () => InputEnv = browserEnv) {}
 
   get active(): boolean {
-    return this.locked() || this.padEngaged;
+    return this.enabled || this.padEngaged;
   }
 
-  private locked(): boolean {
-    return !!this.env && !!this.target && this.env.document.pointerLockElement === this.target;
-  }
+  get selectedSlot() { return this.targeting; }
+  get usingMouse() { return this.active && this.lastDevice === 'kbm'; }
 
   private on(t: Target, type: string, fn: Listener, opts?: AddEventListenerOptions | boolean): void {
     t.addEventListener(type, fn, opts);
@@ -103,7 +146,7 @@ export class Input implements IInput {
     this.detach();
     const env = this.envFactory();
     this.env = env;
-    this.target = target as unknown as Target & { requestPointerLock?: () => unknown };
+    this.target = target;
     const w = env.window;
     const d = env.document;
     this.on(w, 'keydown', (e) => this.onKey(e as KeyboardEvent, true));
@@ -116,8 +159,9 @@ export class Input implements IInput {
     this.on(w, 'contextmenu', (e) => {
       if (this.active) e.preventDefault();
     });
-    this.on(d, 'pointerlockchange', () => this.onLockChange());
-    this.on(w, 'blur', () => this.resetHeld());
+    this.focused = true;
+    this.on(w, 'focus', () => {this.focused=true;});
+    this.on(w, 'blur', () => {this.focused=false;this.resetHeld();});
     this.on(d, 'visibilitychange', () => this.resetHeld());
     if (env.layoutMap) {
       env.layoutMap().then((m) => {
@@ -129,53 +173,31 @@ export class Input implements IInput {
   detach(): void {
     for (const [t, type, fn, opts] of this.listeners) t.removeEventListener(type, fn, opts as EventListenerOptions | boolean | undefined);
     this.listeners.length = 0;
-    if (this.locked()) {
-      this.releasing = true;
-      this.env?.document.exitPointerLock();
-    }
-    this.resetHeld();
-    this.clearEdges();
+    this.release();
     this.env = null;
+    this.actuator = null;
     this.target = null;
-    this.wasLocked = false;
-    this.padEngaged = false;
+    this.cursor = undefined;
   }
 
   capture(): void {
     if (!this.target) return;
-    this.releasing = false;
+    this.enabled = true;
     if (this.lastDevice === 'pad') this.padEngaged = true;
-    const req = this.target.requestPointerLock;
-    if (typeof req !== 'function') return;
-    try {
-      const r = req.call(this.target) as Promise<void> | undefined;
-      if (r && typeof r.then === 'function') r.then(undefined, () => undefined);
-    } catch {
-      // the lock needs a user gesture; the next click on the playfield retries
-    }
   }
 
   release(): void {
-    this.padEngaged = false;
+    this.enabled = this.padEngaged = false;
+    this.player = undefined;
     this.resetHeld();
-    if (this.locked()) {
-      this.releasing = true;
-      this.env?.document.exitPointerLock();
-    }
+    this.clearEdges();
   }
 
-  private onLockChange(): void {
-    const now = this.locked();
-    if (this.wasLocked && !now) {
-      if (!this.releasing) {
-        this.pause = true;
-        this.lockLostAt = this.env ? this.env.now() : 0;
-      }
-      this.resetHeld();
-    }
-    if (now) this.lastDevice = 'kbm';
-    this.releasing = false;
-    this.wasLocked = now;
+  private needsClick(slot: SlotKey): boolean {
+    if (this.autoArea) return false;
+    const player = this.player;
+    const def = player?.abilities.find(a => a.def.id === player.loadout[slot])?.def;
+    return !!def && areaSkill(def, slot);
   }
 
   private onKey(e: KeyboardEvent, down: boolean): void {
@@ -185,8 +207,11 @@ export class Input implements IInput {
     const live = this.active;
     if (action === 'pause') {
       if (!down || e.repeat) return;
-      // leaving pointer lock with Esc already produced the pause; do not toggle it back
-      if (e.code==='Escape' && (this.locked() || (this.env && this.env.now() - this.lockLostAt < 350))) return;
+      if (this.targeting) {
+        e.preventDefault();
+        this.targeting = this.left = undefined;
+        return;
+      }
       this.pause = true;
       return;
     }
@@ -203,6 +228,13 @@ export class Input implements IInput {
     if (e.repeat) return;
     if (isMove(action)) this.moveOrder[action] = ++this.order;
     else if (isSlot(action)) {
+      if (this.needsClick(action)) {
+        // Selection survives key-up. A later key replaces it without casting.
+        this.targeting = action;
+        this.left = undefined;
+        return;
+      }
+      this.targeting = undefined;
       const held=this.slotHeld(action);
       this.keySlots.set(action, (this.keySlots.get(action) ?? 0) + 1);
       if (!held) this.press(action);
@@ -226,29 +258,72 @@ export class Input implements IInput {
     }
   }
 
+  private position(e: MouseEvent): CursorPosition {
+    return {x: e.clientX, y: e.clientY};
+  }
+
   private onMouse(e: MouseEvent, down: boolean): void {
-    const slot = this.bindings['Mouse'+e.button];
+    if (!this.active) return;
+    this.lastDevice = 'kbm';
+    this.cursor = this.position(e);
+    const slot = this.bindings['Mouse' + e.button];
+    if (e.button === 0) {
+      if (down) {
+        e.preventDefault();
+        this.left = {start: this.cursor, dragging: false};
+        return;
+      }
+      const left = this.left;
+      this.left = undefined;
+      if (!left || left.dragging || Math.hypot(this.cursor.x - left.start.x, this.cursor.y - left.start.y) >= DRAG_THRESHOLD) return;
+      const cast = this.targeting;
+      this.targeting = undefined;
+      if (cast) this.press(cast, this.cursor);
+      else if (slot && isSlot(slot)) {
+        if (this.needsClick(slot)) this.targeting = slot;
+        else this.press(slot, this.cursor);
+      }
+      return;
+    }
+    if (e.button === 2 && down && this.targeting) {
+      e.preventDefault();
+      this.targeting = this.left = undefined;
+      return;
+    }
     if (!slot) return;
-    if(!isSlot(slot)) {
-      if(!this.locked())return;
-      this.onKey({code:'Mouse'+e.button,preventDefault:()=>e.preventDefault()} as KeyboardEvent,down);return;
+    if (!isSlot(slot)) {
+      this.onKey({code:'Mouse'+e.button,preventDefault:()=>e.preventDefault()} as KeyboardEvent,down);
+      return;
     }
     if (!down) {
       if (this.mouseSlots.delete(slot) && !this.slotHeld(slot)) this.edge(slot,false);
       return;
     }
-    if (!this.locked()) return;
     e.preventDefault();
-    this.lastDevice = 'kbm';
-    if (!this.slotHeld(slot)) this.press(slot);
+    if (this.needsClick(slot)) {
+      this.targeting = slot;
+      return;
+    }
+    if (!this.slotHeld(slot)) this.press(slot, this.cursor);
     this.mouseSlots.add(slot);
   }
 
   private onMove(e: MouseEvent): void {
-    if (!this.locked()) return;
-    const dx = Number.isFinite(e.movementX) ? e.movementX : 0;
-    const dy = Number.isFinite(e.movementY) ? e.movementY : 0;
-    if (Math.abs(dx) > MAX_MOUSE_DELTA || Math.abs(dy) > MAX_MOUSE_DELTA) return;
+    const previous = this.cursor;
+    this.cursor = this.position(e);
+    if (!this.active) return;
+    this.lastDevice = 'kbm';
+    const left = this.left;
+    if (!left || !previous) return;
+    if (!(e.buttons & 1)) {
+      this.left = undefined;
+      return;
+    }
+    const from = left.dragging ? previous : left.start;
+    const dx = this.cursor.x - from.x, dy = this.cursor.y - from.y;
+    if (!left.dragging && Math.hypot(dx, dy) < DRAG_THRESHOLD) return;
+    left.dragging = true;
+    if (!(Math.abs(dx) <= MAX_MOUSE_DELTA && Math.abs(dy) <= MAX_MOUSE_DELTA)) return;
     this.lookX += dx;
     this.lookY += dy;
   }
@@ -259,8 +334,8 @@ export class Input implements IInput {
     this.zoom += wheelNotches(e.deltaY || e.deltaX, e.deltaMode);
   }
 
-  private press(slot: SlotKey): void {
-    this.edge(slot,true);
+  private press(slot: SlotKey, click?: CursorPosition): void {
+    this.edge(slot,true,click);
     if (!this.pressed.includes(slot)) this.pressed.push(slot);
   }
 
@@ -268,11 +343,15 @@ export class Input implements IInput {
     return this.keySlots.has(slot) || this.mouseSlots.has(slot) || this.padSlots.has(slot);
   }
 
-  private edge(slot:SlotKey, down:boolean) {
-    this.slotEdges.push({slot,down,dx:this.lookX,dy:this.lookY});
+  private edge(slot:SlotKey, down:boolean, click?:CursorPosition) {
+    this.slotEdges.push({slot,down,dx:this.lookX,dy:this.lookY,...(click && {click})});
   }
 
   private resetHeld(): void {
+    this.stopRumble();
+    this.pressUntil.clear();
+    this.left = this.targeting = undefined;
+    this.lookX = this.lookY = 0;
     this.slotEdges.length = this.pressed.length = 0;
     this.moveOrder.forward = this.moveOrder.back = this.moveOrder.left = this.moveOrder.right = 0;
     this.keySlots.clear();
@@ -293,14 +372,18 @@ export class Input implements IInput {
     const env = this.env;
     if (!env) return { x: 0, y: 0 };
     const now = env.now();
-    const dt = this.lastPadT < 0 ? 0 : Math.min(0.1, Math.max(0, (now - this.lastPadT) / 1000));
-    this.lastPadT = now;
+    const dt = this.sampleMs < 0 ? 0 : Math.min(0.1, Math.max(0, (now - this.sampleMs) / 1000));
+    this.sampleMs = now;
     let pad: PadLike | null = null;
     for (const p of env.getGamepads()) {
       if (p && p.connected && p.mapping === 'standard') {
         pad = p;
         break;
       }
+    }
+    if (this.actuator !== pad?.vibrationActuator) {
+      this.stopRumble();
+      this.actuator = pad?.vibrationActuator;
     }
     if (!pad) {
       this.padSlots.clear();
@@ -341,8 +424,8 @@ export class Input implements IInput {
     if (L.x !== 0 || L.y !== 0 || Rs.x !== 0 || Rs.y !== 0) any = true;
     if (any) {
       this.lastDevice = 'pad';
-      // the pad takes over when used while nothing else holds the game (no pointer lock to wait for)
-      if (!this.padEngaged && !this.locked() && !this.pause) this.padEngaged = true;
+      this.targeting = this.left = undefined;
+      if (!this.padEngaged && !this.pause) this.padEngaged = true;
     }
     if (!this.padEngaged) return { x: 0, y: 0 };
     this.lookX += Rs.x * PAD_LOOK_SPEED * dt;
@@ -353,7 +436,9 @@ export class Input implements IInput {
     return { x: L.x, y: -L.y };
   }
 
-  consume(): ControlState {
+  consume(player?: ReplicatedEntity): ControlState {
+    if (player) this.player = player;
+    if (player && (!player.alive || player.downed)) this.targeting = this.left = undefined;
     const pad = this.pollPad();
     const o = this.moveOrder;
     let mx = o.right > o.left ? 1 : o.left > o.right ? -1 : 0;
@@ -373,6 +458,12 @@ export class Input implements IInput {
       for (const s of this.padSlots) held[s] = true;
     }
     const state: ControlState = {
+      cameraMode: this.cameraMode,
+      draggingCamera: !!this.left?.dragging,
+      stickLook: this.lastDevice === 'pad',
+      autoArea: this.autoArea,
+      cursor: this.usingMouse ? this.cursor : undefined,
+      targeting: this.targeting,
       tallyAction: this.tallyAction,
       moveX: mx,
       moveY: my,
@@ -387,8 +478,14 @@ export class Input implements IInput {
       lockTarget: this.lockTarget,
       interact: this.interact,
     };
+    // Start at consumption so even a complete tap between slow frames is visible once.
+    for (const slot of state.pressed) this.pressUntil.set(slot, this.sampleMs + PRESS_CUE_MS);
     this.clearEdges();
     return state;
+  }
+
+  recentPress(slot: SlotKey): boolean {
+    return this.sampleMs < (this.pressUntil.get(slot) ?? -1);
   }
 
   actionLabel(action: InputAction): string {

@@ -1,6 +1,5 @@
 import { ModelStage } from './modelStage';
 import { EffectStage } from './fxStage';
-import { openRenderCanvas } from '../view/renderCanvas';
 import type { UnitObject, FxObject } from './catalog';
 import { motionAssets } from '../timeline/assets';
 import {bakedMotions} from './motionData';
@@ -74,7 +73,7 @@ export class ObjectPreview {
           cancelAnimationFrame(this.frame);if(running)this.frame=requestAnimationFrame(step);};
         this.controls.replaceChildren(clips,play,range,reset);reset.title=label.textContent;
       } else {
-        this.opening ??= openRenderCanvas(document.createElement('canvas')).then(({canvas, native}) => new EffectStage(canvas, native, true));
+        this.opening ??= EffectStage.open(true);
         const stage = this.effect = await this.opening;
         if (revision !== this.revision) return;
         this.initialFxCamera??=stage.cameraPose();stage.restoreCamera(this.cameras.get(key)??this.initialFxCamera);

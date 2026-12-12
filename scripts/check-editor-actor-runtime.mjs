@@ -248,7 +248,7 @@ try {
     assert.deepEqual(errors, []);
     assert.equal(
       await p.locator('#game').getAttribute('data-renderer'),
-      backend === 'webgl' ? 'webgl2' : 'webgpu',
+      'webgpu',
     );
     await c.close();
   }
