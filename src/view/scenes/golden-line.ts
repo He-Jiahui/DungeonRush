@@ -5,9 +5,11 @@ import { launchBackend } from '../renderCanvas';
 import type { DungeonLayout } from '../../core/types';
 import type { StandaloneGraphics, StandaloneScene } from './standalone';
 import { CanvasFxaa } from './canvas-fxaa';
+import { TerrainReceiver } from '../terrainReceiver';
 
 interface NativeRide {
   renderer: { domElement: HTMLCanvasElement };
+  scene: THREE.Scene;
   camera: THREE.PerspectiveCamera;
   cameraman: { frame: (ctx: unknown, dt: number, originZ: number) => boolean; truePosition: THREE.Vector3 };
   world: {track:{sOfZ(z:number):number}};
@@ -75,10 +77,59 @@ function driveRide(ride:NativeRide,key:THREE.DirectionalLight,sky:THREE.Hemisphe
   };
 }
 
-/** The ride has already drawn the meadow when combat starts. Restore the
- * walkable floor depth underneath its blades, then let actors write their
- * normal silhouettes before drawing transparent combat cues. */
-export function goldenLineFloor(layout:DungeonLayout, native:boolean) {
+// The ride shares materials between ballast and entire buildings. Select the
+// actual draw batches, never a material, a whole vegetation group or all props.
+function isMeadowDetail(name:string) {
+  return name.startsWith('veg-grass-') || name==='veg-reeds' || name==='portal-grass' ||
+    name==='ballast-stones' || name==='ballast-grit-far' || name==='ballast-toe-far';
+}
+
+/** Render small cover against the fully drawn opaque scene, without replacing
+ * the ground depth needed by the projected cues. Works with MSAA too. */
+export function meadowDepth(scene:THREE.Scene, camera:THREE.Camera) {
+  const installed=new Map<THREE.Object3D,()=>void>();
+  function install(object:THREE.Object3D) {
+    if (!isMeadowDetail(object.name) || installed.has(object)) return;
+    // Keep the ride's node graphs intact. Only change depth state during this
+    // batch, since the next mesh may share the same material.
+    const {onBeforeRender:before,onAfterRender:after,renderOrder}=object;
+    let write=true;
+    object.onBeforeRender=function(...args) {
+      before.apply(this,args);
+      if (args[2]!==camera) return;
+      const material=args[4];
+      write=material.depthWrite;
+      material.depthWrite=false;
+    };
+    object.onAfterRender=function(...args) {
+      if (args[2]===camera) args[4].depthWrite=write;
+      after.apply(this,args);
+    };
+    object.renderOrder=1000-renderOrder;
+    installed.set(object,()=>{
+      object.onBeforeRender=before;
+      object.onAfterRender=after;
+      object.renderOrder=renderOrder;
+    });
+  }
+  scene.children.forEach(install);
+  const added=({child}:{child:THREE.Object3D})=>install(child);
+  const removed=({child}:{child:THREE.Object3D})=>{
+    installed.get(child)?.();
+    installed.delete(child);
+  };
+  scene.addEventListener('childadded',added);
+  scene.addEventListener('childremoved',removed);
+  return ()=>{
+    scene.removeEventListener('childadded',added);
+    scene.removeEventListener('childremoved',removed);
+    for (const reset of installed.values()) reset();
+    installed.clear();
+  };
+}
+
+/** Only the separate WebGL preview canvas needs a stand-in for native terrain. */
+export function goldenLineFloor(layout:DungeonLayout) {
   const positions:number[]=[];
   const indices:number[]=[];
   for(let z=0;z<layout.rows;z++) for(let x=0;x<layout.cols;x++) {
@@ -92,10 +143,6 @@ export function goldenLineFloor(layout:DungeonLayout, native:boolean) {
   geometry.setIndex(indices);
   geometry.computeVertexNormals();
   const mat=new THREE.MeshStandardMaterial({color:0x857746,polygonOffset:true,polygonOffsetFactor:2,polygonOffsetUnits:2});
-  if (native) {
-    mat.colorWrite=false;
-    mat.depthFunc=THREE.GreaterDepth;
-  }
   const ground=new THREE.Mesh(geometry,mat);
   ground.renderOrder=-1000;
   return ground;
@@ -104,8 +151,9 @@ export function goldenLineFloor(layout:DungeonLayout, native:boolean) {
 export function nativeGoldenLine(layout:DungeonLayout,content:THREE.Scene,frame:NativeFrame,effects:(camera:THREE.PerspectiveCamera)=>void):StandaloneScene{
   const abort=new AbortController(), lens=new THREE.PerspectiveCamera();
   const sun=new THREE.DirectionalLight(),sky=new THREE.HemisphereLight();
-  const ground = goldenLineFloor(layout, true);
-  content.add(ground,sun,sun.target,sky);
+  content.add(sun,sun.target,sky);
+  const receiver=new TerrainReceiver(layout);
+  let restoreDetails:(()=>void)|undefined, ride:NativeRide|undefined;
   let entryTarget:THREE.RenderTarget|undefined;
   let draw:ReturnType<typeof driveRide>|undefined,close:(()=>void)|undefined;
   const overlay=(target:THREE.RenderTarget,source:THREE.PerspectiveCamera)=>{
@@ -115,6 +163,8 @@ export function nativeGoldenLine(layout:DungeonLayout,content:THREE.Scene,frame:
     lens.projectionMatrix.copy(source.projectionMatrix);
     lens.projectionMatrixInverse.copy(source.projectionMatrixInverse);
     frame.drawOverlay(target,null,content,lens,()=>effects(lens));
+    // Read the completed frame's visible LODs and floating origin for the next frame.
+    if (ride) receiver.update(ride.scene,site.origin[0],Math.round(source.position.z-lens.position.z));
   };
   const ready=import(new URL('hd/fx-native/goldenline.mjs',document.baseURI).href)
     .then(mod=>frame.enqueueWarm(async()=>{
@@ -125,6 +175,8 @@ export function nativeGoldenLine(layout:DungeonLayout,content:THREE.Scene,frame:
       await frame.prepareSpellPasses(result.target);
       if(abort.signal.aborted)return;
       entryTarget=result.target;
+      ride=result.ride;
+      restoreDetails=meadowDepth(result.ride.scene,result.ride.camera);
       const drive=driveRide(result.ride,sun,sky);
       draw=(camera,dt,t)=>{result.updateOutput();drive(camera,dt,t);};
     })).catch(error=>{if(!abort.signal.aborted)throw error;});
@@ -140,8 +192,8 @@ export function nativeGoldenLine(layout:DungeonLayout,content:THREE.Scene,frame:
     },
     resize(){/* driveRide updates the source lens and cascades as the game camera changes. */},
     dispose(){
-      abort.abort();close?.();content.remove(ground,sun,sun.target,sky);
-      ground.geometry.dispose();ground.material.dispose();sun.dispose();sky.dispose();
+      abort.abort();restoreDetails?.();receiver.dispose();close?.();content.remove(sun,sun.target,sky);
+      sun.dispose();sky.dispose();
     }
   };
 }
@@ -165,7 +217,7 @@ export function createGoldenLineScene(layout:DungeonLayout, content:THREE.Scene,
   let native: Backdrop | undefined, drawRide:ReturnType<typeof driveRide>|undefined;
   let graphics:StandaloneGraphics|undefined;
   let fxaa:CanvasFxaa|undefined;
-  const ground = goldenLineFloor(layout, false);
+  const ground = goldenLineFloor(layout);
   const {geometry, material:mat} = ground;
   const key=new THREE.DirectionalLight(0xffe5ba,2.2), sky=new THREE.HemisphereLight(0xdde4ef,0xb9a578,1.3);
   key.position.set(40,30,65);

@@ -53,6 +53,38 @@ for (const dungeonId of ['scene.golden-line','dg.moonwake']) {
   });
 }
 
+test('meadow blades preserve floor depth and projected edges stop at missing cells in both entry modes',()=>{
+  const session=createSession({dungeonId:'scene.golden-line',depth:1,partyMode:'solo',role:'dps',classKey:'mage',seed:42},newProfile());
+  const {layout}=session.world, {x,z}=session.player.pos;
+  const gap=(Math.floor(z)+2)*layout.cols+Math.floor(x);
+  layout.tiles[gap]=0;
+  const camera=new THREE.PerspectiveCamera();
+  for(const compact of [false,true]) {
+    const entry=new EntryScene(session,compact);
+    const patches=entry.scene.children[0].children as THREE.Mesh<THREE.BufferGeometry,THREE.MeshBasicMaterial>[];
+    const blades=patches.find(m=>!m.material.depthWrite), floor=patches.find(m=>m.material.depthWrite);
+    assert.ok(blades && floor && blades.renderOrder>floor.renderOrder);
+    assert.equal(blades.material.depthTest,true);
+    const cue=entry.scene.children[1] as THREE.Mesh<THREE.BufferGeometry,THREE.MeshBasicMaterial>;
+    assert.equal(cue.material.depthTest,true);
+    assert.equal(cue.material.depthWrite,false);
+    entry.update(new Map(),camera,{kind:'line',pos:{x,z},yaw:0,width:.4,length:5});
+    const pos=cue.geometry.attributes.position;
+    const color=cue.geometry.attributes.color;
+    const target=new THREE.Color(0x5affdc);
+    let before=false,after=false;
+    for(let i=0;i<cue.geometry.drawRange.count;i+=3) {
+      if(Math.abs(color.getX(i)-target.r)>.001 || Math.abs(color.getY(i)-target.g)>.001) continue;
+      const row=Math.floor((pos.getZ(i)+pos.getZ(i+1)+pos.getZ(i+2))/3);
+      assert.notEqual(row,Math.floor(z)+2);
+      if(row<Math.floor(z)+2) before=true;
+      if(row>Math.floor(z)+2) after=true;
+    }
+    assert.ok(before && after);
+    entry.dispose();
+  }
+});
+
 test('train construction yields between factory calls without changing update callbacks',()=>{
   const source='export async function create(ctx){const a=engine(ctx);const b=cab(a);return {update(){const t=tick(b)}}}';
   const built=splitTrainBuild(source);

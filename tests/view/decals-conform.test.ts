@@ -4,7 +4,8 @@ import * as THREE from 'three';
 import type { DungeonLayout } from '../../src/core/types';
 import { buildLayout } from '../../src/run/layout';
 import { groundOf, groundY } from '../../src/view/ground';
-import { goldenLineFloor } from '../../src/view/scenes/golden-line';
+import { goldenLineFloor, meadowDepth } from '../../src/view/scenes/golden-line';
+import { TerrainReceiver } from '../../src/view/terrainReceiver';
 import {
   DK, DS, DecalPool, buildConformGrid, conformHeightAt, cullConformIndices, drawnFloorAt, floorModel, floorVariesUnder, rectBox, shapeRect,
   type Box, type ConformGrid, type ShapeRect,
@@ -13,23 +14,82 @@ import { installTestContent } from '../run/helpers';
 
 installTestContent();
 
-test('Golden Line replaces foreground grass depth on walkable floor before drawing actors', () => {
+test('Golden Line only lets grass and small cover leave the opaque depth intact', () => {
+  const scene = new THREE.Scene(), mat = new THREE.MeshBasicMaterial();
+  const mesh = (name:string) => {
+    const m = new THREE.Mesh(new THREE.BufferGeometry(), mat);
+    m.name = name;
+    scene.add(m);
+    return m;
+  };
+  const terrain = mesh('terrain'), wheat = mesh('veg-grass-wheat0');
+  const camera = new THREE.Camera();
+  const dispose = meadowDepth(scene, camera);
+  const drawn = (m:typeof terrain, write:boolean, lens=camera) => {
+    const params = [null!, scene, lens, m.geometry, mat, new THREE.Group()] as const;
+    m.onBeforeRender(...params);
+    assert.equal(mat.depthTest, true);
+    assert.equal(mat.depthWrite, write, m.name);
+    m.onAfterRender(...params);
+    assert.equal(mat.depthWrite, true, 'restore shared material');
+  };
+  assert.ok(wheat.renderOrder > terrain.renderOrder);
+  drawn(wheat, false);
+  drawn(wheat, true, new THREE.Camera());
+  for (const name of ['veg-grass-flower1','veg-reeds','portal-grass','ballast-stones']) drawn(mesh(name), false);
+  for (const name of ['drystone-near','veg-near-wood-oak','portal-in','coach-body','trackway','actor','unknown']) drawn(mesh(name), true);
+  drawn(terrain, true);
+  dispose();
+  drawn(wheat, true);
+  assert.equal(wheat.renderOrder,0);
+  for (const m of scene.children) (m as THREE.Mesh).geometry.dispose();
+  mat.dispose();
   const layout = buildLayout('scene.golden-line', 241);
-  const floor = goldenLineFloor(layout, true);
-  const fallback = goldenLineFloor(layout, false);
-  assert.equal(floor.material.colorWrite, false);
-  assert.equal(floor.material.depthWrite, true);
-  assert.equal(floor.material.depthFunc, THREE.GreaterDepth);
-  assert.equal(floor.material.transparent, false);
-  assert.ok(floor.renderOrder < new THREE.Group().renderOrder);
-  assert.ok(floor.geometry.index!.count > 0);
+  const fallback = goldenLineFloor(layout);
   assert.equal(fallback.material.depthFunc, THREE.LessEqualDepth);
-  assert.deepEqual(floor.geometry.index!.array, fallback.geometry.index!.array);
-  for (const index of floor.geometry.index!.array) assert.ok(!layout.solid[index]);
-  for (const mesh of [floor, fallback]) {
-    mesh.geometry.dispose();
-    mesh.material.dispose();
-  }
+  for (const index of fallback.geometry.index!.array) assert.ok(!layout.solid[index]);
+  fallback.geometry.dispose();
+  fallback.material.dispose();
+});
+
+test('projection uses actual uphill terrain triangles, respects voids and follows streamed replacements', () => {
+  const layout = buildLayout('scene.golden-line', 241);
+  const receiver = new TerrainReceiver(layout);
+  const scene = new THREE.Scene(), terrain = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial());
+  terrain.name = 'terrain';
+  terrain.position.set(-72, 0, -451);
+  terrain.geometry.setAttribute('position',new THREE.Float32BufferAttribute([
+    30,1,30, 30,2,32, 32,3,30, 32,8,30, 32,8,32, 32,9,30,
+  ],3));
+  terrain.geometry.setIndex([0,1,2,3,4,5,2,1,0]);
+  scene.add(terrain);
+  scene.updateMatrixWorld();
+  receiver.update(scene,-72,-451);
+  const p = pool(layout), col = new THREE.Color();
+  p.begin();
+  const first = p.next()!.look(DS.teleHostile,col,col,0,1).shape(DK.circle,31,31,0,3);
+  const geo = first.mesh.geometry;
+  assert.equal(first.isConformed,true);
+  assert.deepEqual([...geo.attributes.position.array],[30,1,30,30,2,32,32,3,30]);
+  assert.equal(first.mesh.material.depthTest,true);
+  const second = p.next()!.look(DS.placement,col,col,0,1).shape(DK.circle,31,31,0,4);
+  assert.equal(second.mesh.geometry,geo);
+  assert.equal(second.mesh.material.uniforms.uConform.value,1);
+  p.end();
+  let disposed=false;
+  geo.addEventListener('dispose',()=>disposed=true);
+  terrain.position.z-=200;
+  scene.updateMatrixWorld();
+  receiver.update(scene,-72,-651);
+  assert.equal(disposed,false,'floating origin shifts preserve the same receiver');
+  terrain.visible=false;
+  receiver.update(scene,-72,-651);
+  assert.equal(disposed,true);
+  assert.equal(TerrainReceiver.for(layout),undefined);
+  receiver.dispose();
+  p.dispose();
+  terrain.geometry.dispose();
+  terrain.material.dispose();
 });
 
 test('entry samples cover both blend modes before a hazard changes the decal mask', () => {
@@ -230,7 +290,7 @@ function pool(L: DungeonLayout): DecalPool {
   return p;
 }
 
-test('the decal pool conforms over the dais and keeps the flat quad on flat floor and in the older dungeons', () => {
+test('projection keeps a single plane only on continuous flat floor, clipping holes even on level maps', () => {
   const col = new THREE.Color(1, 0.3, 0.1);
   const mw = buildLayout('dg.moonwake', 7);
   const nave = mw.rooms.find((r) => r.id === 'nave');
@@ -245,7 +305,11 @@ test('the decal pool conforms over the dais and keeps the flat quad on flat floo
   let flatAt: { x: number; z: number } | null = null;
   for (let r = Math.floor(nave.minZ) + 3; r < nave.maxZ - 3 && !flatAt; r++) for (let c = Math.floor(nave.minX) + 3; c < nave.maxX - 3; c++) {
     const box = { x0: c - 1.6, z0: r - 1.6, x1: c + 2.6, z1: r + 2.6 };
-    if (mw.tiles[r * mw.cols + c] === 1 && !floorVariesUnder(mw, box)) { flatAt = { x: c + 0.5, z: r + 0.5 }; break; }
+    let continuous = true;
+    for (let j=r-2; j<=r+2; j++) for (let i=c-2; i<=c+2; i++) {
+      if (mw.tiles[j*mw.cols+i]!==1 || mw.solid[j*mw.cols+i]) continuous=false;
+    }
+    if (continuous && !floorVariesUnder(mw, box)) { flatAt = { x: c + 0.5, z: r + 0.5 }; break; }
   }
   assert.ok(flatAt, 'found a flat spot');
   const small = p.next()?.look(DS.teleHostile, col, col, 1, 1).shape(DK.circle, flatAt.x, flatAt.z, 0, 1.5);
@@ -267,12 +331,41 @@ test('the decal pool conforms over the dais and keeps the flat quad on flat floo
     const q = pool(L);
     q.begin();
     const s = q.next()?.look(DS.teleHostile, col, col, 1, 1).shape(DK.ring, L.cols / 2, L.rows / 2, 0, 3, 30);
-    assert.ok(s && !s.isConformed, id + ': flat path');
-    assert.ok(s.mesh.geometry instanceof THREE.PlaneGeometry);
-    assert.ok(Math.abs(s.mesh.position.y - 0.05) < 1e-9, id + ': hostile rim clears floor seams (' + s.mesh.position.y + ')');
+    assert.ok(s?.isConformed, id + ': clipped to floor cells');
+    const pos = s.mesh.geometry.getAttribute('position');
+    assert.ok(pos.count > 0);
+    for (let i=0; i<pos.count; i+=3) {
+      const c = Math.floor((pos.getX(i)+pos.getX(i+1)+pos.getX(i+2))/3);
+      const r = Math.floor((pos.getZ(i)+pos.getZ(i+1)+pos.getZ(i+2))/3);
+      assert.ok(L.tiles[r*L.cols+c]===1 && !L.solid[r*L.cols+c]);
+      assert.equal(pos.getY(i),0);
+    }
+    assert.equal(s.mesh.material.uniforms.uLift.value,.05);
     q.end();
     q.dispose();
   }
+});
+
+test('a projected warning never joins adjacent stair treads or spans a missing floor cell', () => {
+  const L = buildLayout('dg.moonwake', 7);
+  const nave = L.rooms.find(r=>r.id==='nave')!;
+  const p = pool(L), color = new THREE.Color(), model = floorModel(L);
+  p.begin();
+  const slot = p.next()!.look(DS.teleHostile,color,color,1,1).shape(DK.circle,nave.center.x,nave.center.z,0,40);
+  const pos = slot.mesh.geometry.getAttribute('position');
+  let stairFaces = 0;
+  for (let i=0; i<pos.count; i+=3) {
+    const x=(pos.getX(i)+pos.getX(i+1)+pos.getX(i+2))/3;
+    const z=(pos.getZ(i)+pos.getZ(i+1)+pos.getZ(i+2))/3;
+    const index = Math.floor(z)*L.cols+Math.floor(x);
+    if (model.axis[index] >= 0) stairFaces++;
+    assert.ok(Math.abs(pos.getY(i)-drawnFloorAt(L,x,z))<.001);
+    assert.equal(pos.getY(i),pos.getY(i+1));
+    assert.equal(pos.getY(i),pos.getY(i+2));
+    assert.ok(!L.solid[index]);
+  }
+  assert.ok(stairFaces>0);
+  p.dispose();
 });
 
 test('a small decal on the dais never takes the boss ring\'s patch: each keeps a patch of its own size', () => {
