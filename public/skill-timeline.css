@@ -1442,6 +1442,19 @@ dialog::backdrop {
 .project-server {
   width: min(410px, 92vw);
 }
+.objPrompt .material-timing {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  flex-wrap: wrap;
+  margin: 6px 0 10px;
+}
+.objPrompt .material-timing input[type='range'] {
+  min-width: 70px;
+  width: auto;
+  flex: 1;
+  accent-color: #83c7fc;
+}
 dialog footer {
   margin-top: 10px;
   justify-content: flex-end;

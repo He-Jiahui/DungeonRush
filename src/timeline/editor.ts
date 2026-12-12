@@ -992,6 +992,14 @@ const drawer=contentBrowser({entries:assetEntries,open:openAsset,starred:r=>star
     }
     if(r.kind==='skill') actions.push(['克隆',()=>createSkill(drafts.get(r.id)??baseline.get(r.id)!,id=>openAsset({kind:'skill',id}))]);
     if(r.kind==='unit'||r.kind==='fx')actions.push(['克隆',()=>{openAsset(r);el('objClone').click();}]);
+    if(r.kind==='fx'){
+      const timing=(what:'speed'|'trim')=>{
+        openAsset(r);
+        if(currentObject()?.id===r.id && document.body.dataset.page==='fx')
+          libraryTiming(r.id,what,refresh);
+      };
+      actions.push(['加速',()=>timing('speed')],['裁剪',()=>timing('trim')]);
+    }
     if(r.kind==='gear')actions.push(['克隆',()=>{openAsset(r);[...assetPageHost.querySelectorAll('button')].find(b=>b.textContent==='克隆装备')?.click();}]);
     if(['skill','unit','fx','gear','model','status','scene','dungeon'].includes(r.kind))actions.push(['重命名',()=>{
       askValues('资产显示名称',[['名称',r.name]],([name])=>{

@@ -51,7 +51,7 @@ export function checkAutomation(c: AxisClip) {
 }
 
 /** Stretch key times with a speed change. The slope is measured per second. */
-export function retimeKeys(c:AxisClip,ratio:number){
+export function retimeKeys(c:Pick<AxisClip,'curves'>,ratio:number){
   if(!c.curves||ratio===1)return;
   for(const keys of Object.values(c.curves))for(const p of keys){
     p.x*=ratio;
@@ -59,7 +59,7 @@ export function retimeKeys(c:AxisClip,ratio:number){
   }
 }
 /** Trimming the head must keep the remaining curve in sync with the sampled frames. */
-export function trimKeys(c:AxisClip,shift:number){
+export function trimKeys(c:Pick<AxisClip,'curves'>,shift:number){
   if(!c.curves||!shift)return;
   for(const keys of Object.values(c.curves)){
     const value=sampleCurve(keys,shift);

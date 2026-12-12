@@ -6,6 +6,29 @@ import { fxInstances } from '../../src/timeline/axis';
 import { impactClip, envelopeGain, placeLeaf,expandFx } from '../../src/objects/render';
 import {makeFx} from '../../src/objects/catalog';
 import {retimeKeys,trimKeys} from '../../src/timeline/automation';
+import {retimeEffect} from '../../src/objects/effectTiming';
+import {sampleCurve} from '../../src/objects/curve';
+
+test('shared FX trimming preserves the draft, offsets, system tangents and normalized particle curves',()=>{
+  const source=makeFx('test.material');
+  source.envelopes={scale:[{x:0,y:1,mode:'smooth',slope:.75},{x:1,y:4,slope:.25}]};
+  source.layers[0].duration=1.2;
+  source.layers[0].at=.1;
+  source.layers[0].speed=2;
+  source.layers[0].emitter!.envelopes={size:[{x:0,y:1},{x:1,y:0}]};
+  const result=retimeEffect(source,.3,.9,2);
+  assert.ok(Math.abs(result.duration-.3)<1e-8);
+  assert.ok(Math.abs(result.layers[0].trim-.4)<1e-8);
+  assert.equal(result.layers[0].speed,4);
+  assert.equal(result.tail,source.tail/2);
+  assert.deepEqual(result.layers[0].emitter,source.layers[0].emitter);
+  for(const x of [0,.1,.2,.3]){
+    const expected=sampleCurve(source.envelopes.scale!,.3+x*2);
+    assert.ok(Math.abs(sampleCurve(result.envelopes!.scale!,x)-expected)<1e-8);
+  }
+  assert.equal(source.layers[0].trim,0);
+  assert.throws(()=>retimeEffect(source,0,2,1),/裁剪范围/);
+});
 
 test('recording replaces the point at the current frame, preserves tangents, and replays per repeat',()=>{
   const c={...impactClip('slash'),duration:1,count:3,interval:.5,yawStep:45};
