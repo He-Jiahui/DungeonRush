@@ -50,6 +50,16 @@ export function gearPage(host: HTMLElement, base: ItemBase, changed: () => void,
     changed();
     preview();
   };
+  // This page is replaced on every history change. Keep JSON edits in the same undo stack.
+  meta.addEventListener('dr-gear-json',e=>{
+    const {show}=(e as CustomEvent<{show:(draft:EquipmentTemplate,apply:(t:EquipmentTemplate)=>void)=>void}>).detail;
+    show(structuredClone(t),next=>{
+      for(const key of Object.keys(t))Reflect.deleteProperty(t,key);
+      Object.assign(t,next);
+      commit();
+      gearPage(host,t,changed,open);
+    });
+  });
   function field(root: HTMLElement, label: string, input: HTMLElement) {
     const row = document.createElement('label');
     row.style.display = 'grid';
