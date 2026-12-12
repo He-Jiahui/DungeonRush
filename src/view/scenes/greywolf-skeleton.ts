@@ -10,15 +10,15 @@ export function bindSourceHumanoid(tpl:RigTemplate, parent:THREE.Object3D,party:
   // Source proportions and +X right / -Z forward are converted once. All authored motion is then local to the fitted skeleton.
   native.root.traverse(j=>{j.position.x*=-1;j.position.z*=-1;});
   parent.add(native.root);
-  const bones=paletteNames.map((name,i)=>{
-    const joint=native.joints[name];
-    const bone=new THREE.Bone();bone.name=name;
+  const bones=tpl.bones.map((spec,i)=>{
+    const joint=native.joints[paletteNames[i]];
+    const bone=new THREE.Bone();bone.name=paletteNames[i]??spec.name;
     if(joint){
       joint.parent!.add(bone);
       for(const child of [...joint.children])bone.add(child);
       joint.removeFromParent();
     }
-    bone.position.copy(tpl.bones[i].local);
+    bone.position.copy(spec.local);
     return bone;
   });
   for(const [i,bone] of bones.entries()){

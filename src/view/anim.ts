@@ -222,6 +222,7 @@ export interface PoseIn {
 function resetBones(bones: THREE.Bone[], tpl: RigTemplate): void {
   for (let i = 0; i < bones.length; i++) {
     const b = bones[i];
+    if (tpl.bones[i].name.startsWith('cloth.')) continue;
     b.position.copy(tpl.bones[i].local);
     b.rotation.set(0, 0, 0);
     b.scale.set(1, 1, 1);

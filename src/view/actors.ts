@@ -7,6 +7,7 @@ import {poseBaked} from '../objects/retargetMotion';
 import {axes as importedAxes,liveClips as activeClips,clipTime as startTime,phaseTime as actionTime} from '../timeline/axis';
 import { applyPaintedSurface } from '../art/paintedSurface';
 import { axisPose, BeastMotion, CharacterMotion } from './characterMotion';
+import { ClothMotion } from './cloth';
 import { artMap, type ArtMap } from './astraTexture';
 import { Disposer } from './util';
 import { patchSurface, surfaceUniforms, resolveOverlay, SKIN, OVERLAY, RIM } from './surfaces';
@@ -133,7 +134,7 @@ export class ActorView {
   veilT = 0;
   /** resting arm pose of the weapon (later classes only), dense channels or null */
   private readonly stance: Float32Array | null;
-  private capeLag = 0;
+  private readonly cloth: ClothMotion | undefined;
   private imported?:Awaited<ReturnType<typeof instantiateModel>>;
   private disposed=false;
   lastStepPhase = 0;
@@ -144,6 +145,7 @@ export class ActorView {
     this.definitionId = e.classKey ?? e.defId;
     this.socketOffsets=unitObject(this.definitionId)?.sockets;
     this.tpl = tpl;
+    this.cloth = tpl.cloth?.length ? new ClothMotion(tpl.cloth) : undefined;
     this.beastMotion=BeastMotion.forRig(tpl);
     this.motion=tpl.archetype==='humanoid'||tpl.archetype==='golem'||tpl.look==='mounted'?new CharacterMotion(tpl):null;
     this.scale = Math.max(0.2, finiteOr(e.visual.scale ?? 1, 1));
@@ -270,7 +272,8 @@ export class ActorView {
     this.swingClip = this.castLook = null;
     this.leap = undefined;
     this.charge = this.flinch = this.flash = this.dash = this.downed = this.deathT = 0;
-    this.gait = this.speed = this.amp = this.alt = this.animT = this.capeLag = 0;
+    this.gait = this.speed = this.amp = this.alt = this.animT = 0;
+    this.cloth?.reset();
     this.collapse = this.slump = this.veil = this.veilT = this.ghostT = this.tremble = 0;
     this.fwd = this.side = this.lastStepPhase = 0;
     this.spawnT = this.fade = 1;
@@ -427,7 +430,6 @@ export class ActorView {
     const vz = finiteOr(e.vel.z, 0);
     const sp = Math.min(30, Math.hypot(vx, vz));
     this.speed += (sp - this.speed) * damp(14, simDt);
-    const previousYaw = this.yaw;
     this.yaw = lerpAngle(this.yaw, yawTarget, damp(e.dashing ? 40 : 18, simDt));
     if (simDt > 0 && Math.abs(wrapPi(yawTarget - this.yaw)) > 2.6) this.yaw = yawTarget;
     const c = Math.cos(this.yaw);
@@ -557,16 +559,6 @@ export class ActorView {
           : clip?.contactOnRelease&&a?.phase==='windup'
             ? smoothstep(clamp01(1-(a.duration-a.t)/Math.max(.001,Math.min(.12,a.duration*.4)))) : 0;
         this.motion.update(this.bones,e,P,this.speed,simDt,clip,atContact,this.castLook??undefined);
-        if (this.tpl.archetype === 'humanoid' || this.tpl.archetype === 'golem') {
-          const turn = wrapPi(this.yaw - previousYaw);
-          // The cape inherits the chest transform. Offset the existing cloth pose
-          // opposite the turn, then release it as the body comes to rest.
-          this.capeLag = !e.alive || e.downed || Math.abs(turn) > 1.6 ? 0 :
-            THREE.MathUtils.clamp((this.capeLag - turn) * Math.exp(-8 * simDt), -.65, .65);
-          const cape = this.bones[HB.cape];
-          cape.rotation.y += this.capeLag * .72;
-          cape.rotation.z += this.capeLag * .20;
-        }
       }
       axisPose(this.bones,this.tpl,e);
       if(!this.imported&&bakedMotions.size){
@@ -576,7 +568,7 @@ export class ActorView {
         const motion=bakedMotions.get(layer?.asset??unit?.motions[state]??'');
         if(motion&&sourceModel(motion.target)===sourceModel(unit?.model??this.definitionId))poseBaked(motion,this.bones,layer&&axis?(layer.trim+(t-startTime(axis,layer))*layer.speed)/motion.duration:(this.animT%motion.duration)/motion.duration,false);
       }
-    } else this.capeLag = 0;
+    }
 
     // whole-body posture
     const t = this.tilt;
@@ -655,6 +647,7 @@ export class ActorView {
       if (this.glow) this.glow.visible = !this.imported && active !== OVERLAY.petrified;
     }
     this.group.updateMatrixWorld(true);
+    if (!this.imported) this.cloth?.update(this.bones, this.group, simDt, this.gy, held);
   }
 
   private readonly poseIn: PoseIn = {
@@ -708,6 +701,12 @@ class GhostPool {
       if (s.life < slot.life) slot = s;
     }
     slot.mesh.geometry = v.tpl.body;
+    if (v.bones.length > slot.bones.length) {
+      slot.skel.dispose();
+      slot.bones = Array.from({ length: v.bones.length }, () => new THREE.Bone());
+      slot.skel = new THREE.Skeleton(slot.bones, slot.bones.map(() => new THREE.Matrix4()));
+      slot.mesh.bind(slot.skel, IDENTITY);
+    }
     for (let i = 0; i < slot.bones.length; i++) {
       if (i < v.bones.length) {
         slot.bones[i].matrixWorld.copy(v.bones[i].matrixWorld);

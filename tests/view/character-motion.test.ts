@@ -24,22 +24,25 @@ test('run keeps stepping under a cast, interruption returns to locomotion, pause
     const held=v.bones[HB.shR].quaternion.clone();step(1,0);assert.ok(held.angleTo(v.bones[HB.shR].quaternion)<1e-6);
   }finally{close();}
 });
-test('a turn carries the cape behind the shoulders, holds on pause and settles at rest',()=>{
+test('cape pins follow the shoulders while the hem trails a turn, freezes and settles',()=>{
   const {v,step,close}=make();
   try {
-    step();
+    step(120);
+    const panel=v.tpl.cloth!.find(panel=>panel.kind==='cape')!;
+    const pin=v.bones[panel.bones[0]], hem=v.bones[panel.bones.at(-1)!];
+    const settled=hem.position.clone();
     const start=v.yaw;
-    for(let i=1;i<=30;i++){
-      v.currYaw=start+i*Math.PI/60;
+    for(let i=1;i<=18;i++){
+      v.currYaw=start+i*Math.PI/30;
       step();
     }
-    const cape=v.bones[HB.cape];
-    assert.ok(cape.rotation.y<-.10 && cape.rotation.y>-.5);
-    const held=cape.quaternion.clone();
+    assert.ok(hem.position.distanceTo(settled)>.02);
+    assert.ok(pin.position.distanceTo(panel.rest[0])<1e-6);
+    const held=hem.position.clone();
     step(3,0);
-    assert.ok(cape.quaternion.angleTo(held)<1e-6);
-    step(90);
-    assert.ok(Math.abs(cape.rotation.y)<.001);
+    assert.ok(hem.position.distanceTo(held)<1e-6);
+    step(120);
+    assert.ok(hem.position.distanceTo(settled)<.045);
   } finally {close();}
 });
 test('jump and dash transition through takeoff, air and landing; stun and death preempt an attack',()=>{

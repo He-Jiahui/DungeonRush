@@ -9,6 +9,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { VisualDef } from '../core/types';
 import { scaleHex, mixHex } from './util';
+import { clothLinks, type ClothPanel } from './cloth';
 
 // The comparison harness opt-in keeps archived character libraries out of release bundles.
 declare const DUNGEONRUSH_REFERENCE_GALLERY:boolean;
@@ -30,6 +31,7 @@ export interface RigTemplate {
   inverses: THREE.Matrix4[];
   body: THREE.BufferGeometry;
   glow: THREE.BufferGeometry | null;
+  cloth?: ClothPanel[];
   /** top of the model at scale 1 */
   height: number;
   /** where impacts / auras centre, metres above ground at scale 1 */
@@ -63,6 +65,8 @@ class Builder {
   readonly world: THREE.Vector3[] = [];
   private readonly bodyParts: THREE.BufferGeometry[] = [];
   private readonly glowParts: THREE.BufferGeometry[] = [];
+  private readonly capeParts: THREE.BufferGeometry[] = [];
+  private readonly clothPanels: ClothPanel[] = [];
 
   bone(name: string, parent: number, x: number, y: number, z: number): number {
     const local = new THREE.Vector3(x, y, z);
@@ -103,11 +107,68 @@ class Builder {
     g.setAttribute('skinIndex', new THREE.BufferAttribute(si, 4));
     g.setAttribute('skinWeight', new THREE.BufferAttribute(sw, 4));
     (glow > 0 ? this.glowParts : this.bodyParts).push(g);
+    if (bone === HB.cape && this.bones[bone].name === 'cape') this.capeParts.push(g);
   }
 
   mesh(geometry:THREE.BufferGeometry):void { this.bodyParts.push(geometry); }
 
+  skirt(geometry: THREE.BufferGeometry): void {
+    this.bindCloth('skirt', HB.hips, [geometry]);
+  }
+
+  private bindCloth(kind: ClothPanel['kind'], anchor: number, parts: THREE.BufferGeometry[]): void {
+    const bounds = new THREE.Box3();
+    for (const part of parts) {
+      part.computeBoundingBox();
+      bounds.union(part.boundingBox!);
+    }
+    const parent = this.world[anchor];
+    bounds.min.sub(parent);
+    bounds.max.sub(parent);
+    const { min, max } = bounds;
+    const length = max.y - min.y;
+    const width = max.x - min.x;
+    if (length < .07 || width < .02) return;
+    const skirt = kind === 'skirt';
+    const columns = skirt ? 8 : 3, rows = 4;
+    const rest: THREE.Vector3[] = [], bones: number[] = [];
+    const center = bounds.getCenter(new THREE.Vector3());
+    const depth = (max.z - min.z) / 2;
+    for (let row = 0; row < rows; row++) {
+      const height = row / (rows - 1);
+      for (let column = 0; column < columns; column++) {
+        const t = column / (skirt ? columns : columns - 1), angle = t * Math.PI * 2;
+        const point = new THREE.Vector3(
+          skirt ? center.x + Math.cos(angle) * width / 2 : min.x + width * t,
+          max.y - height * length,
+          skirt ? center.z + Math.sin(angle) * depth : max.z + (min.z - max.z) * height * .75,
+        );
+        rest.push(point);
+        bones.push(this.bone(`cloth.${kind}.${row}.${column}`, anchor, point.x, point.y, point.z));
+      }
+    }
+    for (const part of parts) {
+      const position = part.getAttribute('position');
+      const indices = part.getAttribute('skinIndex');
+      const weights = part.getAttribute('skinWeight');
+      for (let i = 0; i < position.count; i++) {
+        const x = position.getX(i) - parent.x, z = position.getZ(i) - parent.z;
+        const u = skirt
+          ? ((Math.atan2((z - center.z) / Math.max(.01, depth), (x - center.x) / (width / 2)) / (Math.PI * 2) + 1) % 1) * columns
+          : THREE.MathUtils.clamp((x - min.x) / width, 0, 1) * (columns - 1);
+        const v = THREE.MathUtils.clamp((max.y + parent.y - position.getY(i)) / length, 0, 1) * (rows - 1);
+        const x0 = Math.floor(u), x1 = skirt ? (x0 + 1) % columns : Math.min(x0 + 1, columns - 1);
+        const y0 = Math.floor(v) * columns, y1 = Math.min(Math.floor(v) + 1, rows - 1) * columns;
+        const fx = u - x0, fy = v - Math.floor(v);
+        indices.setXYZW(i, bones[y0 + x0], bones[y0 + x1], bones[y1 + x0], bones[y1 + x1]);
+        weights.setXYZW(i, (1 - fx) * (1 - fy), fx * (1 - fy), (1 - fx) * fy, fx * fy);
+      }
+    }
+    this.clothPanels.push({ kind, anchor, columns, rows, rest, bones, links: clothLinks(rest, columns, rows, skirt) });
+  }
+
   build(key: string, archetype: Archetype, meta: Omit<RigTemplate, 'key' | 'archetype' | 'bones' | 'inverses' | 'body' | 'glow'>): RigTemplate {
+    if (this.capeParts.length) this.bindCloth('cape', HB.cape, this.capeParts);
     const body = mergeGeometries(this.bodyParts, false);
     const glow = this.glowParts.length ? mergeGeometries(this.glowParts, false) : null;
     for (const g of this.bodyParts) g.dispose();
@@ -115,7 +176,7 @@ class Builder {
     if (!body) throw new Error('rig ' + key + ' produced no geometry');
     body.computeBoundingSphere();
     const inverses = this.world.map((w) => new THREE.Matrix4().makeTranslation(-w.x, -w.y, -w.z));
-    return { key, archetype, bones: this.bones, inverses, body, glow, ...meta };
+    return { key, archetype, bones: this.bones, inverses, body, glow, cloth: this.clothPanels, ...meta };
   }
 }
 
@@ -910,7 +971,9 @@ function addJoints(b:Builder,names:string[],parents:number[],rest:number[][],sca
 }
 function addOutfit(b:Builder,look:ActorLook,v:VisualDef,scale:number,offset=[0,0,0],remap?:(joint:number)=>number,low=false):void {
   for(const part of outfitParts(look)) {
-    const g=actorMesh(part,v.primary,remap,low);g.scale(scale,scale,scale);g.translate(offset[0],offset[1],offset[2]);b.mesh(g);
+    const g=actorMesh(part,v.primary,remap,low);g.scale(scale,scale,scale);g.translate(offset[0],offset[1],offset[2]);
+    if (!remap && part.endsWith('/mage_skirt')) b.skirt(g);
+    b.mesh(g);
   }
 }
 function fittedGear(b:Builder,src:string,bone:number,v:VisualDef,size:number,up=false,offset=[0,0,0]):void {
@@ -938,6 +1001,10 @@ function coat(b:Builder,c:Palette,size:number):void {
     pos.push(Math.sin(a)*w,-t*size+(.025*Math.cos(3*a)*t),-Math.cos(a)*(.12+.17*t)*size-.04*Math.cos(11*a)*t);
     if(y&&x){const i=y*11+x;idx.push(i-12,i-11,i,i-12,i,i-1);}
   }
+  // The lining and outer face both become visible when the hem lifts.
+  const back = pos.length / 3, front = idx.length;
+  pos.push(...pos);
+  for (let i = 0; i < front; i += 3) idx.push(idx[i] + back, idx[i + 2] + back, idx[i + 1] + back);
   const cloth=new THREE.BufferGeometry();cloth.setIndex(idx);cloth.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));b.part(cloth,HB.cape,c.p,[0,0,0]);
 }
 function face(b:Builder,v:VisualDef,size:number):void {
