@@ -1,121 +1,200 @@
 {
-  "version": 1,
+  "version": 2,
   "id": "e.sentinel.bash",
-  "windup": 0.55,
-  "recovery": 0.7,
-  "visual": {
+  "defaults": {
+    "name": "Slab Bash",
+    "description": "Shoves forward with the tower shield.",
+    "school": "physical",
+    "cooldown": 0,
+    "tags": [
+      "basic",
+      "melee"
+    ],
+    "sfx": "enemy_heavy",
+    "targeting": "enemy",
+    "range": 3,
+    "flows": [
+      {
+        "owner": "mob.tide.sentinel",
+        "name": "巨盾猛击 · 衔接",
+        "trigger": "attack",
+        "steps": [
+          "e.sentinel.bash",
+          "e.sentinel.sweep",
+          "e.sentinel.brace"
+        ],
+        "window": 5
+      }
+    ]
+  },
+  "length": 1.25,
+  "sections": [
+    {
+      "id": "windup",
+      "name": "起手",
+      "start": 0,
+      "tag": "windup",
+      "timeScale": "haste"
+    },
+    {
+      "id": "recovery",
+      "name": "收招",
+      "start": 0.55,
+      "tag": "recovery",
+      "timeScale": "fixed",
+      "seconds": 0.7
+    }
+  ],
+  "slots": [],
+  "tracks": [
+    {
+      "id": "$control",
+      "name": "释放与时序"
+    },
+    {
+      "id": "battle",
+      "name": "战斗效果"
+    },
+    {
+      "id": "fx",
+      "name": "特效"
+    }
+  ],
+  "notifies": [
+    {
+      "key": "$Tracking",
+      "class": "Tracking",
+      "at": 0,
+      "duration": 0.55,
+      "track": "$control",
+      "params": {
+        "enabled": true,
+        "lock": 0.2
+      }
+    },
+    {
+      "key": "$Telegraph",
+      "class": "Telegraph",
+      "at": 0,
+      "duration": 0.55,
+      "track": "$control",
+      "section": "windup"
+    },
+    {
+      "key": "$commit",
+      "track": "$control",
+      "class": "Commit",
+      "at": 0.55,
+      "section": "windup"
+    },
+    {
+      "key": "$release",
+      "track": "battle",
+      "class": "Effects",
+      "at": 0.55,
+      "section": "windup",
+      "payload": [
+        {
+          "key": "release-1",
+          "effect": {
+            "type": "damage",
+            "shape": {
+              "kind": "cone",
+              "range": 3.2,
+              "arcDeg": 100
+            },
+            "amount": {
+              "power": 1.08
+            },
+            "school": "physical",
+            "stagger": 12,
+            "knockback": 1,
+            "feel": "medium"
+          }
+        }
+      ]
+    },
+    {
+      "key": "prepare",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0,
+      "fx": {
+        "asset": "charge",
+        "anchor": "weapon",
+        "trim": 0,
+        "speed": 1,
+        "yaw": 0,
+        "scale": 0.574,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.55,
+      "params": {
+        "trigger": "start"
+      }
+    },
+    {
+      "key": "swing",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0.55,
+      "fx": {
+        "asset": "slash",
+        "anchor": "weapon",
+        "trim": 0,
+        "speed": 1,
+        "yaw": 0,
+        "scale": 0.92,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.42,
+      "params": {
+        "trigger": "release"
+      }
+    },
+    {
+      "key": "contact",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0,
+      "on": {
+        "event": "hit"
+      },
+      "fx": {
+        "asset": "accent/physical",
+        "anchor": "target",
+        "trim": 0,
+        "speed": 1.12,
+        "yaw": 0,
+        "scale": 0.858,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.369,
+      "params": {
+        "trigger": "hit"
+      }
+    }
+  ],
+  "look": {
     "release": "slash_arc",
     "impact": "spark",
     "anim": "shield_bash",
     "color": 12416839
   },
-  "source": null,
-  "events": [
-    {
-      "key": "release-1",
-      "phase": "release",
-      "at": 0,
-      "effect": {
-        "type": "damage",
-        "shape": {
-          "kind": "cone",
-          "range": 3.2,
-          "arcDeg": 100
-        },
-        "amount": {
-          "power": 1.08
-        },
-        "school": "physical",
-        "stagger": 12,
-        "knockback": 1,
-        "feel": "medium"
-      }
-    }
-  ],
-  "clips": [
-    {
-      "key": "prepare",
-      "kind": "fx",
-      "asset": "charge",
-      "trigger": "start",
-      "anchor": "weapon",
-      "at": 0,
-      "duration": 0.55,
-      "trim": 0,
-      "speed": 1,
-      "yaw": 0,
-      "scale": 0.574,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    },
-    {
-      "key": "swing",
-      "kind": "fx",
-      "asset": "slash",
-      "trigger": "release",
-      "anchor": "weapon",
-      "at": 0,
-      "duration": 0.42,
-      "trim": 0,
-      "speed": 1,
-      "yaw": 0,
-      "scale": 0.92,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    },
-    {
-      "key": "contact",
-      "kind": "fx",
-      "asset": "accent/physical",
-      "trigger": "hit",
-      "anchor": "target",
-      "at": 0,
-      "duration": 0.369,
-      "trim": 0,
-      "speed": 1.12,
-      "yaw": 0,
-      "scale": 0.858,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    }
-  ],
-  "rules": {
-    "name": "Slab Bash",
-    "description": "Shoves forward with the tower shield.",
-    "school": "physical",
-    "cooldown": 0,
-    "tracking": true,
-    "tags": [
-      "basic",
-      "melee"
-    ],
-    "sfx": "enemy_heavy"
-  },
-  "targeting": "enemy",
-  "range": 3,
-  "flows": [
-    {
-      "owner": "mob.tide.sentinel",
-      "name": "巨盾猛击 · 衔接",
-      "trigger": "attack",
-      "steps": [
-        "e.sentinel.bash",
-        "e.sentinel.sweep",
-        "e.sentinel.brace"
-      ],
-      "window": 5
-    }
-  ]
+  "source": null
 }

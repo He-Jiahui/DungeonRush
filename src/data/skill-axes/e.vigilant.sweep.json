@@ -1,111 +1,190 @@
 {
-  "version": 1,
+  "version": 2,
   "id": "e.vigilant.sweep",
-  "windup": 1,
-  "recovery": 0.9,
-  "visual": {
-    "cast": "weapon_glow",
-    "release": "spin",
-    "impact": "spark",
-    "anim": "spin",
-    "color": 14542847
-  },
-  "source": null,
-  "events": [
-    {
-      "key": "release-1",
-      "phase": "release",
-      "at": 0,
-      "effect": {
-        "type": "damage",
-        "shape": {
-          "kind": "cone",
-          "range": 4.2,
-          "arcDeg": 200
-        },
-        "amount": {
-          "power": 2
-        },
-        "school": "physical",
-        "knockback": 2,
-        "stagger": 14,
-        "feel": "medium"
-      }
-    }
-  ],
-  "clips": [
-    {
-      "key": "prepare",
-      "kind": "fx",
-      "asset": "charge",
-      "trigger": "start",
-      "anchor": "weapon",
-      "at": 0,
-      "duration": 1,
-      "trim": 0,
-      "speed": 1,
-      "yaw": 0,
-      "scale": 0.609,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    },
-    {
-      "key": "swing",
-      "kind": "fx",
-      "asset": "slash",
-      "trigger": "release",
-      "anchor": "weapon",
-      "at": 0,
-      "duration": 0.42,
-      "trim": 0,
-      "speed": 1,
-      "yaw": 0,
-      "scale": 0.992,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    },
-    {
-      "key": "contact",
-      "kind": "fx",
-      "asset": "accent/physical",
-      "trigger": "hit",
-      "anchor": "target",
-      "at": 0,
-      "duration": 0.41,
-      "trim": 0,
-      "speed": 1,
-      "yaw": 0,
-      "scale": 1.248,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    }
-  ],
-  "rules": {
+  "defaults": {
     "name": "Poleaxe Sweep",
     "description": "Turns on its heel and sweeps the halberd round in a wide half-circle, shoving everyone back.",
     "school": "physical",
     "cooldown": 9,
-    "tracking": false,
     "tags": [
       "melee",
       "heavy",
       "aoe"
     ],
     "sfx": "enemy_heavy",
-    "feel": "medium"
+    "feel": "medium",
+    "targeting": "enemy",
+    "range": 3.6
   },
-  "targeting": "enemy",
-  "range": 3.6
+  "length": 1.9,
+  "sections": [
+    {
+      "id": "windup",
+      "name": "起手",
+      "start": 0,
+      "tag": "windup",
+      "timeScale": "haste"
+    },
+    {
+      "id": "recovery",
+      "name": "收招",
+      "start": 1,
+      "tag": "recovery",
+      "timeScale": "fixed",
+      "seconds": 0.9
+    }
+  ],
+  "slots": [],
+  "tracks": [
+    {
+      "id": "$control",
+      "name": "释放与时序"
+    },
+    {
+      "id": "battle",
+      "name": "战斗效果"
+    },
+    {
+      "id": "fx",
+      "name": "特效"
+    }
+  ],
+  "notifies": [
+    {
+      "key": "$Tracking",
+      "class": "Tracking",
+      "at": 0,
+      "duration": 1,
+      "track": "$control",
+      "params": {
+        "enabled": false,
+        "lock": 0.2
+      }
+    },
+    {
+      "key": "$Telegraph",
+      "class": "Telegraph",
+      "at": 0,
+      "duration": 1,
+      "track": "$control",
+      "section": "windup"
+    },
+    {
+      "key": "$commit",
+      "track": "$control",
+      "class": "Commit",
+      "at": 1,
+      "section": "windup"
+    },
+    {
+      "key": "$release",
+      "track": "battle",
+      "class": "Effects",
+      "at": 1,
+      "section": "windup",
+      "payload": [
+        {
+          "key": "release-1",
+          "effect": {
+            "type": "damage",
+            "shape": {
+              "kind": "cone",
+              "range": 4.2,
+              "arcDeg": 200
+            },
+            "amount": {
+              "power": 2
+            },
+            "school": "physical",
+            "knockback": 2,
+            "stagger": 14,
+            "feel": "medium"
+          }
+        }
+      ]
+    },
+    {
+      "key": "prepare",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0,
+      "fx": {
+        "asset": "charge",
+        "anchor": "weapon",
+        "trim": 0,
+        "speed": 1,
+        "yaw": 0,
+        "scale": 0.609,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 1,
+      "params": {
+        "trigger": "start"
+      }
+    },
+    {
+      "key": "swing",
+      "class": "Fx",
+      "track": "fx",
+      "at": 1,
+      "fx": {
+        "asset": "slash",
+        "anchor": "weapon",
+        "trim": 0,
+        "speed": 1,
+        "yaw": 0,
+        "scale": 0.992,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.42,
+      "params": {
+        "trigger": "release"
+      }
+    },
+    {
+      "key": "contact",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0,
+      "on": {
+        "event": "hit"
+      },
+      "fx": {
+        "asset": "accent/physical",
+        "anchor": "target",
+        "trim": 0,
+        "speed": 1,
+        "yaw": 0,
+        "scale": 1.248,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.41,
+      "params": {
+        "trigger": "hit"
+      }
+    }
+  ],
+  "look": {
+    "cast": "weapon_glow",
+    "release": "spin",
+    "impact": "spark",
+    "anim": "spin",
+    "color": 14542847
+  },
+  "source": null
 }

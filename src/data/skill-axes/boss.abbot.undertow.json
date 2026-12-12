@@ -1,95 +1,7 @@
 {
-  "version": 1,
+  "version": 2,
   "id": "boss.abbot.undertow",
-  "windup": 0.8,
-  "recovery": 0.8,
-  "visual": {
-    "cast": "ground_rune",
-    "release": "none",
-    "anim": "cast_up",
-    "color": 8380624
-  },
-  "source": null,
-  "events": [
-    {
-      "key": "release-1",
-      "phase": "release",
-      "at": 0,
-      "effect": {
-        "type": "hazardPattern",
-        "pattern": {
-          "kind": "lanes",
-          "hazard": "boss.abbot.undertow.lane",
-          "fan": {
-            "fromPhase": 2,
-            "count": 6,
-            "keepParty": false
-          }
-        }
-      }
-    }
-  ],
-  "clips": [
-    {
-      "key": "prepare",
-      "kind": "fx",
-      "asset": "charge",
-      "trigger": "start",
-      "anchor": "weapon",
-      "at": 0,
-      "duration": 0.8,
-      "trim": 0,
-      "speed": 1,
-      "yaw": 0,
-      "scale": 0.594,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    },
-    {
-      "key": "release",
-      "kind": "fx",
-      "asset": "charge",
-      "trigger": "release",
-      "anchor": "caster",
-      "at": 0,
-      "duration": 0.38,
-      "trim": 0,
-      "speed": 1,
-      "yaw": 0,
-      "scale": 0.65,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    },
-    {
-      "key": "settle",
-      "kind": "fx",
-      "asset": "accent/shadow",
-      "trigger": "release",
-      "anchor": "caster",
-      "at": 0.06,
-      "duration": 0.69,
-      "trim": 0,
-      "speed": 1,
-      "yaw": 0,
-      "scale": 0.969,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    }
-  ],
-  "rules": {
-    "telegraph": "none",
+  "defaults": {
     "name": "Undertow",
     "description": "Drags lanes of black water outward: 135 shadow along each 16 m lane after 1.3 s. A lane follows every player; later, a full fan.",
     "icon": "🌊",
@@ -100,8 +12,162 @@
     ],
     "feel": "medium",
     "sfx": "boss_wave",
-    "cooldown": 8
+    "cooldown": 8,
+    "targeting": "none",
+    "range": 40
   },
-  "targeting": "none",
-  "range": 40
+  "length": 1.6,
+  "sections": [
+    {
+      "id": "windup",
+      "name": "起手",
+      "start": 0,
+      "tag": "windup",
+      "timeScale": "haste"
+    },
+    {
+      "id": "recovery",
+      "name": "收招",
+      "start": 0.8,
+      "tag": "recovery",
+      "timeScale": "fixed",
+      "seconds": 0.8
+    }
+  ],
+  "slots": [],
+  "tracks": [
+    {
+      "id": "$control",
+      "name": "释放与时序"
+    },
+    {
+      "id": "battle",
+      "name": "战斗效果"
+    },
+    {
+      "id": "fx",
+      "name": "特效"
+    }
+  ],
+  "notifies": [
+    {
+      "key": "$Telegraph",
+      "class": "Telegraph",
+      "at": 0,
+      "duration": 0.8,
+      "track": "$control",
+      "section": "windup",
+      "telegraph": "none"
+    },
+    {
+      "key": "$commit",
+      "track": "$control",
+      "class": "Commit",
+      "at": 0.8,
+      "section": "windup"
+    },
+    {
+      "key": "$release",
+      "track": "battle",
+      "class": "Effects",
+      "at": 0.8,
+      "section": "windup",
+      "payload": [
+        {
+          "key": "release-1",
+          "effect": {
+            "type": "hazardPattern",
+            "pattern": {
+              "kind": "lanes",
+              "hazard": "boss.abbot.undertow.lane",
+              "fan": {
+                "fromPhase": 2,
+                "count": 6,
+                "keepParty": false
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "key": "prepare",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0,
+      "fx": {
+        "asset": "charge",
+        "anchor": "weapon",
+        "trim": 0,
+        "speed": 1,
+        "yaw": 0,
+        "scale": 0.594,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.8,
+      "params": {
+        "trigger": "start"
+      }
+    },
+    {
+      "key": "release",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0.8,
+      "fx": {
+        "asset": "charge",
+        "anchor": "caster",
+        "trim": 0,
+        "speed": 1,
+        "yaw": 0,
+        "scale": 0.65,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.38,
+      "params": {
+        "trigger": "release"
+      }
+    },
+    {
+      "key": "settle",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0.8600000000000001,
+      "fx": {
+        "asset": "accent/shadow",
+        "anchor": "caster",
+        "trim": 0,
+        "speed": 1,
+        "yaw": 0,
+        "scale": 0.969,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.69,
+      "params": {
+        "trigger": "release"
+      }
+    }
+  ],
+  "look": {
+    "cast": "ground_rune",
+    "release": "none",
+    "anim": "cast_up",
+    "color": 8380624
+  },
+  "source": null
 }

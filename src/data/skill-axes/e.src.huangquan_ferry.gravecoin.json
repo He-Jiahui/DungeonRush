@@ -1,134 +1,216 @@
 {
-  "version": 1,
+  "version": 2,
   "id": "e.src.huangquan_ferry.gravecoin",
-  "windup": 0.8,
-  "recovery": 0.6,
-  "visual": {
-    "impact": "shadow",
-    "color": 8366280,
-    "cast": "charge_glow",
-    "release": "none",
-    "anim": "cast_fwd"
+  "defaults": {
+    "name": "Grave Coin",
+    "description": "Its missile leaps to 2 more foes within 6 m.",
+    "school": "shadow",
+    "feel": "medium",
+    "cooldown": 6,
+    "tags": [
+      "ranged"
+    ],
+    "targeting": "enemy",
+    "range": 15
   },
-  "source": null,
-  "events": [
+  "length": 1.4,
+  "sections": [
     {
-      "key": "release-1",
-      "phase": "release",
+      "id": "windup",
+      "name": "起手",
+      "start": 0,
+      "tag": "windup",
+      "timeScale": "haste"
+    },
+    {
+      "id": "recovery",
+      "name": "收招",
+      "start": 0.8,
+      "tag": "recovery",
+      "timeScale": "fixed",
+      "seconds": 0.6
+    }
+  ],
+  "slots": [],
+  "tracks": [
+    {
+      "id": "$control",
+      "name": "释放与时序"
+    },
+    {
+      "id": "battle",
+      "name": "战斗效果"
+    },
+    {
+      "id": "fx",
+      "name": "特效"
+    }
+  ],
+  "notifies": [
+    {
+      "key": "$Tracking",
+      "class": "Tracking",
       "at": 0,
-      "effect": {
-        "type": "projectile",
-        "speed": 18,
-        "range": 15,
-        "radius": 0.4,
-        "visual": "shard",
-        "onHit": [
-          {
-            "type": "damage",
-            "shape": {
-              "kind": "target"
-            },
-            "amount": {
-              "power": 0.9
-            },
-            "school": "shadow"
-          },
-          {
-            "type": "chain",
-            "anchor": "previous",
-            "includeFirst": false,
-            "count": 2,
-            "range": 6,
-            "candidates": "enemies",
-            "effects": [
+      "duration": 0.8,
+      "track": "$control",
+      "params": {
+        "enabled": true,
+        "lock": 0.2
+      }
+    },
+    {
+      "key": "$Telegraph",
+      "class": "Telegraph",
+      "at": 0,
+      "duration": 0.8,
+      "track": "$control",
+      "section": "windup"
+    },
+    {
+      "key": "$commit",
+      "track": "$control",
+      "class": "Commit",
+      "at": 0.8,
+      "section": "windup"
+    },
+    {
+      "key": "$release",
+      "track": "battle",
+      "class": "Effects",
+      "at": 0.8,
+      "section": "windup",
+      "payload": [
+        {
+          "key": "release-1",
+          "effect": {
+            "type": "projectile",
+            "speed": 18,
+            "range": 15,
+            "radius": 0.4,
+            "visual": "shard",
+            "onHit": [
               {
                 "type": "damage",
                 "shape": {
                   "kind": "target"
                 },
                 "amount": {
-                  "power": 0.54
+                  "power": 0.9
                 },
                 "school": "shadow"
+              },
+              {
+                "type": "chain",
+                "anchor": "previous",
+                "includeFirst": false,
+                "count": 2,
+                "range": 6,
+                "candidates": "enemies",
+                "effects": [
+                  {
+                    "type": "damage",
+                    "shape": {
+                      "kind": "target"
+                    },
+                    "amount": {
+                      "power": 0.54
+                    },
+                    "school": "shadow"
+                  }
+                ],
+                "style": "ricochet",
+                "hopTime": 0.12
               }
-            ],
-            "style": "ricochet",
-            "hopTime": 0.12
+            ]
           }
-        ]
-      }
-    }
-  ],
-  "clips": [
+        }
+      ]
+    },
     {
       "key": "prepare",
-      "kind": "fx",
-      "asset": "charge",
-      "trigger": "start",
-      "anchor": "weapon",
+      "class": "Fx",
+      "track": "fx",
       "at": 0,
+      "fx": {
+        "asset": "charge",
+        "anchor": "weapon",
+        "trim": 0,
+        "speed": 1,
+        "yaw": 0,
+        "scale": 0.594,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
       "duration": 0.8,
-      "trim": 0,
-      "speed": 1,
-      "yaw": 0,
-      "scale": 0.594,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
+      "params": {
+        "trigger": "start"
+      }
     },
     {
       "key": "flight",
-      "kind": "fx",
-      "asset": "charge",
-      "trigger": "projectile",
-      "anchor": "projectile",
+      "class": "Fx",
+      "track": "fx",
       "at": 0,
+      "on": {
+        "event": "projectile"
+      },
+      "fx": {
+        "asset": "charge",
+        "anchor": "projectile",
+        "trim": 0,
+        "speed": 1,
+        "yaw": 0,
+        "scale": 0.55,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
       "duration": 0.36,
-      "trim": 0,
-      "speed": 1,
-      "yaw": 0,
-      "scale": 0.55,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
+      "params": {
+        "trigger": "projectile"
+      }
     },
     {
       "key": "contact",
-      "kind": "fx",
-      "asset": "accent/shadow",
-      "trigger": "hit",
-      "anchor": "target",
+      "class": "Fx",
+      "track": "fx",
       "at": 0,
+      "on": {
+        "event": "hit"
+      },
+      "fx": {
+        "asset": "accent/shadow",
+        "anchor": "target",
+        "trim": 0,
+        "speed": 1,
+        "yaw": 0,
+        "scale": 1.054,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
       "duration": 0.69,
-      "trim": 0,
-      "speed": 1,
-      "yaw": 0,
-      "scale": 1.054,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
+      "params": {
+        "trigger": "hit"
+      }
     }
   ],
-  "rules": {
-    "name": "Grave Coin",
-    "description": "Its missile leaps to 2 more foes within 6 m.",
-    "school": "shadow",
-    "feel": "medium",
-    "cooldown": 6,
-    "tracking": true,
-    "tags": [
-      "ranged"
-    ]
+  "look": {
+    "impact": "shadow",
+    "color": 8366280,
+    "cast": "charge_glow",
+    "release": "none",
+    "anim": "cast_fwd"
   },
-  "targeting": "enemy",
-  "range": 15
+  "source": null
 }

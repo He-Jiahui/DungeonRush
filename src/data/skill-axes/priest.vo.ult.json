@@ -1,149 +1,7 @@
 {
-  "version": 1,
+  "version": 2,
   "id": "priest.vo.ult",
-  "windup": 0.6,
-  "recovery": 0.25,
-  "motion": {
-    "clip": "shan_martial",
-    "contact": 0.3690909090909091,
-    "windup": 36,
-    "recover": 15,
-    "link": 5,
-    "dodge": 2,
-    "buffer": 13
-  },
-  "visual": {
-    "release": "hallow",
-    "impact": "spark",
-    "color": 14991200
-  },
-  "source": {
-    "family": "shots",
-    "key": "aurora",
-    "placement": "self"
-  },
-  "events": [
-    {
-      "key": "release-1",
-      "phase": "release",
-      "at": 0,
-      "effect": {
-        "type": "revive",
-        "shape": {
-          "kind": "circle",
-          "radius": 20,
-          "at": "self"
-        },
-        "hpPct": 0.4
-      }
-    },
-    {
-      "key": "release-2",
-      "phase": "release",
-      "at": 0,
-      "effect": {
-        "type": "status",
-        "status": "st.priest.vow",
-        "shape": {
-          "kind": "circle",
-          "radius": 20,
-          "at": "self"
-        },
-        "duration": 15
-      }
-    },
-    {
-      "key": "release-3",
-      "phase": "release",
-      "at": 0,
-      "effect": {
-        "type": "status",
-        "status": "st.priest.compact",
-        "shape": {
-          "kind": "circle",
-          "radius": 20,
-          "at": "self"
-        }
-      }
-    },
-    {
-      "key": "release-4",
-      "phase": "release",
-      "at": 0,
-      "effect": {
-        "type": "shield",
-        "shape": {
-          "kind": "circle",
-          "radius": 20,
-          "at": "self"
-        },
-        "duration": 15,
-        "amount": {
-          "power": 1.5
-        }
-      }
-    }
-  ],
-  "clips": [
-    {
-      "key": "prepare",
-      "kind": "fx",
-      "asset": "charge",
-      "trigger": "start",
-      "anchor": "weapon",
-      "at": 0,
-      "duration": 0.6,
-      "trim": 0,
-      "speed": 1,
-      "yaw": 0,
-      "scale": 0.578,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    },
-    {
-      "key": "release",
-      "kind": "fx",
-      "asset": "charge",
-      "trigger": "release",
-      "anchor": "caster",
-      "at": 0,
-      "duration": 0.25,
-      "trim": 0,
-      "speed": 1,
-      "yaw": 0,
-      "scale": 0.65,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    },
-    {
-      "key": "settle",
-      "kind": "fx",
-      "asset": "accent/holy",
-      "trigger": "release",
-      "anchor": "caster",
-      "at": 0.06,
-      "duration": 0.672,
-      "trim": 0,
-      "speed": 1,
-      "yaw": 0,
-      "scale": 1.562,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    }
-  ],
-  "rules": {
+  "defaults": {
     "name": "Solemn Compact",
     "description": "Raise fallen allies, give them shielding and strengthen their Tithe.",
     "school": "holy",
@@ -160,8 +18,258 @@
     "tags": [
       "ultimate",
       "revive"
-    ]
+    ],
+    "targeting": "none",
+    "range": 20
   },
-  "targeting": "none",
-  "range": 20
+  "length": 0.85,
+  "sections": [
+    {
+      "id": "windup",
+      "name": "起手",
+      "start": 0,
+      "tag": "windup",
+      "timeScale": "haste"
+    },
+    {
+      "id": "recovery",
+      "name": "收招",
+      "start": 0.6,
+      "tag": "recovery",
+      "timeScale": "weapon",
+      "seconds": 0.25
+    }
+  ],
+  "slots": [
+    {
+      "id": "$weapon",
+      "name": "全身",
+      "slot": "full",
+      "segments": [
+        {
+          "key": "$prepare",
+          "asset": "shan_martial",
+          "at": 0,
+          "duration": 0.6,
+          "from": 0,
+          "to": 0.3690909090909091
+        },
+        {
+          "key": "$recover",
+          "asset": "shan_martial",
+          "at": 0.6,
+          "duration": 0.25,
+          "from": 0.3690909090909091,
+          "to": 1
+        }
+      ]
+    }
+  ],
+  "tracks": [
+    {
+      "id": "$control",
+      "name": "释放与时序"
+    },
+    {
+      "id": "battle",
+      "name": "战斗效果"
+    },
+    {
+      "id": "fx",
+      "name": "特效"
+    }
+  ],
+  "notifies": [
+    {
+      "key": "$Telegraph",
+      "class": "Telegraph",
+      "at": 0,
+      "duration": 0.6,
+      "track": "$control",
+      "section": "windup"
+    },
+    {
+      "key": "$commit",
+      "track": "$control",
+      "class": "Commit",
+      "at": 0.6,
+      "section": "windup"
+    },
+    {
+      "key": "$release",
+      "track": "battle",
+      "class": "Effects",
+      "at": 0.6,
+      "section": "windup",
+      "payload": [
+        {
+          "key": "release-1",
+          "effect": {
+            "type": "revive",
+            "shape": {
+              "kind": "circle",
+              "radius": 20,
+              "at": "self"
+            },
+            "hpPct": 0.4
+          }
+        },
+        {
+          "key": "release-2",
+          "effect": {
+            "type": "status",
+            "status": "st.priest.vow",
+            "shape": {
+              "kind": "circle",
+              "radius": 20,
+              "at": "self"
+            },
+            "duration": 15
+          }
+        },
+        {
+          "key": "release-3",
+          "effect": {
+            "type": "status",
+            "status": "st.priest.compact",
+            "shape": {
+              "kind": "circle",
+              "radius": 20,
+              "at": "self"
+            }
+          }
+        },
+        {
+          "key": "release-4",
+          "effect": {
+            "type": "shield",
+            "shape": {
+              "kind": "circle",
+              "radius": 20,
+              "at": "self"
+            },
+            "duration": 15,
+            "amount": {
+              "power": 1.5
+            }
+          }
+        }
+      ]
+    },
+    {
+      "key": "$CancelWindow",
+      "class": "CancelWindow",
+      "at": 0.6833333333333333,
+      "duration": 0.16666666666666663,
+      "track": "$control",
+      "params": {
+        "by": "link",
+        "frames": 5
+      }
+    },
+    {
+      "key": "$CancelWindow_",
+      "class": "CancelWindow",
+      "at": 0.6333333333333333,
+      "duration": 0.21666666666666667,
+      "track": "$control",
+      "params": {
+        "by": "dodge",
+        "frames": 2
+      }
+    },
+    {
+      "key": "$InputBuffer",
+      "class": "InputBuffer",
+      "at": 0.6333333333333333,
+      "duration": 0.21666666666666667,
+      "track": "$control",
+      "params": {
+        "frames": 13
+      }
+    },
+    {
+      "key": "prepare",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0,
+      "fx": {
+        "asset": "charge",
+        "anchor": "weapon",
+        "trim": 0,
+        "speed": 1,
+        "yaw": 0,
+        "scale": 0.578,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.6,
+      "params": {
+        "trigger": "start"
+      }
+    },
+    {
+      "key": "release",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0.6,
+      "fx": {
+        "asset": "charge",
+        "anchor": "caster",
+        "trim": 0,
+        "speed": 1,
+        "yaw": 0,
+        "scale": 0.65,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.25,
+      "params": {
+        "trigger": "release"
+      }
+    },
+    {
+      "key": "settle",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0.6599999999999999,
+      "fx": {
+        "asset": "accent/holy",
+        "anchor": "caster",
+        "trim": 0,
+        "speed": 1,
+        "yaw": 0,
+        "scale": 1.562,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "params": {
+        "trigger": "release",
+        "lifetime": 0.672,
+        "delay": 0
+      }
+    }
+  ],
+  "look": {
+    "release": "hallow",
+    "impact": "spark",
+    "color": 14991200
+  },
+  "source": {
+    "family": "shots",
+    "key": "aurora",
+    "placement": "self"
+  }
 }

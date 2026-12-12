@@ -1,131 +1,226 @@
 {
-  "version": 1,
+  "version": 2,
   "id": "mech.083",
-  "windup": 1.8,
-  "recovery": 0.5,
-  "channel": {
-    "duration": 3,
-    "interval": 1
+  "defaults": {
+    "pattern": "MP-083",
+    "name": "Wearing Chorus",
+    "description": "Each party-wide pulse leaves a stack (10% damage taken, 12 s). End the source before the stacks pile up.",
+    "cooldown": 12,
+    "targeting": "enemy",
+    "range": 18,
+    "flows": [
+      {
+        "owner": "encounter",
+        "name": "Wearing Chorus · 事件响应",
+        "trigger": "encounter",
+        "steps": [
+          "mech.083"
+        ],
+        "window": 8
+      }
+    ]
   },
-  "visual": {
+  "length": 5.3,
+  "sections": [
+    {
+      "id": "windup",
+      "name": "起手",
+      "start": 0,
+      "tag": "windup",
+      "timeScale": "haste"
+    },
+    {
+      "id": "channel",
+      "name": "引导",
+      "start": 1.8,
+      "tag": "channel",
+      "timeScale": "haste",
+      "seconds": 3
+    },
+    {
+      "id": "recovery",
+      "name": "收招",
+      "start": 4.8,
+      "tag": "recovery",
+      "timeScale": "fixed",
+      "seconds": 0.5
+    }
+  ],
+  "slots": [],
+  "tracks": [
+    {
+      "id": "$control",
+      "name": "释放与时序"
+    },
+    {
+      "id": "battle",
+      "name": "战斗效果"
+    },
+    {
+      "id": "fx",
+      "name": "特效"
+    }
+  ],
+  "notifies": [
+    {
+      "key": "$Interruptible",
+      "class": "Interruptible",
+      "at": 0,
+      "duration": 4.8,
+      "track": "$control",
+      "params": {
+        "enabled": true
+      }
+    },
+    {
+      "key": "$Telegraph",
+      "class": "Telegraph",
+      "at": 0,
+      "duration": 1.8,
+      "track": "$control",
+      "section": "windup",
+      "telegraph": "none"
+    },
+    {
+      "key": "$commit",
+      "track": "$control",
+      "class": "Commit",
+      "at": 1.8,
+      "section": "windup"
+    },
+    {
+      "key": "$release",
+      "track": "battle",
+      "class": "Effects",
+      "at": 1.8,
+      "section": "windup",
+      "payload": []
+    },
+    {
+      "key": "$pulse",
+      "track": "battle",
+      "class": "Pulse",
+      "at": 1.8,
+      "section": "channel",
+      "duration": 3,
+      "params": {
+        "interval": 1
+      },
+      "payload": [
+        {
+          "key": "pulse-1",
+          "effect": {
+            "type": "damage",
+            "shape": {
+              "kind": "circle",
+              "radius": 30,
+              "at": "self"
+            },
+            "amount": {
+              "power": 0.5
+            },
+            "canCrit": false
+          }
+        },
+        {
+          "key": "pulse-2",
+          "effect": {
+            "type": "status",
+            "shape": {
+              "kind": "circle",
+              "radius": 30,
+              "at": "self"
+            },
+            "status": "st.mech.fray"
+          }
+        }
+      ]
+    },
+    {
+      "key": "prepare",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0,
+      "fx": {
+        "asset": "charge",
+        "anchor": "weapon",
+        "trim": 0,
+        "speed": 1,
+        "yaw": 0,
+        "scale": 0.673,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 1.8,
+      "params": {
+        "trigger": "start"
+      }
+    },
+    {
+      "key": "pulse",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0,
+      "on": {
+        "event": "pulse"
+      },
+      "fx": {
+        "asset": "burst",
+        "anchor": "target",
+        "trim": 0,
+        "speed": 1,
+        "yaw": 0,
+        "scale": 0.52,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.23,
+      "params": {
+        "trigger": "pulse"
+      }
+    },
+    {
+      "key": "contact",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0,
+      "on": {
+        "event": "hit"
+      },
+      "fx": {
+        "asset": "accent/physical",
+        "anchor": "target",
+        "trim": 0,
+        "speed": 1,
+        "yaw": 0,
+        "scale": 1.002,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.41,
+      "params": {
+        "trigger": "hit"
+      }
+    }
+  ],
+  "look": {
     "cast": "charge_glow",
     "anim": "channel",
     "release": "none",
     "impact": "shadow",
     "color": 12225224
   },
-  "source": null,
-  "events": [
-    {
-      "key": "pulse-1",
-      "phase": "pulse",
-      "at": 0,
-      "effect": {
-        "type": "damage",
-        "shape": {
-          "kind": "circle",
-          "radius": 30,
-          "at": "self"
-        },
-        "amount": {
-          "power": 0.5
-        },
-        "canCrit": false
-      }
-    },
-    {
-      "key": "pulse-2",
-      "phase": "pulse",
-      "at": 0,
-      "effect": {
-        "type": "status",
-        "shape": {
-          "kind": "circle",
-          "radius": 30,
-          "at": "self"
-        },
-        "status": "st.mech.fray"
-      }
-    }
-  ],
-  "clips": [
-    {
-      "key": "prepare",
-      "kind": "fx",
-      "asset": "charge",
-      "trigger": "start",
-      "anchor": "weapon",
-      "at": 0,
-      "duration": 1.8,
-      "trim": 0,
-      "speed": 1,
-      "yaw": 0,
-      "scale": 0.673,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    },
-    {
-      "key": "pulse",
-      "kind": "fx",
-      "asset": "burst",
-      "trigger": "pulse",
-      "anchor": "target",
-      "at": 0,
-      "duration": 0.23,
-      "trim": 0,
-      "speed": 1,
-      "yaw": 0,
-      "scale": 0.52,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    },
-    {
-      "key": "contact",
-      "kind": "fx",
-      "asset": "accent/physical",
-      "trigger": "hit",
-      "anchor": "target",
-      "at": 0,
-      "duration": 0.41,
-      "trim": 0,
-      "speed": 1,
-      "yaw": 0,
-      "scale": 1.002,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    }
-  ],
-  "rules": {
-    "pattern": "MP-083",
-    "name": "Wearing Chorus",
-    "description": "Each party-wide pulse leaves a stack (10% damage taken, 12 s). End the source before the stacks pile up.",
-    "telegraph": "none",
-    "cooldown": 12,
-    "interruptible": true
-  },
-  "targeting": "enemy",
-  "range": 18,
-  "flows": [
-    {
-      "owner": "encounter",
-      "name": "Wearing Chorus · 事件响应",
-      "trigger": "encounter",
-      "steps": [
-        "mech.083"
-      ],
-      "window": 8
-    }
-  ]
+  "source": null
 }

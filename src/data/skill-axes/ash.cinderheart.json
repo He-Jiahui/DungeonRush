@@ -1,157 +1,7 @@
 {
-  "version": 1,
+  "version": 2,
   "id": "ash.cinderheart",
-  "windup": 0.6,
-  "recovery": 0.3333333333333333,
-  "motion": {
-    "clip": "shan_h1",
-    "contact": 0.19826589595375724,
-    "windup": 36,
-    "recover": 20,
-    "link": 9,
-    "dodge": 4,
-    "buffer": 16
-  },
-  "visual": {
-    "cast": "fiend_brand",
-    "release": "cinder_cast",
-    "impact": "fire",
-    "anim": "cast_fwd",
-    "color": 16742954
-  },
-  "source": {
-    "family": "avatar",
-    "key": "fire",
-    "placement": "line"
-  },
-  "events": [
-    {
-      "key": "release-1",
-      "phase": "release",
-      "at": 0,
-      "effect": {
-        "type": "projectile",
-        "speed": 38,
-        "range": 26,
-        "radius": 0.6,
-        "visual": "brimstone",
-        "onHit": [
-          {
-            "type": "damage",
-            "shape": {
-              "kind": "target"
-            },
-            "amount": {
-              "power": 1.6
-            },
-            "school": "fire",
-            "stagger": 35,
-            "feel": "large"
-          },
-          {
-            "type": "detonate",
-            "shape": {
-              "kind": "target"
-            },
-            "refund": 15,
-            "bonus": [
-              {
-                "type": "damage",
-                "shape": {
-                  "kind": "target"
-                },
-                "amount": {
-                  "power": 1.2
-                },
-                "school": "fire",
-                "stagger": 30,
-                "feel": "large"
-              }
-            ]
-          }
-        ]
-      }
-    }
-  ],
-  "clips": [
-    {
-      "key": "prepare",
-      "kind": "fx",
-      "asset": "charge",
-      "trigger": "start",
-      "anchor": "weapon",
-      "at": 0.168,
-      "duration": 0.432,
-      "trim": 0,
-      "speed": 1,
-      "yaw": 0,
-      "scale": 0.4624,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    },
-    {
-      "key": "flight",
-      "kind": "fx",
-      "asset": "charge",
-      "trigger": "projectile",
-      "anchor": "projectile",
-      "at": 0,
-      "duration": 0.7175,
-      "trim": 0,
-      "speed": 1,
-      "yaw": 0,
-      "scale": 0.638,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    },
-    {
-      "key": "contact",
-      "kind": "fx",
-      "asset": "accent/fire",
-      "trigger": "hit",
-      "anchor": "target",
-      "at": 0,
-      "duration": 0.27,
-      "trim": 0,
-      "speed": 2.5185,
-      "yaw": 0,
-      "scale": 1.7843,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    },
-    {
-      "key": "afterglow",
-      "kind": "fx",
-      "asset": "ring",
-      "trigger": "hit",
-      "anchor": "target",
-      "at": 0.0833,
-      "duration": 0.2,
-      "trim": 0,
-      "speed": 1,
-      "yaw": 0,
-      "scale": 1.4129,
-      "offset": [
-        0,
-        -0.5,
-        0
-      ],
-      "blend": 0
-    }
-  ],
-  "rules": {
+  "defaults": {
     "name": "Cinderheart",
     "icon": "❤️‍🔥",
     "school": "fire",
@@ -162,28 +12,324 @@
     "description": "Charge for 0.6 s, then hurl a brimstone heart out to 26 m that follows your target: 160% power, and a primed enemy is detonated for another 120% power and refunds 15 Kindling. Costs 30 Kindling.",
     "cooldown": 7,
     "cost": 30,
-    "moveMult": 0.35,
-    "tracking": true,
-    "telegraph": "auto",
     "feel": "large",
     "tags": [
       "heavy",
       "ranged",
       "detonator",
       "charged"
+    ],
+    "targeting": "direction",
+    "range": 26,
+    "flows": [
+      {
+        "owner": "ashbinder.fiendleash",
+        "name": "烬心 · 进攻",
+        "trigger": "attack",
+        "steps": [
+          "ash.cinderheart"
+        ],
+        "window": 4
+      }
     ]
   },
-  "targeting": "direction",
-  "range": 26,
-  "flows": [
+  "length": 0.9333333333333333,
+  "sections": [
     {
-      "owner": "ashbinder.fiendleash",
-      "name": "烬心 · 进攻",
-      "trigger": "attack",
-      "steps": [
-        "ash.cinderheart"
-      ],
-      "window": 4
+      "id": "windup",
+      "name": "起手",
+      "start": 0,
+      "tag": "windup",
+      "timeScale": "haste"
+    },
+    {
+      "id": "recovery",
+      "name": "收招",
+      "start": 0.6,
+      "tag": "recovery",
+      "timeScale": "weapon",
+      "seconds": 0.3333333333333333
     }
-  ]
+  ],
+  "slots": [
+    {
+      "id": "$weapon",
+      "name": "全身",
+      "slot": "full",
+      "segments": [
+        {
+          "key": "$prepare",
+          "asset": "shan_h1",
+          "at": 0,
+          "duration": 0.6,
+          "from": 0,
+          "to": 0.19826589595375724
+        },
+        {
+          "key": "$recover",
+          "asset": "shan_h1",
+          "at": 0.6,
+          "duration": 0.3333333333333333,
+          "from": 0.19826589595375724,
+          "to": 1
+        }
+      ]
+    }
+  ],
+  "tracks": [
+    {
+      "id": "$control",
+      "name": "释放与时序"
+    },
+    {
+      "id": "battle",
+      "name": "战斗效果"
+    },
+    {
+      "id": "fx",
+      "name": "特效"
+    }
+  ],
+  "notifies": [
+    {
+      "key": "$MoveScale",
+      "class": "MoveScale",
+      "at": 0,
+      "duration": 0.6,
+      "track": "$control",
+      "params": {
+        "scale": 0.35
+      }
+    },
+    {
+      "key": "$Tracking",
+      "class": "Tracking",
+      "at": 0,
+      "duration": 0.6,
+      "track": "$control",
+      "params": {
+        "enabled": true,
+        "lock": 0.2
+      }
+    },
+    {
+      "key": "$Telegraph",
+      "class": "Telegraph",
+      "at": 0,
+      "duration": 0.6,
+      "track": "$control",
+      "section": "windup",
+      "telegraph": "auto"
+    },
+    {
+      "key": "$commit",
+      "track": "$control",
+      "class": "Commit",
+      "at": 0.6,
+      "section": "windup"
+    },
+    {
+      "key": "$release",
+      "track": "battle",
+      "class": "Effects",
+      "at": 0.6,
+      "section": "windup",
+      "payload": [
+        {
+          "key": "release-1",
+          "effect": {
+            "type": "projectile",
+            "speed": 38,
+            "range": 26,
+            "radius": 0.6,
+            "visual": "brimstone",
+            "onHit": [
+              {
+                "type": "damage",
+                "shape": {
+                  "kind": "target"
+                },
+                "amount": {
+                  "power": 1.6
+                },
+                "school": "fire",
+                "stagger": 35,
+                "feel": "large"
+              },
+              {
+                "type": "detonate",
+                "shape": {
+                  "kind": "target"
+                },
+                "refund": 15,
+                "bonus": [
+                  {
+                    "type": "damage",
+                    "shape": {
+                      "kind": "target"
+                    },
+                    "amount": {
+                      "power": 1.2
+                    },
+                    "school": "fire",
+                    "stagger": 30,
+                    "feel": "large"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "key": "$CancelWindow",
+      "class": "CancelWindow",
+      "at": 0.75,
+      "duration": 0.18333333333333335,
+      "track": "$control",
+      "params": {
+        "by": "link",
+        "frames": 9
+      }
+    },
+    {
+      "key": "$CancelWindow_",
+      "class": "CancelWindow",
+      "at": 0.6666666666666666,
+      "duration": 0.2666666666666667,
+      "track": "$control",
+      "params": {
+        "by": "dodge",
+        "frames": 4
+      }
+    },
+    {
+      "key": "$InputBuffer",
+      "class": "InputBuffer",
+      "at": 0.6666666666666667,
+      "duration": 0.26666666666666666,
+      "track": "$control",
+      "params": {
+        "frames": 16
+      }
+    },
+    {
+      "key": "prepare",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0.168,
+      "fx": {
+        "asset": "charge",
+        "anchor": "weapon",
+        "trim": 0,
+        "speed": 1,
+        "yaw": 0,
+        "scale": 0.4624,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.432,
+      "params": {
+        "trigger": "start"
+      }
+    },
+    {
+      "key": "flight",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0,
+      "on": {
+        "event": "projectile"
+      },
+      "fx": {
+        "asset": "charge",
+        "anchor": "projectile",
+        "trim": 0,
+        "speed": 1,
+        "yaw": 0,
+        "scale": 0.638,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.7175,
+      "params": {
+        "trigger": "projectile"
+      }
+    },
+    {
+      "key": "contact",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0,
+      "on": {
+        "event": "hit"
+      },
+      "fx": {
+        "asset": "accent/fire",
+        "anchor": "target",
+        "trim": 0,
+        "speed": 2.5185,
+        "yaw": 0,
+        "scale": 1.7843,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.27,
+      "params": {
+        "trigger": "hit"
+      }
+    },
+    {
+      "key": "afterglow",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0.0833,
+      "on": {
+        "event": "hit"
+      },
+      "fx": {
+        "asset": "ring",
+        "anchor": "target",
+        "trim": 0,
+        "speed": 1,
+        "yaw": 0,
+        "scale": 1.4129,
+        "offset": [
+          0,
+          -0.5,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.2,
+      "params": {
+        "trigger": "hit"
+      }
+    }
+  ],
+  "look": {
+    "cast": "fiend_brand",
+    "release": "cinder_cast",
+    "impact": "fire",
+    "anim": "cast_fwd",
+    "color": 16742954
+  },
+  "source": {
+    "family": "avatar",
+    "key": "fire",
+    "placement": "line"
+  }
 }

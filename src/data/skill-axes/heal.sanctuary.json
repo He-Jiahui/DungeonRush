@@ -1,147 +1,7 @@
 {
-  "version": 1,
+  "version": 2,
   "id": "heal.sanctuary",
-  "windup": 0.4,
-  "recovery": 0.25,
-  "motion": {
-    "clip": "raise",
-    "contact": 0.6,
-    "windup": 24,
-    "recover": 15,
-    "link": 8,
-    "dodge": 2,
-    "buffer": 13
-  },
-  "visual": {
-    "cast": "ground_rune",
-    "release": "heal_burst",
-    "impact": "heal",
-    "anim": "cast_up",
-    "color": 16771496
-  },
-  "source": {
-    "family": "ext",
-    "key": "aether",
-    "placement": "ground"
-  },
-  "events": [
-    {
-      "key": "release-1",
-      "phase": "release",
-      "at": 0,
-      "effect": {
-        "type": "zone",
-        "at": "aim",
-        "shape": {
-          "kind": "circle",
-          "radius": 4.5
-        },
-        "duration": 6,
-        "interval": 1,
-        "visual": "holy_ground",
-        "onTick": [
-          {
-            "type": "heal",
-            "shape": {
-              "kind": "target"
-            },
-            "amount": {
-              "power": 0.32
-            }
-          },
-          {
-            "type": "damage",
-            "shape": {
-              "kind": "target"
-            },
-            "amount": {
-              "power": 0.12
-            },
-            "school": "holy"
-          }
-        ]
-      }
-    }
-  ],
-  "clips": [
-    {
-      "key": "prepare",
-      "kind": "fx",
-      "asset": "ring",
-      "trigger": "start",
-      "anchor": "ground",
-      "at": 0,
-      "duration": 0.4,
-      "trim": 0,
-      "speed": 1,
-      "yaw": 0,
-      "scale": 0.742,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    },
-    {
-      "key": "release",
-      "kind": "fx",
-      "asset": "ring",
-      "trigger": "release",
-      "anchor": "ground",
-      "at": 0,
-      "duration": 0.25,
-      "trim": 0,
-      "speed": 1,
-      "yaw": 0,
-      "scale": 0.95,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    },
-    {
-      "key": "contact",
-      "kind": "fx",
-      "asset": "accent/holy",
-      "trigger": "hit",
-      "anchor": "target",
-      "at": 0,
-      "duration": 0.64,
-      "trim": 0,
-      "speed": 1,
-      "yaw": 0,
-      "scale": 0.823,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    },
-    {
-      "key": "afterglow",
-      "kind": "fx",
-      "asset": "ring",
-      "trigger": "hit",
-      "anchor": "target",
-      "at": 0.065,
-      "duration": 0.22,
-      "trim": 0,
-      "speed": 1,
-      "yaw": 0,
-      "scale": 1.071,
-      "offset": [
-        0,
-        -0.5,
-        0
-      ],
-      "blend": 0
-    }
-  ],
-  "rules": {
+  "defaults": {
     "name": "Gleaming Ground",
     "icon": "⭕",
     "school": "holy",
@@ -152,19 +12,283 @@
     "description": "Lay a 4.5 m circle of gleaming light at the aim point for 6 s: allies inside heal 32% power and enemies inside take 12% power every second. Costs 30 Glow.",
     "cooldown": 14,
     "cost": 30,
-    "telegraph": {
-      "kind": "circle",
-      "radius": 4.5,
-      "at": "aim"
-    },
     "feel": "small",
     "tags": [
       "heal",
       "aoe",
       "ground",
       "zone"
-    ]
+    ],
+    "targeting": "ground",
+    "range": 20
   },
-  "targeting": "ground",
-  "range": 20
+  "length": 0.65,
+  "sections": [
+    {
+      "id": "windup",
+      "name": "起手",
+      "start": 0,
+      "tag": "windup",
+      "timeScale": "haste"
+    },
+    {
+      "id": "recovery",
+      "name": "收招",
+      "start": 0.4,
+      "tag": "recovery",
+      "timeScale": "weapon",
+      "seconds": 0.25
+    }
+  ],
+  "slots": [
+    {
+      "id": "$weapon",
+      "name": "全身",
+      "slot": "full",
+      "segments": [
+        {
+          "key": "$prepare",
+          "asset": "raise",
+          "at": 0,
+          "duration": 0.4,
+          "from": 0,
+          "to": 0.6
+        },
+        {
+          "key": "$recover",
+          "asset": "raise",
+          "at": 0.4,
+          "duration": 0.25,
+          "from": 0.6,
+          "to": 1
+        }
+      ]
+    }
+  ],
+  "tracks": [
+    {
+      "id": "$control",
+      "name": "释放与时序"
+    },
+    {
+      "id": "battle",
+      "name": "战斗效果"
+    },
+    {
+      "id": "fx",
+      "name": "特效"
+    }
+  ],
+  "notifies": [
+    {
+      "key": "$Telegraph",
+      "class": "Telegraph",
+      "at": 0,
+      "duration": 0.4,
+      "track": "$control",
+      "section": "windup",
+      "telegraph": {
+        "kind": "circle",
+        "radius": 4.5,
+        "at": "aim"
+      }
+    },
+    {
+      "key": "$commit",
+      "track": "$control",
+      "class": "Commit",
+      "at": 0.4,
+      "section": "windup"
+    },
+    {
+      "key": "$release",
+      "track": "battle",
+      "class": "Effects",
+      "at": 0.4,
+      "section": "windup",
+      "payload": [
+        {
+          "key": "release-1",
+          "effect": {
+            "type": "zone",
+            "at": "aim",
+            "shape": {
+              "kind": "circle",
+              "radius": 4.5
+            },
+            "duration": 6,
+            "interval": 1,
+            "visual": "holy_ground",
+            "onTick": [
+              {
+                "type": "heal",
+                "shape": {
+                  "kind": "target"
+                },
+                "amount": {
+                  "power": 0.32
+                }
+              },
+              {
+                "type": "damage",
+                "shape": {
+                  "kind": "target"
+                },
+                "amount": {
+                  "power": 0.12
+                },
+                "school": "holy"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "key": "$CancelWindow",
+      "class": "CancelWindow",
+      "at": 0.5333333333333333,
+      "duration": 0.1166666666666667,
+      "track": "$control",
+      "params": {
+        "by": "link",
+        "frames": 8
+      }
+    },
+    {
+      "key": "$CancelWindow_",
+      "class": "CancelWindow",
+      "at": 0.43333333333333335,
+      "duration": 0.21666666666666667,
+      "track": "$control",
+      "params": {
+        "by": "dodge",
+        "frames": 2
+      }
+    },
+    {
+      "key": "$InputBuffer",
+      "class": "InputBuffer",
+      "at": 0.43333333333333335,
+      "duration": 0.21666666666666667,
+      "track": "$control",
+      "params": {
+        "frames": 13
+      }
+    },
+    {
+      "key": "prepare",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0,
+      "fx": {
+        "asset": "ring",
+        "anchor": "ground",
+        "trim": 0,
+        "speed": 1,
+        "yaw": 0,
+        "scale": 0.742,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.4,
+      "params": {
+        "trigger": "start"
+      }
+    },
+    {
+      "key": "release",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0.4,
+      "fx": {
+        "asset": "ring",
+        "anchor": "ground",
+        "trim": 0,
+        "speed": 1,
+        "yaw": 0,
+        "scale": 0.95,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.25,
+      "params": {
+        "trigger": "release"
+      }
+    },
+    {
+      "key": "contact",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0,
+      "on": {
+        "event": "hit"
+      },
+      "fx": {
+        "asset": "accent/holy",
+        "anchor": "target",
+        "trim": 0,
+        "speed": 1,
+        "yaw": 0,
+        "scale": 0.823,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.64,
+      "params": {
+        "trigger": "hit"
+      }
+    },
+    {
+      "key": "afterglow",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0.065,
+      "on": {
+        "event": "hit"
+      },
+      "fx": {
+        "asset": "ring",
+        "anchor": "target",
+        "trim": 0,
+        "speed": 1,
+        "yaw": 0,
+        "scale": 1.071,
+        "offset": [
+          0,
+          -0.5,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.22,
+      "params": {
+        "trigger": "hit"
+      }
+    }
+  ],
+  "look": {
+    "cast": "ground_rune",
+    "release": "heal_burst",
+    "impact": "heal",
+    "anim": "cast_up",
+    "color": 16771496
+  },
+  "source": {
+    "family": "ext",
+    "key": "aether",
+    "placement": "ground"
+  }
 }

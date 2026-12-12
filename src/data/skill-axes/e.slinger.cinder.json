@@ -1,127 +1,209 @@
 {
-  "version": 1,
+  "version": 2,
   "id": "e.slinger.cinder",
-  "windup": 0.55,
-  "recovery": 0.5,
-  "visual": {
+  "defaults": {
+    "name": "Cinder Sling",
+    "description": "Whips a glowing clinker at a target.",
+    "school": "fire",
+    "cooldown": 0,
+    "tags": [
+      "basic",
+      "ranged"
+    ],
+    "sfx": "enemy_throw",
+    "targeting": "enemy",
+    "range": 15,
+    "flows": [
+      {
+        "owner": "mob.ember.slinger",
+        "name": "投掷炉渣 · 衔接",
+        "trigger": "attack",
+        "steps": [
+          "e.slinger.cinder",
+          "e.slinger.firepot"
+        ],
+        "window": 4
+      }
+    ]
+  },
+  "length": 1.05,
+  "sections": [
+    {
+      "id": "windup",
+      "name": "起手",
+      "start": 0,
+      "tag": "windup",
+      "timeScale": "haste"
+    },
+    {
+      "id": "recovery",
+      "name": "收招",
+      "start": 0.55,
+      "tag": "recovery",
+      "timeScale": "fixed",
+      "seconds": 0.5
+    }
+  ],
+  "slots": [],
+  "tracks": [
+    {
+      "id": "$control",
+      "name": "释放与时序"
+    },
+    {
+      "id": "battle",
+      "name": "战斗效果"
+    },
+    {
+      "id": "fx",
+      "name": "特效"
+    }
+  ],
+  "notifies": [
+    {
+      "key": "$Tracking",
+      "class": "Tracking",
+      "at": 0,
+      "duration": 0.55,
+      "track": "$control",
+      "params": {
+        "enabled": true,
+        "lock": 0.2
+      }
+    },
+    {
+      "key": "$Telegraph",
+      "class": "Telegraph",
+      "at": 0,
+      "duration": 0.55,
+      "track": "$control",
+      "section": "windup",
+      "telegraph": "none"
+    },
+    {
+      "key": "$commit",
+      "track": "$control",
+      "class": "Commit",
+      "at": 0.55,
+      "section": "windup"
+    },
+    {
+      "key": "$release",
+      "track": "battle",
+      "class": "Effects",
+      "at": 0.55,
+      "section": "windup",
+      "payload": [
+        {
+          "key": "release-1",
+          "effect": {
+            "type": "projectile",
+            "speed": 18,
+            "range": 17,
+            "radius": 0.35,
+            "visual": "shard",
+            "onHit": [
+              {
+                "type": "damage",
+                "shape": {
+                  "kind": "target"
+                },
+                "amount": {
+                  "power": 0.9
+                },
+                "school": "fire",
+                "feel": "small"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "key": "prepare",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0,
+      "fx": {
+        "asset": "charge",
+        "anchor": "weapon",
+        "trim": 0,
+        "speed": 1,
+        "yaw": 0,
+        "scale": 0.574,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.55,
+      "params": {
+        "trigger": "start"
+      }
+    },
+    {
+      "key": "flight",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0,
+      "on": {
+        "event": "projectile"
+      },
+      "fx": {
+        "asset": "charge",
+        "anchor": "projectile",
+        "trim": 0,
+        "speed": 1,
+        "yaw": 0,
+        "scale": 0.55,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.36,
+      "params": {
+        "trigger": "projectile"
+      }
+    },
+    {
+      "key": "contact",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0,
+      "on": {
+        "event": "hit"
+      },
+      "fx": {
+        "asset": "accent/fire",
+        "anchor": "target",
+        "trim": 0,
+        "speed": 1.12,
+        "yaw": 0,
+        "scale": 0.862,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.612,
+      "params": {
+        "trigger": "hit"
+      }
+    }
+  ],
+  "look": {
     "cast": "charge_glow",
     "release": "none",
     "impact": "fire",
     "anim": "shoot",
     "color": 15620386
   },
-  "source": null,
-  "events": [
-    {
-      "key": "release-1",
-      "phase": "release",
-      "at": 0,
-      "effect": {
-        "type": "projectile",
-        "speed": 18,
-        "range": 17,
-        "radius": 0.35,
-        "visual": "shard",
-        "onHit": [
-          {
-            "type": "damage",
-            "shape": {
-              "kind": "target"
-            },
-            "amount": {
-              "power": 0.9
-            },
-            "school": "fire",
-            "feel": "small"
-          }
-        ]
-      }
-    }
-  ],
-  "clips": [
-    {
-      "key": "prepare",
-      "kind": "fx",
-      "asset": "charge",
-      "trigger": "start",
-      "anchor": "weapon",
-      "at": 0,
-      "duration": 0.55,
-      "trim": 0,
-      "speed": 1,
-      "yaw": 0,
-      "scale": 0.574,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    },
-    {
-      "key": "flight",
-      "kind": "fx",
-      "asset": "charge",
-      "trigger": "projectile",
-      "anchor": "projectile",
-      "at": 0,
-      "duration": 0.36,
-      "trim": 0,
-      "speed": 1,
-      "yaw": 0,
-      "scale": 0.55,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    },
-    {
-      "key": "contact",
-      "kind": "fx",
-      "asset": "accent/fire",
-      "trigger": "hit",
-      "anchor": "target",
-      "at": 0,
-      "duration": 0.612,
-      "trim": 0,
-      "speed": 1.12,
-      "yaw": 0,
-      "scale": 0.862,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    }
-  ],
-  "rules": {
-    "name": "Cinder Sling",
-    "description": "Whips a glowing clinker at a target.",
-    "school": "fire",
-    "cooldown": 0,
-    "tracking": true,
-    "telegraph": "none",
-    "tags": [
-      "basic",
-      "ranged"
-    ],
-    "sfx": "enemy_throw"
-  },
-  "targeting": "enemy",
-  "range": 15,
-  "flows": [
-    {
-      "owner": "mob.ember.slinger",
-      "name": "投掷炉渣 · 衔接",
-      "trigger": "attack",
-      "steps": [
-        "e.slinger.cinder",
-        "e.slinger.firepot"
-      ],
-      "window": 4
-    }
-  ]
+  "source": null
 }

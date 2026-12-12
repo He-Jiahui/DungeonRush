@@ -1,118 +1,7 @@
 {
-  "version": 1,
+  "version": 2,
   "id": "e.crusher.quake",
-  "windup": 1.5,
-  "recovery": 1,
-  "visual": {
-    "cast": "ground_rune",
-    "release": "shockwave",
-    "impact": "burst",
-    "anim": "slam",
-    "color": 16757575
-  },
-  "source": null,
-  "events": [
-    {
-      "key": "release-1",
-      "phase": "release",
-      "at": 0,
-      "effect": {
-        "type": "damage",
-        "shape": {
-          "plane": "ground",
-          "kind": "ring",
-          "inner": 2.2,
-          "outer": 7.5
-        },
-        "amount": {
-          "power": 2.2
-        },
-        "school": "physical",
-        "knockback": 2,
-        "stagger": 20,
-        "feel": "large"
-      }
-    }
-  ],
-  "clips": [
-    {
-      "key": "prepare",
-      "kind": "fx",
-      "asset": "charge",
-      "trigger": "start",
-      "anchor": "weapon",
-      "at": 0,
-      "duration": 1.5,
-      "trim": 0,
-      "speed": 1,
-      "yaw": 0,
-      "scale": 0.558,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    },
-    {
-      "key": "release",
-      "kind": "fx",
-      "asset": "charge",
-      "trigger": "release",
-      "anchor": "caster",
-      "at": 0,
-      "duration": 0.38,
-      "trim": 0,
-      "speed": 1,
-      "yaw": 0,
-      "scale": 0.65,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    },
-    {
-      "key": "contact",
-      "kind": "fx",
-      "asset": "accent/physical",
-      "trigger": "hit",
-      "anchor": "target",
-      "at": 0,
-      "duration": 0.43,
-      "trim": 0,
-      "speed": 1,
-      "yaw": 0,
-      "scale": 1.203,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    },
-    {
-      "key": "afterglow",
-      "kind": "fx",
-      "asset": "ring",
-      "trigger": "hit",
-      "anchor": "target",
-      "at": 0.1,
-      "duration": 0.3,
-      "trim": 0,
-      "speed": 1,
-      "yaw": 0,
-      "scale": 1.563,
-      "offset": [
-        0,
-        -0.5,
-        0
-      ],
-      "blend": 0
-    }
-  ],
-  "rules": {
+  "defaults": {
     "name": "Bellows Pound",
     "description": "Pounds the floor; a shockwave ring rolls outward. Hug the crusher or get well clear.",
     "school": "physical",
@@ -122,8 +11,196 @@
     ],
     "sfx": "enemy_quake",
     "feel": "large",
-    "pattern": "MP-011"
+    "pattern": "MP-011",
+    "targeting": "none",
+    "range": 6
   },
-  "targeting": "none",
-  "range": 6
+  "length": 2.5,
+  "sections": [
+    {
+      "id": "windup",
+      "name": "起手",
+      "start": 0,
+      "tag": "windup",
+      "timeScale": "haste"
+    },
+    {
+      "id": "recovery",
+      "name": "收招",
+      "start": 1.5,
+      "tag": "recovery",
+      "timeScale": "fixed",
+      "seconds": 1
+    }
+  ],
+  "slots": [],
+  "tracks": [
+    {
+      "id": "$control",
+      "name": "释放与时序"
+    },
+    {
+      "id": "battle",
+      "name": "战斗效果"
+    },
+    {
+      "id": "fx",
+      "name": "特效"
+    }
+  ],
+  "notifies": [
+    {
+      "key": "$Telegraph",
+      "class": "Telegraph",
+      "at": 0,
+      "duration": 1.5,
+      "track": "$control",
+      "section": "windup"
+    },
+    {
+      "key": "$commit",
+      "track": "$control",
+      "class": "Commit",
+      "at": 1.5,
+      "section": "windup"
+    },
+    {
+      "key": "$release",
+      "track": "battle",
+      "class": "Effects",
+      "at": 1.5,
+      "section": "windup",
+      "payload": [
+        {
+          "key": "release-1",
+          "effect": {
+            "type": "damage",
+            "shape": {
+              "plane": "ground",
+              "kind": "ring",
+              "inner": 2.2,
+              "outer": 7.5
+            },
+            "amount": {
+              "power": 2.2
+            },
+            "school": "physical",
+            "knockback": 2,
+            "stagger": 20,
+            "feel": "large"
+          }
+        }
+      ]
+    },
+    {
+      "key": "prepare",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0,
+      "fx": {
+        "asset": "charge",
+        "anchor": "weapon",
+        "trim": 0,
+        "speed": 1,
+        "yaw": 0,
+        "scale": 0.558,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 1.5,
+      "params": {
+        "trigger": "start"
+      }
+    },
+    {
+      "key": "release",
+      "class": "Fx",
+      "track": "fx",
+      "at": 1.5,
+      "fx": {
+        "asset": "charge",
+        "anchor": "caster",
+        "trim": 0,
+        "speed": 1,
+        "yaw": 0,
+        "scale": 0.65,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.38,
+      "params": {
+        "trigger": "release"
+      }
+    },
+    {
+      "key": "contact",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0,
+      "on": {
+        "event": "hit"
+      },
+      "fx": {
+        "asset": "accent/physical",
+        "anchor": "target",
+        "trim": 0,
+        "speed": 1,
+        "yaw": 0,
+        "scale": 1.203,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.43,
+      "params": {
+        "trigger": "hit"
+      }
+    },
+    {
+      "key": "afterglow",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0.1,
+      "on": {
+        "event": "hit"
+      },
+      "fx": {
+        "asset": "ring",
+        "anchor": "target",
+        "trim": 0,
+        "speed": 1,
+        "yaw": 0,
+        "scale": 1.563,
+        "offset": [
+          0,
+          -0.5,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.3,
+      "params": {
+        "trigger": "hit"
+      }
+    }
+  ],
+  "look": {
+    "cast": "ground_rune",
+    "release": "shockwave",
+    "impact": "burst",
+    "anim": "slam",
+    "color": 16757575
+  },
+  "source": null
 }

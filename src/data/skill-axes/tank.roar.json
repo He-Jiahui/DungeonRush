@@ -1,130 +1,7 @@
 {
-  "version": 1,
+  "version": 2,
   "id": "tank.roar",
-  "windup": 0.1,
-  "recovery": 0.3,
-  "motion": {
-    "clip": "jian_h1",
-    "contact": 0.1762295081967213,
-    "windup": 6,
-    "recover": 18,
-    "link": 8,
-    "dodge": 0,
-    "buffer": 13
-  },
-  "visual": {
-    "release": "roar",
-    "impact": "spark",
-    "anim": "roar",
-    "color": 6000598
-  },
-  "source": {
-    "family": "shots",
-    "key": "chrono",
-    "placement": "self"
-  },
-  "events": [
-    {
-      "key": "release-1",
-      "phase": "release",
-      "at": 0,
-      "effect": {
-        "type": "taunt",
-        "shape": {
-          "kind": "circle",
-          "radius": 9
-        },
-        "duration": 4
-      }
-    },
-    {
-      "key": "release-2",
-      "phase": "release",
-      "at": 0,
-      "effect": {
-        "type": "damage",
-        "shape": {
-          "kind": "circle",
-          "radius": 9
-        },
-        "amount": {
-          "power": 0.25
-        },
-        "threatMult": 3,
-        "feel": "small"
-      }
-    },
-    {
-      "key": "release-3",
-      "phase": "release",
-      "at": 0,
-      "effect": {
-        "type": "status",
-        "affects": "self",
-        "status": "st.resolute"
-      }
-    }
-  ],
-  "clips": [
-    {
-      "key": "prepare",
-      "kind": "fx",
-      "asset": "charge",
-      "trigger": "start",
-      "anchor": "weapon",
-      "at": 0,
-      "duration": 0.1,
-      "trim": 0,
-      "speed": 1,
-      "yaw": 0,
-      "scale": 0.538,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    },
-    {
-      "key": "release",
-      "kind": "fx",
-      "asset": "charge",
-      "trigger": "release",
-      "anchor": "caster",
-      "at": 0,
-      "duration": 0.3,
-      "trim": 0,
-      "speed": 1,
-      "yaw": 0,
-      "scale": 0.65,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    },
-    {
-      "key": "contact",
-      "kind": "fx",
-      "asset": "accent/physical",
-      "trigger": "hit",
-      "anchor": "target",
-      "at": 0,
-      "duration": 0.41,
-      "trim": 0,
-      "speed": 1,
-      "yaw": 0,
-      "scale": 1.142,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    }
-  ],
-  "rules": {
+  "defaults": {
     "name": "Iron Bellow",
     "icon": "📯",
     "school": "physical",
@@ -141,20 +18,255 @@
       "taunt",
       "aoe",
       "threat"
+    ],
+    "targeting": "none",
+    "range": 9,
+    "flows": [
+      {
+        "owner": "tank.bulwark",
+        "name": "钢铁战吼 · 进攻",
+        "trigger": "attack",
+        "steps": [
+          "tank.roar",
+          "tank.slam"
+        ],
+        "window": 4
+      }
     ]
   },
-  "targeting": "none",
-  "range": 9,
-  "flows": [
+  "length": 0.4,
+  "sections": [
     {
-      "owner": "tank.bulwark",
-      "name": "钢铁战吼 · 进攻",
-      "trigger": "attack",
-      "steps": [
-        "tank.roar",
-        "tank.slam"
-      ],
-      "window": 4
+      "id": "windup",
+      "name": "起手",
+      "start": 0,
+      "tag": "windup",
+      "timeScale": "haste"
+    },
+    {
+      "id": "recovery",
+      "name": "收招",
+      "start": 0.1,
+      "tag": "recovery",
+      "timeScale": "weapon",
+      "seconds": 0.3
     }
-  ]
+  ],
+  "slots": [
+    {
+      "id": "$weapon",
+      "name": "全身",
+      "slot": "full",
+      "segments": [
+        {
+          "key": "$prepare",
+          "asset": "jian_h1",
+          "at": 0,
+          "duration": 0.1,
+          "from": 0,
+          "to": 0.1762295081967213
+        },
+        {
+          "key": "$recover",
+          "asset": "jian_h1",
+          "at": 0.1,
+          "duration": 0.3,
+          "from": 0.1762295081967213,
+          "to": 1
+        }
+      ]
+    }
+  ],
+  "tracks": [
+    {
+      "id": "$control",
+      "name": "释放与时序"
+    },
+    {
+      "id": "battle",
+      "name": "战斗效果"
+    },
+    {
+      "id": "fx",
+      "name": "特效"
+    }
+  ],
+  "notifies": [
+    {
+      "key": "$Telegraph",
+      "class": "Telegraph",
+      "at": 0,
+      "duration": 0.1,
+      "track": "$control",
+      "section": "windup"
+    },
+    {
+      "key": "$commit",
+      "track": "$control",
+      "class": "Commit",
+      "at": 0.1,
+      "section": "windup"
+    },
+    {
+      "key": "$release",
+      "track": "battle",
+      "class": "Effects",
+      "at": 0.1,
+      "section": "windup",
+      "payload": [
+        {
+          "key": "release-1",
+          "effect": {
+            "type": "taunt",
+            "shape": {
+              "kind": "circle",
+              "radius": 9
+            },
+            "duration": 4
+          }
+        },
+        {
+          "key": "release-2",
+          "effect": {
+            "type": "damage",
+            "shape": {
+              "kind": "circle",
+              "radius": 9
+            },
+            "amount": {
+              "power": 0.25
+            },
+            "threatMult": 3,
+            "feel": "small"
+          }
+        },
+        {
+          "key": "release-3",
+          "effect": {
+            "type": "status",
+            "affects": "self",
+            "status": "st.resolute"
+          }
+        }
+      ]
+    },
+    {
+      "key": "$CancelWindow",
+      "class": "CancelWindow",
+      "at": 0.23333333333333334,
+      "duration": 0.16666666666666669,
+      "track": "$control",
+      "params": {
+        "by": "link",
+        "frames": 8
+      }
+    },
+    {
+      "key": "$CancelWindow_",
+      "class": "CancelWindow",
+      "at": 0.1,
+      "duration": 0.30000000000000004,
+      "track": "$control",
+      "params": {
+        "by": "dodge",
+        "frames": 0
+      }
+    },
+    {
+      "key": "$InputBuffer",
+      "class": "InputBuffer",
+      "at": 0.18333333333333335,
+      "duration": 0.21666666666666667,
+      "track": "$control",
+      "params": {
+        "frames": 13
+      }
+    },
+    {
+      "key": "prepare",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0,
+      "fx": {
+        "asset": "charge",
+        "anchor": "weapon",
+        "trim": 0,
+        "speed": 1,
+        "yaw": 0,
+        "scale": 0.538,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.1,
+      "params": {
+        "trigger": "start"
+      }
+    },
+    {
+      "key": "release",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0.1,
+      "fx": {
+        "asset": "charge",
+        "anchor": "caster",
+        "trim": 0,
+        "speed": 1,
+        "yaw": 0,
+        "scale": 0.65,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.3,
+      "params": {
+        "trigger": "release"
+      }
+    },
+    {
+      "key": "contact",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0,
+      "on": {
+        "event": "hit"
+      },
+      "fx": {
+        "asset": "accent/physical",
+        "anchor": "target",
+        "trim": 0,
+        "speed": 1,
+        "yaw": 0,
+        "scale": 1.142,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.41,
+      "params": {
+        "trigger": "hit"
+      }
+    }
+  ],
+  "look": {
+    "release": "roar",
+    "impact": "spark",
+    "anim": "roar",
+    "color": 6000598
+  },
+  "source": {
+    "family": "shots",
+    "key": "chrono",
+    "placement": "self"
+  }
 }

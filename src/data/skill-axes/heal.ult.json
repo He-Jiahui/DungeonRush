@@ -1,153 +1,7 @@
 {
-  "version": 1,
+  "version": 2,
   "id": "heal.ult",
-  "windup": 0.8,
-  "recovery": 0.43333333333333335,
-  "motion": {
-    "clip": "raise",
-    "contact": 0.6,
-    "windup": 48,
-    "recover": 26,
-    "link": 13,
-    "dodge": 3,
-    "buffer": 16
-  },
-  "visual": {
-    "cast": "ground_rune",
-    "release": "nova",
-    "impact": "heal",
-    "anim": "cast_up",
-    "color": 16774872
-  },
-  "source": {
-    "family": "shots",
-    "key": "aurora",
-    "placement": "self"
-  },
-  "events": [
-    {
-      "key": "release-1",
-      "phase": "release",
-      "at": 0,
-      "effect": {
-        "type": "revive",
-        "shape": {
-          "kind": "circle",
-          "radius": 20
-        },
-        "hpPct": 0.5
-      }
-    },
-    {
-      "key": "release-2",
-      "phase": "release",
-      "at": 0,
-      "effect": {
-        "type": "heal",
-        "shape": {
-          "kind": "circle",
-          "radius": 20
-        },
-        "amount": {
-          "power": 2.5
-        },
-        "feel": "large"
-      }
-    },
-    {
-      "key": "release-3",
-      "phase": "release",
-      "at": 0,
-      "effect": {
-        "type": "status",
-        "shape": {
-          "kind": "circle",
-          "radius": 20
-        },
-        "affects": "allies",
-        "status": "st.dawnlit"
-      }
-    }
-  ],
-  "clips": [
-    {
-      "key": "prepare",
-      "kind": "fx",
-      "asset": "charge",
-      "trigger": "start",
-      "anchor": "weapon",
-      "at": 0.128,
-      "duration": 0.672,
-      "trim": 0,
-      "speed": 1,
-      "yaw": 0,
-      "scale": 0.4514,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    },
-    {
-      "key": "release",
-      "kind": "fx",
-      "asset": "ring",
-      "trigger": "release",
-      "anchor": "caster",
-      "at": 0,
-      "duration": 0.23,
-      "trim": 0,
-      "speed": 1,
-      "yaw": 0,
-      "scale": 0.65,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    },
-    {
-      "key": "contact",
-      "kind": "fx",
-      "asset": "accent/mend",
-      "trigger": "hit",
-      "anchor": "target",
-      "at": 0,
-      "duration": 0.44,
-      "trim": 0,
-      "speed": 1.7045,
-      "yaw": 0,
-      "scale": 1.3727,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    },
-    {
-      "key": "afterglow",
-      "kind": "fx",
-      "asset": "ring",
-      "trigger": "hit",
-      "anchor": "target",
-      "at": 0.0833,
-      "duration": 0.2,
-      "trim": 0,
-      "speed": 1,
-      "yaw": 0,
-      "scale": 1.5506,
-      "offset": [
-        0,
-        -0.5,
-        0
-      ],
-      "blend": 0
-    }
-  ],
-  "rules": {
+  "defaults": {
     "name": "Dawn Chorus",
     "icon": "🌅",
     "school": "holy",
@@ -158,15 +12,290 @@
     ],
     "description": "Sing up the dawn: every fallen ally within 20 m rises with 50% health, all allies within 20 m heal for 250% power and gain Dawnlit (healing over time, +15% move speed for 8 s).",
     "cooldown": 90,
-    "moveMult": 0.3,
     "feel": "large",
     "tags": [
       "ultimate",
       "heal",
       "revive",
       "aoe"
-    ]
+    ],
+    "targeting": "none",
+    "range": 20
   },
-  "targeting": "none",
-  "range": 20
+  "length": 1.2333333333333334,
+  "sections": [
+    {
+      "id": "windup",
+      "name": "起手",
+      "start": 0,
+      "tag": "windup",
+      "timeScale": "haste"
+    },
+    {
+      "id": "recovery",
+      "name": "收招",
+      "start": 0.8,
+      "tag": "recovery",
+      "timeScale": "weapon",
+      "seconds": 0.43333333333333335
+    }
+  ],
+  "slots": [
+    {
+      "id": "$weapon",
+      "name": "全身",
+      "slot": "full",
+      "segments": [
+        {
+          "key": "$prepare",
+          "asset": "raise",
+          "at": 0,
+          "duration": 0.8,
+          "from": 0,
+          "to": 0.6
+        },
+        {
+          "key": "$recover",
+          "asset": "raise",
+          "at": 0.8,
+          "duration": 0.43333333333333335,
+          "from": 0.6,
+          "to": 1
+        }
+      ]
+    }
+  ],
+  "tracks": [
+    {
+      "id": "$control",
+      "name": "释放与时序"
+    },
+    {
+      "id": "battle",
+      "name": "战斗效果"
+    },
+    {
+      "id": "fx",
+      "name": "特效"
+    }
+  ],
+  "notifies": [
+    {
+      "key": "$MoveScale",
+      "class": "MoveScale",
+      "at": 0,
+      "duration": 0.8,
+      "track": "$control",
+      "params": {
+        "scale": 0.3
+      }
+    },
+    {
+      "key": "$Telegraph",
+      "class": "Telegraph",
+      "at": 0,
+      "duration": 0.8,
+      "track": "$control",
+      "section": "windup"
+    },
+    {
+      "key": "$commit",
+      "track": "$control",
+      "class": "Commit",
+      "at": 0.8,
+      "section": "windup"
+    },
+    {
+      "key": "$release",
+      "track": "battle",
+      "class": "Effects",
+      "at": 0.8,
+      "section": "windup",
+      "payload": [
+        {
+          "key": "release-1",
+          "effect": {
+            "type": "revive",
+            "shape": {
+              "kind": "circle",
+              "radius": 20
+            },
+            "hpPct": 0.5
+          }
+        },
+        {
+          "key": "release-2",
+          "effect": {
+            "type": "heal",
+            "shape": {
+              "kind": "circle",
+              "radius": 20
+            },
+            "amount": {
+              "power": 2.5
+            },
+            "feel": "large"
+          }
+        },
+        {
+          "key": "release-3",
+          "effect": {
+            "type": "status",
+            "shape": {
+              "kind": "circle",
+              "radius": 20
+            },
+            "affects": "allies",
+            "status": "st.dawnlit"
+          }
+        }
+      ]
+    },
+    {
+      "key": "$CancelWindow",
+      "class": "CancelWindow",
+      "at": 1.0166666666666666,
+      "duration": 0.21666666666666679,
+      "track": "$control",
+      "params": {
+        "by": "link",
+        "frames": 13
+      }
+    },
+    {
+      "key": "$CancelWindow_",
+      "class": "CancelWindow",
+      "at": 0.8500000000000001,
+      "duration": 0.3833333333333333,
+      "track": "$control",
+      "params": {
+        "by": "dodge",
+        "frames": 3
+      }
+    },
+    {
+      "key": "$InputBuffer",
+      "class": "InputBuffer",
+      "at": 0.9666666666666668,
+      "duration": 0.26666666666666666,
+      "track": "$control",
+      "params": {
+        "frames": 16
+      }
+    },
+    {
+      "key": "prepare",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0.128,
+      "fx": {
+        "asset": "charge",
+        "anchor": "weapon",
+        "trim": 0,
+        "speed": 1,
+        "yaw": 0,
+        "scale": 0.4514,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.672,
+      "params": {
+        "trigger": "start"
+      }
+    },
+    {
+      "key": "release",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0.8,
+      "fx": {
+        "asset": "ring",
+        "anchor": "caster",
+        "trim": 0,
+        "speed": 1,
+        "yaw": 0,
+        "scale": 0.65,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.23,
+      "params": {
+        "trigger": "release"
+      }
+    },
+    {
+      "key": "contact",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0,
+      "on": {
+        "event": "hit"
+      },
+      "fx": {
+        "asset": "accent/mend",
+        "anchor": "target",
+        "trim": 0,
+        "speed": 1.7045,
+        "yaw": 0,
+        "scale": 1.3727,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.44,
+      "params": {
+        "trigger": "hit"
+      }
+    },
+    {
+      "key": "afterglow",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0.0833,
+      "on": {
+        "event": "hit"
+      },
+      "fx": {
+        "asset": "ring",
+        "anchor": "target",
+        "trim": 0,
+        "speed": 1,
+        "yaw": 0,
+        "scale": 1.5506,
+        "offset": [
+          0,
+          -0.5,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.2,
+      "params": {
+        "trigger": "hit"
+      }
+    }
+  ],
+  "look": {
+    "cast": "ground_rune",
+    "release": "nova",
+    "impact": "heal",
+    "anim": "cast_up",
+    "color": 16774872
+  },
+  "source": {
+    "family": "shots",
+    "key": "aurora",
+    "placement": "self"
+  }
 }

@@ -1,96 +1,7 @@
 {
-  "version": 1,
+  "version": 2,
   "id": "mask.tf.leap",
-  "windup": 0,
-  "recovery": 0.25,
-  "motion": {
-    "clip": "dashF",
-    "contact": 0,
-    "windup": 0,
-    "recover": 15,
-    "link": 8,
-    "dodge": 2,
-    "buffer": 13
-  },
-  "visual": {
-    "release": "slash_arc",
-    "impact": "spark",
-    "color": 8699218
-  },
-  "source": {
-    "family": "avatar",
-    "key": "fire",
-    "placement": "line"
-  },
-  "events": [
-    {
-      "key": "release-1",
-      "phase": "release",
-      "at": 0,
-      "effect": {
-        "type": "dash",
-        "distance": 7,
-        "direction": "aim",
-        "through": true,
-        "iframes": true,
-        "duration": 0.18,
-        "onArrive": [
-          {
-            "type": "damage",
-            "shape": {
-              "kind": "circle",
-              "radius": 2.5,
-              "at": "self"
-            },
-            "amount": {
-              "power": 0.25
-            }
-          }
-        ]
-      }
-    }
-  ],
-  "clips": [
-    {
-      "key": "release",
-      "kind": "fx",
-      "asset": "charge",
-      "trigger": "release",
-      "anchor": "caster",
-      "at": 0,
-      "duration": 0.25,
-      "trim": 0,
-      "speed": 1,
-      "yaw": 0,
-      "scale": 0.65,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    },
-    {
-      "key": "contact",
-      "kind": "fx",
-      "asset": "accent/nature",
-      "trigger": "hit",
-      "anchor": "target",
-      "at": 0,
-      "duration": 0.74,
-      "trim": 0,
-      "speed": 1,
-      "yaw": 0,
-      "scale": 1.142,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    }
-  ],
-  "rules": {
+  "defaults": {
     "name": "Fen Leap",
     "description": "Leap through danger and strike nearby foes on landing. 2 charges.",
     "school": "nature",
@@ -107,21 +18,215 @@
       "dodge"
     ],
     "charges": 2,
-    "cancelsWindup": true,
-    "cancelsRecovery": true
+    "targeting": "direction",
+    "range": 7,
+    "flows": [
+      {
+        "owner": "hollowmask.thornfang",
+        "name": "沼跃 · 脱离",
+        "trigger": "escape",
+        "steps": [
+          "mask.tf.leap",
+          "mask.tf.claw1"
+        ],
+        "window": 4
+      }
+    ],
+    "cancels": [
+      "recovery",
+      "windup"
+    ]
   },
-  "targeting": "direction",
-  "range": 7,
-  "flows": [
+  "length": 0.25,
+  "sections": [
     {
-      "owner": "hollowmask.thornfang",
-      "name": "沼跃 · 脱离",
-      "trigger": "escape",
-      "steps": [
-        "mask.tf.leap",
-        "mask.tf.claw1"
-      ],
-      "window": 4
+      "id": "windup",
+      "name": "起手",
+      "start": 0,
+      "tag": "windup",
+      "timeScale": "haste"
+    },
+    {
+      "id": "recovery",
+      "name": "收招",
+      "start": 0,
+      "tag": "recovery",
+      "timeScale": "weapon",
+      "seconds": 0.25
     }
-  ]
+  ],
+  "slots": [
+    {
+      "id": "$weapon",
+      "name": "全身",
+      "slot": "full",
+      "segments": [
+        {
+          "key": "$prepare",
+          "asset": "dashF",
+          "at": 0,
+          "duration": 0,
+          "from": 0,
+          "to": 0
+        },
+        {
+          "key": "$recover",
+          "asset": "dashF",
+          "at": 0,
+          "duration": 0.25,
+          "from": 0,
+          "to": 1
+        }
+      ]
+    }
+  ],
+  "tracks": [
+    {
+      "id": "$control",
+      "name": "释放与时序"
+    },
+    {
+      "id": "battle",
+      "name": "战斗效果"
+    },
+    {
+      "id": "fx",
+      "name": "特效"
+    }
+  ],
+  "notifies": [
+    {
+      "key": "$commit",
+      "track": "$control",
+      "class": "Commit",
+      "at": 0,
+      "section": "windup"
+    },
+    {
+      "key": "$release",
+      "track": "battle",
+      "class": "Effects",
+      "at": 0,
+      "section": "windup",
+      "payload": [
+        {
+          "key": "release-1",
+          "effect": {
+            "type": "dash",
+            "distance": 7,
+            "direction": "aim",
+            "through": true,
+            "iframes": true,
+            "duration": 0.18,
+            "onArrive": [
+              {
+                "type": "damage",
+                "shape": {
+                  "kind": "circle",
+                  "radius": 2.5,
+                  "at": "self"
+                },
+                "amount": {
+                  "power": 0.25
+                }
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "key": "$CancelWindow",
+      "class": "CancelWindow",
+      "at": 0.13333333333333333,
+      "duration": 0.11666666666666667,
+      "track": "$control",
+      "params": {
+        "by": "link",
+        "frames": 8
+      }
+    },
+    {
+      "key": "$CancelWindow_",
+      "class": "CancelWindow",
+      "at": 0.03333333333333333,
+      "duration": 0.21666666666666667,
+      "track": "$control",
+      "params": {
+        "by": "dodge",
+        "frames": 2
+      }
+    },
+    {
+      "key": "$InputBuffer",
+      "class": "InputBuffer",
+      "at": 0.033333333333333326,
+      "duration": 0.21666666666666667,
+      "track": "$control",
+      "params": {
+        "frames": 13
+      }
+    },
+    {
+      "key": "release",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0,
+      "fx": {
+        "asset": "charge",
+        "anchor": "caster",
+        "trim": 0,
+        "speed": 1,
+        "yaw": 0,
+        "scale": 0.65,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.25,
+      "params": {
+        "trigger": "release"
+      }
+    },
+    {
+      "key": "contact",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0,
+      "on": {
+        "event": "hit"
+      },
+      "fx": {
+        "asset": "accent/nature",
+        "anchor": "target",
+        "trim": 0,
+        "speed": 1,
+        "yaw": 0,
+        "scale": 1.142,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.74,
+      "params": {
+        "trigger": "hit"
+      }
+    }
+  ],
+  "look": {
+    "release": "slash_arc",
+    "impact": "spark",
+    "color": 8699218
+  },
+  "source": {
+    "family": "avatar",
+    "key": "fire",
+    "placement": "line"
+  }
 }

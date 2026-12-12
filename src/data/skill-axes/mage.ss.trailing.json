@@ -1,125 +1,7 @@
 {
-  "version": 1,
+  "version": 2,
   "id": "mage.ss.trailing",
-  "windup": 0.5,
-  "recovery": 0.3,
-  "motion": {
-    "clip": "shan_martial",
-    "contact": 0.3690909090909091,
-    "windup": 30,
-    "recover": 18,
-    "link": 5,
-    "dodge": 3,
-    "buffer": 13
-  },
-  "visual": {
-    "release": "bolt_cast",
-    "impact": "spark",
-    "color": 9664489
-  },
-  "source": {
-    "family": "linear",
-    "key": "beam",
-    "placement": "line"
-  },
-  "events": [
-    {
-      "key": "release-1",
-      "phase": "release",
-      "at": 0,
-      "effect": {
-        "type": "damage",
-        "shape": {
-          "kind": "line",
-          "length": 26,
-          "width": 1.4
-        },
-        "amount": {
-          "power": 1.1
-        },
-        "onHit": [
-          {
-            "type": "detonate",
-            "shape": {
-              "kind": "target"
-            },
-            "refund": 0,
-            "bonus": [
-              {
-                "type": "damage",
-                "shape": {
-                  "kind": "target"
-                },
-                "amount": {
-                  "power": 0.8
-                }
-              }
-            ]
-          }
-        ]
-      }
-    }
-  ],
-  "clips": [
-    {
-      "key": "prepare",
-      "kind": "fx",
-      "asset": "charge",
-      "trigger": "start",
-      "anchor": "weapon",
-      "at": 0,
-      "duration": 0.5,
-      "trim": 0,
-      "speed": 1,
-      "yaw": 0,
-      "scale": 0.57,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    },
-    {
-      "key": "release",
-      "kind": "fx",
-      "asset": "charge",
-      "trigger": "release",
-      "anchor": "caster",
-      "at": 0,
-      "duration": 0.3,
-      "trim": 0,
-      "speed": 1,
-      "yaw": 0,
-      "scale": 0.65,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    },
-    {
-      "key": "contact",
-      "kind": "fx",
-      "asset": "accent/arcane",
-      "trigger": "hit",
-      "anchor": "target",
-      "at": 0,
-      "duration": 0.58,
-      "trim": 0,
-      "speed": 1,
-      "yaw": 0,
-      "scale": 1.187,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    }
-  ],
-  "rules": {
+  "defaults": {
     "name": "Trailing Star",
     "description": "Pierce enemies in a line and detonate their primers. Costs 20 Ink.",
     "school": "arcane",
@@ -135,24 +17,258 @@
     "tags": [
       "arcane"
     ],
-    "telegraph": {
-      "kind": "line",
-      "length": 26,
-      "width": 1.4
-    }
+    "targeting": "direction",
+    "range": 26,
+    "flows": [
+      {
+        "owner": "mage.starscribe",
+        "name": "曳尾星 · 进攻",
+        "trigger": "attack",
+        "steps": [
+          "mage.ss.trailing",
+          "mage.lodestar"
+        ],
+        "window": 4
+      }
+    ]
   },
-  "targeting": "direction",
-  "range": 26,
-  "flows": [
+  "length": 0.8,
+  "sections": [
     {
-      "owner": "mage.starscribe",
-      "name": "曳尾星 · 进攻",
-      "trigger": "attack",
-      "steps": [
-        "mage.ss.trailing",
-        "mage.lodestar"
-      ],
-      "window": 4
+      "id": "windup",
+      "name": "起手",
+      "start": 0,
+      "tag": "windup",
+      "timeScale": "haste"
+    },
+    {
+      "id": "recovery",
+      "name": "收招",
+      "start": 0.5,
+      "tag": "recovery",
+      "timeScale": "weapon",
+      "seconds": 0.3
     }
-  ]
+  ],
+  "slots": [
+    {
+      "id": "$weapon",
+      "name": "全身",
+      "slot": "full",
+      "segments": [
+        {
+          "key": "$prepare",
+          "asset": "shan_martial",
+          "at": 0,
+          "duration": 0.5,
+          "from": 0,
+          "to": 0.3690909090909091
+        },
+        {
+          "key": "$recover",
+          "asset": "shan_martial",
+          "at": 0.5,
+          "duration": 0.3,
+          "from": 0.3690909090909091,
+          "to": 1
+        }
+      ]
+    }
+  ],
+  "tracks": [
+    {
+      "id": "$control",
+      "name": "释放与时序"
+    },
+    {
+      "id": "battle",
+      "name": "战斗效果"
+    },
+    {
+      "id": "fx",
+      "name": "特效"
+    }
+  ],
+  "notifies": [
+    {
+      "key": "$Telegraph",
+      "class": "Telegraph",
+      "at": 0,
+      "duration": 0.5,
+      "track": "$control",
+      "section": "windup",
+      "telegraph": {
+        "kind": "line",
+        "length": 26,
+        "width": 1.4
+      }
+    },
+    {
+      "key": "$commit",
+      "track": "$control",
+      "class": "Commit",
+      "at": 0.5,
+      "section": "windup"
+    },
+    {
+      "key": "$release",
+      "track": "battle",
+      "class": "Effects",
+      "at": 0.5,
+      "section": "windup",
+      "payload": [
+        {
+          "key": "release-1",
+          "effect": {
+            "type": "damage",
+            "shape": {
+              "kind": "line",
+              "length": 26,
+              "width": 1.4
+            },
+            "amount": {
+              "power": 1.1
+            },
+            "onHit": [
+              {
+                "type": "detonate",
+                "shape": {
+                  "kind": "target"
+                },
+                "refund": 0,
+                "bonus": [
+                  {
+                    "type": "damage",
+                    "shape": {
+                      "kind": "target"
+                    },
+                    "amount": {
+                      "power": 0.8
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "key": "$CancelWindow",
+      "class": "CancelWindow",
+      "at": 0.5833333333333334,
+      "duration": 0.21666666666666667,
+      "track": "$control",
+      "params": {
+        "by": "link",
+        "frames": 5
+      }
+    },
+    {
+      "key": "$CancelWindow_",
+      "class": "CancelWindow",
+      "at": 0.55,
+      "duration": 0.25,
+      "track": "$control",
+      "params": {
+        "by": "dodge",
+        "frames": 3
+      }
+    },
+    {
+      "key": "$InputBuffer",
+      "class": "InputBuffer",
+      "at": 0.5833333333333334,
+      "duration": 0.21666666666666667,
+      "track": "$control",
+      "params": {
+        "frames": 13
+      }
+    },
+    {
+      "key": "prepare",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0,
+      "fx": {
+        "asset": "charge",
+        "anchor": "weapon",
+        "trim": 0,
+        "speed": 1,
+        "yaw": 0,
+        "scale": 0.57,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.5,
+      "params": {
+        "trigger": "start"
+      }
+    },
+    {
+      "key": "release",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0.5,
+      "fx": {
+        "asset": "charge",
+        "anchor": "caster",
+        "trim": 0,
+        "speed": 1,
+        "yaw": 0,
+        "scale": 0.65,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.3,
+      "params": {
+        "trigger": "release"
+      }
+    },
+    {
+      "key": "contact",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0,
+      "on": {
+        "event": "hit"
+      },
+      "fx": {
+        "asset": "accent/arcane",
+        "anchor": "target",
+        "trim": 0,
+        "speed": 1,
+        "yaw": 0,
+        "scale": 1.187,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.58,
+      "params": {
+        "trigger": "hit"
+      }
+    }
+  ],
+  "look": {
+    "release": "bolt_cast",
+    "impact": "spark",
+    "color": 9664489
+  },
+  "source": {
+    "family": "linear",
+    "key": "beam",
+    "placement": "line"
+  }
 }

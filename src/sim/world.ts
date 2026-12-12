@@ -199,7 +199,7 @@ export class World implements IWorld {
     if(ev.type==='damage' && ev.abilityId && ev.srcId!=null && (ev.amount>0||ev.absorbed>0)){
       const source=this.getEntity(ev.srcId);if(source)graphHit(source,ev.abilityId,ev.castId);
     }
-    if(this.currentCast?.key && ev.castId===this.currentCast.id) ev.timelineKey=this.currentCast.key;
+    if(this.currentCast?.key && ev.castId===this.currentCast.id) ev.timelineKey??=this.currentCast.key;
     if (TIMED_COMBAT_EVENTS.has(ev.type) || (ev.type==='spawn' && ev.reinforcement)) {
       ev.simTick = this.tick;
       ev.simTime = this.time;
@@ -220,6 +220,10 @@ export class World implements IWorld {
     if(this.gear.active)this.gear.sim(ev);
     if((ev.type==='damage'||ev.type==='heal'||ev.type==='dodged')&&ev.srcId!=null&&ev.castId!=null){
       const source=this.getEntity(ev.srcId);
+      if(source?.action)this.rt(source).playback?.logic?.contact(ev);
+    }else if((ev.type==='abilityPulse'||ev.type==='projectileSpawn')&&ev.castId!=null){
+      const owner=ev.type==='abilityPulse'?ev.id:this.projectiles.find(p=>p.id===ev.id)?.ownerId;
+      const source=owner!=null?this.getEntity(owner):undefined;
       if(source?.action)this.rt(source).playback?.logic?.contact(ev);
     }
   }

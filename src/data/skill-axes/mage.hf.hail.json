@@ -1,109 +1,7 @@
 {
-  "version": 1,
+  "version": 2,
   "id": "mage.hf.hail",
-  "windup": 0,
-  "recovery": 0.25,
-  "channel": {
-    "duration": 1.5,
-    "interval": 0.3
-  },
-  "motion": {
-    "clip": "cast",
-    "contact": 0.54,
-    "windup": 0,
-    "recover": 15,
-    "link": 8,
-    "dodge": 2,
-    "buffer": 13
-  },
-  "visual": {
-    "release": "bolt_cast",
-    "impact": "spark",
-    "color": 5881577
-  },
-  "source": {
-    "family": "hand",
-    "key": "glacial",
-    "placement": "line"
-  },
-  "events": [
-    {
-      "key": "pulse-1",
-      "phase": "pulse",
-      "at": 0,
-      "effect": {
-        "type": "branch",
-        "subject": "target",
-        "condition": {
-          "kind": "status",
-          "status": "st.chilled"
-        },
-        "then": [
-          {
-            "type": "damage",
-            "shape": {
-              "kind": "target"
-            },
-            "amount": {
-              "power": 0.364
-            }
-          }
-        ],
-        "otherwise": [
-          {
-            "type": "damage",
-            "shape": {
-              "kind": "target"
-            },
-            "amount": {
-              "power": 0.28
-            }
-          }
-        ]
-      }
-    }
-  ],
-  "clips": [
-    {
-      "key": "pulse",
-      "kind": "fx",
-      "asset": "burst",
-      "trigger": "pulse",
-      "anchor": "target",
-      "at": 0,
-      "duration": 0.126,
-      "trim": 0,
-      "speed": 1,
-      "yaw": 0,
-      "scale": 0.52,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    },
-    {
-      "key": "contact",
-      "kind": "fx",
-      "asset": "accent/frost",
-      "trigger": "hit",
-      "anchor": "target",
-      "at": 0,
-      "duration": 0.174,
-      "trim": 0,
-      "speed": 3.6207,
-      "yaw": 0,
-      "scale": 0.7188,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    }
-  ],
-  "rules": {
+  "defaults": {
     "name": "Hail Quills",
     "description": "Channel a volley that hits Chilled targets harder. Costs 20 Ink.",
     "school": "frost",
@@ -118,20 +16,244 @@
     "feel": "medium",
     "tags": [
       "arcane"
+    ],
+    "targeting": "enemy",
+    "range": 24,
+    "flows": [
+      {
+        "owner": "mage.hoarfrost",
+        "name": "冰雹羽 · 进攻",
+        "trigger": "attack",
+        "steps": [
+          "mage.hf.hail",
+          "mage.hf.break"
+        ],
+        "window": 4
+      }
     ]
   },
-  "targeting": "enemy",
-  "range": 24,
-  "flows": [
+  "length": 1.75,
+  "sections": [
     {
-      "owner": "mage.hoarfrost",
-      "name": "冰雹羽 · 进攻",
-      "trigger": "attack",
-      "steps": [
-        "mage.hf.hail",
-        "mage.hf.break"
-      ],
-      "window": 4
+      "id": "windup",
+      "name": "起手",
+      "start": 0,
+      "tag": "windup",
+      "timeScale": "haste"
+    },
+    {
+      "id": "channel",
+      "name": "引导",
+      "start": 0,
+      "tag": "channel",
+      "timeScale": "haste",
+      "seconds": 1.5
+    },
+    {
+      "id": "recovery",
+      "name": "收招",
+      "start": 1.5,
+      "tag": "recovery",
+      "timeScale": "weapon",
+      "seconds": 0.25
     }
-  ]
+  ],
+  "slots": [
+    {
+      "id": "$weapon",
+      "name": "全身",
+      "slot": "full",
+      "segments": [
+        {
+          "key": "$prepare",
+          "asset": "cast",
+          "at": 0,
+          "duration": 0,
+          "from": 0,
+          "to": 0.54
+        },
+        {
+          "key": "$recover",
+          "asset": "cast",
+          "at": 0,
+          "duration": 1.75,
+          "from": 0.54,
+          "to": 1
+        }
+      ]
+    }
+  ],
+  "tracks": [
+    {
+      "id": "$control",
+      "name": "释放与时序"
+    },
+    {
+      "id": "battle",
+      "name": "战斗效果"
+    },
+    {
+      "id": "fx",
+      "name": "特效"
+    }
+  ],
+  "notifies": [
+    {
+      "key": "$commit",
+      "track": "$control",
+      "class": "Commit",
+      "at": 0,
+      "section": "windup"
+    },
+    {
+      "key": "$release",
+      "track": "battle",
+      "class": "Effects",
+      "at": 0,
+      "section": "windup",
+      "payload": []
+    },
+    {
+      "key": "$pulse",
+      "track": "battle",
+      "class": "Pulse",
+      "at": 0,
+      "section": "channel",
+      "duration": 1.5,
+      "params": {
+        "interval": 0.3
+      },
+      "payload": [
+        {
+          "key": "pulse-1",
+          "effect": {
+            "type": "branch",
+            "subject": "target",
+            "condition": {
+              "kind": "status",
+              "status": "st.chilled"
+            },
+            "then": [
+              {
+                "type": "damage",
+                "shape": {
+                  "kind": "target"
+                },
+                "amount": {
+                  "power": 0.364
+                }
+              }
+            ],
+            "otherwise": [
+              {
+                "type": "damage",
+                "shape": {
+                  "kind": "target"
+                },
+                "amount": {
+                  "power": 0.28
+                }
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "key": "$CancelWindow",
+      "class": "CancelWindow",
+      "at": 1.6333333333333333,
+      "duration": 0.1166666666666667,
+      "track": "$control",
+      "params": {
+        "by": "link",
+        "frames": 8
+      }
+    },
+    {
+      "key": "$CancelWindow_",
+      "class": "CancelWindow",
+      "at": 1.5333333333333334,
+      "duration": 0.21666666666666656,
+      "track": "$control",
+      "params": {
+        "by": "dodge",
+        "frames": 2
+      }
+    },
+    {
+      "key": "$InputBuffer",
+      "class": "InputBuffer",
+      "at": 1.5333333333333332,
+      "duration": 0.21666666666666667,
+      "track": "$control",
+      "params": {
+        "frames": 13
+      }
+    },
+    {
+      "key": "pulse",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0,
+      "on": {
+        "event": "pulse"
+      },
+      "fx": {
+        "asset": "burst",
+        "anchor": "target",
+        "trim": 0,
+        "speed": 1,
+        "yaw": 0,
+        "scale": 0.52,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.126,
+      "params": {
+        "trigger": "pulse"
+      }
+    },
+    {
+      "key": "contact",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0,
+      "on": {
+        "event": "hit"
+      },
+      "fx": {
+        "asset": "accent/frost",
+        "anchor": "target",
+        "trim": 0,
+        "speed": 3.6207,
+        "yaw": 0,
+        "scale": 0.7188,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.174,
+      "params": {
+        "trigger": "hit"
+      }
+    }
+  ],
+  "look": {
+    "release": "bolt_cast",
+    "impact": "spark",
+    "color": 5881577
+  },
+  "source": {
+    "family": "hand",
+    "key": "glacial",
+    "placement": "line"
+  }
 }

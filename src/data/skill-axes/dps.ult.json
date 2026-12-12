@@ -1,22 +1,330 @@
 {
-  "version": 1,
+  "version": 2,
   "id": "dps.ult",
-  "windup": 0.18333333333333332,
-  "recovery": 0.35,
-  "channel": {
-    "duration": 1.5,
-    "interval": 0.25
+  "defaults": {
+    "name": "Gloaming Frenzy",
+    "icon": "🌑",
+    "school": "shadow",
+    "hudTags": [
+      "channel",
+      "aoe_damage"
+    ],
+    "description": "Detonate every primer in front of you for 120% power each, gain Gloaming Frenzy (+20% crit, +10% damage [×] for 6 s), then carve the dark for 1.5 s: 6 slashes of 60% power in a wide arc.",
+    "cooldown": 60,
+    "feel": "large",
+    "tags": [
+      "ultimate",
+      "burst",
+      "detonator",
+      "aoe",
+      "melee"
+    ],
+    "targeting": "direction",
+    "range": 4.5
   },
-  "motion": {
-    "clip": "cast",
-    "contact": 0.54,
-    "windup": 11,
-    "recover": 21,
-    "link": 11,
-    "dodge": 3,
-    "buffer": 16
-  },
-  "visual": {
+  "length": 2.033333333333333,
+  "sections": [
+    {
+      "id": "windup",
+      "name": "起手",
+      "start": 0,
+      "tag": "windup",
+      "timeScale": "haste"
+    },
+    {
+      "id": "channel",
+      "name": "引导",
+      "start": 0.18333333333333332,
+      "tag": "channel",
+      "timeScale": "haste",
+      "seconds": 1.5
+    },
+    {
+      "id": "recovery",
+      "name": "收招",
+      "start": 1.6833333333333333,
+      "tag": "recovery",
+      "timeScale": "weapon",
+      "seconds": 0.35
+    }
+  ],
+  "slots": [
+    {
+      "id": "$weapon",
+      "name": "全身",
+      "slot": "full",
+      "segments": [
+        {
+          "key": "$prepare",
+          "asset": "cast",
+          "at": 0,
+          "duration": 0.18333333333333332,
+          "from": 0,
+          "to": 0.54
+        },
+        {
+          "key": "$recover",
+          "asset": "cast",
+          "at": 0.18333333333333332,
+          "duration": 1.85,
+          "from": 0.54,
+          "to": 1
+        }
+      ]
+    }
+  ],
+  "tracks": [
+    {
+      "id": "$control",
+      "name": "释放与时序"
+    },
+    {
+      "id": "battle",
+      "name": "战斗效果"
+    },
+    {
+      "id": "fx",
+      "name": "特效"
+    }
+  ],
+  "notifies": [
+    {
+      "key": "$MoveScale",
+      "class": "MoveScale",
+      "at": 0,
+      "duration": 1.6833333333333333,
+      "track": "$control",
+      "params": {
+        "scale": 0.5
+      }
+    },
+    {
+      "key": "$Telegraph",
+      "class": "Telegraph",
+      "at": 0,
+      "duration": 0.18333333333333332,
+      "track": "$control",
+      "section": "windup"
+    },
+    {
+      "key": "$commit",
+      "track": "$control",
+      "class": "Commit",
+      "at": 0.18333333333333332,
+      "section": "windup"
+    },
+    {
+      "key": "$release",
+      "track": "battle",
+      "class": "Effects",
+      "at": 0.18333333333333332,
+      "section": "windup",
+      "payload": [
+        {
+          "key": "release-1",
+          "effect": {
+            "type": "detonate",
+            "shape": {
+              "kind": "cone",
+              "range": 4.5,
+              "arcDeg": 140
+            },
+            "refund": 10,
+            "bonus": [
+              {
+                "type": "damage",
+                "shape": {
+                  "kind": "target"
+                },
+                "amount": {
+                  "power": 1.2
+                },
+                "school": "shadow",
+                "stagger": 20,
+                "feel": "large"
+              }
+            ]
+          }
+        },
+        {
+          "key": "release-2",
+          "effect": {
+            "type": "status",
+            "affects": "self",
+            "status": "st.nightfall"
+          }
+        }
+      ]
+    },
+    {
+      "key": "$pulse",
+      "track": "battle",
+      "class": "Pulse",
+      "at": 0.18333333333333332,
+      "section": "channel",
+      "duration": 1.5,
+      "params": {
+        "interval": 0.25
+      },
+      "payload": [
+        {
+          "key": "pulse-1",
+          "effect": {
+            "type": "damage",
+            "shape": {
+              "kind": "cone",
+              "range": 4.5,
+              "arcDeg": 140
+            },
+            "amount": {
+              "power": 0.6
+            },
+            "school": "shadow",
+            "stagger": 8,
+            "feel": "medium"
+          }
+        }
+      ]
+    },
+    {
+      "key": "$CancelWindow",
+      "class": "CancelWindow",
+      "at": 1.8666666666666667,
+      "duration": 0.16666666666666652,
+      "track": "$control",
+      "params": {
+        "by": "link",
+        "frames": 11
+      }
+    },
+    {
+      "key": "$CancelWindow_",
+      "class": "CancelWindow",
+      "at": 1.7333333333333334,
+      "duration": 0.2999999999999998,
+      "track": "$control",
+      "params": {
+        "by": "dodge",
+        "frames": 3
+      }
+    },
+    {
+      "key": "$InputBuffer",
+      "class": "InputBuffer",
+      "at": 1.7666666666666666,
+      "duration": 0.26666666666666666,
+      "track": "$control",
+      "params": {
+        "frames": 16
+      }
+    },
+    {
+      "key": "prepare",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0.0238,
+      "fx": {
+        "asset": "charge",
+        "anchor": "weapon",
+        "trim": 0,
+        "speed": 1,
+        "yaw": 0,
+        "scale": 0.4142,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.1595,
+      "params": {
+        "trigger": "start"
+      }
+    },
+    {
+      "key": "pulse",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0,
+      "on": {
+        "event": "pulse"
+      },
+      "fx": {
+        "asset": "burst",
+        "anchor": "target",
+        "trim": 0,
+        "speed": 1,
+        "yaw": 0,
+        "scale": 0.52,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.105,
+      "params": {
+        "trigger": "pulse"
+      }
+    },
+    {
+      "key": "contact",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0,
+      "on": {
+        "event": "hit"
+      },
+      "fx": {
+        "asset": "accent/shadow",
+        "anchor": "target",
+        "trim": 0,
+        "speed": 4.7586,
+        "yaw": 0,
+        "scale": 0.8745,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.145,
+      "params": {
+        "trigger": "hit"
+      }
+    },
+    {
+      "key": "afterglow",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0.065,
+      "on": {
+        "event": "hit"
+      },
+      "fx": {
+        "asset": "ring",
+        "anchor": "target",
+        "trim": 0,
+        "speed": 1,
+        "yaw": 0,
+        "scale": 1.0298,
+        "offset": [
+          0,
+          -0.5,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.12,
+      "params": {
+        "trigger": "hit"
+      }
+    }
+  ],
+  "look": {
     "cast": "charge_glow",
     "release": "spin",
     "impact": "shadow",
@@ -27,164 +335,5 @@
     "family": "hand",
     "key": "voidslash",
     "placement": "line"
-  },
-  "events": [
-    {
-      "key": "release-1",
-      "phase": "release",
-      "at": 0,
-      "effect": {
-        "type": "detonate",
-        "shape": {
-          "kind": "cone",
-          "range": 4.5,
-          "arcDeg": 140
-        },
-        "refund": 10,
-        "bonus": [
-          {
-            "type": "damage",
-            "shape": {
-              "kind": "target"
-            },
-            "amount": {
-              "power": 1.2
-            },
-            "school": "shadow",
-            "stagger": 20,
-            "feel": "large"
-          }
-        ]
-      }
-    },
-    {
-      "key": "release-2",
-      "phase": "release",
-      "at": 0,
-      "effect": {
-        "type": "status",
-        "affects": "self",
-        "status": "st.nightfall"
-      }
-    },
-    {
-      "key": "pulse-1",
-      "phase": "pulse",
-      "at": 0,
-      "effect": {
-        "type": "damage",
-        "shape": {
-          "kind": "cone",
-          "range": 4.5,
-          "arcDeg": 140
-        },
-        "amount": {
-          "power": 0.6
-        },
-        "school": "shadow",
-        "stagger": 8,
-        "feel": "medium"
-      }
-    }
-  ],
-  "clips": [
-    {
-      "key": "prepare",
-      "kind": "fx",
-      "asset": "charge",
-      "trigger": "start",
-      "anchor": "weapon",
-      "at": 0.0238,
-      "duration": 0.1595,
-      "trim": 0,
-      "speed": 1,
-      "yaw": 0,
-      "scale": 0.4142,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    },
-    {
-      "key": "pulse",
-      "kind": "fx",
-      "asset": "burst",
-      "trigger": "pulse",
-      "anchor": "target",
-      "at": 0,
-      "duration": 0.105,
-      "trim": 0,
-      "speed": 1,
-      "yaw": 0,
-      "scale": 0.52,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    },
-    {
-      "key": "contact",
-      "kind": "fx",
-      "asset": "accent/shadow",
-      "trigger": "hit",
-      "anchor": "target",
-      "at": 0,
-      "duration": 0.145,
-      "trim": 0,
-      "speed": 4.7586,
-      "yaw": 0,
-      "scale": 0.8745,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    },
-    {
-      "key": "afterglow",
-      "kind": "fx",
-      "asset": "ring",
-      "trigger": "hit",
-      "anchor": "target",
-      "at": 0.065,
-      "duration": 0.12,
-      "trim": 0,
-      "speed": 1,
-      "yaw": 0,
-      "scale": 1.0298,
-      "offset": [
-        0,
-        -0.5,
-        0
-      ],
-      "blend": 0
-    }
-  ],
-  "rules": {
-    "name": "Gloaming Frenzy",
-    "icon": "🌑",
-    "school": "shadow",
-    "hudTags": [
-      "channel",
-      "aoe_damage"
-    ],
-    "description": "Detonate every primer in front of you for 120% power each, gain Gloaming Frenzy (+20% crit, +10% damage [×] for 6 s), then carve the dark for 1.5 s: 6 slashes of 60% power in a wide arc.",
-    "cooldown": 60,
-    "moveMult": 0.5,
-    "feel": "large",
-    "tags": [
-      "ultimate",
-      "burst",
-      "detonator",
-      "aoe",
-      "melee"
-    ]
-  },
-  "targeting": "direction",
-  "range": 4.5
+  }
 }

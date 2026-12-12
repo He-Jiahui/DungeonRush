@@ -1,142 +1,219 @@
 {
-  "version": 1,
+  "version": 2,
   "id": "e.slinger.firepot",
-  "windup": 0.8,
-  "recovery": 0.6,
-  "visual": {
+  "defaults": {
+    "name": "Firepot",
+    "description": "Lobs a clay pot of slag that bursts into a burning puddle after a short fuse.",
+    "school": "fire",
+    "cooldown": 7,
+    "tags": [
+      "ranged",
+      "aoe"
+    ],
+    "sfx": "enemy_lob",
+    "targeting": "ground",
+    "range": 14
+  },
+  "length": 1.4,
+  "sections": [
+    {
+      "id": "windup",
+      "name": "起手",
+      "start": 0,
+      "tag": "windup",
+      "timeScale": "haste"
+    },
+    {
+      "id": "recovery",
+      "name": "收招",
+      "start": 0.8,
+      "tag": "recovery",
+      "timeScale": "fixed",
+      "seconds": 0.6
+    }
+  ],
+  "slots": [],
+  "tracks": [
+    {
+      "id": "$control",
+      "name": "释放与时序"
+    },
+    {
+      "id": "battle",
+      "name": "战斗效果"
+    },
+    {
+      "id": "fx",
+      "name": "特效"
+    }
+  ],
+  "notifies": [
+    {
+      "key": "$Telegraph",
+      "class": "Telegraph",
+      "at": 0,
+      "duration": 0.8,
+      "track": "$control",
+      "section": "windup",
+      "telegraph": "none"
+    },
+    {
+      "key": "$commit",
+      "track": "$control",
+      "class": "Commit",
+      "at": 0.8,
+      "section": "windup"
+    },
+    {
+      "key": "$release",
+      "track": "battle",
+      "class": "Effects",
+      "at": 0.8,
+      "section": "windup",
+      "payload": [
+        {
+          "key": "release-1",
+          "effect": {
+            "type": "zone",
+            "at": "aim",
+            "shape": {
+              "kind": "circle",
+              "radius": 2.4
+            },
+            "delay": 1.1,
+            "duration": 3,
+            "interval": 0.5,
+            "visual": "fire_pool",
+            "onTick": [
+              {
+                "type": "damage",
+                "shape": {
+                  "kind": "target"
+                },
+                "amount": {
+                  "power": 0.45
+                },
+                "school": "fire"
+              },
+              {
+                "type": "status",
+                "status": "st.ignited",
+                "duration": 3,
+                "chance": 0.5
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "key": "prepare",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0,
+      "fx": {
+        "asset": "ring",
+        "anchor": "ground",
+        "trim": 0,
+        "speed": 1,
+        "yaw": 0,
+        "scale": 0.784,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.8,
+      "params": {
+        "trigger": "start"
+      }
+    },
+    {
+      "key": "release",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0.8,
+      "fx": {
+        "asset": "ring",
+        "anchor": "ground",
+        "trim": 0,
+        "speed": 1,
+        "yaw": 0,
+        "scale": 0.95,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.38,
+      "params": {
+        "trigger": "release"
+      }
+    },
+    {
+      "key": "contact",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0,
+      "on": {
+        "event": "hit"
+      },
+      "fx": {
+        "asset": "accent/fire",
+        "anchor": "target",
+        "trim": 0,
+        "speed": 1,
+        "yaw": 0,
+        "scale": 1.15,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.68,
+      "params": {
+        "trigger": "hit"
+      }
+    },
+    {
+      "key": "afterglow",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0.065,
+      "on": {
+        "event": "hit"
+      },
+      "fx": {
+        "asset": "ring",
+        "anchor": "target",
+        "trim": 0,
+        "speed": 1,
+        "yaw": 0,
+        "scale": 1.226,
+        "offset": [
+          0,
+          -0.5,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.22,
+      "params": {
+        "trigger": "hit"
+      }
+    }
+  ],
+  "look": {
     "cast": "charge_glow",
     "release": "none",
     "anim": "overhead",
     "color": 16757575
   },
-  "source": null,
-  "events": [
-    {
-      "key": "release-1",
-      "phase": "release",
-      "at": 0,
-      "effect": {
-        "type": "zone",
-        "at": "aim",
-        "shape": {
-          "kind": "circle",
-          "radius": 2.4
-        },
-        "delay": 1.1,
-        "duration": 3,
-        "interval": 0.5,
-        "visual": "fire_pool",
-        "onTick": [
-          {
-            "type": "damage",
-            "shape": {
-              "kind": "target"
-            },
-            "amount": {
-              "power": 0.45
-            },
-            "school": "fire"
-          },
-          {
-            "type": "status",
-            "status": "st.ignited",
-            "duration": 3,
-            "chance": 0.5
-          }
-        ]
-      }
-    }
-  ],
-  "clips": [
-    {
-      "key": "prepare",
-      "kind": "fx",
-      "asset": "ring",
-      "trigger": "start",
-      "anchor": "ground",
-      "at": 0,
-      "duration": 0.8,
-      "trim": 0,
-      "speed": 1,
-      "yaw": 0,
-      "scale": 0.784,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    },
-    {
-      "key": "release",
-      "kind": "fx",
-      "asset": "ring",
-      "trigger": "release",
-      "anchor": "ground",
-      "at": 0,
-      "duration": 0.38,
-      "trim": 0,
-      "speed": 1,
-      "yaw": 0,
-      "scale": 0.95,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    },
-    {
-      "key": "contact",
-      "kind": "fx",
-      "asset": "accent/fire",
-      "trigger": "hit",
-      "anchor": "target",
-      "at": 0,
-      "duration": 0.68,
-      "trim": 0,
-      "speed": 1,
-      "yaw": 0,
-      "scale": 1.15,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    },
-    {
-      "key": "afterglow",
-      "kind": "fx",
-      "asset": "ring",
-      "trigger": "hit",
-      "anchor": "target",
-      "at": 0.065,
-      "duration": 0.22,
-      "trim": 0,
-      "speed": 1,
-      "yaw": 0,
-      "scale": 1.226,
-      "offset": [
-        0,
-        -0.5,
-        0
-      ],
-      "blend": 0
-    }
-  ],
-  "rules": {
-    "name": "Firepot",
-    "description": "Lobs a clay pot of slag that bursts into a burning puddle after a short fuse.",
-    "school": "fire",
-    "cooldown": 7,
-    "telegraph": "none",
-    "tags": [
-      "ranged",
-      "aoe"
-    ],
-    "sfx": "enemy_lob"
-  },
-  "targeting": "ground",
-  "range": 14
+  "source": null
 }

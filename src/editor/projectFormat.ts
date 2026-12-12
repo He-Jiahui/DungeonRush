@@ -1,8 +1,8 @@
 import type { ProjectConfig } from '../objects/project';
-import { storedSkill } from '../montage/projection';
+import { asMontage } from '../montage/projection';
+export type StoredProject=ReturnType<typeof storedProject>;
 
-/** Replace compatibility projections only at the persistence boundary. Untouched v1 records
- * stay byte-stable until the catalog migration. A v2 record never embeds another document. */
+/** Old imports are readable, but editor outputs always contain native v2 documents. */
 export function storedProject(p:ProjectConfig) {
-  return {...p,axes:p.axes.map(storedSkill),objects:p.objects.map(o=>o.kind==='skill'?{...o,axis:storedSkill(o.axis)}:o)} as ProjectConfig;
+  return {...p,axes:p.axes.map(a=>asMontage(a)),objects:p.objects.map(o=>o.kind==='skill'?{...o,axis:asMontage(o.axis)}:o)};
 }

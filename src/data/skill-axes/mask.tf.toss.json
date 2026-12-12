@@ -1,106 +1,7 @@
 {
-  "version": 1,
+  "version": 2,
   "id": "mask.tf.toss",
-  "windup": 0,
-  "recovery": 0.23333333333333334,
-  "motion": {
-    "clip": "shoujia_martial",
-    "contact": 0.10409090909090908,
-    "windup": 0,
-    "recover": 14,
-    "link": 4,
-    "dodge": 4,
-    "buffer": 10
-  },
-  "visual": {
-    "release": "slash_arc",
-    "impact": "spark",
-    "color": 8699218
-  },
-  "source": {
-    "family": "ext",
-    "key": "kraken",
-    "placement": "target"
-  },
-  "events": [
-    {
-      "key": "release-1",
-      "phase": "release",
-      "at": 0,
-      "effect": {
-        "type": "damage",
-        "shape": {
-          "kind": "target"
-        },
-        "amount": {
-          "power": 0.8
-        }
-      }
-    },
-    {
-      "key": "release-2",
-      "phase": "release",
-      "at": 0,
-      "effect": {
-        "type": "reposition",
-        "placement": "throwBehindCaster",
-        "distance": 5
-      }
-    },
-    {
-      "key": "release-3",
-      "phase": "release",
-      "at": 0,
-      "effect": {
-        "type": "status",
-        "status": "st.mask.daze",
-        "shape": {
-          "kind": "target"
-        }
-      }
-    }
-  ],
-  "clips": [
-    {
-      "key": "swing",
-      "kind": "fx",
-      "asset": "slash",
-      "trigger": "release",
-      "anchor": "weapon",
-      "at": 0,
-      "duration": 0.168,
-      "trim": 0,
-      "speed": 1,
-      "yaw": 0,
-      "scale": 0.92,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    },
-    {
-      "key": "contact",
-      "kind": "fx",
-      "asset": "accent/nature",
-      "trigger": "hit",
-      "anchor": "target",
-      "at": 0,
-      "duration": 0.74,
-      "trim": 0,
-      "speed": 1,
-      "yaw": 0,
-      "scale": 1.155,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    }
-  ],
-  "rules": {
+  "defaults": {
     "name": "Toss Prey",
     "description": "Throw the target behind you and stun it. Costs 20 Resin.",
     "school": "nature",
@@ -115,20 +16,218 @@
     "feel": "medium",
     "tags": [
       "nature"
+    ],
+    "targeting": "enemy",
+    "range": 3,
+    "flows": [
+      {
+        "owner": "hollowmask.thornfang",
+        "name": "掷猎物 · 进攻",
+        "trigger": "attack",
+        "steps": [
+          "mask.tf.toss",
+          "mask.tf.snap"
+        ],
+        "window": 4
+      }
     ]
   },
-  "targeting": "enemy",
-  "range": 3,
-  "flows": [
+  "length": 0.23333333333333334,
+  "sections": [
     {
-      "owner": "hollowmask.thornfang",
-      "name": "掷猎物 · 进攻",
-      "trigger": "attack",
-      "steps": [
-        "mask.tf.toss",
-        "mask.tf.snap"
-      ],
-      "window": 4
+      "id": "windup",
+      "name": "起手",
+      "start": 0,
+      "tag": "windup",
+      "timeScale": "haste"
+    },
+    {
+      "id": "recovery",
+      "name": "收招",
+      "start": 0,
+      "tag": "recovery",
+      "timeScale": "weapon",
+      "seconds": 0.23333333333333334
     }
-  ]
+  ],
+  "slots": [
+    {
+      "id": "$weapon",
+      "name": "全身",
+      "slot": "full",
+      "segments": [
+        {
+          "key": "$prepare",
+          "asset": "shoujia_martial",
+          "at": 0,
+          "duration": 0,
+          "from": 0,
+          "to": 0.10409090909090908
+        },
+        {
+          "key": "$recover",
+          "asset": "shoujia_martial",
+          "at": 0,
+          "duration": 0.23333333333333334,
+          "from": 0.10409090909090908,
+          "to": 1
+        }
+      ]
+    }
+  ],
+  "tracks": [
+    {
+      "id": "$control",
+      "name": "释放与时序"
+    },
+    {
+      "id": "battle",
+      "name": "战斗效果"
+    },
+    {
+      "id": "fx",
+      "name": "特效"
+    }
+  ],
+  "notifies": [
+    {
+      "key": "$commit",
+      "track": "$control",
+      "class": "Commit",
+      "at": 0,
+      "section": "windup"
+    },
+    {
+      "key": "$release",
+      "track": "battle",
+      "class": "Effects",
+      "at": 0,
+      "section": "windup",
+      "payload": [
+        {
+          "key": "release-1",
+          "effect": {
+            "type": "damage",
+            "shape": {
+              "kind": "target"
+            },
+            "amount": {
+              "power": 0.8
+            }
+          }
+        },
+        {
+          "key": "release-2",
+          "effect": {
+            "type": "reposition",
+            "placement": "throwBehindCaster",
+            "distance": 5
+          }
+        },
+        {
+          "key": "release-3",
+          "effect": {
+            "type": "status",
+            "status": "st.mask.daze",
+            "shape": {
+              "kind": "target"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "key": "$CancelWindow",
+      "class": "CancelWindow",
+      "at": 0.06666666666666667,
+      "duration": 0.16666666666666669,
+      "track": "$control",
+      "params": {
+        "by": "link",
+        "frames": 4
+      }
+    },
+    {
+      "key": "$CancelWindow_",
+      "class": "CancelWindow",
+      "at": 0.06666666666666667,
+      "duration": 0.16666666666666669,
+      "track": "$control",
+      "params": {
+        "by": "dodge",
+        "frames": 4
+      }
+    },
+    {
+      "key": "$InputBuffer",
+      "class": "InputBuffer",
+      "at": 0.06666666666666668,
+      "duration": 0.16666666666666666,
+      "track": "$control",
+      "params": {
+        "frames": 10
+      }
+    },
+    {
+      "key": "swing",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0,
+      "fx": {
+        "asset": "slash",
+        "anchor": "weapon",
+        "trim": 0,
+        "speed": 1,
+        "yaw": 0,
+        "scale": 0.92,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.168,
+      "params": {
+        "trigger": "release"
+      }
+    },
+    {
+      "key": "contact",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0,
+      "on": {
+        "event": "hit"
+      },
+      "fx": {
+        "asset": "accent/nature",
+        "anchor": "target",
+        "trim": 0,
+        "speed": 1,
+        "yaw": 0,
+        "scale": 1.155,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.74,
+      "params": {
+        "trigger": "hit"
+      }
+    }
+  ],
+  "look": {
+    "release": "slash_arc",
+    "impact": "spark",
+    "color": 8699218
+  },
+  "source": {
+    "family": "ext",
+    "key": "kraken",
+    "placement": "target"
+  }
 }

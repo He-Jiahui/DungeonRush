@@ -1,130 +1,7 @@
 {
-  "version": 1,
+  "version": 2,
   "id": "rog.ct.double",
-  "windup": 0,
-  "recovery": 0.23333333333333334,
-  "motion": {
-    "clip": "shuangdao_martial",
-    "contact": 0.18363636363636363,
-    "windup": 0,
-    "recover": 14,
-    "link": 5,
-    "dodge": 2,
-    "buffer": 10
-  },
-  "visual": {
-    "release": "slash_arc",
-    "impact": "spark",
-    "color": 12416839
-  },
-  "source": {
-    "family": "hand",
-    "key": "shard",
-    "placement": "target"
-  },
-  "events": [
-    {
-      "key": "release-1",
-      "phase": "release",
-      "at": 0,
-      "effect": {
-        "type": "damage",
-        "shape": {
-          "kind": "target"
-        },
-        "amount": {
-          "power": 0.45
-        }
-      }
-    },
-    {
-      "key": "release-2",
-      "phase": "release",
-      "at": 0,
-      "effect": {
-        "type": "branch",
-        "subject": "target",
-        "condition": {
-          "kind": "any",
-          "conditions": [
-            {
-              "kind": "flag",
-              "flag": "stunned"
-            },
-            {
-              "kind": "status",
-              "status": "st.sundered"
-            }
-          ]
-        },
-        "then": [
-          {
-            "type": "damage",
-            "shape": {
-              "kind": "target"
-            },
-            "amount": {
-              "power": 0.45
-            },
-            "criticalPower": true,
-            "canCrit": false
-          }
-        ],
-        "otherwise": [
-          {
-            "type": "damage",
-            "shape": {
-              "kind": "target"
-            },
-            "amount": {
-              "power": 0.45
-            }
-          }
-        ]
-      }
-    }
-  ],
-  "clips": [
-    {
-      "key": "swing",
-      "kind": "fx",
-      "asset": "slash",
-      "trigger": "release",
-      "anchor": "weapon",
-      "at": 0,
-      "duration": 0.168,
-      "trim": 0,
-      "speed": 1,
-      "yaw": 0,
-      "scale": 0.92,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    },
-    {
-      "key": "contact",
-      "kind": "fx",
-      "asset": "accent/physical",
-      "trigger": "hit",
-      "anchor": "target",
-      "at": 0,
-      "duration": 0.41,
-      "trim": 0,
-      "speed": 1,
-      "yaw": 0,
-      "scale": 1.144,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    }
-  ],
-  "rules": {
+  "defaults": {
     "name": "Double Entry",
     "description": "Strike twice. The second stab critically hits stunned or Cracked foes. Costs 20 Tally.",
     "school": "physical",
@@ -138,20 +15,244 @@
     "feel": "medium",
     "tags": [
       "physical"
+    ],
+    "targeting": "enemy",
+    "range": 3,
+    "flows": [
+      {
+        "owner": "rogue.cutthroat",
+        "name": "复式记账 · 进攻",
+        "trigger": "attack",
+        "steps": [
+          "rog.ct.double",
+          "rog.settle"
+        ],
+        "window": 4
+      }
     ]
   },
-  "targeting": "enemy",
-  "range": 3,
-  "flows": [
+  "length": 0.23333333333333334,
+  "sections": [
     {
-      "owner": "rogue.cutthroat",
-      "name": "复式记账 · 进攻",
-      "trigger": "attack",
-      "steps": [
-        "rog.ct.double",
-        "rog.settle"
-      ],
-      "window": 4
+      "id": "windup",
+      "name": "起手",
+      "start": 0,
+      "tag": "windup",
+      "timeScale": "haste"
+    },
+    {
+      "id": "recovery",
+      "name": "收招",
+      "start": 0,
+      "tag": "recovery",
+      "timeScale": "weapon",
+      "seconds": 0.23333333333333334
     }
-  ]
+  ],
+  "slots": [
+    {
+      "id": "$weapon",
+      "name": "全身",
+      "slot": "full",
+      "segments": [
+        {
+          "key": "$prepare",
+          "asset": "shuangdao_martial",
+          "at": 0,
+          "duration": 0,
+          "from": 0,
+          "to": 0.18363636363636363
+        },
+        {
+          "key": "$recover",
+          "asset": "shuangdao_martial",
+          "at": 0,
+          "duration": 0.23333333333333334,
+          "from": 0.18363636363636363,
+          "to": 1
+        }
+      ]
+    }
+  ],
+  "tracks": [
+    {
+      "id": "$control",
+      "name": "释放与时序"
+    },
+    {
+      "id": "battle",
+      "name": "战斗效果"
+    },
+    {
+      "id": "fx",
+      "name": "特效"
+    }
+  ],
+  "notifies": [
+    {
+      "key": "$commit",
+      "track": "$control",
+      "class": "Commit",
+      "at": 0,
+      "section": "windup"
+    },
+    {
+      "key": "$release",
+      "track": "battle",
+      "class": "Effects",
+      "at": 0,
+      "section": "windup",
+      "payload": [
+        {
+          "key": "release-1",
+          "effect": {
+            "type": "damage",
+            "shape": {
+              "kind": "target"
+            },
+            "amount": {
+              "power": 0.45
+            }
+          }
+        },
+        {
+          "key": "release-2",
+          "effect": {
+            "type": "branch",
+            "subject": "target",
+            "condition": {
+              "kind": "any",
+              "conditions": [
+                {
+                  "kind": "flag",
+                  "flag": "stunned"
+                },
+                {
+                  "kind": "status",
+                  "status": "st.sundered"
+                }
+              ]
+            },
+            "then": [
+              {
+                "type": "damage",
+                "shape": {
+                  "kind": "target"
+                },
+                "amount": {
+                  "power": 0.45
+                },
+                "criticalPower": true,
+                "canCrit": false
+              }
+            ],
+            "otherwise": [
+              {
+                "type": "damage",
+                "shape": {
+                  "kind": "target"
+                },
+                "amount": {
+                  "power": 0.45
+                }
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "key": "$CancelWindow",
+      "class": "CancelWindow",
+      "at": 0.08333333333333333,
+      "duration": 0.15000000000000002,
+      "track": "$control",
+      "params": {
+        "by": "link",
+        "frames": 5
+      }
+    },
+    {
+      "key": "$CancelWindow_",
+      "class": "CancelWindow",
+      "at": 0.03333333333333333,
+      "duration": 0.2,
+      "track": "$control",
+      "params": {
+        "by": "dodge",
+        "frames": 2
+      }
+    },
+    {
+      "key": "$InputBuffer",
+      "class": "InputBuffer",
+      "at": 0.06666666666666668,
+      "duration": 0.16666666666666666,
+      "track": "$control",
+      "params": {
+        "frames": 10
+      }
+    },
+    {
+      "key": "swing",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0,
+      "fx": {
+        "asset": "slash",
+        "anchor": "weapon",
+        "trim": 0,
+        "speed": 1,
+        "yaw": 0,
+        "scale": 0.92,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.168,
+      "params": {
+        "trigger": "release"
+      }
+    },
+    {
+      "key": "contact",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0,
+      "on": {
+        "event": "hit"
+      },
+      "fx": {
+        "asset": "accent/physical",
+        "anchor": "target",
+        "trim": 0,
+        "speed": 1,
+        "yaw": 0,
+        "scale": 1.144,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.41,
+      "params": {
+        "trigger": "hit"
+      }
+    }
+  ],
+  "look": {
+    "release": "slash_arc",
+    "impact": "spark",
+    "color": 12416839
+  },
+  "source": {
+    "family": "hand",
+    "key": "shard",
+    "placement": "target"
+  }
 }

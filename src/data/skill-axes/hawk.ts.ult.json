@@ -1,153 +1,7 @@
 {
-  "version": 1,
+  "version": 2,
   "id": "hawk.ts.ult",
-  "windup": 0,
-  "recovery": 0.25,
-  "motion": {
-    "clip": "toss",
-    "contact": 0.56,
-    "windup": 0,
-    "recover": 15,
-    "link": 8,
-    "dodge": 2,
-    "buffer": 13
-  },
-  "visual": {
-    "release": "arrow_loose",
-    "impact": "spark",
-    "color": 12416839
-  },
-  "source": {
-    "family": "hand",
-    "key": "shard",
-    "placement": "target"
-  },
-  "events": [
-    {
-      "key": "release-1",
-      "phase": "release",
-      "at": 0,
-      "effect": {
-        "type": "dash",
-        "distance": 16,
-        "direction": "toTarget",
-        "through": true,
-        "iframes": false,
-        "duration": 0.18,
-        "onArrive": [
-          {
-            "type": "damage",
-            "shape": {
-              "kind": "target"
-            },
-            "amount": {
-              "power": 2
-            }
-          },
-          {
-            "type": "damage",
-            "shape": {
-              "kind": "circle",
-              "radius": 4,
-              "at": "target"
-            },
-            "amount": {
-              "power": 1.5
-            }
-          },
-          {
-            "type": "status",
-            "status": "st.hawk.stun",
-            "shape": {
-              "kind": "target"
-            }
-          }
-        ]
-      }
-    },
-    {
-      "key": "release-2",
-      "phase": "release",
-      "at": 0,
-      "effect": {
-        "type": "status",
-        "affects": "self",
-        "status": "st.hawk.open",
-        "duration": 8
-      }
-    },
-    {
-      "key": "release-3",
-      "phase": "release",
-      "at": 0,
-      "effect": {
-        "type": "status",
-        "affects": "self",
-        "status": "st.hawk.close",
-        "duration": 8
-      }
-    }
-  ],
-  "clips": [
-    {
-      "key": "release",
-      "kind": "fx",
-      "asset": "charge",
-      "trigger": "release",
-      "anchor": "caster",
-      "at": 0,
-      "duration": 0.25,
-      "trim": 0,
-      "speed": 1,
-      "yaw": 0,
-      "scale": 0.65,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    },
-    {
-      "key": "contact",
-      "kind": "fx",
-      "asset": "accent/physical",
-      "trigger": "hit",
-      "anchor": "target",
-      "at": 0,
-      "duration": 0.43,
-      "trim": 0,
-      "speed": 1,
-      "yaw": 0,
-      "scale": 1.579,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    },
-    {
-      "key": "afterglow",
-      "kind": "fx",
-      "asset": "ring",
-      "trigger": "hit",
-      "anchor": "target",
-      "at": 0.1,
-      "duration": 0.3,
-      "trim": 0,
-      "speed": 1,
-      "yaw": 0,
-      "scale": 1.755,
-      "offset": [
-        0,
-        -0.5,
-        0
-      ],
-      "blend": 0
-    }
-  ],
-  "rules": {
+  "defaults": {
     "name": "Stoop and Strike",
     "description": "Dive with the hawk, stun the target and ready both Stride bonuses.",
     "school": "physical",
@@ -164,8 +18,261 @@
     "tags": [
       "ultimate",
       "burst"
-    ]
+    ],
+    "targeting": "enemy",
+    "range": 16
   },
-  "targeting": "enemy",
-  "range": 16
+  "length": 0.25,
+  "sections": [
+    {
+      "id": "windup",
+      "name": "起手",
+      "start": 0,
+      "tag": "windup",
+      "timeScale": "haste"
+    },
+    {
+      "id": "recovery",
+      "name": "收招",
+      "start": 0,
+      "tag": "recovery",
+      "timeScale": "weapon",
+      "seconds": 0.25
+    }
+  ],
+  "slots": [
+    {
+      "id": "$weapon",
+      "name": "全身",
+      "slot": "full",
+      "segments": [
+        {
+          "key": "$prepare",
+          "asset": "toss",
+          "at": 0,
+          "duration": 0,
+          "from": 0,
+          "to": 0.56
+        },
+        {
+          "key": "$recover",
+          "asset": "toss",
+          "at": 0,
+          "duration": 0.25,
+          "from": 0.56,
+          "to": 1
+        }
+      ]
+    }
+  ],
+  "tracks": [
+    {
+      "id": "$control",
+      "name": "释放与时序"
+    },
+    {
+      "id": "battle",
+      "name": "战斗效果"
+    },
+    {
+      "id": "fx",
+      "name": "特效"
+    }
+  ],
+  "notifies": [
+    {
+      "key": "$commit",
+      "track": "$control",
+      "class": "Commit",
+      "at": 0,
+      "section": "windup"
+    },
+    {
+      "key": "$release",
+      "track": "battle",
+      "class": "Effects",
+      "at": 0,
+      "section": "windup",
+      "payload": [
+        {
+          "key": "release-1",
+          "effect": {
+            "type": "dash",
+            "distance": 16,
+            "direction": "toTarget",
+            "through": true,
+            "iframes": false,
+            "duration": 0.18,
+            "onArrive": [
+              {
+                "type": "damage",
+                "shape": {
+                  "kind": "target"
+                },
+                "amount": {
+                  "power": 2
+                }
+              },
+              {
+                "type": "damage",
+                "shape": {
+                  "kind": "circle",
+                  "radius": 4,
+                  "at": "target"
+                },
+                "amount": {
+                  "power": 1.5
+                }
+              },
+              {
+                "type": "status",
+                "status": "st.hawk.stun",
+                "shape": {
+                  "kind": "target"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "key": "release-2",
+          "effect": {
+            "type": "status",
+            "affects": "self",
+            "status": "st.hawk.open",
+            "duration": 8
+          }
+        },
+        {
+          "key": "release-3",
+          "effect": {
+            "type": "status",
+            "affects": "self",
+            "status": "st.hawk.close",
+            "duration": 8
+          }
+        }
+      ]
+    },
+    {
+      "key": "$CancelWindow",
+      "class": "CancelWindow",
+      "at": 0.13333333333333333,
+      "duration": 0.11666666666666667,
+      "track": "$control",
+      "params": {
+        "by": "link",
+        "frames": 8
+      }
+    },
+    {
+      "key": "$CancelWindow_",
+      "class": "CancelWindow",
+      "at": 0.03333333333333333,
+      "duration": 0.21666666666666667,
+      "track": "$control",
+      "params": {
+        "by": "dodge",
+        "frames": 2
+      }
+    },
+    {
+      "key": "$InputBuffer",
+      "class": "InputBuffer",
+      "at": 0.033333333333333326,
+      "duration": 0.21666666666666667,
+      "track": "$control",
+      "params": {
+        "frames": 13
+      }
+    },
+    {
+      "key": "release",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0,
+      "fx": {
+        "asset": "charge",
+        "anchor": "caster",
+        "trim": 0,
+        "speed": 1,
+        "yaw": 0,
+        "scale": 0.65,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.25,
+      "params": {
+        "trigger": "release"
+      }
+    },
+    {
+      "key": "contact",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0,
+      "on": {
+        "event": "hit"
+      },
+      "fx": {
+        "asset": "accent/physical",
+        "anchor": "target",
+        "trim": 0,
+        "speed": 1,
+        "yaw": 0,
+        "scale": 1.579,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.43,
+      "params": {
+        "trigger": "hit"
+      }
+    },
+    {
+      "key": "afterglow",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0.1,
+      "on": {
+        "event": "hit"
+      },
+      "fx": {
+        "asset": "ring",
+        "anchor": "target",
+        "trim": 0,
+        "speed": 1,
+        "yaw": 0,
+        "scale": 1.755,
+        "offset": [
+          0,
+          -0.5,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.3,
+      "params": {
+        "trigger": "hit"
+      }
+    }
+  ],
+  "look": {
+    "release": "arrow_loose",
+    "impact": "spark",
+    "color": 12416839
+  },
+  "source": {
+    "family": "hand",
+    "key": "shard",
+    "placement": "target"
+  }
 }

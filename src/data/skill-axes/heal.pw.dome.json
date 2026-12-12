@@ -1,105 +1,7 @@
 {
-  "version": 1,
+  "version": 2,
   "id": "heal.pw.dome",
-  "windup": 0,
-  "recovery": 0.25,
-  "motion": {
-    "clip": "umbrella_martial",
-    "contact": 0.10409090909090908,
-    "windup": 0,
-    "recover": 15,
-    "link": 6,
-    "dodge": 4,
-    "buffer": 13
-  },
-  "visual": {
-    "release": "hallow",
-    "impact": "spark",
-    "color": 4640164
-  },
-  "source": {
-    "family": "ext",
-    "key": "aether",
-    "placement": "ground"
-  },
-  "events": [
-    {
-      "key": "release-1",
-      "phase": "release",
-      "at": 0,
-      "effect": {
-        "type": "zone",
-        "shape": {
-          "kind": "circle",
-          "radius": 5,
-          "at": "self"
-        },
-        "at": "aim",
-        "duration": 5,
-        "interval": 1,
-        "onTick": [
-          {
-            "type": "heal",
-            "shape": {
-              "kind": "target"
-            },
-            "amount": {
-              "power": 0.2
-            }
-          },
-          {
-            "type": "status",
-            "status": "st.heal.dome",
-            "shape": {
-              "kind": "target"
-            }
-          }
-        ],
-        "supportPulse": true
-      }
-    }
-  ],
-  "clips": [
-    {
-      "key": "release",
-      "kind": "fx",
-      "asset": "ring",
-      "trigger": "release",
-      "anchor": "ground",
-      "at": 0,
-      "duration": 0.23,
-      "trim": 0,
-      "speed": 1,
-      "yaw": 0,
-      "scale": 0.95,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    },
-    {
-      "key": "contact",
-      "kind": "fx",
-      "asset": "accent/mend",
-      "trigger": "hit",
-      "anchor": "target",
-      "at": 0,
-      "duration": 0.44,
-      "trim": 0,
-      "speed": 1.7045,
-      "yaw": 0,
-      "scale": 0.9644,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    }
-  ],
-  "rules": {
+  "defaults": {
     "name": "Glass Dome",
     "description": "Shield a patch of ground with a dome that heals allies and reduces damage.",
     "school": "holy",
@@ -114,20 +16,221 @@
     "feel": "medium",
     "tags": [
       "holy"
+    ],
+    "targeting": "ground",
+    "range": 18,
+    "flows": [
+      {
+        "owner": "healer.prismward",
+        "name": "琉璃穹顶 · 进攻",
+        "trigger": "attack",
+        "steps": [
+          "heal.pw.dome",
+          "heal.pw.refract"
+        ],
+        "window": 4
+      }
     ]
   },
-  "targeting": "ground",
-  "range": 18,
-  "flows": [
+  "length": 0.25,
+  "sections": [
     {
-      "owner": "healer.prismward",
-      "name": "琉璃穹顶 · 进攻",
-      "trigger": "attack",
-      "steps": [
-        "heal.pw.dome",
-        "heal.pw.refract"
-      ],
-      "window": 4
+      "id": "windup",
+      "name": "起手",
+      "start": 0,
+      "tag": "windup",
+      "timeScale": "haste"
+    },
+    {
+      "id": "recovery",
+      "name": "收招",
+      "start": 0,
+      "tag": "recovery",
+      "timeScale": "weapon",
+      "seconds": 0.25
     }
-  ]
+  ],
+  "slots": [
+    {
+      "id": "$weapon",
+      "name": "全身",
+      "slot": "full",
+      "segments": [
+        {
+          "key": "$prepare",
+          "asset": "umbrella_martial",
+          "at": 0,
+          "duration": 0,
+          "from": 0,
+          "to": 0.10409090909090908
+        },
+        {
+          "key": "$recover",
+          "asset": "umbrella_martial",
+          "at": 0,
+          "duration": 0.25,
+          "from": 0.10409090909090908,
+          "to": 1
+        }
+      ]
+    }
+  ],
+  "tracks": [
+    {
+      "id": "$control",
+      "name": "释放与时序"
+    },
+    {
+      "id": "battle",
+      "name": "战斗效果"
+    },
+    {
+      "id": "fx",
+      "name": "特效"
+    }
+  ],
+  "notifies": [
+    {
+      "key": "$commit",
+      "track": "$control",
+      "class": "Commit",
+      "at": 0,
+      "section": "windup"
+    },
+    {
+      "key": "$release",
+      "track": "battle",
+      "class": "Effects",
+      "at": 0,
+      "section": "windup",
+      "payload": [
+        {
+          "key": "release-1",
+          "effect": {
+            "type": "zone",
+            "shape": {
+              "kind": "circle",
+              "radius": 5,
+              "at": "self"
+            },
+            "at": "aim",
+            "duration": 5,
+            "interval": 1,
+            "onTick": [
+              {
+                "type": "heal",
+                "shape": {
+                  "kind": "target"
+                },
+                "amount": {
+                  "power": 0.2
+                }
+              },
+              {
+                "type": "status",
+                "status": "st.heal.dome",
+                "shape": {
+                  "kind": "target"
+                }
+              }
+            ],
+            "supportPulse": true
+          }
+        }
+      ]
+    },
+    {
+      "key": "$CancelWindow",
+      "class": "CancelWindow",
+      "at": 0.1,
+      "duration": 0.15,
+      "track": "$control",
+      "params": {
+        "by": "link",
+        "frames": 6
+      }
+    },
+    {
+      "key": "$CancelWindow_",
+      "class": "CancelWindow",
+      "at": 0.06666666666666667,
+      "duration": 0.18333333333333335,
+      "track": "$control",
+      "params": {
+        "by": "dodge",
+        "frames": 4
+      }
+    },
+    {
+      "key": "$InputBuffer",
+      "class": "InputBuffer",
+      "at": 0.033333333333333326,
+      "duration": 0.21666666666666667,
+      "track": "$control",
+      "params": {
+        "frames": 13
+      }
+    },
+    {
+      "key": "release",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0,
+      "fx": {
+        "asset": "ring",
+        "anchor": "ground",
+        "trim": 0,
+        "speed": 1,
+        "yaw": 0,
+        "scale": 0.95,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.23,
+      "params": {
+        "trigger": "release"
+      }
+    },
+    {
+      "key": "contact",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0,
+      "on": {
+        "event": "hit"
+      },
+      "fx": {
+        "asset": "accent/mend",
+        "anchor": "target",
+        "trim": 0,
+        "speed": 1.7045,
+        "yaw": 0,
+        "scale": 0.9644,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.44,
+      "params": {
+        "trigger": "hit"
+      }
+    }
+  ],
+  "look": {
+    "release": "hallow",
+    "impact": "spark",
+    "color": 4640164
+  },
+  "source": {
+    "family": "ext",
+    "key": "aether",
+    "placement": "ground"
+  }
 }

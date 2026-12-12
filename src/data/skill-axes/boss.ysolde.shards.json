@@ -1,128 +1,210 @@
 {
-  "version": 1,
+  "version": 2,
   "id": "boss.ysolde.shards",
-  "windup": 1,
-  "recovery": 0.7,
-  "visual": {
+  "defaults": {
+    "name": "Weeping Shards",
+    "description": "Five ice shards fan toward the farthest player across a 48° cone: 80 frost each.",
+    "icon": "❄",
+    "school": "frost",
+    "cooldown": 8,
+    "tags": [
+      "ranged",
+      "aoe"
+    ],
+    "feel": "medium",
+    "sfx": "boss_volley",
+    "targeting": "enemy",
+    "range": 26
+  },
+  "length": 1.7,
+  "sections": [
+    {
+      "id": "windup",
+      "name": "起手",
+      "start": 0,
+      "tag": "windup",
+      "timeScale": "haste"
+    },
+    {
+      "id": "recovery",
+      "name": "收招",
+      "start": 1,
+      "tag": "recovery",
+      "timeScale": "fixed",
+      "seconds": 0.7
+    }
+  ],
+  "slots": [],
+  "tracks": [
+    {
+      "id": "$control",
+      "name": "释放与时序"
+    },
+    {
+      "id": "battle",
+      "name": "战斗效果"
+    },
+    {
+      "id": "fx",
+      "name": "特效"
+    }
+  ],
+  "notifies": [
+    {
+      "key": "$Tracking",
+      "class": "Tracking",
+      "at": 0,
+      "duration": 1,
+      "track": "$control",
+      "params": {
+        "enabled": true,
+        "lock": 0.2
+      }
+    },
+    {
+      "key": "$Telegraph",
+      "class": "Telegraph",
+      "at": 0,
+      "duration": 1,
+      "track": "$control",
+      "section": "windup",
+      "telegraph": {
+        "kind": "cone",
+        "range": 26,
+        "arcDeg": 48
+      }
+    },
+    {
+      "key": "$commit",
+      "track": "$control",
+      "class": "Commit",
+      "at": 1,
+      "section": "windup"
+    },
+    {
+      "key": "$release",
+      "track": "battle",
+      "class": "Effects",
+      "at": 1,
+      "section": "windup",
+      "payload": [
+        {
+          "key": "release-1",
+          "effect": {
+            "type": "projectile",
+            "speed": 15,
+            "range": 26,
+            "radius": 0.5,
+            "count": 5,
+            "spreadDeg": 48,
+            "visual": "shard",
+            "onHit": [
+              {
+                "type": "damage",
+                "shape": {
+                  "kind": "target"
+                },
+                "amount": {
+                  "power": 0.8
+                },
+                "school": "frost",
+                "canCrit": false
+              },
+              {
+                "type": "prime",
+                "status": "st.chilled",
+                "duration": 3
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "key": "prepare",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0,
+      "fx": {
+        "asset": "charge",
+        "anchor": "weapon",
+        "trim": 0,
+        "speed": 1,
+        "yaw": 0,
+        "scale": 0.609,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 1,
+      "params": {
+        "trigger": "start"
+      }
+    },
+    {
+      "key": "flight",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0,
+      "on": {
+        "event": "projectile"
+      },
+      "fx": {
+        "asset": "charge",
+        "anchor": "projectile",
+        "trim": 0,
+        "speed": 1,
+        "yaw": 0,
+        "scale": 0.55,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.36,
+      "params": {
+        "trigger": "projectile"
+      }
+    },
+    {
+      "key": "contact",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0,
+      "on": {
+        "event": "hit"
+      },
+      "fx": {
+        "asset": "accent/frost",
+        "anchor": "target",
+        "trim": 0,
+        "speed": 1,
+        "yaw": 0,
+        "scale": 0.994,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.63,
+      "params": {
+        "trigger": "hit"
+      }
+    }
+  ],
+  "look": {
     "cast": "charge_glow",
     "release": "none",
     "impact": "frost",
     "anim": "cast_fwd",
     "color": 9431295
   },
-  "source": null,
-  "events": [
-    {
-      "key": "release-1",
-      "phase": "release",
-      "at": 0,
-      "effect": {
-        "type": "projectile",
-        "speed": 15,
-        "range": 26,
-        "radius": 0.5,
-        "count": 5,
-        "spreadDeg": 48,
-        "visual": "shard",
-        "onHit": [
-          {
-            "type": "damage",
-            "shape": {
-              "kind": "target"
-            },
-            "amount": {
-              "power": 0.8
-            },
-            "school": "frost",
-            "canCrit": false
-          },
-          {
-            "type": "prime",
-            "status": "st.chilled",
-            "duration": 3
-          }
-        ]
-      }
-    }
-  ],
-  "clips": [
-    {
-      "key": "prepare",
-      "kind": "fx",
-      "asset": "charge",
-      "trigger": "start",
-      "anchor": "weapon",
-      "at": 0,
-      "duration": 1,
-      "trim": 0,
-      "speed": 1,
-      "yaw": 0,
-      "scale": 0.609,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    },
-    {
-      "key": "flight",
-      "kind": "fx",
-      "asset": "charge",
-      "trigger": "projectile",
-      "anchor": "projectile",
-      "at": 0,
-      "duration": 0.36,
-      "trim": 0,
-      "speed": 1,
-      "yaw": 0,
-      "scale": 0.55,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    },
-    {
-      "key": "contact",
-      "kind": "fx",
-      "asset": "accent/frost",
-      "trigger": "hit",
-      "anchor": "target",
-      "at": 0,
-      "duration": 0.63,
-      "trim": 0,
-      "speed": 1,
-      "yaw": 0,
-      "scale": 0.994,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    }
-  ],
-  "rules": {
-    "name": "Weeping Shards",
-    "description": "Five ice shards fan toward the farthest player across a 48° cone: 80 frost each.",
-    "icon": "❄",
-    "school": "frost",
-    "cooldown": 8,
-    "tracking": true,
-    "telegraph": {
-      "kind": "cone",
-      "range": 26,
-      "arcDeg": 48
-    },
-    "tags": [
-      "ranged",
-      "aoe"
-    ],
-    "feel": "medium",
-    "sfx": "boss_volley"
-  },
-  "targeting": "enemy",
-  "range": 26
+  "source": null
 }

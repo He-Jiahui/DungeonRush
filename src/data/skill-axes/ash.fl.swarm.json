@@ -1,129 +1,7 @@
 {
-  "version": 1,
+  "version": 2,
   "id": "ash.fl.swarm",
-  "windup": 0,
-  "recovery": 0.25,
-  "motion": {
-    "clip": "shan_martial",
-    "contact": 0.3690909090909091,
-    "windup": 0,
-    "recover": 15,
-    "link": 5,
-    "dodge": 2,
-    "buffer": 13
-  },
-  "visual": {
-    "release": "cinder_cast",
-    "impact": "spark",
-    "anim": "cast_fwd",
-    "color": 16742954
-  },
-  "source": {
-    "family": "extended",
-    "key": "ward",
-    "placement": "ground"
-  },
-  "events": [
-    {
-      "key": "release-1",
-      "phase": "release",
-      "at": 0,
-      "effect": {
-        "type": "zone",
-        "shape": {
-          "kind": "circle",
-          "radius": 5,
-          "at": "self"
-        },
-        "at": "aim",
-        "duration": 6,
-        "interval": 0.5,
-        "onTick": [
-          {
-            "type": "damage",
-            "shape": {
-              "kind": "target"
-            },
-            "amount": {
-              "power": 0.1
-            }
-          },
-          {
-            "type": "status",
-            "status": "st.ignited",
-            "shape": {
-              "kind": "target"
-            }
-          }
-        ],
-        "visual": "fiend_swarm",
-        "bound": {
-          "fiend": "swarm",
-          "hold": "post"
-        }
-      }
-    }
-  ],
-  "clips": [
-    {
-      "key": "release",
-      "kind": "fx",
-      "asset": "ring",
-      "trigger": "release",
-      "anchor": "ground",
-      "at": 0,
-      "duration": 0.25,
-      "trim": 0,
-      "speed": 1,
-      "yaw": 0,
-      "scale": 0.95,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    },
-    {
-      "key": "contact",
-      "kind": "fx",
-      "asset": "accent/fire",
-      "trigger": "hit",
-      "anchor": "target",
-      "at": 0,
-      "duration": 0.68,
-      "trim": 0,
-      "speed": 1,
-      "yaw": 0,
-      "scale": 0.984,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    },
-    {
-      "key": "afterglow",
-      "kind": "fx",
-      "asset": "ring",
-      "trigger": "hit",
-      "anchor": "target",
-      "at": 0.065,
-      "duration": 0.22,
-      "trim": 0,
-      "speed": 1,
-      "yaw": 0,
-      "scale": 1.217,
-      "offset": [
-        0,
-        -0.5,
-        0
-      ],
-      "blend": 0
-    }
-  ],
-  "rules": {
+  "defaults": {
     "name": "Emberling Swarm",
     "description": "Loose a swarm of Emberlings on a 5 m patch of ground up to 22 m away for 6 s. They burn every enemy on it every 0.5 s for 10% power and Ignite it (primed). Costs 25 Kindling.",
     "school": "fire",
@@ -139,24 +17,265 @@
     "tags": [
       "fire"
     ],
-    "telegraph": {
-      "kind": "circle",
-      "radius": 5,
-      "at": "aim"
-    }
+    "targeting": "ground",
+    "range": 22,
+    "flows": [
+      {
+        "owner": "ashbinder.fiendleash",
+        "name": "余烬蜂群 · 进攻",
+        "trigger": "attack",
+        "steps": [
+          "ash.fl.swarm",
+          "ash.cinderheart"
+        ],
+        "window": 4
+      }
+    ]
   },
-  "targeting": "ground",
-  "range": 22,
-  "flows": [
+  "length": 0.25,
+  "sections": [
     {
-      "owner": "ashbinder.fiendleash",
-      "name": "余烬蜂群 · 进攻",
-      "trigger": "attack",
-      "steps": [
-        "ash.fl.swarm",
-        "ash.cinderheart"
-      ],
-      "window": 4
+      "id": "windup",
+      "name": "起手",
+      "start": 0,
+      "tag": "windup",
+      "timeScale": "haste"
+    },
+    {
+      "id": "recovery",
+      "name": "收招",
+      "start": 0,
+      "tag": "recovery",
+      "timeScale": "weapon",
+      "seconds": 0.25
     }
-  ]
+  ],
+  "slots": [
+    {
+      "id": "$weapon",
+      "name": "全身",
+      "slot": "full",
+      "segments": [
+        {
+          "key": "$prepare",
+          "asset": "shan_martial",
+          "at": 0,
+          "duration": 0,
+          "from": 0,
+          "to": 0.3690909090909091
+        },
+        {
+          "key": "$recover",
+          "asset": "shan_martial",
+          "at": 0,
+          "duration": 0.25,
+          "from": 0.3690909090909091,
+          "to": 1
+        }
+      ]
+    }
+  ],
+  "tracks": [
+    {
+      "id": "$control",
+      "name": "释放与时序"
+    },
+    {
+      "id": "battle",
+      "name": "战斗效果"
+    },
+    {
+      "id": "fx",
+      "name": "特效"
+    }
+  ],
+  "notifies": [
+    {
+      "key": "$Telegraph",
+      "class": "Telegraph",
+      "at": 0,
+      "duration": 0,
+      "track": "$control",
+      "section": "windup",
+      "telegraph": {
+        "kind": "circle",
+        "radius": 5,
+        "at": "aim"
+      }
+    },
+    {
+      "key": "$commit",
+      "track": "$control",
+      "class": "Commit",
+      "at": 0,
+      "section": "windup"
+    },
+    {
+      "key": "$release",
+      "track": "battle",
+      "class": "Effects",
+      "at": 0,
+      "section": "windup",
+      "payload": [
+        {
+          "key": "release-1",
+          "effect": {
+            "type": "zone",
+            "shape": {
+              "kind": "circle",
+              "radius": 5,
+              "at": "self"
+            },
+            "at": "aim",
+            "duration": 6,
+            "interval": 0.5,
+            "onTick": [
+              {
+                "type": "damage",
+                "shape": {
+                  "kind": "target"
+                },
+                "amount": {
+                  "power": 0.1
+                }
+              },
+              {
+                "type": "status",
+                "status": "st.ignited",
+                "shape": {
+                  "kind": "target"
+                }
+              }
+            ],
+            "visual": "fiend_swarm",
+            "bound": {
+              "fiend": "swarm",
+              "hold": "post"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "key": "$CancelWindow",
+      "class": "CancelWindow",
+      "at": 0.08333333333333333,
+      "duration": 0.16666666666666669,
+      "track": "$control",
+      "params": {
+        "by": "link",
+        "frames": 5
+      }
+    },
+    {
+      "key": "$CancelWindow_",
+      "class": "CancelWindow",
+      "at": 0.03333333333333333,
+      "duration": 0.21666666666666667,
+      "track": "$control",
+      "params": {
+        "by": "dodge",
+        "frames": 2
+      }
+    },
+    {
+      "key": "$InputBuffer",
+      "class": "InputBuffer",
+      "at": 0.033333333333333326,
+      "duration": 0.21666666666666667,
+      "track": "$control",
+      "params": {
+        "frames": 13
+      }
+    },
+    {
+      "key": "release",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0,
+      "fx": {
+        "asset": "ring",
+        "anchor": "ground",
+        "trim": 0,
+        "speed": 1,
+        "yaw": 0,
+        "scale": 0.95,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.25,
+      "params": {
+        "trigger": "release"
+      }
+    },
+    {
+      "key": "contact",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0,
+      "on": {
+        "event": "hit"
+      },
+      "fx": {
+        "asset": "accent/fire",
+        "anchor": "target",
+        "trim": 0,
+        "speed": 1,
+        "yaw": 0,
+        "scale": 0.984,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.68,
+      "params": {
+        "trigger": "hit"
+      }
+    },
+    {
+      "key": "afterglow",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0.065,
+      "on": {
+        "event": "hit"
+      },
+      "fx": {
+        "asset": "ring",
+        "anchor": "target",
+        "trim": 0,
+        "speed": 1,
+        "yaw": 0,
+        "scale": 1.217,
+        "offset": [
+          0,
+          -0.5,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.22,
+      "params": {
+        "trigger": "hit"
+      }
+    }
+  ],
+  "look": {
+    "release": "cinder_cast",
+    "impact": "spark",
+    "anim": "cast_fwd",
+    "color": 16742954
+  },
+  "source": {
+    "family": "extended",
+    "key": "ward",
+    "placement": "ground"
+  }
 }

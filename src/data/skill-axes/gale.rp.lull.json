@@ -1,103 +1,7 @@
 {
-  "version": 1,
+  "version": 2,
   "id": "gale.rp.lull",
-  "windup": 0,
-  "recovery": 0.25,
-  "motion": {
-    "clip": "qiang_martial",
-    "contact": 0.1356521739130435,
-    "windup": 0,
-    "recover": 15,
-    "link": 5,
-    "dodge": 3,
-    "buffer": 13
-  },
-  "visual": {
-    "release": "lightning",
-    "impact": "spark",
-    "color": 6937544
-  },
-  "source": {
-    "family": "shots2",
-    "key": "glitch",
-    "placement": "self"
-  },
-  "events": [
-    {
-      "key": "release-1",
-      "phase": "release",
-      "at": 0,
-      "effect": {
-        "type": "pulseWave",
-        "at": "self",
-        "radius": 12,
-        "speed": 16,
-        "style": "mend",
-        "affects": "allies",
-        "effects": [
-          {
-            "type": "heal",
-            "shape": {
-              "kind": "target"
-            },
-            "amount": {
-              "power": 0.4
-            },
-            "affects": "allies"
-          },
-          {
-            "type": "status",
-            "status": "st.gale.lull",
-            "shape": {
-              "kind": "target"
-            },
-            "affects": "allies"
-          }
-        ]
-      }
-    }
-  ],
-  "clips": [
-    {
-      "key": "release",
-      "kind": "fx",
-      "asset": "ring",
-      "trigger": "release",
-      "anchor": "caster",
-      "at": 0,
-      "duration": 0.23,
-      "trim": 0,
-      "speed": 1,
-      "yaw": 0,
-      "scale": 0.65,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    },
-    {
-      "key": "contact",
-      "kind": "fx",
-      "asset": "accent/mend",
-      "trigger": "hit",
-      "anchor": "target",
-      "at": 0,
-      "duration": 0.44,
-      "trim": 0,
-      "speed": 1.7045,
-      "yaw": 0,
-      "scale": 0.8816,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    }
-  ],
-  "rules": {
+  "defaults": {
     "name": "Lullwind",
     "description": "Heal nearby allies and soften incoming damage. Costs 25 Static.",
     "school": "storm",
@@ -112,21 +16,220 @@
     "feel": "medium",
     "tags": [
       "storm"
+    ],
+    "targeting": "none",
+    "range": 0,
+    "flows": [
+      {
+        "owner": "galecarver.rainpost",
+        "name": "静风 · 进攻",
+        "trigger": "attack",
+        "steps": [
+          "gale.rp.lull",
+          "gale.rp.gust"
+        ],
+        "window": 4
+      }
     ]
   },
-  "targeting": "none",
-  "range": 0,
-  "flows": [
+  "length": 0.25,
+  "sections": [
     {
-      "owner": "galecarver.rainpost",
-      "name": "静风 · 进攻",
-      "trigger": "attack",
-      "steps": [
-        "gale.rp.lull",
-        "gale.rp.gust"
-      ],
-      "window": 4
+      "id": "windup",
+      "name": "起手",
+      "start": 0,
+      "tag": "windup",
+      "timeScale": "haste"
+    },
+    {
+      "id": "recovery",
+      "name": "收招",
+      "start": 0,
+      "tag": "recovery",
+      "timeScale": "weapon",
+      "seconds": 0.25
     }
   ],
+  "slots": [
+    {
+      "id": "$weapon",
+      "name": "全身",
+      "slot": "full",
+      "segments": [
+        {
+          "key": "$prepare",
+          "asset": "qiang_martial",
+          "at": 0,
+          "duration": 0,
+          "from": 0,
+          "to": 0.1356521739130435
+        },
+        {
+          "key": "$recover",
+          "asset": "qiang_martial",
+          "at": 0,
+          "duration": 0.25,
+          "from": 0.1356521739130435,
+          "to": 1
+        }
+      ]
+    }
+  ],
+  "tracks": [
+    {
+      "id": "$control",
+      "name": "释放与时序"
+    },
+    {
+      "id": "battle",
+      "name": "战斗效果"
+    },
+    {
+      "id": "fx",
+      "name": "特效"
+    }
+  ],
+  "notifies": [
+    {
+      "key": "$commit",
+      "track": "$control",
+      "class": "Commit",
+      "at": 0,
+      "section": "windup"
+    },
+    {
+      "key": "$release",
+      "track": "battle",
+      "class": "Effects",
+      "at": 0,
+      "section": "windup",
+      "payload": [
+        {
+          "key": "release-1",
+          "effect": {
+            "type": "pulseWave",
+            "at": "self",
+            "radius": 12,
+            "speed": 16,
+            "style": "mend",
+            "affects": "allies",
+            "effects": [
+              {
+                "type": "heal",
+                "shape": {
+                  "kind": "target"
+                },
+                "amount": {
+                  "power": 0.4
+                },
+                "affects": "allies"
+              },
+              {
+                "type": "status",
+                "status": "st.gale.lull",
+                "shape": {
+                  "kind": "target"
+                },
+                "affects": "allies"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "key": "$CancelWindow",
+      "class": "CancelWindow",
+      "at": 0.08333333333333333,
+      "duration": 0.16666666666666669,
+      "track": "$control",
+      "params": {
+        "by": "link",
+        "frames": 5
+      }
+    },
+    {
+      "key": "$CancelWindow_",
+      "class": "CancelWindow",
+      "at": 0.05,
+      "duration": 0.2,
+      "track": "$control",
+      "params": {
+        "by": "dodge",
+        "frames": 3
+      }
+    },
+    {
+      "key": "$InputBuffer",
+      "class": "InputBuffer",
+      "at": 0.033333333333333326,
+      "duration": 0.21666666666666667,
+      "track": "$control",
+      "params": {
+        "frames": 13
+      }
+    },
+    {
+      "key": "release",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0,
+      "fx": {
+        "asset": "ring",
+        "anchor": "caster",
+        "trim": 0,
+        "speed": 1,
+        "yaw": 0,
+        "scale": 0.65,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.23,
+      "params": {
+        "trigger": "release"
+      }
+    },
+    {
+      "key": "contact",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0,
+      "on": {
+        "event": "hit"
+      },
+      "fx": {
+        "asset": "accent/mend",
+        "anchor": "target",
+        "trim": 0,
+        "speed": 1.7045,
+        "yaw": 0,
+        "scale": 0.8816,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.44,
+      "params": {
+        "trigger": "hit"
+      }
+    }
+  ],
+  "look": {
+    "release": "lightning",
+    "impact": "spark",
+    "color": 6937544
+  },
+  "source": {
+    "family": "shots2",
+    "key": "glitch",
+    "placement": "self"
+  },
   "sourceGain": 0
 }

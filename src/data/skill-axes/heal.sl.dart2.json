@@ -1,150 +1,7 @@
 {
-  "version": 1,
+  "version": 2,
   "id": "heal.sl.dart2",
-  "windup": 0.15,
-  "recovery": 0.23333333333333334,
-  "motion": {
-    "clip": "umbrella_l2",
-    "contact": 0.4744827586206896,
-    "windup": 9,
-    "recover": 14,
-    "link": 5,
-    "dodge": 2,
-    "buffer": 13
-  },
-  "visual": {
-    "release": "hallow",
-    "impact": "spark",
-    "color": 14991200
-  },
-  "source": {
-    "family": "extended",
-    "key": "rend",
-    "placement": "line"
-  },
-  "events": [
-    {
-      "key": "release-1",
-      "phase": "release",
-      "at": 0,
-      "effect": {
-        "type": "projectile",
-        "speed": 28,
-        "range": 22,
-        "radius": 0.4,
-        "pierce": 0,
-        "visual": "bolt",
-        "onHit": [
-          {
-            "type": "damage",
-            "shape": {
-              "kind": "target"
-            },
-            "amount": {
-              "power": 0.26
-            }
-          },
-          {
-            "type": "selectParty",
-            "select": {
-              "kind": "linked",
-              "status": "st.heal.thread"
-            },
-            "effects": [
-              {
-                "type": "heal",
-                "shape": {
-                  "kind": "target"
-                },
-                "amount": {
-                  "power": 0.1
-                }
-              }
-            ]
-          },
-          {
-            "type": "selectParty",
-            "select": {
-              "kind": "lowestHealth",
-              "range": 15
-            },
-            "requireCasterStatus": "st.heal.corona",
-            "effects": [
-              {
-                "type": "heal",
-                "shape": {
-                  "kind": "target"
-                },
-                "amount": {
-                  "power": 0.12
-                }
-              }
-            ]
-          }
-        ]
-      }
-    }
-  ],
-  "clips": [
-    {
-      "key": "prepare",
-      "kind": "fx",
-      "asset": "charge",
-      "trigger": "start",
-      "anchor": "weapon",
-      "at": 0.042,
-      "duration": 0.108,
-      "trim": 0,
-      "speed": 1,
-      "yaw": 0,
-      "scale": 0.3198,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    },
-    {
-      "key": "flight",
-      "kind": "fx",
-      "asset": "charge",
-      "trigger": "projectile",
-      "anchor": "projectile",
-      "at": 0,
-      "duration": 0.819,
-      "trim": 0,
-      "speed": 1,
-      "yaw": 0,
-      "scale": 0.429,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    },
-    {
-      "key": "contact",
-      "kind": "fx",
-      "asset": "accent/holy",
-      "trigger": "hit",
-      "anchor": "target",
-      "at": 0,
-      "duration": 0.15,
-      "trim": 0,
-      "speed": 4.2667,
-      "yaw": 0,
-      "scale": 0.6212,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    }
-  ],
-  "rules": {
+  "defaults": {
     "name": "Noon Dart",
     "description": "Fire a dart and restore Glow.",
     "school": "holy",
@@ -161,10 +18,297 @@
       "basic",
       "ranged"
     ],
-    "comboNext": "heal.sl.dart3",
-    "comboWindow": 0.9
+    "targeting": "direction",
+    "range": 22,
+    "flows": [
+      {
+        "id": "$repeat",
+        "owner": "heal.sl.dart2",
+        "name": "连续输入",
+        "trigger": "attack",
+        "steps": [
+          "heal.sl.dart2",
+          "heal.sl.dart3"
+        ],
+        "window": 0.9,
+        "edges": [
+          {
+            "from": "heal.sl.dart2",
+            "to": "heal.sl.dart3",
+            "priority": 0,
+            "input": "repeat",
+            "start": 0,
+            "end": 0.9,
+            "minResource": 0
+          }
+        ]
+      }
+    ]
   },
-  "targeting": "direction",
-  "range": 22,
+  "length": 0.3833333333333333,
+  "sections": [
+    {
+      "id": "windup",
+      "name": "起手",
+      "start": 0,
+      "tag": "windup",
+      "timeScale": "haste"
+    },
+    {
+      "id": "recovery",
+      "name": "收招",
+      "start": 0.15,
+      "tag": "recovery",
+      "timeScale": "weapon",
+      "seconds": 0.23333333333333334
+    }
+  ],
+  "slots": [
+    {
+      "id": "$weapon",
+      "name": "全身",
+      "slot": "full",
+      "segments": [
+        {
+          "key": "$prepare",
+          "asset": "umbrella_l2",
+          "at": 0,
+          "duration": 0.15,
+          "from": 0,
+          "to": 0.4744827586206896
+        },
+        {
+          "key": "$recover",
+          "asset": "umbrella_l2",
+          "at": 0.15,
+          "duration": 0.23333333333333334,
+          "from": 0.4744827586206896,
+          "to": 1
+        }
+      ]
+    }
+  ],
+  "tracks": [
+    {
+      "id": "$control",
+      "name": "释放与时序"
+    },
+    {
+      "id": "battle",
+      "name": "战斗效果"
+    },
+    {
+      "id": "fx",
+      "name": "特效"
+    }
+  ],
+  "notifies": [
+    {
+      "key": "$Telegraph",
+      "class": "Telegraph",
+      "at": 0,
+      "duration": 0.15,
+      "track": "$control",
+      "section": "windup"
+    },
+    {
+      "key": "$commit",
+      "track": "$control",
+      "class": "Commit",
+      "at": 0.15,
+      "section": "windup",
+      "params": {
+        "comboWindow": 0.9
+      }
+    },
+    {
+      "key": "$release",
+      "track": "battle",
+      "class": "Effects",
+      "at": 0.15,
+      "section": "windup",
+      "payload": [
+        {
+          "key": "release-1",
+          "effect": {
+            "type": "projectile",
+            "speed": 28,
+            "range": 22,
+            "radius": 0.4,
+            "pierce": 0,
+            "visual": "bolt",
+            "onHit": [
+              {
+                "type": "damage",
+                "shape": {
+                  "kind": "target"
+                },
+                "amount": {
+                  "power": 0.26
+                }
+              },
+              {
+                "type": "selectParty",
+                "select": {
+                  "kind": "linked",
+                  "status": "st.heal.thread"
+                },
+                "effects": [
+                  {
+                    "type": "heal",
+                    "shape": {
+                      "kind": "target"
+                    },
+                    "amount": {
+                      "power": 0.1
+                    }
+                  }
+                ]
+              },
+              {
+                "type": "selectParty",
+                "select": {
+                  "kind": "lowestHealth",
+                  "range": 15
+                },
+                "requireCasterStatus": "st.heal.corona",
+                "effects": [
+                  {
+                    "type": "heal",
+                    "shape": {
+                      "kind": "target"
+                    },
+                    "amount": {
+                      "power": 0.12
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "key": "$CancelWindow",
+      "class": "CancelWindow",
+      "at": 0.23333333333333334,
+      "duration": 0.14999999999999997,
+      "track": "$control",
+      "params": {
+        "by": "link",
+        "frames": 5
+      }
+    },
+    {
+      "key": "$CancelWindow_",
+      "class": "CancelWindow",
+      "at": 0.18333333333333332,
+      "duration": 0.19999999999999998,
+      "track": "$control",
+      "params": {
+        "by": "dodge",
+        "frames": 2
+      }
+    },
+    {
+      "key": "$InputBuffer",
+      "class": "InputBuffer",
+      "at": 0.16666666666666663,
+      "duration": 0.21666666666666667,
+      "track": "$control",
+      "params": {
+        "frames": 13
+      }
+    },
+    {
+      "key": "prepare",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0.042,
+      "fx": {
+        "asset": "charge",
+        "anchor": "weapon",
+        "trim": 0,
+        "speed": 1,
+        "yaw": 0,
+        "scale": 0.3198,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.108,
+      "params": {
+        "trigger": "start"
+      }
+    },
+    {
+      "key": "flight",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0,
+      "on": {
+        "event": "projectile"
+      },
+      "fx": {
+        "asset": "charge",
+        "anchor": "projectile",
+        "trim": 0,
+        "speed": 1,
+        "yaw": 0,
+        "scale": 0.429,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.819,
+      "params": {
+        "trigger": "projectile"
+      }
+    },
+    {
+      "key": "contact",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0,
+      "on": {
+        "event": "hit"
+      },
+      "fx": {
+        "asset": "accent/holy",
+        "anchor": "target",
+        "trim": 0,
+        "speed": 4.2667,
+        "yaw": 0,
+        "scale": 0.6212,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.15,
+      "params": {
+        "trigger": "hit"
+      }
+    }
+  ],
+  "look": {
+    "release": "hallow",
+    "impact": "spark",
+    "color": 14991200
+  },
+  "source": {
+    "family": "extended",
+    "key": "rend",
+    "placement": "line"
+  },
   "primaryHitOnly": true
 }

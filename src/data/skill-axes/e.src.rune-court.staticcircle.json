@@ -1,126 +1,7 @@
 {
-  "version": 1,
+  "version": 2,
   "id": "e.src.rune-court.staticcircle",
-  "windup": 1,
-  "recovery": 0.6,
-  "visual": {
-    "impact": "burst",
-    "color": 11570431,
-    "cast": "ground_rune",
-    "release": "none",
-    "anim": "cast_fwd"
-  },
-  "source": null,
-  "events": [
-    {
-      "key": "release-1",
-      "phase": "release",
-      "at": 0,
-      "effect": {
-        "type": "zone",
-        "at": "aim",
-        "shape": {
-          "kind": "circle",
-          "radius": 2.2
-        },
-        "delay": 0.9,
-        "duration": 4,
-        "interval": 0.75,
-        "visual": "rune",
-        "onTick": [
-          {
-            "type": "damage",
-            "shape": {
-              "kind": "target"
-            },
-            "amount": {
-              "power": 0.3
-            },
-            "school": "arcane"
-          }
-        ]
-      }
-    }
-  ],
-  "clips": [
-    {
-      "key": "prepare",
-      "kind": "fx",
-      "asset": "ring",
-      "trigger": "start",
-      "anchor": "ground",
-      "at": 0,
-      "duration": 1,
-      "trim": 0,
-      "speed": 1,
-      "yaw": 0,
-      "scale": 0.805,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    },
-    {
-      "key": "release",
-      "kind": "fx",
-      "asset": "ring",
-      "trigger": "release",
-      "anchor": "ground",
-      "at": 0,
-      "duration": 0.38,
-      "trim": 0,
-      "speed": 1,
-      "yaw": 0,
-      "scale": 0.95,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    },
-    {
-      "key": "contact",
-      "kind": "fx",
-      "asset": "accent/arcane",
-      "trigger": "hit",
-      "anchor": "target",
-      "at": 0,
-      "duration": 0.58,
-      "trim": 0,
-      "speed": 1,
-      "yaw": 0,
-      "scale": 1.012,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    },
-    {
-      "key": "afterglow",
-      "kind": "fx",
-      "asset": "ring",
-      "trigger": "hit",
-      "anchor": "target",
-      "at": 0.065,
-      "duration": 0.22,
-      "trim": 0,
-      "speed": 1,
-      "yaw": 0,
-      "scale": 1.217,
-      "offset": [
-        0,
-        -0.5,
-        0
-      ],
-      "blend": 0
-    }
-  ],
-  "rules": {
+  "defaults": {
     "name": "Static Circle",
     "description": "Seeds a 2.2 m field under a foe for 4 s.",
     "school": "arcane",
@@ -129,8 +10,204 @@
     "tags": [
       "ranged",
       "aoe"
-    ]
+    ],
+    "targeting": "ground",
+    "range": 14
   },
-  "targeting": "ground",
-  "range": 14
+  "length": 1.6,
+  "sections": [
+    {
+      "id": "windup",
+      "name": "起手",
+      "start": 0,
+      "tag": "windup",
+      "timeScale": "haste"
+    },
+    {
+      "id": "recovery",
+      "name": "收招",
+      "start": 1,
+      "tag": "recovery",
+      "timeScale": "fixed",
+      "seconds": 0.6
+    }
+  ],
+  "slots": [],
+  "tracks": [
+    {
+      "id": "$control",
+      "name": "释放与时序"
+    },
+    {
+      "id": "battle",
+      "name": "战斗效果"
+    },
+    {
+      "id": "fx",
+      "name": "特效"
+    }
+  ],
+  "notifies": [
+    {
+      "key": "$Telegraph",
+      "class": "Telegraph",
+      "at": 0,
+      "duration": 1,
+      "track": "$control",
+      "section": "windup"
+    },
+    {
+      "key": "$commit",
+      "track": "$control",
+      "class": "Commit",
+      "at": 1,
+      "section": "windup"
+    },
+    {
+      "key": "$release",
+      "track": "battle",
+      "class": "Effects",
+      "at": 1,
+      "section": "windup",
+      "payload": [
+        {
+          "key": "release-1",
+          "effect": {
+            "type": "zone",
+            "at": "aim",
+            "shape": {
+              "kind": "circle",
+              "radius": 2.2
+            },
+            "delay": 0.9,
+            "duration": 4,
+            "interval": 0.75,
+            "visual": "rune",
+            "onTick": [
+              {
+                "type": "damage",
+                "shape": {
+                  "kind": "target"
+                },
+                "amount": {
+                  "power": 0.3
+                },
+                "school": "arcane"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "key": "prepare",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0,
+      "fx": {
+        "asset": "ring",
+        "anchor": "ground",
+        "trim": 0,
+        "speed": 1,
+        "yaw": 0,
+        "scale": 0.805,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 1,
+      "params": {
+        "trigger": "start"
+      }
+    },
+    {
+      "key": "release",
+      "class": "Fx",
+      "track": "fx",
+      "at": 1,
+      "fx": {
+        "asset": "ring",
+        "anchor": "ground",
+        "trim": 0,
+        "speed": 1,
+        "yaw": 0,
+        "scale": 0.95,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.38,
+      "params": {
+        "trigger": "release"
+      }
+    },
+    {
+      "key": "contact",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0,
+      "on": {
+        "event": "hit"
+      },
+      "fx": {
+        "asset": "accent/arcane",
+        "anchor": "target",
+        "trim": 0,
+        "speed": 1,
+        "yaw": 0,
+        "scale": 1.012,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.58,
+      "params": {
+        "trigger": "hit"
+      }
+    },
+    {
+      "key": "afterglow",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0.065,
+      "on": {
+        "event": "hit"
+      },
+      "fx": {
+        "asset": "ring",
+        "anchor": "target",
+        "trim": 0,
+        "speed": 1,
+        "yaw": 0,
+        "scale": 1.217,
+        "offset": [
+          0,
+          -0.5,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.22,
+      "params": {
+        "trigger": "hit"
+      }
+    }
+  ],
+  "look": {
+    "impact": "burst",
+    "color": 11570431,
+    "cast": "ground_rune",
+    "release": "none",
+    "anim": "cast_fwd"
+  },
+  "source": null
 }

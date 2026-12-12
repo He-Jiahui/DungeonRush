@@ -1,121 +1,7 @@
 {
-  "version": 1,
+  "version": 2,
   "id": "dps.st.skip",
-  "windup": 0,
-  "recovery": 0.25,
-  "motion": {
-    "clip": "dashF",
-    "contact": 0,
-    "windup": 0,
-    "recover": 15,
-    "link": 8,
-    "dodge": 2,
-    "buffer": 13
-  },
-  "visual": {
-    "release": "slash_arc",
-    "impact": "spark",
-    "color": 7372287
-  },
-  "source": {
-    "family": "avatar",
-    "key": "water",
-    "placement": "line"
-  },
-  "events": [
-    {
-      "key": "release-1",
-      "phase": "release",
-      "at": 0,
-      "effect": {
-        "type": "zone",
-        "shape": {
-          "kind": "circle",
-          "radius": 2.5,
-          "at": "self"
-        },
-        "at": "self",
-        "duration": 0,
-        "interval": 1,
-        "onTick": [
-          {
-            "type": "damage",
-            "shape": {
-              "kind": "target"
-            },
-            "amount": {
-              "power": 0.25
-            }
-          }
-        ],
-        "delay": 0.5
-      }
-    },
-    {
-      "key": "release-2",
-      "phase": "release",
-      "at": 0,
-      "effect": {
-        "type": "dash",
-        "distance": 6,
-        "direction": "aim",
-        "through": true,
-        "iframes": true,
-        "duration": 0.18
-      }
-    },
-    {
-      "key": "release-3",
-      "phase": "release",
-      "at": 0,
-      "effect": {
-        "type": "status",
-        "status": "st.dps.momentum",
-        "affects": "self"
-      }
-    }
-  ],
-  "clips": [
-    {
-      "key": "release",
-      "kind": "fx",
-      "asset": "ring",
-      "trigger": "release",
-      "anchor": "ground",
-      "at": 0,
-      "duration": 0.25,
-      "trim": 0,
-      "speed": 1,
-      "yaw": 0,
-      "scale": 0.95,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    },
-    {
-      "key": "contact",
-      "kind": "fx",
-      "asset": "accent/storm",
-      "trigger": "hit",
-      "anchor": "target",
-      "at": 0,
-      "duration": 0.38,
-      "trim": 0,
-      "speed": 1,
-      "yaw": 0,
-      "scale": 1.087,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    }
-  ],
-  "rules": {
+  "defaults": {
     "name": "Spark Skip",
     "description": "Blink forward and leave an exploding spark behind.",
     "school": "storm",
@@ -132,21 +18,236 @@
       "dodge"
     ],
     "charges": 2,
-    "cancelsWindup": true,
-    "cancelsRecovery": true
+    "targeting": "direction",
+    "range": 6,
+    "flows": [
+      {
+        "owner": "dps.stormtread",
+        "name": "火花闪步 · 脱离",
+        "trigger": "escape",
+        "steps": [
+          "dps.st.skip",
+          "dps.st.arc1"
+        ],
+        "window": 4
+      }
+    ],
+    "cancels": [
+      "recovery",
+      "windup"
+    ]
   },
-  "targeting": "direction",
-  "range": 6,
-  "flows": [
+  "length": 0.25,
+  "sections": [
     {
-      "owner": "dps.stormtread",
-      "name": "火花闪步 · 脱离",
-      "trigger": "escape",
-      "steps": [
-        "dps.st.skip",
-        "dps.st.arc1"
-      ],
-      "window": 4
+      "id": "windup",
+      "name": "起手",
+      "start": 0,
+      "tag": "windup",
+      "timeScale": "haste"
+    },
+    {
+      "id": "recovery",
+      "name": "收招",
+      "start": 0,
+      "tag": "recovery",
+      "timeScale": "weapon",
+      "seconds": 0.25
     }
-  ]
+  ],
+  "slots": [
+    {
+      "id": "$weapon",
+      "name": "全身",
+      "slot": "full",
+      "segments": [
+        {
+          "key": "$prepare",
+          "asset": "dashF",
+          "at": 0,
+          "duration": 0,
+          "from": 0,
+          "to": 0
+        },
+        {
+          "key": "$recover",
+          "asset": "dashF",
+          "at": 0,
+          "duration": 0.25,
+          "from": 0,
+          "to": 1
+        }
+      ]
+    }
+  ],
+  "tracks": [
+    {
+      "id": "$control",
+      "name": "释放与时序"
+    },
+    {
+      "id": "battle",
+      "name": "战斗效果"
+    },
+    {
+      "id": "fx",
+      "name": "特效"
+    }
+  ],
+  "notifies": [
+    {
+      "key": "$commit",
+      "track": "$control",
+      "class": "Commit",
+      "at": 0,
+      "section": "windup"
+    },
+    {
+      "key": "$release",
+      "track": "battle",
+      "class": "Effects",
+      "at": 0,
+      "section": "windup",
+      "payload": [
+        {
+          "key": "release-1",
+          "effect": {
+            "type": "zone",
+            "shape": {
+              "kind": "circle",
+              "radius": 2.5,
+              "at": "self"
+            },
+            "at": "self",
+            "duration": 0,
+            "interval": 1,
+            "onTick": [
+              {
+                "type": "damage",
+                "shape": {
+                  "kind": "target"
+                },
+                "amount": {
+                  "power": 0.25
+                }
+              }
+            ],
+            "delay": 0.5
+          }
+        },
+        {
+          "key": "release-2",
+          "effect": {
+            "type": "dash",
+            "distance": 6,
+            "direction": "aim",
+            "through": true,
+            "iframes": true,
+            "duration": 0.18
+          }
+        },
+        {
+          "key": "release-3",
+          "effect": {
+            "type": "status",
+            "status": "st.dps.momentum",
+            "affects": "self"
+          }
+        }
+      ]
+    },
+    {
+      "key": "$CancelWindow",
+      "class": "CancelWindow",
+      "at": 0.13333333333333333,
+      "duration": 0.11666666666666667,
+      "track": "$control",
+      "params": {
+        "by": "link",
+        "frames": 8
+      }
+    },
+    {
+      "key": "$CancelWindow_",
+      "class": "CancelWindow",
+      "at": 0.03333333333333333,
+      "duration": 0.21666666666666667,
+      "track": "$control",
+      "params": {
+        "by": "dodge",
+        "frames": 2
+      }
+    },
+    {
+      "key": "$InputBuffer",
+      "class": "InputBuffer",
+      "at": 0.033333333333333326,
+      "duration": 0.21666666666666667,
+      "track": "$control",
+      "params": {
+        "frames": 13
+      }
+    },
+    {
+      "key": "release",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0,
+      "fx": {
+        "asset": "ring",
+        "anchor": "ground",
+        "trim": 0,
+        "speed": 1,
+        "yaw": 0,
+        "scale": 0.95,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.25,
+      "params": {
+        "trigger": "release"
+      }
+    },
+    {
+      "key": "contact",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0,
+      "on": {
+        "event": "hit"
+      },
+      "fx": {
+        "asset": "accent/storm",
+        "anchor": "target",
+        "trim": 0,
+        "speed": 1,
+        "yaw": 0,
+        "scale": 1.087,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.38,
+      "params": {
+        "trigger": "hit"
+      }
+    }
+  ],
+  "look": {
+    "release": "slash_arc",
+    "impact": "spark",
+    "color": 7372287
+  },
+  "source": {
+    "family": "avatar",
+    "key": "water",
+    "placement": "line"
+  }
 }

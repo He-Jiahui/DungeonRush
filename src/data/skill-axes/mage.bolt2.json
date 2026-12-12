@@ -1,18 +1,279 @@
 {
-  "version": 1,
+  "version": 2,
   "id": "mage.bolt2",
-  "windup": 0.18333333333333332,
-  "recovery": 0.3,
-  "motion": {
-    "clip": "shan_l2",
-    "contact": 0.19799999999999998,
-    "windup": 11,
-    "recover": 18,
-    "link": 7,
-    "dodge": 3,
-    "buffer": 13
+  "defaults": {
+    "name": "Crossed Quill",
+    "icon": "🖋️",
+    "school": "arcane",
+    "hudTags": [
+      "single_damage"
+    ],
+    "description": "A second, crossing bolt at up to 24 m for 27% power. Restores 3 Ink.",
+    "cooldown": 0,
+    "gain": 3,
+    "feel": "small",
+    "tags": [
+      "basic",
+      "ranged"
+    ],
+    "targeting": "direction",
+    "range": 24,
+    "flows": [
+      {
+        "id": "$repeat",
+        "owner": "mage.bolt2",
+        "name": "连续输入",
+        "trigger": "attack",
+        "steps": [
+          "mage.bolt2",
+          "mage.bolt3"
+        ],
+        "window": 1,
+        "edges": [
+          {
+            "from": "mage.bolt2",
+            "to": "mage.bolt3",
+            "priority": 0,
+            "input": "repeat",
+            "start": 0,
+            "end": 1,
+            "minResource": 0
+          }
+        ]
+      }
+    ]
   },
-  "visual": {
+  "length": 0.4833333333333333,
+  "sections": [
+    {
+      "id": "windup",
+      "name": "起手",
+      "start": 0,
+      "tag": "windup",
+      "timeScale": "haste"
+    },
+    {
+      "id": "recovery",
+      "name": "收招",
+      "start": 0.18333333333333332,
+      "tag": "recovery",
+      "timeScale": "weapon",
+      "seconds": 0.3
+    }
+  ],
+  "slots": [
+    {
+      "id": "$weapon",
+      "name": "全身",
+      "slot": "full",
+      "segments": [
+        {
+          "key": "$prepare",
+          "asset": "shan_l2",
+          "at": 0,
+          "duration": 0.18333333333333332,
+          "from": 0,
+          "to": 0.19799999999999998
+        },
+        {
+          "key": "$recover",
+          "asset": "shan_l2",
+          "at": 0.18333333333333332,
+          "duration": 0.3,
+          "from": 0.19799999999999998,
+          "to": 1
+        }
+      ]
+    }
+  ],
+  "tracks": [
+    {
+      "id": "$control",
+      "name": "释放与时序"
+    },
+    {
+      "id": "battle",
+      "name": "战斗效果"
+    },
+    {
+      "id": "fx",
+      "name": "特效"
+    }
+  ],
+  "notifies": [
+    {
+      "key": "$MoveScale",
+      "class": "MoveScale",
+      "at": 0,
+      "duration": 0.18333333333333332,
+      "track": "$control",
+      "params": {
+        "scale": 0.7
+      }
+    },
+    {
+      "key": "$Telegraph",
+      "class": "Telegraph",
+      "at": 0,
+      "duration": 0.18333333333333332,
+      "track": "$control",
+      "section": "windup"
+    },
+    {
+      "key": "$commit",
+      "track": "$control",
+      "class": "Commit",
+      "at": 0.18333333333333332,
+      "section": "windup",
+      "params": {
+        "comboWindow": 1
+      }
+    },
+    {
+      "key": "$release",
+      "track": "battle",
+      "class": "Effects",
+      "at": 0.18333333333333332,
+      "section": "windup",
+      "payload": [
+        {
+          "key": "release-1",
+          "effect": {
+            "type": "projectile",
+            "speed": 34,
+            "range": 24,
+            "radius": 0.35,
+            "visual": "arcane_bolt",
+            "onHit": [
+              {
+                "type": "damage",
+                "shape": {
+                  "kind": "target"
+                },
+                "amount": {
+                  "power": 0.27
+                },
+                "school": "arcane",
+                "stagger": 4,
+                "feel": "small"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "key": "$CancelWindow",
+      "class": "CancelWindow",
+      "at": 0.3,
+      "duration": 0.1833333333333333,
+      "track": "$control",
+      "params": {
+        "by": "link",
+        "frames": 7
+      }
+    },
+    {
+      "key": "$CancelWindow_",
+      "class": "CancelWindow",
+      "at": 0.23333333333333334,
+      "duration": 0.24999999999999994,
+      "track": "$control",
+      "params": {
+        "by": "dodge",
+        "frames": 3
+      }
+    },
+    {
+      "key": "$InputBuffer",
+      "class": "InputBuffer",
+      "at": 0.2666666666666666,
+      "duration": 0.21666666666666667,
+      "track": "$control",
+      "params": {
+        "frames": 13
+      }
+    },
+    {
+      "key": "prepare",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0.0513,
+      "fx": {
+        "asset": "charge",
+        "anchor": "weapon",
+        "trim": 0,
+        "speed": 1,
+        "yaw": 0,
+        "scale": 0.3216,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.132,
+      "params": {
+        "trigger": "start"
+      }
+    },
+    {
+      "key": "flight",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0,
+      "on": {
+        "event": "projectile"
+      },
+      "fx": {
+        "asset": "charge",
+        "anchor": "projectile",
+        "trim": 0,
+        "speed": 1,
+        "yaw": 0,
+        "scale": 0.429,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.7392,
+      "params": {
+        "trigger": "projectile"
+      }
+    },
+    {
+      "key": "contact",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0,
+      "on": {
+        "event": "hit"
+      },
+      "fx": {
+        "asset": "accent/arcane",
+        "anchor": "target",
+        "trim": 0,
+        "speed": 3.8667,
+        "yaw": 0,
+        "scale": 0.6161,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.15,
+      "params": {
+        "trigger": "hit"
+      }
+    }
+  ],
+  "look": {
     "cast": "sigil_hand",
     "release": "bolt_cast",
     "impact": "burst",
@@ -24,113 +285,5 @@
     "key": "flux",
     "placement": "line"
   },
-  "events": [
-    {
-      "key": "release-1",
-      "phase": "release",
-      "at": 0,
-      "effect": {
-        "type": "projectile",
-        "speed": 34,
-        "range": 24,
-        "radius": 0.35,
-        "visual": "arcane_bolt",
-        "onHit": [
-          {
-            "type": "damage",
-            "shape": {
-              "kind": "target"
-            },
-            "amount": {
-              "power": 0.27
-            },
-            "school": "arcane",
-            "stagger": 4,
-            "feel": "small"
-          }
-        ]
-      }
-    }
-  ],
-  "clips": [
-    {
-      "key": "prepare",
-      "kind": "fx",
-      "asset": "charge",
-      "trigger": "start",
-      "anchor": "weapon",
-      "at": 0.0513,
-      "duration": 0.132,
-      "trim": 0,
-      "speed": 1,
-      "yaw": 0,
-      "scale": 0.3216,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    },
-    {
-      "key": "flight",
-      "kind": "fx",
-      "asset": "charge",
-      "trigger": "projectile",
-      "anchor": "projectile",
-      "at": 0,
-      "duration": 0.7392,
-      "trim": 0,
-      "speed": 1,
-      "yaw": 0,
-      "scale": 0.429,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    },
-    {
-      "key": "contact",
-      "kind": "fx",
-      "asset": "accent/arcane",
-      "trigger": "hit",
-      "anchor": "target",
-      "at": 0,
-      "duration": 0.15,
-      "trim": 0,
-      "speed": 3.8667,
-      "yaw": 0,
-      "scale": 0.6161,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    }
-  ],
-  "rules": {
-    "name": "Crossed Quill",
-    "icon": "🖋️",
-    "school": "arcane",
-    "hudTags": [
-      "single_damage"
-    ],
-    "description": "A second, crossing bolt at up to 24 m for 27% power. Restores 3 Ink.",
-    "cooldown": 0,
-    "gain": 3,
-    "moveMult": 0.7,
-    "comboWindow": 1,
-    "comboNext": "mage.bolt3",
-    "feel": "small",
-    "tags": [
-      "basic",
-      "ranged"
-    ]
-  },
-  "targeting": "direction",
-  "range": 24,
   "primaryHitOnly": true
 }

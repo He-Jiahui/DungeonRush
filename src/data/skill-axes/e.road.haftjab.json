@@ -1,104 +1,183 @@
 {
-  "version": 1,
+  "version": 2,
   "id": "e.road.haftjab",
-  "windup": 0.65,
-  "recovery": 0.65,
-  "visual": {
-    "release": "thrust",
-    "anim": "thrust",
-    "color": 12416839
-  },
-  "source": null,
-  "events": [
-    {
-      "key": "release-1",
-      "phase": "release",
-      "at": 0,
-      "effect": {
-        "type": "damage",
-        "shape": {
-          "kind": "cone",
-          "range": 3,
-          "arcDeg": 70
-        },
-        "amount": {
-          "power": 1.05
-        },
-        "school": "physical",
-        "canCrit": false
-      }
-    }
-  ],
-  "clips": [
-    {
-      "key": "prepare",
-      "kind": "fx",
-      "asset": "charge",
-      "trigger": "start",
-      "anchor": "weapon",
-      "at": 0,
-      "duration": 0.65,
-      "trim": 0,
-      "speed": 1,
-      "yaw": 0,
-      "scale": 0.582,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    },
-    {
-      "key": "swing",
-      "kind": "fx",
-      "asset": "slash",
-      "trigger": "release",
-      "anchor": "weapon",
-      "at": 0,
-      "duration": 0.42,
-      "trim": 0,
-      "speed": 1,
-      "yaw": 0,
-      "scale": 0.92,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    },
-    {
-      "key": "contact",
-      "kind": "fx",
-      "asset": "accent/physical",
-      "trigger": "hit",
-      "anchor": "target",
-      "at": 0,
-      "duration": 0.369,
-      "trim": 0,
-      "speed": 1.12,
-      "yaw": 0,
-      "scale": 0.882,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    }
-  ],
-  "rules": {
+  "defaults": {
     "name": "Haft Jab",
     "description": "A short, dodgeable jab with the haft of the weapon.",
     "cooldown": 0,
-    "tracking": true,
     "tags": [
       "basic",
       "melee"
     ],
-    "feel": "small"
+    "feel": "small",
+    "targeting": "direction",
+    "range": 3
   },
-  "targeting": "direction",
-  "range": 3
+  "length": 1.3,
+  "sections": [
+    {
+      "id": "windup",
+      "name": "起手",
+      "start": 0,
+      "tag": "windup",
+      "timeScale": "haste"
+    },
+    {
+      "id": "recovery",
+      "name": "收招",
+      "start": 0.65,
+      "tag": "recovery",
+      "timeScale": "fixed",
+      "seconds": 0.65
+    }
+  ],
+  "slots": [],
+  "tracks": [
+    {
+      "id": "$control",
+      "name": "释放与时序"
+    },
+    {
+      "id": "battle",
+      "name": "战斗效果"
+    },
+    {
+      "id": "fx",
+      "name": "特效"
+    }
+  ],
+  "notifies": [
+    {
+      "key": "$Tracking",
+      "class": "Tracking",
+      "at": 0,
+      "duration": 0.65,
+      "track": "$control",
+      "params": {
+        "enabled": true,
+        "lock": 0.2
+      }
+    },
+    {
+      "key": "$Telegraph",
+      "class": "Telegraph",
+      "at": 0,
+      "duration": 0.65,
+      "track": "$control",
+      "section": "windup"
+    },
+    {
+      "key": "$commit",
+      "track": "$control",
+      "class": "Commit",
+      "at": 0.65,
+      "section": "windup"
+    },
+    {
+      "key": "$release",
+      "track": "battle",
+      "class": "Effects",
+      "at": 0.65,
+      "section": "windup",
+      "payload": [
+        {
+          "key": "release-1",
+          "effect": {
+            "type": "damage",
+            "shape": {
+              "kind": "cone",
+              "range": 3,
+              "arcDeg": 70
+            },
+            "amount": {
+              "power": 1.05
+            },
+            "school": "physical",
+            "canCrit": false
+          }
+        }
+      ]
+    },
+    {
+      "key": "prepare",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0,
+      "fx": {
+        "asset": "charge",
+        "anchor": "weapon",
+        "trim": 0,
+        "speed": 1,
+        "yaw": 0,
+        "scale": 0.582,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.65,
+      "params": {
+        "trigger": "start"
+      }
+    },
+    {
+      "key": "swing",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0.65,
+      "fx": {
+        "asset": "slash",
+        "anchor": "weapon",
+        "trim": 0,
+        "speed": 1,
+        "yaw": 0,
+        "scale": 0.92,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.42,
+      "params": {
+        "trigger": "release"
+      }
+    },
+    {
+      "key": "contact",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0,
+      "on": {
+        "event": "hit"
+      },
+      "fx": {
+        "asset": "accent/physical",
+        "anchor": "target",
+        "trim": 0,
+        "speed": 1.12,
+        "yaw": 0,
+        "scale": 0.882,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.369,
+      "params": {
+        "trigger": "hit"
+      }
+    }
+  ],
+  "look": {
+    "release": "thrust",
+    "anim": "thrust",
+    "color": 12416839
+  },
+  "source": null
 }

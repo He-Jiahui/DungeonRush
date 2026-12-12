@@ -1,109 +1,11 @@
 {
-  "version": 1,
+  "version": 2,
   "id": "e.acolyte.stoke",
-  "windup": 1.8,
-  "recovery": 0.4,
-  "visual": {
-    "cast": "ground_rune",
-    "release": "buff_aura",
-    "impact": "fire",
-    "anim": "cast_up",
-    "color": 16757575
-  },
-  "source": null,
-  "events": [
-    {
-      "key": "release-1",
-      "phase": "release",
-      "at": 0,
-      "effect": {
-        "type": "heal",
-        "shape": {
-          "kind": "target"
-        },
-        "amount": {
-          "targetMaxHpPct": 0.2
-        }
-      }
-    },
-    {
-      "key": "release-2",
-      "phase": "release",
-      "at": 0,
-      "effect": {
-        "type": "status",
-        "status": "st.e.stoked",
-        "duration": 8,
-        "affects": "allies"
-      }
-    }
-  ],
-  "clips": [
-    {
-      "key": "prepare",
-      "kind": "fx",
-      "asset": "charge",
-      "trigger": "start",
-      "anchor": "weapon",
-      "at": 0,
-      "duration": 1.8,
-      "trim": 0,
-      "speed": 1,
-      "yaw": 0,
-      "scale": 0.673,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    },
-    {
-      "key": "release",
-      "kind": "fx",
-      "asset": "ring",
-      "trigger": "release",
-      "anchor": "target",
-      "at": 0,
-      "duration": 0.38,
-      "trim": 0,
-      "speed": 1,
-      "yaw": 0,
-      "scale": 0.65,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    },
-    {
-      "key": "contact",
-      "kind": "fx",
-      "asset": "accent/mend",
-      "trigger": "hit",
-      "anchor": "target",
-      "at": 0,
-      "duration": 0.75,
-      "trim": 0,
-      "speed": 0.96,
-      "yaw": 0,
-      "scale": 1.024,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    }
-  ],
-  "rules": {
+  "defaults": {
     "name": "Stoke the Ranks",
     "description": "An interruptible rite that mends an ally and drives it into a furious heat.",
     "school": "fire",
     "cooldown": 12,
-    "interruptible": true,
-    "telegraph": "none",
     "tags": [
       "support",
       "heal",
@@ -111,8 +13,182 @@
       "signature"
     ],
     "sfx": "enemy_buff",
-    "pattern": "MP-048"
+    "pattern": "MP-048",
+    "targeting": "ally",
+    "range": 14
   },
-  "targeting": "ally",
-  "range": 14
+  "length": 2.2,
+  "sections": [
+    {
+      "id": "windup",
+      "name": "起手",
+      "start": 0,
+      "tag": "windup",
+      "timeScale": "haste"
+    },
+    {
+      "id": "recovery",
+      "name": "收招",
+      "start": 1.8,
+      "tag": "recovery",
+      "timeScale": "fixed",
+      "seconds": 0.4
+    }
+  ],
+  "slots": [],
+  "tracks": [
+    {
+      "id": "$control",
+      "name": "释放与时序"
+    },
+    {
+      "id": "battle",
+      "name": "战斗效果"
+    },
+    {
+      "id": "fx",
+      "name": "特效"
+    }
+  ],
+  "notifies": [
+    {
+      "key": "$Interruptible",
+      "class": "Interruptible",
+      "at": 0,
+      "duration": 1.8,
+      "track": "$control",
+      "params": {
+        "enabled": true
+      }
+    },
+    {
+      "key": "$Telegraph",
+      "class": "Telegraph",
+      "at": 0,
+      "duration": 1.8,
+      "track": "$control",
+      "section": "windup",
+      "telegraph": "none"
+    },
+    {
+      "key": "$commit",
+      "track": "$control",
+      "class": "Commit",
+      "at": 1.8,
+      "section": "windup"
+    },
+    {
+      "key": "$release",
+      "track": "battle",
+      "class": "Effects",
+      "at": 1.8,
+      "section": "windup",
+      "payload": [
+        {
+          "key": "release-1",
+          "effect": {
+            "type": "heal",
+            "shape": {
+              "kind": "target"
+            },
+            "amount": {
+              "targetMaxHpPct": 0.2
+            }
+          }
+        },
+        {
+          "key": "release-2",
+          "effect": {
+            "type": "status",
+            "status": "st.e.stoked",
+            "duration": 8,
+            "affects": "allies"
+          }
+        }
+      ]
+    },
+    {
+      "key": "prepare",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0,
+      "fx": {
+        "asset": "charge",
+        "anchor": "weapon",
+        "trim": 0,
+        "speed": 1,
+        "yaw": 0,
+        "scale": 0.673,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 1.8,
+      "params": {
+        "trigger": "start"
+      }
+    },
+    {
+      "key": "release",
+      "class": "Fx",
+      "track": "fx",
+      "at": 1.8,
+      "fx": {
+        "asset": "ring",
+        "anchor": "target",
+        "trim": 0,
+        "speed": 1,
+        "yaw": 0,
+        "scale": 0.65,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.38,
+      "params": {
+        "trigger": "release"
+      }
+    },
+    {
+      "key": "contact",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0,
+      "on": {
+        "event": "hit"
+      },
+      "fx": {
+        "asset": "accent/mend",
+        "anchor": "target",
+        "trim": 0,
+        "speed": 0.96,
+        "yaw": 0,
+        "scale": 1.024,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.75,
+      "params": {
+        "trigger": "hit"
+      }
+    }
+  ],
+  "look": {
+    "cast": "ground_rune",
+    "release": "buff_aura",
+    "impact": "fire",
+    "anim": "cast_up",
+    "color": 16757575
+  },
+  "source": null
 }

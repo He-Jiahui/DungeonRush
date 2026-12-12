@@ -1,22 +1,331 @@
 {
-  "version": 1,
+  "version": 2,
   "id": "mage.ult",
-  "windup": 0.35,
-  "recovery": 0.43333333333333335,
-  "channel": {
-    "duration": 3,
-    "interval": 0.25
+  "defaults": {
+    "name": "Glyphstorm",
+    "icon": "🌌",
+    "school": "arcane",
+    "hudTags": [
+      "channel",
+      "shield",
+      "aoe_damage"
+    ],
+    "description": "Ward yourself with a shield of 100% power for 4 s, then channel for 3 s: every 0.25 s a glyph seeks your target and bursts for 38% power on everything within 2.5 m (12 glyphs).",
+    "cooldown": 60,
+    "feel": "large",
+    "tags": [
+      "ultimate",
+      "burst",
+      "ranged",
+      "aoe"
+    ],
+    "targeting": "direction",
+    "range": 24
   },
-  "motion": {
-    "clip": "cast",
-    "contact": 0.54,
-    "windup": 21,
-    "recover": 26,
-    "link": 13,
-    "dodge": 3,
-    "buffer": 16
-  },
-  "visual": {
+  "length": 3.783333333333333,
+  "sections": [
+    {
+      "id": "windup",
+      "name": "起手",
+      "start": 0,
+      "tag": "windup",
+      "timeScale": "haste"
+    },
+    {
+      "id": "channel",
+      "name": "引导",
+      "start": 0.35,
+      "tag": "channel",
+      "timeScale": "haste",
+      "seconds": 3
+    },
+    {
+      "id": "recovery",
+      "name": "收招",
+      "start": 3.35,
+      "tag": "recovery",
+      "timeScale": "weapon",
+      "seconds": 0.43333333333333335
+    }
+  ],
+  "slots": [
+    {
+      "id": "$weapon",
+      "name": "全身",
+      "slot": "full",
+      "segments": [
+        {
+          "key": "$prepare",
+          "asset": "cast",
+          "at": 0,
+          "duration": 0.35,
+          "from": 0,
+          "to": 0.54
+        },
+        {
+          "key": "$recover",
+          "asset": "cast",
+          "at": 0.35,
+          "duration": 3.4333333333333336,
+          "from": 0.54,
+          "to": 1
+        }
+      ]
+    }
+  ],
+  "tracks": [
+    {
+      "id": "$control",
+      "name": "释放与时序"
+    },
+    {
+      "id": "battle",
+      "name": "战斗效果"
+    },
+    {
+      "id": "fx",
+      "name": "特效"
+    }
+  ],
+  "notifies": [
+    {
+      "key": "$MoveScale",
+      "class": "MoveScale",
+      "at": 0,
+      "duration": 3.35,
+      "track": "$control",
+      "params": {
+        "scale": 0.4
+      }
+    },
+    {
+      "key": "$Tracking",
+      "class": "Tracking",
+      "at": 0,
+      "duration": 3.35,
+      "track": "$control",
+      "params": {
+        "enabled": true,
+        "lock": 0.2
+      }
+    },
+    {
+      "key": "$Telegraph",
+      "class": "Telegraph",
+      "at": 0,
+      "duration": 0.35,
+      "track": "$control",
+      "section": "windup"
+    },
+    {
+      "key": "$commit",
+      "track": "$control",
+      "class": "Commit",
+      "at": 0.35,
+      "section": "windup"
+    },
+    {
+      "key": "$release",
+      "track": "battle",
+      "class": "Effects",
+      "at": 0.35,
+      "section": "windup",
+      "payload": [
+        {
+          "key": "release-1",
+          "effect": {
+            "type": "shield",
+            "affects": "self",
+            "shape": {
+              "kind": "circle",
+              "radius": 0.5
+            },
+            "amount": {
+              "power": 1
+            },
+            "duration": 4
+          }
+        }
+      ]
+    },
+    {
+      "key": "$pulse",
+      "track": "battle",
+      "class": "Pulse",
+      "at": 0.35,
+      "section": "channel",
+      "duration": 3,
+      "params": {
+        "interval": 0.25
+      },
+      "payload": [
+        {
+          "key": "pulse-1",
+          "effect": {
+            "type": "projectile",
+            "speed": 30,
+            "range": 26,
+            "radius": 0.4,
+            "homing": 6,
+            "visual": "arcane_bolt",
+            "onHit": [
+              {
+                "type": "damage",
+                "shape": {
+                  "kind": "circle",
+                  "radius": 2.5
+                },
+                "amount": {
+                  "power": 0.38
+                },
+                "school": "arcane",
+                "stagger": 6,
+                "feel": "medium"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "key": "$CancelWindow",
+      "class": "CancelWindow",
+      "at": 3.566666666666667,
+      "duration": 0.21666666666666634,
+      "track": "$control",
+      "params": {
+        "by": "link",
+        "frames": 13
+      }
+    },
+    {
+      "key": "$CancelWindow_",
+      "class": "CancelWindow",
+      "at": 3.4,
+      "duration": 0.3833333333333333,
+      "track": "$control",
+      "params": {
+        "by": "dodge",
+        "frames": 3
+      }
+    },
+    {
+      "key": "$InputBuffer",
+      "class": "InputBuffer",
+      "at": 3.5166666666666666,
+      "duration": 0.26666666666666666,
+      "track": "$control",
+      "params": {
+        "frames": 16
+      }
+    },
+    {
+      "key": "prepare",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0.0455,
+      "fx": {
+        "asset": "charge",
+        "anchor": "weapon",
+        "trim": 0,
+        "speed": 1,
+        "yaw": 0,
+        "scale": 0.4241,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.3045,
+      "params": {
+        "trigger": "start"
+      }
+    },
+    {
+      "key": "flight",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0,
+      "on": {
+        "event": "projectile"
+      },
+      "fx": {
+        "asset": "charge",
+        "anchor": "projectile",
+        "trim": 0,
+        "speed": 1,
+        "yaw": 0,
+        "scale": 0.484,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.9,
+      "params": {
+        "trigger": "projectile"
+      }
+    },
+    {
+      "key": "contact",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0,
+      "on": {
+        "event": "hit"
+      },
+      "fx": {
+        "asset": "accent/arcane",
+        "anchor": "target",
+        "trim": 0,
+        "speed": 4,
+        "yaw": 0,
+        "scale": 0.7772,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.145,
+      "params": {
+        "trigger": "hit"
+      }
+    },
+    {
+      "key": "afterglow",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0.065,
+      "on": {
+        "event": "hit"
+      },
+      "fx": {
+        "asset": "ring",
+        "anchor": "target",
+        "trim": 0,
+        "speed": 1,
+        "yaw": 0,
+        "scale": 0.951,
+        "offset": [
+          0,
+          -0.5,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.12,
+      "params": {
+        "trigger": "hit"
+      }
+    }
+  ],
+  "look": {
     "cast": "rune_circle",
     "release": "bolt_cast",
     "impact": "burst",
@@ -28,153 +337,5 @@
     "key": "astral",
     "placement": "ground"
   },
-  "events": [
-    {
-      "key": "release-1",
-      "phase": "release",
-      "at": 0,
-      "effect": {
-        "type": "shield",
-        "affects": "self",
-        "shape": {
-          "kind": "circle",
-          "radius": 0.5
-        },
-        "amount": {
-          "power": 1
-        },
-        "duration": 4
-      }
-    },
-    {
-      "key": "pulse-1",
-      "phase": "pulse",
-      "at": 0,
-      "effect": {
-        "type": "projectile",
-        "speed": 30,
-        "range": 26,
-        "radius": 0.4,
-        "homing": 6,
-        "visual": "arcane_bolt",
-        "onHit": [
-          {
-            "type": "damage",
-            "shape": {
-              "kind": "circle",
-              "radius": 2.5
-            },
-            "amount": {
-              "power": 0.38
-            },
-            "school": "arcane",
-            "stagger": 6,
-            "feel": "medium"
-          }
-        ]
-      }
-    }
-  ],
-  "clips": [
-    {
-      "key": "prepare",
-      "kind": "fx",
-      "asset": "charge",
-      "trigger": "start",
-      "anchor": "weapon",
-      "at": 0.0455,
-      "duration": 0.3045,
-      "trim": 0,
-      "speed": 1,
-      "yaw": 0,
-      "scale": 0.4241,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    },
-    {
-      "key": "flight",
-      "kind": "fx",
-      "asset": "charge",
-      "trigger": "projectile",
-      "anchor": "projectile",
-      "at": 0,
-      "duration": 0.9,
-      "trim": 0,
-      "speed": 1,
-      "yaw": 0,
-      "scale": 0.484,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    },
-    {
-      "key": "contact",
-      "kind": "fx",
-      "asset": "accent/arcane",
-      "trigger": "hit",
-      "anchor": "target",
-      "at": 0,
-      "duration": 0.145,
-      "trim": 0,
-      "speed": 4,
-      "yaw": 0,
-      "scale": 0.7772,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    },
-    {
-      "key": "afterglow",
-      "kind": "fx",
-      "asset": "ring",
-      "trigger": "hit",
-      "anchor": "target",
-      "at": 0.065,
-      "duration": 0.12,
-      "trim": 0,
-      "speed": 1,
-      "yaw": 0,
-      "scale": 0.951,
-      "offset": [
-        0,
-        -0.5,
-        0
-      ],
-      "blend": 0
-    }
-  ],
-  "rules": {
-    "name": "Glyphstorm",
-    "icon": "🌌",
-    "school": "arcane",
-    "hudTags": [
-      "channel",
-      "shield",
-      "aoe_damage"
-    ],
-    "description": "Ward yourself with a shield of 100% power for 4 s, then channel for 3 s: every 0.25 s a glyph seeks your target and bursts for 38% power on everything within 2.5 m (12 glyphs).",
-    "cooldown": 60,
-    "moveMult": 0.4,
-    "tracking": true,
-    "feel": "large",
-    "tags": [
-      "ultimate",
-      "burst",
-      "ranged",
-      "aoe"
-    ]
-  },
-  "targeting": "direction",
-  "range": 24,
   "sourceGain": 0.63
 }

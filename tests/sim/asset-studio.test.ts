@@ -37,7 +37,9 @@ import {activeProject,selectProject,type ProjectConfig} from '../../src/objects/
 import {getClass,getEnemy} from '../../src/core/registry';
 import {fxObject} from '../../src/objects/catalog';
 import {validateProject} from '../../src/objects/projectValidation';
-import nativeAxes from '../../src/data/skill-axes';
+import nativeMontages from '../../src/data/skill-axes';
+import {axisProjection} from '../../src/montage/projection';
+const nativeAxes=nativeMontages.map(axisProjection);
 import {installObject} from '../../src/objects/install';
 import {call as roomCall} from '../../src/run/beats/casts';
 installContent();

@@ -1,189 +1,275 @@
 {
-  "version": 1,
+  "version": 2,
   "id": "boss.keystone.unsung-vale.warrant",
-  "windup": 2.1,
-  "recovery": 0.55,
-  "visual": {
-    "cast": "ground_rune",
-    "release": "shockwave",
-    "anim": "cast_up",
-    "color": 7372287
+  "defaults": {
+    "name": "Soloist",
+    "description": "Shield the marked ally, then leave the second impact.",
+    "school": "storm",
+    "feel": "large",
+    "cooldown": 9,
+    "tags": [
+      "ranged"
+    ],
+    "targeting": "enemy",
+    "range": 45,
+    "flows": [
+      {
+        "owner": "boss.keystone.unsung-vale",
+        "name": "阶段 1 · 独唱点名",
+        "trigger": "attack",
+        "steps": [
+          "boss.keystone.unsung-vale.warrant"
+        ],
+        "window": 5,
+        "phase": 1
+      },
+      {
+        "owner": "boss.keystone.unsung-vale",
+        "name": "阶段 2 · 独唱点名",
+        "trigger": "attack",
+        "steps": [
+          "boss.keystone.unsung-vale.warrant"
+        ],
+        "window": 5,
+        "phase": 2
+      },
+      {
+        "owner": "boss.keystone.unsung-vale",
+        "name": "阶段 3 · 独唱点名",
+        "trigger": "attack",
+        "steps": [
+          "boss.keystone.unsung-vale.warrant"
+        ],
+        "window": 5,
+        "phase": 3
+      }
+    ]
   },
-  "source": null,
-  "events": [
+  "length": 2.6500000000000004,
+  "sections": [
     {
-      "key": "release-1",
-      "phase": "release",
+      "id": "windup",
+      "name": "起手",
+      "start": 0,
+      "tag": "windup",
+      "timeScale": "haste",
+      "minSeconds": 2.1
+    },
+    {
+      "id": "recovery",
+      "name": "收招",
+      "start": 2.1,
+      "tag": "recovery",
+      "timeScale": "fixed",
+      "seconds": 0.55
+    }
+  ],
+  "slots": [],
+  "tracks": [
+    {
+      "id": "$control",
+      "name": "释放与时序"
+    },
+    {
+      "id": "battle",
+      "name": "战斗效果"
+    },
+    {
+      "id": "fx",
+      "name": "特效"
+    }
+  ],
+  "notifies": [
+    {
+      "key": "$Tracking",
+      "class": "Tracking",
       "at": 0,
-      "effect": {
-        "type": "damage",
-        "shape": {
-          "kind": "target"
-        },
-        "amount": {
-          "power": 1.8
-        },
-        "school": "storm",
-        "canCrit": false,
-        "unavoidable": "marked"
+      "duration": 2.1,
+      "track": "$control",
+      "params": {
+        "enabled": false,
+        "lock": 0.2
       }
     },
     {
-      "key": "release-2",
-      "phase": "release",
+      "key": "$Telegraph",
+      "class": "Telegraph",
       "at": 0,
-      "effect": {
-        "type": "zone",
-        "at": "aim",
-        "shape": {
-          "kind": "ring",
-          "inner": 2,
-          "outer": 4.5
-        },
-        "delay": 1.8,
-        "duration": 0,
-        "interval": 1,
-        "visual": "storm",
-        "onTick": [
-          {
+      "duration": 2.1,
+      "track": "$control",
+      "section": "windup",
+      "telegraph": {
+        "kind": "target"
+      }
+    },
+    {
+      "key": "$commit",
+      "track": "$control",
+      "class": "Commit",
+      "at": 2.1,
+      "section": "windup"
+    },
+    {
+      "key": "$release",
+      "track": "battle",
+      "class": "Effects",
+      "at": 2.1,
+      "section": "windup",
+      "payload": [
+        {
+          "key": "release-1",
+          "effect": {
             "type": "damage",
             "shape": {
               "kind": "target"
             },
             "amount": {
-              "power": 1.65
+              "power": 1.8
             },
             "school": "storm",
-            "canCrit": false
+            "canCrit": false,
+            "unavoidable": "marked"
           }
-        ]
-      }
-    }
-  ],
-  "clips": [
+        },
+        {
+          "key": "release-2",
+          "effect": {
+            "type": "zone",
+            "at": "aim",
+            "shape": {
+              "kind": "ring",
+              "inner": 2,
+              "outer": 4.5
+            },
+            "delay": 1.8,
+            "duration": 0,
+            "interval": 1,
+            "visual": "storm",
+            "onTick": [
+              {
+                "type": "damage",
+                "shape": {
+                  "kind": "target"
+                },
+                "amount": {
+                  "power": 1.65
+                },
+                "school": "storm",
+                "canCrit": false
+              }
+            ]
+          }
+        }
+      ]
+    },
     {
       "key": "prepare",
-      "kind": "fx",
-      "asset": "ring",
-      "trigger": "start",
-      "anchor": "ground",
+      "class": "Fx",
+      "track": "fx",
       "at": 0,
+      "fx": {
+        "asset": "ring",
+        "anchor": "ground",
+        "trim": 0,
+        "speed": 1,
+        "yaw": 0,
+        "scale": 0.91,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
       "duration": 2.1,
-      "trim": 0,
-      "speed": 1,
-      "yaw": 0,
-      "scale": 0.91,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
+      "params": {
+        "trigger": "start"
+      }
     },
     {
       "key": "release",
-      "kind": "fx",
-      "asset": "ring",
-      "trigger": "release",
-      "anchor": "ground",
-      "at": 0,
+      "class": "Fx",
+      "track": "fx",
+      "at": 2.1,
+      "fx": {
+        "asset": "ring",
+        "anchor": "ground",
+        "trim": 0,
+        "speed": 1,
+        "yaw": 0,
+        "scale": 0.95,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
       "duration": 0.38,
-      "trim": 0,
-      "speed": 1,
-      "yaw": 0,
-      "scale": 0.95,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
+      "params": {
+        "trigger": "release"
+      }
     },
     {
       "key": "contact",
-      "kind": "fx",
-      "asset": "accent/storm",
-      "trigger": "hit",
-      "anchor": "target",
+      "class": "Fx",
+      "track": "fx",
       "at": 0,
+      "on": {
+        "event": "hit"
+      },
+      "fx": {
+        "asset": "accent/storm",
+        "anchor": "target",
+        "trim": 0,
+        "speed": 1,
+        "yaw": 0,
+        "scale": 1.402,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
       "duration": 0.399,
-      "trim": 0,
-      "speed": 1,
-      "yaw": 0,
-      "scale": 1.402,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
+      "params": {
+        "trigger": "hit"
+      }
     },
     {
       "key": "afterglow",
-      "kind": "fx",
-      "asset": "ring",
-      "trigger": "hit",
-      "anchor": "target",
+      "class": "Fx",
+      "track": "fx",
       "at": 0.1,
+      "on": {
+        "event": "hit"
+      },
+      "fx": {
+        "asset": "ring",
+        "anchor": "target",
+        "trim": 0,
+        "speed": 1,
+        "yaw": 0,
+        "scale": 1.719,
+        "offset": [
+          0,
+          -0.5,
+          0
+        ],
+        "blend": 0
+      },
       "duration": 0.3,
-      "trim": 0,
-      "speed": 1,
-      "yaw": 0,
-      "scale": 1.719,
-      "offset": [
-        0,
-        -0.5,
-        0
-      ],
-      "blend": 0
+      "params": {
+        "trigger": "hit"
+      }
     }
   ],
-  "rules": {
-    "name": "Soloist",
-    "description": "Shield the marked ally, then leave the second impact.",
-    "school": "storm",
-    "feel": "large",
-    "tracking": false,
-    "cooldown": 9,
-    "telegraph": {
-      "kind": "target"
-    },
-    "tags": [
-      "ranged"
-    ]
+  "look": {
+    "cast": "ground_rune",
+    "release": "shockwave",
+    "anim": "cast_up",
+    "color": 7372287
   },
-  "targeting": "enemy",
-  "range": 45,
-  "flows": [
-    {
-      "owner": "boss.keystone.unsung-vale",
-      "name": "阶段 1 · 独唱点名",
-      "trigger": "attack",
-      "steps": [
-        "boss.keystone.unsung-vale.warrant"
-      ],
-      "window": 5,
-      "phase": 1
-    },
-    {
-      "owner": "boss.keystone.unsung-vale",
-      "name": "阶段 2 · 独唱点名",
-      "trigger": "attack",
-      "steps": [
-        "boss.keystone.unsung-vale.warrant"
-      ],
-      "window": 5,
-      "phase": 2
-    },
-    {
-      "owner": "boss.keystone.unsung-vale",
-      "name": "阶段 3 · 独唱点名",
-      "trigger": "attack",
-      "steps": [
-        "boss.keystone.unsung-vale.warrant"
-      ],
-      "window": 5,
-      "phase": 3
-    }
-  ]
+  "source": null
 }

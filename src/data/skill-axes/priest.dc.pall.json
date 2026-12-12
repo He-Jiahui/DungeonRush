@@ -1,89 +1,7 @@
 {
-  "version": 1,
+  "version": 2,
   "id": "priest.dc.pall",
-  "windup": 0,
-  "recovery": 0.25,
-  "motion": {
-    "clip": "dashF",
-    "contact": 0,
-    "windup": 0,
-    "recover": 15,
-    "link": 8,
-    "dodge": 2,
-    "buffer": 13
-  },
-  "visual": {
-    "release": "hallow",
-    "impact": "spark",
-    "color": 14991200
-  },
-  "source": {
-    "family": "shots",
-    "key": "aurora",
-    "placement": "self"
-  },
-  "events": [
-    {
-      "key": "release-1",
-      "phase": "release",
-      "at": 0,
-      "effect": {
-        "type": "status",
-        "status": "st.priest.pall",
-        "affects": "self"
-      }
-    },
-    {
-      "key": "release-2",
-      "phase": "release",
-      "at": 0,
-      "effect": {
-        "type": "scaleThreat",
-        "keep": 0.5
-      }
-    }
-  ],
-  "clips": [
-    {
-      "key": "release",
-      "kind": "fx",
-      "asset": "charge",
-      "trigger": "release",
-      "anchor": "caster",
-      "at": 0,
-      "duration": 0.25,
-      "trim": 0,
-      "speed": 1,
-      "yaw": 0,
-      "scale": 0.65,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    },
-    {
-      "key": "settle",
-      "kind": "fx",
-      "asset": "accent/holy",
-      "trigger": "release",
-      "anchor": "caster",
-      "at": 0.06,
-      "duration": 0.64,
-      "trim": 0,
-      "speed": 1,
-      "yaw": 0,
-      "scale": 1.142,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    }
-  ],
-  "rules": {
+  "defaults": {
     "name": "Pall",
     "description": "Dissolve into smoke to reduce damage and shed threat.",
     "school": "holy",
@@ -99,21 +17,204 @@
       "dodge"
     ],
     "charges": 2,
-    "cancelsWindup": true,
-    "cancelsRecovery": true
+    "targeting": "none",
+    "range": 0,
+    "flows": [
+      {
+        "owner": "priest.dirgecaller",
+        "name": "烟柩 · 脱离",
+        "trigger": "escape",
+        "steps": [
+          "priest.dc.pall",
+          "priest.dc.note1"
+        ],
+        "window": 4
+      }
+    ],
+    "cancels": [
+      "recovery",
+      "windup"
+    ]
   },
-  "targeting": "none",
-  "range": 0,
-  "flows": [
+  "length": 0.25,
+  "sections": [
     {
-      "owner": "priest.dirgecaller",
-      "name": "烟柩 · 脱离",
-      "trigger": "escape",
-      "steps": [
-        "priest.dc.pall",
-        "priest.dc.note1"
-      ],
-      "window": 4
+      "id": "windup",
+      "name": "起手",
+      "start": 0,
+      "tag": "windup",
+      "timeScale": "haste"
+    },
+    {
+      "id": "recovery",
+      "name": "收招",
+      "start": 0,
+      "tag": "recovery",
+      "timeScale": "weapon",
+      "seconds": 0.25
     }
-  ]
+  ],
+  "slots": [
+    {
+      "id": "$weapon",
+      "name": "全身",
+      "slot": "full",
+      "segments": [
+        {
+          "key": "$prepare",
+          "asset": "dashF",
+          "at": 0,
+          "duration": 0,
+          "from": 0,
+          "to": 0
+        },
+        {
+          "key": "$recover",
+          "asset": "dashF",
+          "at": 0,
+          "duration": 0.25,
+          "from": 0,
+          "to": 1
+        }
+      ]
+    }
+  ],
+  "tracks": [
+    {
+      "id": "$control",
+      "name": "释放与时序"
+    },
+    {
+      "id": "battle",
+      "name": "战斗效果"
+    },
+    {
+      "id": "fx",
+      "name": "特效"
+    }
+  ],
+  "notifies": [
+    {
+      "key": "$commit",
+      "track": "$control",
+      "class": "Commit",
+      "at": 0,
+      "section": "windup"
+    },
+    {
+      "key": "$release",
+      "track": "battle",
+      "class": "Effects",
+      "at": 0,
+      "section": "windup",
+      "payload": [
+        {
+          "key": "release-1",
+          "effect": {
+            "type": "status",
+            "status": "st.priest.pall",
+            "affects": "self"
+          }
+        },
+        {
+          "key": "release-2",
+          "effect": {
+            "type": "scaleThreat",
+            "keep": 0.5
+          }
+        }
+      ]
+    },
+    {
+      "key": "$CancelWindow",
+      "class": "CancelWindow",
+      "at": 0.13333333333333333,
+      "duration": 0.11666666666666667,
+      "track": "$control",
+      "params": {
+        "by": "link",
+        "frames": 8
+      }
+    },
+    {
+      "key": "$CancelWindow_",
+      "class": "CancelWindow",
+      "at": 0.03333333333333333,
+      "duration": 0.21666666666666667,
+      "track": "$control",
+      "params": {
+        "by": "dodge",
+        "frames": 2
+      }
+    },
+    {
+      "key": "$InputBuffer",
+      "class": "InputBuffer",
+      "at": 0.033333333333333326,
+      "duration": 0.21666666666666667,
+      "track": "$control",
+      "params": {
+        "frames": 13
+      }
+    },
+    {
+      "key": "release",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0,
+      "fx": {
+        "asset": "charge",
+        "anchor": "caster",
+        "trim": 0,
+        "speed": 1,
+        "yaw": 0,
+        "scale": 0.65,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.25,
+      "params": {
+        "trigger": "release"
+      }
+    },
+    {
+      "key": "settle",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0.06,
+      "fx": {
+        "asset": "accent/holy",
+        "anchor": "caster",
+        "trim": 0,
+        "speed": 1,
+        "yaw": 0,
+        "scale": 1.142,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "params": {
+        "trigger": "release",
+        "lifetime": 0.64,
+        "delay": 0
+      }
+    }
+  ],
+  "look": {
+    "release": "hallow",
+    "impact": "spark",
+    "color": 14991200
+  },
+  "source": {
+    "family": "shots",
+    "key": "aurora",
+    "placement": "self"
+  }
 }

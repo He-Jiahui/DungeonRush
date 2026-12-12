@@ -13,7 +13,8 @@ test('all shipped abilities and room casts have the frozen v1 read model after a
   const expected = JSON.parse(readFileSync(new URL('../fixtures/montage-summary.json', import.meta.url), 'utf8'));
   const differences = [];
   for (const a of rows) {
-    const m = JSON.parse(JSON.stringify(upgradeAxis(a)));
+    assert.equal(a.version,2,a.id);
+    const m = JSON.parse(JSON.stringify(a));
     validateMontage(m);
     const def = summarizeMontage(makeTestAbility(a.id), m);
     if (summaryDigest(def) !== expected[a.id]) differences.push(a.id);

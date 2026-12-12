@@ -1,104 +1,7 @@
 {
-  "version": 1,
+  "version": 2,
   "id": "e.src.sunken_bell_mine.tollingwave",
-  "windup": 1.1,
-  "recovery": 0.7,
-  "visual": {
-    "impact": "spark",
-    "color": 10467266,
-    "cast": "weapon_glow",
-    "release": "shockwave",
-    "anim": "slam"
-  },
-  "source": null,
-  "events": [
-    {
-      "key": "release-1",
-      "phase": "release",
-      "at": 0,
-      "effect": {
-        "type": "projectile",
-        "speed": 9,
-        "range": 14,
-        "radius": 0.9,
-        "pierce": -1,
-        "visual": "wave",
-        "onHit": [
-          {
-            "type": "damage",
-            "shape": {
-              "kind": "target"
-            },
-            "amount": {
-              "power": 1.6
-            },
-            "school": "physical",
-            "stagger": 15
-          }
-        ]
-      }
-    }
-  ],
-  "clips": [
-    {
-      "key": "prepare",
-      "kind": "fx",
-      "asset": "charge",
-      "trigger": "start",
-      "anchor": "weapon",
-      "at": 0,
-      "duration": 1.1,
-      "trim": 0,
-      "speed": 1,
-      "yaw": 0,
-      "scale": 0.617,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    },
-    {
-      "key": "flight",
-      "kind": "fx",
-      "asset": "charge",
-      "trigger": "projectile",
-      "anchor": "projectile",
-      "at": 0,
-      "duration": 0.36,
-      "trim": 0,
-      "speed": 1,
-      "yaw": 0,
-      "scale": 0.55,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    },
-    {
-      "key": "contact",
-      "kind": "fx",
-      "asset": "accent/physical",
-      "trigger": "hit",
-      "anchor": "target",
-      "at": 0,
-      "duration": 0.41,
-      "trim": 0,
-      "speed": 1,
-      "yaw": 0,
-      "scale": 1.164,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    }
-  ],
-  "rules": {
+  "defaults": {
     "name": "Tolling Wave",
     "description": "Sends a slow wave 14 m along the ground. It passes through everyone in its lane.",
     "school": "physical",
@@ -107,8 +10,177 @@
     "tags": [
       "ranged",
       "aoe"
-    ]
+    ],
+    "targeting": "direction",
+    "range": 14
   },
-  "targeting": "direction",
-  "range": 14
+  "length": 1.8,
+  "sections": [
+    {
+      "id": "windup",
+      "name": "起手",
+      "start": 0,
+      "tag": "windup",
+      "timeScale": "haste"
+    },
+    {
+      "id": "recovery",
+      "name": "收招",
+      "start": 1.1,
+      "tag": "recovery",
+      "timeScale": "fixed",
+      "seconds": 0.7
+    }
+  ],
+  "slots": [],
+  "tracks": [
+    {
+      "id": "$control",
+      "name": "释放与时序"
+    },
+    {
+      "id": "battle",
+      "name": "战斗效果"
+    },
+    {
+      "id": "fx",
+      "name": "特效"
+    }
+  ],
+  "notifies": [
+    {
+      "key": "$Telegraph",
+      "class": "Telegraph",
+      "at": 0,
+      "duration": 1.1,
+      "track": "$control",
+      "section": "windup"
+    },
+    {
+      "key": "$commit",
+      "track": "$control",
+      "class": "Commit",
+      "at": 1.1,
+      "section": "windup"
+    },
+    {
+      "key": "$release",
+      "track": "battle",
+      "class": "Effects",
+      "at": 1.1,
+      "section": "windup",
+      "payload": [
+        {
+          "key": "release-1",
+          "effect": {
+            "type": "projectile",
+            "speed": 9,
+            "range": 14,
+            "radius": 0.9,
+            "pierce": -1,
+            "visual": "wave",
+            "onHit": [
+              {
+                "type": "damage",
+                "shape": {
+                  "kind": "target"
+                },
+                "amount": {
+                  "power": 1.6
+                },
+                "school": "physical",
+                "stagger": 15
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "key": "prepare",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0,
+      "fx": {
+        "asset": "charge",
+        "anchor": "weapon",
+        "trim": 0,
+        "speed": 1,
+        "yaw": 0,
+        "scale": 0.617,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 1.1,
+      "params": {
+        "trigger": "start"
+      }
+    },
+    {
+      "key": "flight",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0,
+      "on": {
+        "event": "projectile"
+      },
+      "fx": {
+        "asset": "charge",
+        "anchor": "projectile",
+        "trim": 0,
+        "speed": 1,
+        "yaw": 0,
+        "scale": 0.55,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.36,
+      "params": {
+        "trigger": "projectile"
+      }
+    },
+    {
+      "key": "contact",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0,
+      "on": {
+        "event": "hit"
+      },
+      "fx": {
+        "asset": "accent/physical",
+        "anchor": "target",
+        "trim": 0,
+        "speed": 1,
+        "yaw": 0,
+        "scale": 1.164,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.41,
+      "params": {
+        "trigger": "hit"
+      }
+    }
+  ],
+  "look": {
+    "impact": "spark",
+    "color": 10467266,
+    "cast": "weapon_glow",
+    "release": "shockwave",
+    "anim": "slam"
+  },
+  "source": null
 }

@@ -1,99 +1,7 @@
 {
-  "version": 1,
+  "version": 2,
   "id": "pal.gv.ult",
-  "windup": 0.4,
-  "recovery": 0.25,
-  "motion": {
-    "clip": "jian_h1",
-    "contact": 0.1762295081967213,
-    "windup": 24,
-    "recover": 15,
-    "link": 10,
-    "dodge": 0,
-    "buffer": 13
-  },
-  "visual": {
-    "release": "hallow",
-    "impact": "spark",
-    "color": 16770723
-  },
-  "source": {
-    "family": "shots",
-    "key": "aurora",
-    "placement": "self"
-  },
-  "events": [
-    {
-      "key": "release-1",
-      "phase": "release",
-      "at": 0,
-      "effect": {
-        "type": "status",
-        "affects": "self",
-        "status": "st.pal.court"
-      }
-    }
-  ],
-  "clips": [
-    {
-      "key": "prepare",
-      "kind": "fx",
-      "asset": "charge",
-      "trigger": "start",
-      "anchor": "weapon",
-      "at": 0,
-      "duration": 0.4,
-      "trim": 0,
-      "speed": 1,
-      "yaw": 0,
-      "scale": 0.562,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    },
-    {
-      "key": "release",
-      "kind": "fx",
-      "asset": "charge",
-      "trigger": "release",
-      "anchor": "caster",
-      "at": 0,
-      "duration": 0.25,
-      "trim": 0,
-      "speed": 1,
-      "yaw": 0,
-      "scale": 0.65,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    },
-    {
-      "key": "settle",
-      "kind": "fx",
-      "asset": "accent/holy",
-      "trigger": "release",
-      "anchor": "caster",
-      "at": 0.06,
-      "duration": 0.672,
-      "trim": 0,
-      "speed": 1,
-      "yaw": 0,
-      "scale": 1.374,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    }
-  ],
-  "rules": {
+  "defaults": {
     "name": "Court in Session",
     "description": "For 8 seconds gain haste and damage; Closing Argument drops a hammer.",
     "hudTags": [
@@ -107,8 +15,214 @@
     "icon": "⚒",
     "tags": [
       "ultimate"
-    ]
+    ],
+    "targeting": "none",
+    "range": 0
   },
-  "targeting": "none",
-  "range": 0
+  "length": 0.65,
+  "sections": [
+    {
+      "id": "windup",
+      "name": "起手",
+      "start": 0,
+      "tag": "windup",
+      "timeScale": "haste"
+    },
+    {
+      "id": "recovery",
+      "name": "收招",
+      "start": 0.4,
+      "tag": "recovery",
+      "timeScale": "weapon",
+      "seconds": 0.25
+    }
+  ],
+  "slots": [
+    {
+      "id": "$weapon",
+      "name": "全身",
+      "slot": "full",
+      "segments": [
+        {
+          "key": "$prepare",
+          "asset": "jian_h1",
+          "at": 0,
+          "duration": 0.4,
+          "from": 0,
+          "to": 0.1762295081967213
+        },
+        {
+          "key": "$recover",
+          "asset": "jian_h1",
+          "at": 0.4,
+          "duration": 0.25,
+          "from": 0.1762295081967213,
+          "to": 1
+        }
+      ]
+    }
+  ],
+  "tracks": [
+    {
+      "id": "$control",
+      "name": "释放与时序"
+    },
+    {
+      "id": "battle",
+      "name": "战斗效果"
+    },
+    {
+      "id": "fx",
+      "name": "特效"
+    }
+  ],
+  "notifies": [
+    {
+      "key": "$Telegraph",
+      "class": "Telegraph",
+      "at": 0,
+      "duration": 0.4,
+      "track": "$control",
+      "section": "windup"
+    },
+    {
+      "key": "$commit",
+      "track": "$control",
+      "class": "Commit",
+      "at": 0.4,
+      "section": "windup"
+    },
+    {
+      "key": "$release",
+      "track": "battle",
+      "class": "Effects",
+      "at": 0.4,
+      "section": "windup",
+      "payload": [
+        {
+          "key": "release-1",
+          "effect": {
+            "type": "status",
+            "affects": "self",
+            "status": "st.pal.court"
+          }
+        }
+      ]
+    },
+    {
+      "key": "$CancelWindow",
+      "class": "CancelWindow",
+      "at": 0.5666666666666667,
+      "duration": 0.08333333333333337,
+      "track": "$control",
+      "params": {
+        "by": "link",
+        "frames": 10
+      }
+    },
+    {
+      "key": "$CancelWindow_",
+      "class": "CancelWindow",
+      "at": 0.4,
+      "duration": 0.25,
+      "track": "$control",
+      "params": {
+        "by": "dodge",
+        "frames": 0
+      }
+    },
+    {
+      "key": "$InputBuffer",
+      "class": "InputBuffer",
+      "at": 0.43333333333333335,
+      "duration": 0.21666666666666667,
+      "track": "$control",
+      "params": {
+        "frames": 13
+      }
+    },
+    {
+      "key": "prepare",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0,
+      "fx": {
+        "asset": "charge",
+        "anchor": "weapon",
+        "trim": 0,
+        "speed": 1,
+        "yaw": 0,
+        "scale": 0.562,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.4,
+      "params": {
+        "trigger": "start"
+      }
+    },
+    {
+      "key": "release",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0.4,
+      "fx": {
+        "asset": "charge",
+        "anchor": "caster",
+        "trim": 0,
+        "speed": 1,
+        "yaw": 0,
+        "scale": 0.65,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.25,
+      "params": {
+        "trigger": "release"
+      }
+    },
+    {
+      "key": "settle",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0.46,
+      "fx": {
+        "asset": "accent/holy",
+        "anchor": "caster",
+        "trim": 0,
+        "speed": 1,
+        "yaw": 0,
+        "scale": 1.374,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "params": {
+        "trigger": "release",
+        "lifetime": 0.672,
+        "delay": 0
+      }
+    }
+  ],
+  "look": {
+    "release": "hallow",
+    "impact": "spark",
+    "color": 16770723
+  },
+  "source": {
+    "family": "shots",
+    "key": "aurora",
+    "placement": "self"
+  }
 }

@@ -1,132 +1,208 @@
 {
-  "version": 1,
+  "version": 2,
   "id": "mech.028",
-  "windup": 1,
-  "recovery": 0.5,
-  "visual": {
+  "defaults": {
+    "pattern": "MP-028",
+    "name": "Shove Cone",
+    "description": "A cone that pushes 3-4 m for light damage. Keep open floor behind you, not pools or idle packs.",
+    "cooldown": 12,
+    "targeting": "enemy",
+    "range": 18,
+    "flows": [
+      {
+        "owner": "encounter",
+        "name": "Shove Cone · 事件响应",
+        "trigger": "encounter",
+        "steps": [
+          "mech.028"
+        ],
+        "window": 4
+      }
+    ]
+  },
+  "length": 1.5,
+  "sections": [
+    {
+      "id": "windup",
+      "name": "起手",
+      "start": 0,
+      "tag": "windup",
+      "timeScale": "haste"
+    },
+    {
+      "id": "recovery",
+      "name": "收招",
+      "start": 1,
+      "tag": "recovery",
+      "timeScale": "fixed",
+      "seconds": 0.5
+    }
+  ],
+  "slots": [],
+  "tracks": [
+    {
+      "id": "$control",
+      "name": "释放与时序"
+    },
+    {
+      "id": "battle",
+      "name": "战斗效果"
+    },
+    {
+      "id": "fx",
+      "name": "特效"
+    }
+  ],
+  "notifies": [
+    {
+      "key": "$Interruptible",
+      "class": "Interruptible",
+      "at": 0,
+      "duration": 1,
+      "track": "$control",
+      "params": {
+        "enabled": false
+      }
+    },
+    {
+      "key": "$Telegraph",
+      "class": "Telegraph",
+      "at": 0,
+      "duration": 1,
+      "track": "$control",
+      "section": "windup",
+      "telegraph": {
+        "kind": "cone",
+        "range": 6,
+        "arcDeg": 90
+      }
+    },
+    {
+      "key": "$commit",
+      "track": "$control",
+      "class": "Commit",
+      "at": 1,
+      "section": "windup"
+    },
+    {
+      "key": "$release",
+      "track": "battle",
+      "class": "Effects",
+      "at": 1,
+      "section": "windup",
+      "payload": [
+        {
+          "key": "release-1",
+          "effect": {
+            "type": "damage",
+            "shape": {
+              "kind": "cone",
+              "range": 6,
+              "arcDeg": 90
+            },
+            "amount": {
+              "power": 0.65
+            },
+            "canCrit": false
+          }
+        },
+        {
+          "key": "release-2",
+          "effect": {
+            "type": "displace",
+            "shape": {
+              "kind": "cone",
+              "range": 6,
+              "arcDeg": 90
+            },
+            "mode": "push",
+            "distance": 3.5
+          }
+        }
+      ]
+    },
+    {
+      "key": "prepare",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0,
+      "fx": {
+        "asset": "charge",
+        "anchor": "weapon",
+        "trim": 0,
+        "speed": 1,
+        "yaw": 0,
+        "scale": 0.609,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 1,
+      "params": {
+        "trigger": "start"
+      }
+    },
+    {
+      "key": "release",
+      "class": "Fx",
+      "track": "fx",
+      "at": 1,
+      "fx": {
+        "asset": "charge",
+        "anchor": "caster",
+        "trim": 0,
+        "speed": 1,
+        "yaw": 0,
+        "scale": 0.65,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.38,
+      "params": {
+        "trigger": "release"
+      }
+    },
+    {
+      "key": "contact",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0,
+      "on": {
+        "event": "hit"
+      },
+      "fx": {
+        "asset": "accent/physical",
+        "anchor": "target",
+        "trim": 0,
+        "speed": 1,
+        "yaw": 0,
+        "scale": 0.998,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.41,
+      "params": {
+        "trigger": "hit"
+      }
+    }
+  ],
+  "look": {
     "cast": "weapon_glow",
     "anim": "shield_bash",
     "release": "thrust",
     "impact": "burst",
     "color": 13938563
   },
-  "source": null,
-  "events": [
-    {
-      "key": "release-1",
-      "phase": "release",
-      "at": 0,
-      "effect": {
-        "type": "damage",
-        "shape": {
-          "kind": "cone",
-          "range": 6,
-          "arcDeg": 90
-        },
-        "amount": {
-          "power": 0.65
-        },
-        "canCrit": false
-      }
-    },
-    {
-      "key": "release-2",
-      "phase": "release",
-      "at": 0,
-      "effect": {
-        "type": "displace",
-        "shape": {
-          "kind": "cone",
-          "range": 6,
-          "arcDeg": 90
-        },
-        "mode": "push",
-        "distance": 3.5
-      }
-    }
-  ],
-  "clips": [
-    {
-      "key": "prepare",
-      "kind": "fx",
-      "asset": "charge",
-      "trigger": "start",
-      "anchor": "weapon",
-      "at": 0,
-      "duration": 1,
-      "trim": 0,
-      "speed": 1,
-      "yaw": 0,
-      "scale": 0.609,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    },
-    {
-      "key": "release",
-      "kind": "fx",
-      "asset": "charge",
-      "trigger": "release",
-      "anchor": "caster",
-      "at": 0,
-      "duration": 0.38,
-      "trim": 0,
-      "speed": 1,
-      "yaw": 0,
-      "scale": 0.65,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    },
-    {
-      "key": "contact",
-      "kind": "fx",
-      "asset": "accent/physical",
-      "trigger": "hit",
-      "anchor": "target",
-      "at": 0,
-      "duration": 0.41,
-      "trim": 0,
-      "speed": 1,
-      "yaw": 0,
-      "scale": 0.998,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    }
-  ],
-  "rules": {
-    "pattern": "MP-028",
-    "name": "Shove Cone",
-    "description": "A cone that pushes 3-4 m for light damage. Keep open floor behind you, not pools or idle packs.",
-    "telegraph": {
-      "kind": "cone",
-      "range": 6,
-      "arcDeg": 90
-    },
-    "cooldown": 12,
-    "interruptible": false
-  },
-  "targeting": "enemy",
-  "range": 18,
-  "flows": [
-    {
-      "owner": "encounter",
-      "name": "Shove Cone · 事件响应",
-      "trigger": "encounter",
-      "steps": [
-        "mech.028"
-      ],
-      "window": 4
-    }
-  ]
+  "source": null
 }

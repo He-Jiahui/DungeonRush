@@ -43,6 +43,7 @@ export function montageTimeline(root:HTMLElement,h:Studio){
     return rail;
   }
   const stacks=new Map<HTMLElement,number[]>();
+  const byKey=new Map<string,HTMLElement>();
   function block(rail:HTMLElement,key:string,text:string,at:number,duration?:number){
     const stack=stacks.get(rail)??[];stacks.set(rail,stack);
     const width=duration===undefined?14:Math.max(4,duration*60*rail.clientWidth/total);
@@ -85,6 +86,7 @@ export function montageTimeline(root:HTMLElement,h:Studio){
     const instant='class'in n,cls=instant?nativeClasses[n.class as NativeClass]?.[0]??n.class:n.asset;
     const title=instant?(n.on?`响应 ${n.on.event} · `:'')+(n.fx?.asset??cls):`${cls}  ${n.from.toFixed(2)} → ${n.to.toFixed(2)}`;
     const b=block(rail,n.key,title,at,n.duration);b.dataset.edit='';b.dataset.class=instant?n.class:'Segment';
+    byKey.set(n.key,b);
     if(n.duration!==undefined)b.classList.add('resizable');
     if(instant&&n.on){b.classList.add('response');b.dataset.source=n.on.source??'';}
     if(!instant)for(const side of ['blendIn','blendOut'] as const){
@@ -134,7 +136,18 @@ export function montageTimeline(root:HTMLElement,h:Studio){
     for(const n of cues)clip(rail,n);
   }
   const responses=row('responses','事件响应','responses','#ac83c5');
-  for(const n of events){const source=m.notifies.find(s=>s.key===n.on!.source||s.payload?.some(p=>p.key===n.on!.source));clip(responses,n,(source?.at??m.notifies.find(c=>c.class==='Commit')?.at??0)+n.at);}
+  for(const n of events){
+    const key=n.on!.source;
+    const source=key?m.notifies.find(s=>s.key===key||s.payload?.some(p=>p.key===key)):
+      m.notifies.find(c=>c.class===(n.on!.event==='pulse'?'Pulse':'Commit'));
+    clip(responses,n,(source?.at??0)+n.at);
+    const from=source&&byKey.get(source.key),to=byKey.get(n.key)!;
+    if(!from)continue;
+    const line=document.createElement('span'),start=from.getBoundingClientRect().bottom;
+    line.className='response-link';line.style.left=pct(source!.at);line.style.width=pct(n.at);
+    line.style.height=Math.max(0,to.getBoundingClientRect().top-start)+'px';line.style.top=(start-responses.getBoundingClientRect().top)+'px';
+    responses.append(line);
+  }
   const timing=row('derived','时序','derived','#74838a');
   m.sections.forEach((s,i)=>block(timing,'section:'+s.id,s.tag??s.name,s.start,sectionEnd(m,i)-s.start));
   for(const n of m.notifies)if(['CancelWindow','InputBuffer','HitWindow','Commit'].includes(n.class)){

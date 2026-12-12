@@ -1,18 +1,351 @@
 {
-  "version": 1,
+  "version": 2,
   "id": "rog.settle",
-  "windup": 0.21666666666666667,
-  "recovery": 0.45,
-  "motion": {
-    "clip": "shuangdao_h1",
-    "contact": 0.10898876404494383,
-    "windup": 13,
-    "recover": 27,
-    "link": 12,
-    "dodge": 6,
-    "buffer": 16
+  "defaults": {
+    "name": "Settle the Tally",
+    "icon": "⚖️",
+    "school": "physical",
+    "hudTags": [
+      "single_damage"
+    ],
+    "description": "Finisher: spend your whole Tally (at least 2 notches, up to 5) on one driving thrust at the target: 30% power per notch, +5% per Venom stack on it, +25% from behind or against a stunned or staggered foe. Costs 40 Tally.",
+    "cooldown": 7,
+    "cost": 40,
+    "feel": "large",
+    "tags": [
+      "heavy",
+      "melee",
+      "finisher",
+      "spender"
+    ],
+    "targeting": "direction",
+    "range": 3
   },
-  "visual": {
+  "length": 0.6666666666666667,
+  "sections": [
+    {
+      "id": "windup",
+      "name": "起手",
+      "start": 0,
+      "tag": "windup",
+      "timeScale": "haste"
+    },
+    {
+      "id": "recovery",
+      "name": "收招",
+      "start": 0.21666666666666667,
+      "tag": "recovery",
+      "timeScale": "weapon",
+      "seconds": 0.45
+    }
+  ],
+  "slots": [
+    {
+      "id": "$weapon",
+      "name": "全身",
+      "slot": "full",
+      "segments": [
+        {
+          "key": "$prepare",
+          "asset": "shuangdao_h1",
+          "at": 0,
+          "duration": 0.21666666666666667,
+          "from": 0,
+          "to": 0.10898876404494383
+        },
+        {
+          "key": "$recover",
+          "asset": "shuangdao_h1",
+          "at": 0.21666666666666667,
+          "duration": 0.45,
+          "from": 0.10898876404494383,
+          "to": 1
+        }
+      ]
+    }
+  ],
+  "tracks": [
+    {
+      "id": "$control",
+      "name": "释放与时序"
+    },
+    {
+      "id": "fx",
+      "name": "特效"
+    },
+    {
+      "id": "battle",
+      "name": "战斗事件"
+    },
+    {
+      "id": "presentation",
+      "name": "基础演出"
+    }
+  ],
+  "notifies": [
+    {
+      "key": "$MoveScale",
+      "class": "MoveScale",
+      "at": 0,
+      "duration": 0.21666666666666667,
+      "track": "$control",
+      "params": {
+        "scale": 0.5
+      }
+    },
+    {
+      "key": "$Telegraph",
+      "class": "Telegraph",
+      "at": 0,
+      "duration": 0.21666666666666667,
+      "track": "$control",
+      "section": "windup"
+    },
+    {
+      "key": "$commit",
+      "track": "$control",
+      "class": "Commit",
+      "at": 0.21666666666666667,
+      "section": "windup"
+    },
+    {
+      "key": "$release",
+      "track": "battle",
+      "class": "Effects",
+      "at": 0.21666666666666667,
+      "section": "windup",
+      "payload": [
+        {
+          "key": "release-1",
+          "effect": {
+            "type": "notchFinisher",
+            "unit": 20,
+            "limit": 5,
+            "reach": 3.2,
+            "arcDeg": 100,
+            "stackBonus": {
+              "status": "st.rog.venom",
+              "perStack": 0.05
+            },
+            "opening": {
+              "veil": "st.rog.veil",
+              "rearDot": -0.3,
+              "bonus": 0.25,
+              "doubleBonusTag": "rog.ambush"
+            },
+            "fullRefund": {
+              "tag": "rog.payout",
+              "units": 2
+            },
+            "record": "rogLastNotches"
+          }
+        },
+        {
+          "key": "release-2",
+          "effect": {
+            "type": "damage",
+            "shape": {
+              "kind": "target"
+            },
+            "amount": {
+              "power": 0.3
+            },
+            "stagger": 30,
+            "feel": "large"
+          }
+        }
+      ]
+    },
+    {
+      "key": "draw-weapon",
+      "class": "Sound",
+      "at": 0.13333333333333333,
+      "section": "windup",
+      "track": "presentation",
+      "payload": [
+        {
+          "key": "draw-weapon",
+          "presentation": true,
+          "track": "presentation",
+          "effect": {
+            "type": "soundCue",
+            "sound": "weapon.gather",
+            "gain": 0.48,
+            "duration": 0.065,
+            "selectAt": {
+              "mode": "self",
+              "sample": "each",
+              "range": 0,
+              "center": "caster"
+            }
+          }
+        }
+      ],
+      "params": {
+        "phase": "windup",
+        "offset": 0.13333333333333333
+      }
+    },
+    {
+      "key": "$CancelWindow",
+      "class": "CancelWindow",
+      "at": 0.4166666666666667,
+      "duration": 0.25000000000000006,
+      "track": "$control",
+      "params": {
+        "by": "link",
+        "frames": 12
+      }
+    },
+    {
+      "key": "$CancelWindow_",
+      "class": "CancelWindow",
+      "at": 0.31666666666666665,
+      "duration": 0.3500000000000001,
+      "track": "$control",
+      "params": {
+        "by": "dodge",
+        "frames": 6
+      }
+    },
+    {
+      "key": "$InputBuffer",
+      "class": "InputBuffer",
+      "at": 0.4000000000000001,
+      "duration": 0.26666666666666666,
+      "track": "$control",
+      "params": {
+        "frames": 16
+      }
+    },
+    {
+      "key": "prepare",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0.0607,
+      "fx": {
+        "asset": "charge",
+        "anchor": "weapon",
+        "trim": 0,
+        "speed": 1,
+        "yaw": 0,
+        "scale": 0.4376,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.0893,
+      "params": {
+        "trigger": "start"
+      }
+    },
+    {
+      "key": "approach",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0.15,
+      "fx": {
+        "asset": "slash",
+        "anchor": "weapon",
+        "trim": 0,
+        "speed": 0.69,
+        "yaw": 0,
+        "scale": 1.2064,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.066666,
+      "params": {
+        "trigger": "start"
+      }
+    },
+    {
+      "key": "swing",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0.21666666666666667,
+      "fx": {
+        "asset": "slash",
+        "anchor": "weapon",
+        "trim": 0.0919998,
+        "speed": 0.31,
+        "yaw": 0,
+        "scale": 1.2064,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.133333,
+      "params": {
+        "trigger": "release"
+      }
+    },
+    {
+      "key": "contact",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0,
+      "on": {
+        "event": "hit"
+      },
+      "fx": {
+        "asset": "accent/physical",
+        "anchor": "target",
+        "trim": 0,
+        "speed": 1.5185,
+        "yaw": 0,
+        "scale": 1.4622,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.27,
+      "params": {
+        "trigger": "hit"
+      }
+    },
+    {
+      "key": "afterglow",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0.0833,
+      "on": {
+        "event": "hit"
+      },
+      "fx": {
+        "asset": "ring",
+        "anchor": "ground",
+        "trim": 0,
+        "speed": 1,
+        "yaw": 0,
+        "scale": 1.2298,
+        "offset": [
+          0,
+          0.025,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.2,
+      "params": {
+        "trigger": "hit"
+      }
+    }
+  ],
+  "look": {
     "cast": "weapon_glow",
     "release": "backstab",
     "impact": "burst",
@@ -24,209 +357,5 @@
     "key": "earth",
     "placement": "line"
   },
-  "events": [
-    {
-      "key": "release-1",
-      "phase": "release",
-      "at": 0,
-      "effect": {
-        "type": "notchFinisher",
-        "unit": 20,
-        "limit": 5,
-        "reach": 3.2,
-        "arcDeg": 100,
-        "stackBonus": {
-          "status": "st.rog.venom",
-          "perStack": 0.05
-        },
-        "opening": {
-          "veil": "st.rog.veil",
-          "rearDot": -0.3,
-          "bonus": 0.25,
-          "doubleBonusTag": "rog.ambush"
-        },
-        "fullRefund": {
-          "tag": "rog.payout",
-          "units": 2
-        },
-        "record": "rogLastNotches"
-      }
-    },
-    {
-      "key": "release-2",
-      "phase": "release",
-      "at": 0,
-      "effect": {
-        "type": "damage",
-        "shape": {
-          "kind": "target"
-        },
-        "amount": {
-          "power": 0.3
-        },
-        "stagger": 30,
-        "feel": "large"
-      }
-    },
-    {
-      "key": "draw-weapon",
-      "phase": "windup",
-      "at": 0.13333333333333333,
-      "presentation": true,
-      "track": "presentation",
-      "effect": {
-        "type": "soundCue",
-        "sound": "weapon.gather",
-        "gain": 0.48,
-        "duration": 0.065,
-        "selectAt": {
-          "mode": "self",
-          "sample": "each",
-          "range": 0,
-          "center": "caster"
-        }
-      }
-    }
-  ],
-  "clips": [
-    {
-      "key": "prepare",
-      "kind": "fx",
-      "asset": "charge",
-      "trigger": "start",
-      "anchor": "weapon",
-      "at": 0.0607,
-      "duration": 0.0893,
-      "trim": 0,
-      "speed": 1,
-      "yaw": 0,
-      "scale": 0.4376,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    },
-    {
-      "key": "approach",
-      "kind": "fx",
-      "asset": "slash",
-      "trigger": "start",
-      "anchor": "weapon",
-      "at": 0.15,
-      "duration": 0.066666,
-      "trim": 0,
-      "speed": 0.69,
-      "yaw": 0,
-      "scale": 1.2064,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    },
-    {
-      "key": "swing",
-      "kind": "fx",
-      "asset": "slash",
-      "trigger": "release",
-      "anchor": "weapon",
-      "at": 0,
-      "duration": 0.133333,
-      "trim": 0.0919998,
-      "speed": 0.31,
-      "yaw": 0,
-      "scale": 1.2064,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    },
-    {
-      "key": "contact",
-      "kind": "fx",
-      "asset": "accent/physical",
-      "trigger": "hit",
-      "anchor": "target",
-      "at": 0,
-      "duration": 0.27,
-      "trim": 0,
-      "speed": 1.5185,
-      "yaw": 0,
-      "scale": 1.4622,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    },
-    {
-      "key": "afterglow",
-      "kind": "fx",
-      "asset": "ring",
-      "trigger": "hit",
-      "anchor": "ground",
-      "at": 0.0833,
-      "duration": 0.2,
-      "trim": 0,
-      "speed": 1,
-      "yaw": 0,
-      "scale": 1.2298,
-      "offset": [
-        0,
-        0.025,
-        0
-      ],
-      "blend": 0
-    }
-  ],
-  "rules": {
-    "name": "Settle the Tally",
-    "icon": "⚖️",
-    "school": "physical",
-    "hudTags": [
-      "single_damage"
-    ],
-    "description": "Finisher: spend your whole Tally (at least 2 notches, up to 5) on one driving thrust at the target: 30% power per notch, +5% per Venom stack on it, +25% from behind or against a stunned or staggered foe. Costs 40 Tally.",
-    "cooldown": 7,
-    "cost": 40,
-    "moveMult": 0.5,
-    "feel": "large",
-    "tags": [
-      "heavy",
-      "melee",
-      "finisher",
-      "spender"
-    ]
-  },
-  "targeting": "direction",
-  "range": 3,
-  "tracks": [
-    {
-      "id": "motion",
-      "name": "角色动作",
-      "kind": "motion"
-    },
-    {
-      "id": "fx",
-      "name": "特效",
-      "kind": "fx"
-    },
-    {
-      "id": "battle",
-      "name": "战斗事件",
-      "kind": "battle"
-    },
-    {
-      "id": "presentation",
-      "name": "基础演出",
-      "kind": "presentation"
-    }
-  ],
   "primaryHitOnly": true
 }

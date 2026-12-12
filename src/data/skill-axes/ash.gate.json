@@ -1,18 +1,343 @@
 {
-  "version": 1,
+  "version": 2,
   "id": "ash.gate",
-  "windup": 0.25,
-  "recovery": 0.38333333333333336,
-  "motion": {
-    "clip": "shan_h1",
-    "contact": 0.19826589595375724,
-    "windup": 15,
-    "recover": 23,
-    "link": 10,
-    "dodge": 4,
-    "buffer": 16
+  "defaults": {
+    "name": "Brimstone Gate",
+    "icon": "🕳️",
+    "school": "fire",
+    "hudTags": [
+      "aoe_damage"
+    ],
+    "description": "Mark a 4.5 m rift up to 22 m away; 1 s later it tears open for 150% power, detonating Ignited enemies for another 90% power, then smoulders for 3 s, burning everything on it for 12% power every 0.5 s. Costs 35 Kindling.",
+    "cooldown": 16,
+    "cost": 35,
+    "feel": "large",
+    "tags": [
+      "aoe",
+      "ground",
+      "delayed",
+      "detonator",
+      "ranged"
+    ],
+    "targeting": "ground",
+    "range": 22,
+    "flows": [
+      {
+        "owner": "ashbinder.fiendleash",
+        "name": "硫火之门 · 进攻",
+        "trigger": "attack",
+        "steps": [
+          "ash.gate",
+          "ash.cinderheart"
+        ],
+        "window": 4
+      }
+    ]
   },
-  "visual": {
+  "length": 0.6333333333333333,
+  "sections": [
+    {
+      "id": "windup",
+      "name": "起手",
+      "start": 0,
+      "tag": "windup",
+      "timeScale": "haste"
+    },
+    {
+      "id": "recovery",
+      "name": "收招",
+      "start": 0.25,
+      "tag": "recovery",
+      "timeScale": "weapon",
+      "seconds": 0.38333333333333336
+    }
+  ],
+  "slots": [
+    {
+      "id": "$weapon",
+      "name": "全身",
+      "slot": "full",
+      "segments": [
+        {
+          "key": "$prepare",
+          "asset": "shan_h1",
+          "at": 0,
+          "duration": 0.25,
+          "from": 0,
+          "to": 0.19826589595375724
+        },
+        {
+          "key": "$recover",
+          "asset": "shan_h1",
+          "at": 0.25,
+          "duration": 0.38333333333333336,
+          "from": 0.19826589595375724,
+          "to": 1
+        }
+      ]
+    }
+  ],
+  "tracks": [
+    {
+      "id": "$control",
+      "name": "释放与时序"
+    },
+    {
+      "id": "battle",
+      "name": "战斗效果"
+    },
+    {
+      "id": "fx",
+      "name": "特效"
+    }
+  ],
+  "notifies": [
+    {
+      "key": "$Telegraph",
+      "class": "Telegraph",
+      "at": 0,
+      "duration": 0.25,
+      "track": "$control",
+      "section": "windup",
+      "telegraph": {
+        "kind": "circle",
+        "radius": 4.5,
+        "at": "aim"
+      }
+    },
+    {
+      "key": "$commit",
+      "track": "$control",
+      "class": "Commit",
+      "at": 0.25,
+      "section": "windup"
+    },
+    {
+      "key": "$release",
+      "track": "battle",
+      "class": "Effects",
+      "at": 0.25,
+      "section": "windup",
+      "payload": [
+        {
+          "key": "release-1",
+          "effect": {
+            "type": "zone",
+            "at": "aim",
+            "shape": {
+              "kind": "circle",
+              "radius": 4.5
+            },
+            "delay": 1,
+            "duration": 0,
+            "visual": "brimstone_gate",
+            "onTick": [
+              {
+                "type": "detonate",
+                "shape": {
+                  "kind": "target"
+                },
+                "primers": [
+                  "ignite"
+                ],
+                "bonus": [
+                  {
+                    "type": "damage",
+                    "shape": {
+                      "kind": "target"
+                    },
+                    "amount": {
+                      "power": 0.9
+                    },
+                    "school": "fire",
+                    "stagger": 20,
+                    "feel": "large"
+                  }
+                ]
+              },
+              {
+                "type": "damage",
+                "shape": {
+                  "kind": "target"
+                },
+                "amount": {
+                  "power": 1.5
+                },
+                "school": "fire",
+                "stagger": 35,
+                "knockback": 1,
+                "feel": "large"
+              }
+            ]
+          }
+        },
+        {
+          "key": "release-2",
+          "effect": {
+            "type": "zone",
+            "at": "aim",
+            "shape": {
+              "kind": "circle",
+              "radius": 4.5
+            },
+            "delay": 1,
+            "duration": 3,
+            "interval": 0.5,
+            "visual": "fire_pool",
+            "onTick": [
+              {
+                "type": "damage",
+                "shape": {
+                  "kind": "target"
+                },
+                "amount": {
+                  "power": 0.12
+                },
+                "school": "fire",
+                "stagger": 0,
+                "feel": "none"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "key": "$CancelWindow",
+      "class": "CancelWindow",
+      "at": 0.41666666666666663,
+      "duration": 0.21666666666666667,
+      "track": "$control",
+      "params": {
+        "by": "link",
+        "frames": 10
+      }
+    },
+    {
+      "key": "$CancelWindow_",
+      "class": "CancelWindow",
+      "at": 0.31666666666666665,
+      "duration": 0.31666666666666665,
+      "track": "$control",
+      "params": {
+        "by": "dodge",
+        "frames": 4
+      }
+    },
+    {
+      "key": "$InputBuffer",
+      "class": "InputBuffer",
+      "at": 0.36666666666666664,
+      "duration": 0.26666666666666666,
+      "track": "$control",
+      "params": {
+        "frames": 16
+      }
+    },
+    {
+      "key": "prepare",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0,
+      "fx": {
+        "asset": "ring",
+        "anchor": "ground",
+        "trim": 0,
+        "speed": 1,
+        "yaw": 0,
+        "scale": 0.726,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.25,
+      "params": {
+        "trigger": "start"
+      }
+    },
+    {
+      "key": "release",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0.25,
+      "fx": {
+        "asset": "ring",
+        "anchor": "ground",
+        "trim": 0,
+        "speed": 1,
+        "yaw": 0,
+        "scale": 0.95,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.38,
+      "params": {
+        "trigger": "release"
+      }
+    },
+    {
+      "key": "contact",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0,
+      "on": {
+        "event": "hit"
+      },
+      "fx": {
+        "asset": "accent/fire",
+        "anchor": "target",
+        "trim": 0,
+        "speed": 1,
+        "yaw": 0,
+        "scale": 1.198,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.714,
+      "params": {
+        "trigger": "hit"
+      }
+    },
+    {
+      "key": "afterglow",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0.1,
+      "on": {
+        "event": "hit"
+      },
+      "fx": {
+        "asset": "ring",
+        "anchor": "target",
+        "trim": 0,
+        "speed": 1,
+        "yaw": 0,
+        "scale": 1.557,
+        "offset": [
+          0,
+          -0.5,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.3,
+      "params": {
+        "trigger": "hit"
+      }
+    }
+  ],
+  "look": {
     "cast": "fiend_brand",
     "release": "summon_rift",
     "impact": "fire",
@@ -23,208 +348,5 @@
     "family": "linear",
     "key": "meteor",
     "placement": "ground"
-  },
-  "events": [
-    {
-      "key": "release-1",
-      "phase": "release",
-      "at": 0,
-      "effect": {
-        "type": "zone",
-        "at": "aim",
-        "shape": {
-          "kind": "circle",
-          "radius": 4.5
-        },
-        "delay": 1,
-        "duration": 0,
-        "visual": "brimstone_gate",
-        "onTick": [
-          {
-            "type": "detonate",
-            "shape": {
-              "kind": "target"
-            },
-            "primers": [
-              "ignite"
-            ],
-            "bonus": [
-              {
-                "type": "damage",
-                "shape": {
-                  "kind": "target"
-                },
-                "amount": {
-                  "power": 0.9
-                },
-                "school": "fire",
-                "stagger": 20,
-                "feel": "large"
-              }
-            ]
-          },
-          {
-            "type": "damage",
-            "shape": {
-              "kind": "target"
-            },
-            "amount": {
-              "power": 1.5
-            },
-            "school": "fire",
-            "stagger": 35,
-            "knockback": 1,
-            "feel": "large"
-          }
-        ]
-      }
-    },
-    {
-      "key": "release-2",
-      "phase": "release",
-      "at": 0,
-      "effect": {
-        "type": "zone",
-        "at": "aim",
-        "shape": {
-          "kind": "circle",
-          "radius": 4.5
-        },
-        "delay": 1,
-        "duration": 3,
-        "interval": 0.5,
-        "visual": "fire_pool",
-        "onTick": [
-          {
-            "type": "damage",
-            "shape": {
-              "kind": "target"
-            },
-            "amount": {
-              "power": 0.12
-            },
-            "school": "fire",
-            "stagger": 0,
-            "feel": "none"
-          }
-        ]
-      }
-    }
-  ],
-  "clips": [
-    {
-      "key": "prepare",
-      "kind": "fx",
-      "asset": "ring",
-      "trigger": "start",
-      "anchor": "ground",
-      "at": 0,
-      "duration": 0.25,
-      "trim": 0,
-      "speed": 1,
-      "yaw": 0,
-      "scale": 0.726,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    },
-    {
-      "key": "release",
-      "kind": "fx",
-      "asset": "ring",
-      "trigger": "release",
-      "anchor": "ground",
-      "at": 0,
-      "duration": 0.38,
-      "trim": 0,
-      "speed": 1,
-      "yaw": 0,
-      "scale": 0.95,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    },
-    {
-      "key": "contact",
-      "kind": "fx",
-      "asset": "accent/fire",
-      "trigger": "hit",
-      "anchor": "target",
-      "at": 0,
-      "duration": 0.714,
-      "trim": 0,
-      "speed": 1,
-      "yaw": 0,
-      "scale": 1.198,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    },
-    {
-      "key": "afterglow",
-      "kind": "fx",
-      "asset": "ring",
-      "trigger": "hit",
-      "anchor": "target",
-      "at": 0.1,
-      "duration": 0.3,
-      "trim": 0,
-      "speed": 1,
-      "yaw": 0,
-      "scale": 1.557,
-      "offset": [
-        0,
-        -0.5,
-        0
-      ],
-      "blend": 0
-    }
-  ],
-  "rules": {
-    "name": "Brimstone Gate",
-    "icon": "🕳️",
-    "school": "fire",
-    "hudTags": [
-      "aoe_damage"
-    ],
-    "description": "Mark a 4.5 m rift up to 22 m away; 1 s later it tears open for 150% power, detonating Ignited enemies for another 90% power, then smoulders for 3 s, burning everything on it for 12% power every 0.5 s. Costs 35 Kindling.",
-    "cooldown": 16,
-    "cost": 35,
-    "telegraph": {
-      "kind": "circle",
-      "radius": 4.5,
-      "at": "aim"
-    },
-    "feel": "large",
-    "tags": [
-      "aoe",
-      "ground",
-      "delayed",
-      "detonator",
-      "ranged"
-    ]
-  },
-  "targeting": "ground",
-  "range": 22,
-  "flows": [
-    {
-      "owner": "ashbinder.fiendleash",
-      "name": "硫火之门 · 进攻",
-      "trigger": "attack",
-      "steps": [
-        "ash.gate",
-        "ash.cinderheart"
-      ],
-      "window": 4
-    }
-  ]
+  }
 }

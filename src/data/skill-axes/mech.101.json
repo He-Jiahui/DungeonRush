@@ -1,117 +1,195 @@
 {
-  "version": 1,
+  "version": 2,
   "id": "mech.101",
-  "windup": 1.2,
-  "recovery": 0.5,
-  "visual": {
+  "defaults": {
+    "pattern": "MP-101",
+    "name": "Wide Sweep",
+    "description": "A 160-200 degree frontal swing after 1.0-1.3 s. Everyone but the tank stays behind it.",
+    "cooldown": 12,
+    "targeting": "enemy",
+    "range": 18,
+    "flows": [
+      {
+        "owner": "encounter",
+        "name": "Wide Sweep · 事件响应",
+        "trigger": "encounter",
+        "steps": [
+          "mech.101"
+        ],
+        "window": 4
+      }
+    ]
+  },
+  "length": 1.7,
+  "sections": [
+    {
+      "id": "windup",
+      "name": "起手",
+      "start": 0,
+      "tag": "windup",
+      "timeScale": "haste"
+    },
+    {
+      "id": "recovery",
+      "name": "收招",
+      "start": 1.2,
+      "tag": "recovery",
+      "timeScale": "fixed",
+      "seconds": 0.5
+    }
+  ],
+  "slots": [],
+  "tracks": [
+    {
+      "id": "$control",
+      "name": "释放与时序"
+    },
+    {
+      "id": "battle",
+      "name": "战斗效果"
+    },
+    {
+      "id": "fx",
+      "name": "特效"
+    }
+  ],
+  "notifies": [
+    {
+      "key": "$Interruptible",
+      "class": "Interruptible",
+      "at": 0,
+      "duration": 1.2,
+      "track": "$control",
+      "params": {
+        "enabled": false
+      }
+    },
+    {
+      "key": "$Telegraph",
+      "class": "Telegraph",
+      "at": 0,
+      "duration": 1.2,
+      "track": "$control",
+      "section": "windup",
+      "telegraph": {
+        "kind": "cone",
+        "range": 6,
+        "arcDeg": 180
+      }
+    },
+    {
+      "key": "$commit",
+      "track": "$control",
+      "class": "Commit",
+      "at": 1.2,
+      "section": "windup"
+    },
+    {
+      "key": "$release",
+      "track": "battle",
+      "class": "Effects",
+      "at": 1.2,
+      "section": "windup",
+      "payload": [
+        {
+          "key": "release-1",
+          "effect": {
+            "type": "damage",
+            "shape": {
+              "kind": "cone",
+              "range": 6,
+              "arcDeg": 180
+            },
+            "amount": {
+              "power": 2
+            },
+            "canCrit": false
+          }
+        }
+      ]
+    },
+    {
+      "key": "prepare",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0,
+      "fx": {
+        "asset": "charge",
+        "anchor": "weapon",
+        "trim": 0,
+        "speed": 1,
+        "yaw": 0,
+        "scale": 0.625,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 1.2,
+      "params": {
+        "trigger": "start"
+      }
+    },
+    {
+      "key": "release",
+      "class": "Fx",
+      "track": "fx",
+      "at": 1.2,
+      "fx": {
+        "asset": "charge",
+        "anchor": "caster",
+        "trim": 0,
+        "speed": 1,
+        "yaw": 0,
+        "scale": 0.65,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.38,
+      "params": {
+        "trigger": "release"
+      }
+    },
+    {
+      "key": "contact",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0,
+      "on": {
+        "event": "hit"
+      },
+      "fx": {
+        "asset": "accent/physical",
+        "anchor": "target",
+        "trim": 0,
+        "speed": 1,
+        "yaw": 0,
+        "scale": 1.23,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.41,
+      "params": {
+        "trigger": "hit"
+      }
+    }
+  ],
+  "look": {
     "cast": "weapon_glow",
     "anim": "swing_l",
     "release": "slash_arc",
     "impact": "spark",
     "color": 13285280
   },
-  "source": null,
-  "events": [
-    {
-      "key": "release-1",
-      "phase": "release",
-      "at": 0,
-      "effect": {
-        "type": "damage",
-        "shape": {
-          "kind": "cone",
-          "range": 6,
-          "arcDeg": 180
-        },
-        "amount": {
-          "power": 2
-        },
-        "canCrit": false
-      }
-    }
-  ],
-  "clips": [
-    {
-      "key": "prepare",
-      "kind": "fx",
-      "asset": "charge",
-      "trigger": "start",
-      "anchor": "weapon",
-      "at": 0,
-      "duration": 1.2,
-      "trim": 0,
-      "speed": 1,
-      "yaw": 0,
-      "scale": 0.625,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    },
-    {
-      "key": "release",
-      "kind": "fx",
-      "asset": "charge",
-      "trigger": "release",
-      "anchor": "caster",
-      "at": 0,
-      "duration": 0.38,
-      "trim": 0,
-      "speed": 1,
-      "yaw": 0,
-      "scale": 0.65,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    },
-    {
-      "key": "contact",
-      "kind": "fx",
-      "asset": "accent/physical",
-      "trigger": "hit",
-      "anchor": "target",
-      "at": 0,
-      "duration": 0.41,
-      "trim": 0,
-      "speed": 1,
-      "yaw": 0,
-      "scale": 1.23,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    }
-  ],
-  "rules": {
-    "pattern": "MP-101",
-    "name": "Wide Sweep",
-    "description": "A 160-200 degree frontal swing after 1.0-1.3 s. Everyone but the tank stays behind it.",
-    "telegraph": {
-      "kind": "cone",
-      "range": 6,
-      "arcDeg": 180
-    },
-    "cooldown": 12,
-    "interruptible": false
-  },
-  "targeting": "enemy",
-  "range": 18,
-  "flows": [
-    {
-      "owner": "encounter",
-      "name": "Wide Sweep · 事件响应",
-      "trigger": "encounter",
-      "steps": [
-        "mech.101"
-      ],
-      "window": 4
-    }
-  ]
+  "source": null
 }

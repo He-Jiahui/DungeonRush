@@ -3,9 +3,9 @@ import {checkNpc} from './npcBehavior';
 import { authored, objectKey, fxObject, partTimes, captured, type GameObject, type FxObject } from './catalog';
 import { hasEnemy, hasAbility, hasClass, hasBrain } from '../core/registry';
 import type { ClassKey } from '../core/types';
-import { axes } from '../timeline/axis';
 import {validateSkill} from '../timeline/validate';
-import { validateAxis } from '../timeline/validate';
+import {asMontage} from '../montage/projection';
+import type {NotifyClass} from '../montage/model';
 import { checkCurve } from './curve';
 import {battles,type BattleAsset} from './battleAssets';
 import {modelRecords,sourceModel} from './modelCatalog';
@@ -142,6 +142,7 @@ export function checkObjects(rows: GameObject[], models:ImportedModel[]=activePr
 export function dependencyPack(root: GameObject) {
   const out = new Map<string, GameObject>();
   const templates=new Map<string,BattleAsset>();
+  const classes=new Map<string,NotifyClass>();
   function add(o: GameObject) {
     const k = objectKey(o);
     if (out.has(k)) return;
@@ -158,23 +159,35 @@ export function dependencyPack(root: GameObject) {
       child('unit', o.base);
       child('unit', o.model);
     } else {
-      o.axis.clips.forEach((c) => child('fx', c.asset));
-      for(const f of o.axis.flows??[])for(const id of f.steps)child('skill',id);
+      const m=asMontage(o.axis);
+      for(const f of m.defaults.flows??[])for(const id of f.steps)child('skill',id);
+      function battle(id:string){
+        const item=battles.get(id);
+        if(!item||templates.has(id))return;
+        templates.set(id,item);walk(item.effect);
+      }
       const walk = (v: unknown) => {
         if (!v || typeof v !== 'object') return;
+        if('battle'in v&&typeof v.battle==='string')battle(v.battle);
+        if('action'in v&&v.action==='fx'&&'args'in v&&Array.isArray(v.args)&&typeof v.args[1]==='string')child('fx',v.args[1]);
         if ('impactFx' in v && typeof v.impactFx === 'string') child('fx', v.impactFx);
         if ('enemyId' in v && typeof v.enemyId === 'string') child('unit', v.enemyId);
         Object.values(v).forEach(walk);
       };
-      walk(o.axis.events);
-      for(const k of o.axis.events){
-        const item=k.eventAsset&&battles.get(k.eventAsset.id);
-        if(item){templates.set(item.id,item);walk(item.effect);}
+      walk(m.triggers);
+      for(const n of m.notifies){
+        if(n.fx)child('fx',n.fx.asset);
+        if(n.class.startsWith('battle.'))battle(n.class.slice(7));
+        const cls=activeProject.notifyClasses?.find(c=>c.id===n.class);
+        if(cls){classes.set(cls.id,cls);walk(cls);}
+        for(const p of n.payload??[])if(p.eventAsset)battle(p.eventAsset.id);else walk(p.effect);
       }
       if (o.axis.source) child('fx', o.axis.source.family + '/' + o.axis.source.key);
       child('skill', o.base);
     }
   }
   add(root);
-  return { version: 1, objects: [...out.values()],...(templates.size?{battleAssets:{items:[...templates.values()],removed:[]}}:{}) };
+  const objects=[...out.values()].map(o=>o.kind==='skill'?{...o,axis:asMontage(o.axis)}:o);
+  return {version:1,objects,...(classes.size?{notifyClasses:[...classes.values()]}:{}),
+    ...(templates.size?{battleAssets:{items:[...templates.values()],removed:[]}}:{})};
 }

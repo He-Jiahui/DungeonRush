@@ -1,115 +1,190 @@
 {
-  "version": 1,
+  "version": 2,
   "id": "mech.031",
-  "windup": 1.2,
-  "recovery": 0.5,
-  "visual": {
+  "defaults": {
+    "pattern": "MP-031",
+    "name": "Hook Line",
+    "description": "A lane pull: the first member caught is dragged 6 m to the caster. Sidestep, or let the tank take it.",
+    "cooldown": 12,
+    "targeting": "enemy",
+    "range": 18,
+    "flows": [
+      {
+        "owner": "encounter",
+        "name": "Hook Line · 事件响应",
+        "trigger": "encounter",
+        "steps": [
+          "mech.031"
+        ],
+        "window": 4
+      }
+    ]
+  },
+  "length": 1.7,
+  "sections": [
+    {
+      "id": "windup",
+      "name": "起手",
+      "start": 0,
+      "tag": "windup",
+      "timeScale": "haste"
+    },
+    {
+      "id": "recovery",
+      "name": "收招",
+      "start": 1.2,
+      "tag": "recovery",
+      "timeScale": "fixed",
+      "seconds": 0.5
+    }
+  ],
+  "slots": [],
+  "tracks": [
+    {
+      "id": "$control",
+      "name": "释放与时序"
+    },
+    {
+      "id": "battle",
+      "name": "战斗效果"
+    },
+    {
+      "id": "fx",
+      "name": "特效"
+    }
+  ],
+  "notifies": [
+    {
+      "key": "$Interruptible",
+      "class": "Interruptible",
+      "at": 0,
+      "duration": 1.2,
+      "track": "$control",
+      "params": {
+        "enabled": false
+      }
+    },
+    {
+      "key": "$Telegraph",
+      "class": "Telegraph",
+      "at": 0,
+      "duration": 1.2,
+      "track": "$control",
+      "section": "windup",
+      "telegraph": {
+        "kind": "line",
+        "length": 12,
+        "width": 2
+      }
+    },
+    {
+      "key": "$commit",
+      "track": "$control",
+      "class": "Commit",
+      "at": 1.2,
+      "section": "windup"
+    },
+    {
+      "key": "$release",
+      "track": "battle",
+      "class": "Effects",
+      "at": 1.2,
+      "section": "windup",
+      "payload": [
+        {
+          "key": "release-1",
+          "effect": {
+            "type": "displace",
+            "shape": {
+              "kind": "line",
+              "length": 12,
+              "width": 2
+            },
+            "mode": "pull",
+            "distance": 6
+          }
+        }
+      ]
+    },
+    {
+      "key": "prepare",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0,
+      "fx": {
+        "asset": "charge",
+        "anchor": "weapon",
+        "trim": 0,
+        "speed": 1,
+        "yaw": 0,
+        "scale": 0.625,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 1.2,
+      "params": {
+        "trigger": "start"
+      }
+    },
+    {
+      "key": "release",
+      "class": "Fx",
+      "track": "fx",
+      "at": 1.2,
+      "fx": {
+        "asset": "charge",
+        "anchor": "caster",
+        "trim": 0,
+        "speed": 1,
+        "yaw": 0,
+        "scale": 0.65,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.38,
+      "params": {
+        "trigger": "release"
+      }
+    },
+    {
+      "key": "settle",
+      "class": "Fx",
+      "track": "fx",
+      "at": 1.26,
+      "fx": {
+        "asset": "accent/physical",
+        "anchor": "caster",
+        "trim": 0,
+        "speed": 1,
+        "yaw": 0,
+        "scale": 0.994,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.41,
+      "params": {
+        "trigger": "release"
+      }
+    }
+  ],
+  "look": {
     "cast": "weapon_glow",
     "anim": "thrust",
     "release": "tether",
     "impact": "none",
     "color": 10729419
   },
-  "source": null,
-  "events": [
-    {
-      "key": "release-1",
-      "phase": "release",
-      "at": 0,
-      "effect": {
-        "type": "displace",
-        "shape": {
-          "kind": "line",
-          "length": 12,
-          "width": 2
-        },
-        "mode": "pull",
-        "distance": 6
-      }
-    }
-  ],
-  "clips": [
-    {
-      "key": "prepare",
-      "kind": "fx",
-      "asset": "charge",
-      "trigger": "start",
-      "anchor": "weapon",
-      "at": 0,
-      "duration": 1.2,
-      "trim": 0,
-      "speed": 1,
-      "yaw": 0,
-      "scale": 0.625,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    },
-    {
-      "key": "release",
-      "kind": "fx",
-      "asset": "charge",
-      "trigger": "release",
-      "anchor": "caster",
-      "at": 0,
-      "duration": 0.38,
-      "trim": 0,
-      "speed": 1,
-      "yaw": 0,
-      "scale": 0.65,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    },
-    {
-      "key": "settle",
-      "kind": "fx",
-      "asset": "accent/physical",
-      "trigger": "release",
-      "anchor": "caster",
-      "at": 0.06,
-      "duration": 0.41,
-      "trim": 0,
-      "speed": 1,
-      "yaw": 0,
-      "scale": 0.994,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    }
-  ],
-  "rules": {
-    "pattern": "MP-031",
-    "name": "Hook Line",
-    "description": "A lane pull: the first member caught is dragged 6 m to the caster. Sidestep, or let the tank take it.",
-    "telegraph": {
-      "kind": "line",
-      "length": 12,
-      "width": 2
-    },
-    "cooldown": 12,
-    "interruptible": false
-  },
-  "targeting": "enemy",
-  "range": 18,
-  "flows": [
-    {
-      "owner": "encounter",
-      "name": "Hook Line · 事件响应",
-      "trigger": "encounter",
-      "steps": [
-        "mech.031"
-      ],
-      "window": 4
-    }
-  ]
+  "source": null
 }

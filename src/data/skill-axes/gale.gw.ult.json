@@ -1,156 +1,7 @@
 {
-  "version": 1,
+  "version": 2,
   "id": "gale.gw.ult",
-  "windup": 0,
-  "recovery": 0.25,
-  "motion": {
-    "clip": "qiang_martial",
-    "contact": 0.1356521739130435,
-    "windup": 0,
-    "recover": 15,
-    "link": 5,
-    "dodge": 3,
-    "buffer": 13
-  },
-  "visual": {
-    "release": "lightning",
-    "impact": "spark",
-    "color": 7372287
-  },
-  "source": {
-    "family": "shots2",
-    "key": "tempest",
-    "placement": "self"
-  },
-  "events": [
-    {
-      "key": "release-1",
-      "phase": "release",
-      "at": 0,
-      "effect": {
-        "type": "status",
-        "status": "st.gale.walk",
-        "affects": "self"
-      }
-    },
-    {
-      "key": "release-2",
-      "phase": "release",
-      "at": 0,
-      "effect": {
-        "type": "zone",
-        "shape": {
-          "kind": "circle",
-          "radius": 5,
-          "at": "self"
-        },
-        "at": "self",
-        "duration": 10,
-        "interval": 0.5,
-        "onTick": [
-          {
-            "type": "damage",
-            "shape": {
-              "kind": "target"
-            },
-            "amount": {
-              "power": 0.3
-            }
-          }
-        ],
-        "follow": "caster",
-        "visual": "storm_crown"
-      }
-    },
-    {
-      "key": "release-3",
-      "phase": "release",
-      "at": 0,
-      "effect": {
-        "type": "zone",
-        "shape": {
-          "kind": "circle",
-          "radius": 10,
-          "at": "self"
-        },
-        "at": "self",
-        "duration": 10,
-        "interval": 0.5,
-        "onTick": [
-          {
-            "type": "status",
-            "status": "st.gale.haste",
-            "shape": {
-              "kind": "target"
-            }
-          }
-        ],
-        "affects": "allies",
-        "follow": "caster",
-        "visual": "storm_post"
-      }
-    }
-  ],
-  "clips": [
-    {
-      "key": "release",
-      "kind": "fx",
-      "asset": "ring",
-      "trigger": "release",
-      "anchor": "caster",
-      "at": 0,
-      "duration": 0.25,
-      "trim": 0,
-      "speed": 1,
-      "yaw": 0,
-      "scale": 0.95,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    },
-    {
-      "key": "contact",
-      "kind": "fx",
-      "asset": "accent/storm",
-      "trigger": "hit",
-      "anchor": "target",
-      "at": 0,
-      "duration": 0.399,
-      "trim": 0,
-      "speed": 1,
-      "yaw": 0,
-      "scale": 1.374,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    },
-    {
-      "key": "afterglow",
-      "kind": "fx",
-      "asset": "ring",
-      "trigger": "hit",
-      "anchor": "target",
-      "at": 0.1,
-      "duration": 0.3,
-      "trim": 0,
-      "speed": 1,
-      "yaw": 0,
-      "scale": 1.464,
-      "offset": [
-        0,
-        -0.5,
-        0
-      ],
-      "blend": 0
-    }
-  ],
-  "rules": {
+  "defaults": {
     "name": "Stormwalk",
     "description": "Carry a storm that strikes enemies and quickens nearby allies.",
     "school": "storm",
@@ -166,8 +17,264 @@
     "tags": [
       "ultimate",
       "aoe"
-    ]
+    ],
+    "targeting": "none",
+    "range": 10
   },
-  "targeting": "none",
-  "range": 10
+  "length": 0.25,
+  "sections": [
+    {
+      "id": "windup",
+      "name": "起手",
+      "start": 0,
+      "tag": "windup",
+      "timeScale": "haste"
+    },
+    {
+      "id": "recovery",
+      "name": "收招",
+      "start": 0,
+      "tag": "recovery",
+      "timeScale": "weapon",
+      "seconds": 0.25
+    }
+  ],
+  "slots": [
+    {
+      "id": "$weapon",
+      "name": "全身",
+      "slot": "full",
+      "segments": [
+        {
+          "key": "$prepare",
+          "asset": "qiang_martial",
+          "at": 0,
+          "duration": 0,
+          "from": 0,
+          "to": 0.1356521739130435
+        },
+        {
+          "key": "$recover",
+          "asset": "qiang_martial",
+          "at": 0,
+          "duration": 0.25,
+          "from": 0.1356521739130435,
+          "to": 1
+        }
+      ]
+    }
+  ],
+  "tracks": [
+    {
+      "id": "$control",
+      "name": "释放与时序"
+    },
+    {
+      "id": "battle",
+      "name": "战斗效果"
+    },
+    {
+      "id": "fx",
+      "name": "特效"
+    }
+  ],
+  "notifies": [
+    {
+      "key": "$commit",
+      "track": "$control",
+      "class": "Commit",
+      "at": 0,
+      "section": "windup"
+    },
+    {
+      "key": "$release",
+      "track": "battle",
+      "class": "Effects",
+      "at": 0,
+      "section": "windup",
+      "payload": [
+        {
+          "key": "release-1",
+          "effect": {
+            "type": "status",
+            "status": "st.gale.walk",
+            "affects": "self"
+          }
+        },
+        {
+          "key": "release-2",
+          "effect": {
+            "type": "zone",
+            "shape": {
+              "kind": "circle",
+              "radius": 5,
+              "at": "self"
+            },
+            "at": "self",
+            "duration": 10,
+            "interval": 0.5,
+            "onTick": [
+              {
+                "type": "damage",
+                "shape": {
+                  "kind": "target"
+                },
+                "amount": {
+                  "power": 0.3
+                }
+              }
+            ],
+            "follow": "caster",
+            "visual": "storm_crown"
+          }
+        },
+        {
+          "key": "release-3",
+          "effect": {
+            "type": "zone",
+            "shape": {
+              "kind": "circle",
+              "radius": 10,
+              "at": "self"
+            },
+            "at": "self",
+            "duration": 10,
+            "interval": 0.5,
+            "onTick": [
+              {
+                "type": "status",
+                "status": "st.gale.haste",
+                "shape": {
+                  "kind": "target"
+                }
+              }
+            ],
+            "affects": "allies",
+            "follow": "caster",
+            "visual": "storm_post"
+          }
+        }
+      ]
+    },
+    {
+      "key": "$CancelWindow",
+      "class": "CancelWindow",
+      "at": 0.08333333333333333,
+      "duration": 0.16666666666666669,
+      "track": "$control",
+      "params": {
+        "by": "link",
+        "frames": 5
+      }
+    },
+    {
+      "key": "$CancelWindow_",
+      "class": "CancelWindow",
+      "at": 0.05,
+      "duration": 0.2,
+      "track": "$control",
+      "params": {
+        "by": "dodge",
+        "frames": 3
+      }
+    },
+    {
+      "key": "$InputBuffer",
+      "class": "InputBuffer",
+      "at": 0.033333333333333326,
+      "duration": 0.21666666666666667,
+      "track": "$control",
+      "params": {
+        "frames": 13
+      }
+    },
+    {
+      "key": "release",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0,
+      "fx": {
+        "asset": "ring",
+        "anchor": "caster",
+        "trim": 0,
+        "speed": 1,
+        "yaw": 0,
+        "scale": 0.95,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.25,
+      "params": {
+        "trigger": "release"
+      }
+    },
+    {
+      "key": "contact",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0,
+      "on": {
+        "event": "hit"
+      },
+      "fx": {
+        "asset": "accent/storm",
+        "anchor": "target",
+        "trim": 0,
+        "speed": 1,
+        "yaw": 0,
+        "scale": 1.374,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.399,
+      "params": {
+        "trigger": "hit"
+      }
+    },
+    {
+      "key": "afterglow",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0.1,
+      "on": {
+        "event": "hit"
+      },
+      "fx": {
+        "asset": "ring",
+        "anchor": "target",
+        "trim": 0,
+        "speed": 1,
+        "yaw": 0,
+        "scale": 1.464,
+        "offset": [
+          0,
+          -0.5,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.3,
+      "params": {
+        "trigger": "hit"
+      }
+    }
+  ],
+  "look": {
+    "release": "lightning",
+    "impact": "spark",
+    "color": 7372287
+  },
+  "source": {
+    "family": "shots2",
+    "key": "tempest",
+    "placement": "self"
+  }
 }

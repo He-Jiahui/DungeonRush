@@ -582,3 +582,11 @@ None of these can be expressed in v1. Each needs a sim test asserting its event 
   fraction of a live pulse. Graph hit tests with an empty key read the confirmed cast hit;
   named tests read the individual notify. Empty ability references mean the current skill.
   Hold previews bind the draft to the preview actor's first skill slot, even for unequipped drafts.
+- Phase 7: the public `axes` compatibility map exposes plain v1 read models. A copy can be edited
+  and reimported without silently preferring an embedded, stale v2 document. Editor history holds
+  the full v2 draft explicitly. Project envelopes and object envelopes keep their original versions;
+  the editor writes v2 skills in project snapshots, single exports and dependency packs. Summary
+  verification now reads the migrated JSON itself, without passing it through a second upgrade.
+  Conditional FX need host-only state. Evaluate those guards on the host, send the existing
+  `objectFx` event with the cue key and omit it from speculative view playback. FX guards cannot
+  draw from the combat RNG. Unconditional effects still use the view clock and combat events.

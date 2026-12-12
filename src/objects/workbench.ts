@@ -31,6 +31,10 @@ import {playerInspector} from './playerInspector';
 import { unitStatsPage } from './unitStatsPage';
 import {importedModels} from './importedModel';
 import {battles,storeBattle,type BattleLibrary} from './battleAssets';
+import {activeProject} from './project';
+import {classCatalog} from '../montage/logic/classes';
+import {validateClass} from '../montage/validate';
+import type {NotifyClass} from '../montage/model';
 import {editorModels,modelMotions} from './modelLibrary';
 import {previewReplacement} from './modelReplacement';
 import {sourceModel} from './modelCatalog';
@@ -758,6 +762,7 @@ export function createSkill(axis: SkillAxis, open: (id: string) => void) {
       };
       if(o.axis.montage){
         const m=o.axis.montage;m.id=id;m.defaults.name=name;m.defaults.display={...m.defaults.display,name};
+        for(const t of m.triggers??[])for(const e of t.events)if(e.key===axis.id&&['pressed','released','cancelled'].includes(e.event))e.key=id;
         for(const f of m.defaults.flows??[]){
           f.steps=f.steps.map(s=>s===axis.id?id:s);
           for(const e of f.edges??[]){if(e.from===axis.id)e.from=id;if(e.to===axis.id)e.to=id;}
@@ -823,11 +828,15 @@ export function libraryTiming(id: string, what: 'trim' | 'speed', refresh: () =>
   else trimValues(0, o.duration, 1, (t, d) => change(1, t, d));
 }
 
-export function importObjects(rows: GameObject[],library?:BattleLibrary) {
+export function importObjects(rows: GameObject[],library?:BattleLibrary,classes:NotifyClass[]=[]) {
   if (!rows.length) throw Error('对象包为空');
   const next=new Map(battles);
   for(const item of library?.items??[])next.set(item.id,item);
-  checkObjects(rows,undefined,undefined,next);
+  const merged=[...(activeProject.notifyClasses??[]).filter(c=>!classes.some(v=>v.id===c.id)),...classes];
+  const refs={classes:classCatalog(merged,next),battle:next,fx:new Set(rows.filter(o=>o.kind==='fx').map(o=>o.id))};
+  for(const c of classes)validateClass(c,refs);
+  checkObjects(rows,undefined,undefined,next,undefined,undefined,refs);
+  if(classes.length)activeProject.notifyClasses=merged;
   for(const item of library?.items??[])storeBattle(item);
   for (const o of rows) {
     authored.set(objectKey(o), o);

@@ -1,157 +1,7 @@
 {
-  "version": 1,
+  "version": 2,
   "id": "hawk.sl.stoop",
-  "windup": 0,
-  "recovery": 0.25,
-  "motion": {
-    "clip": "toss",
-    "contact": 0.56,
-    "windup": 0,
-    "recover": 15,
-    "link": 8,
-    "dodge": 2,
-    "buffer": 13
-  },
-  "visual": {
-    "release": "arrow_loose",
-    "impact": "spark",
-    "color": 12416839
-  },
-  "source": {
-    "family": "hand",
-    "key": "shard",
-    "placement": "target"
-  },
-  "events": [
-    {
-      "key": "release-1",
-      "phase": "release",
-      "at": 0,
-      "effect": {
-        "type": "zone",
-        "shape": {
-          "kind": "circle",
-          "radius": 1.6,
-          "at": "self"
-        },
-        "at": "target",
-        "duration": 0,
-        "interval": 1,
-        "onTick": [
-          {
-            "type": "damage",
-            "shape": {
-              "kind": "target"
-            },
-            "amount": {
-              "power": 1.5
-            },
-            "onHit": [
-              {
-                "type": "detonate",
-                "shape": {
-                  "kind": "target"
-                },
-                "refund": 12,
-                "bonus": [
-                  {
-                    "type": "damage",
-                    "shape": {
-                      "kind": "target"
-                    },
-                    "amount": {
-                      "power": 1.2
-                    }
-                  }
-                ]
-              }
-            ]
-          }
-        ],
-        "delay": 0.5,
-        "follow": "target",
-        "visual": "storm"
-      }
-    },
-    {
-      "key": "release-2",
-      "phase": "release",
-      "at": 0,
-      "effect": {
-        "type": "followers",
-        "order": "attack",
-        "ifEmpty": {
-          "type": "zone",
-          "at": "self",
-          "shape": {
-            "kind": "circle",
-            "radius": 2
-          },
-          "duration": 8,
-          "interval": 1,
-          "followSpeed": 14,
-          "visual": "fiend_emberling",
-          "bound": {
-            "fiend": "emberling",
-            "hold": "heel",
-            "cap": 1
-          },
-          "onTick": [
-            {
-              "type": "damage",
-              "shape": {
-                "kind": "target"
-              },
-              "amount": {
-                "power": 0.07
-              }
-            }
-          ]
-        }
-      }
-    }
-  ],
-  "clips": [
-    {
-      "key": "release",
-      "kind": "fx",
-      "asset": "ring",
-      "trigger": "release",
-      "anchor": "ground",
-      "at": 0,
-      "duration": 0.17,
-      "trim": 0,
-      "speed": 1,
-      "yaw": 0,
-      "scale": 0.95,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    },
-    {
-      "key": "contact",
-      "kind": "fx",
-      "asset": "accent/physical",
-      "trigger": "hit",
-      "anchor": "target",
-      "at": 0,
-      "duration": 0.27,
-      "trim": 0,
-      "speed": 1.5185,
-      "yaw": 0,
-      "scale": 1.3436,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    }
-  ],
-  "rules": {
+  "defaults": {
     "name": "Stoop",
     "description": "Send the hawk diving into the target after a short delay. Costs 30 Keen.",
     "school": "physical",
@@ -166,8 +16,259 @@
     "tags": [
       "heavy",
       "ranged"
-    ]
+    ],
+    "targeting": "enemy",
+    "range": 24
   },
-  "targeting": "enemy",
-  "range": 24
+  "length": 0.25,
+  "sections": [
+    {
+      "id": "windup",
+      "name": "起手",
+      "start": 0,
+      "tag": "windup",
+      "timeScale": "haste"
+    },
+    {
+      "id": "recovery",
+      "name": "收招",
+      "start": 0,
+      "tag": "recovery",
+      "timeScale": "weapon",
+      "seconds": 0.25
+    }
+  ],
+  "slots": [
+    {
+      "id": "$weapon",
+      "name": "全身",
+      "slot": "full",
+      "segments": [
+        {
+          "key": "$prepare",
+          "asset": "toss",
+          "at": 0,
+          "duration": 0,
+          "from": 0,
+          "to": 0.56
+        },
+        {
+          "key": "$recover",
+          "asset": "toss",
+          "at": 0,
+          "duration": 0.25,
+          "from": 0.56,
+          "to": 1
+        }
+      ]
+    }
+  ],
+  "tracks": [
+    {
+      "id": "$control",
+      "name": "释放与时序"
+    },
+    {
+      "id": "battle",
+      "name": "战斗效果"
+    },
+    {
+      "id": "fx",
+      "name": "特效"
+    }
+  ],
+  "notifies": [
+    {
+      "key": "$commit",
+      "track": "$control",
+      "class": "Commit",
+      "at": 0,
+      "section": "windup"
+    },
+    {
+      "key": "$release",
+      "track": "battle",
+      "class": "Effects",
+      "at": 0,
+      "section": "windup",
+      "payload": [
+        {
+          "key": "release-1",
+          "effect": {
+            "type": "zone",
+            "shape": {
+              "kind": "circle",
+              "radius": 1.6,
+              "at": "self"
+            },
+            "at": "target",
+            "duration": 0,
+            "interval": 1,
+            "onTick": [
+              {
+                "type": "damage",
+                "shape": {
+                  "kind": "target"
+                },
+                "amount": {
+                  "power": 1.5
+                },
+                "onHit": [
+                  {
+                    "type": "detonate",
+                    "shape": {
+                      "kind": "target"
+                    },
+                    "refund": 12,
+                    "bonus": [
+                      {
+                        "type": "damage",
+                        "shape": {
+                          "kind": "target"
+                        },
+                        "amount": {
+                          "power": 1.2
+                        }
+                      }
+                    ]
+                  }
+                ]
+              }
+            ],
+            "delay": 0.5,
+            "follow": "target",
+            "visual": "storm"
+          }
+        },
+        {
+          "key": "release-2",
+          "effect": {
+            "type": "followers",
+            "order": "attack",
+            "ifEmpty": {
+              "type": "zone",
+              "at": "self",
+              "shape": {
+                "kind": "circle",
+                "radius": 2
+              },
+              "duration": 8,
+              "interval": 1,
+              "followSpeed": 14,
+              "visual": "fiend_emberling",
+              "bound": {
+                "fiend": "emberling",
+                "hold": "heel",
+                "cap": 1
+              },
+              "onTick": [
+                {
+                  "type": "damage",
+                  "shape": {
+                    "kind": "target"
+                  },
+                  "amount": {
+                    "power": 0.07
+                  }
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "key": "$CancelWindow",
+      "class": "CancelWindow",
+      "at": 0.13333333333333333,
+      "duration": 0.11666666666666667,
+      "track": "$control",
+      "params": {
+        "by": "link",
+        "frames": 8
+      }
+    },
+    {
+      "key": "$CancelWindow_",
+      "class": "CancelWindow",
+      "at": 0.03333333333333333,
+      "duration": 0.21666666666666667,
+      "track": "$control",
+      "params": {
+        "by": "dodge",
+        "frames": 2
+      }
+    },
+    {
+      "key": "$InputBuffer",
+      "class": "InputBuffer",
+      "at": 0.033333333333333326,
+      "duration": 0.21666666666666667,
+      "track": "$control",
+      "params": {
+        "frames": 13
+      }
+    },
+    {
+      "key": "release",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0,
+      "fx": {
+        "asset": "ring",
+        "anchor": "ground",
+        "trim": 0,
+        "speed": 1,
+        "yaw": 0,
+        "scale": 0.95,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.17,
+      "params": {
+        "trigger": "release"
+      }
+    },
+    {
+      "key": "contact",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0,
+      "on": {
+        "event": "hit"
+      },
+      "fx": {
+        "asset": "accent/physical",
+        "anchor": "target",
+        "trim": 0,
+        "speed": 1.5185,
+        "yaw": 0,
+        "scale": 1.3436,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.27,
+      "params": {
+        "trigger": "hit"
+      }
+    }
+  ],
+  "look": {
+    "release": "arrow_loose",
+    "impact": "spark",
+    "color": 12416839
+  },
+  "source": {
+    "family": "hand",
+    "key": "shard",
+    "placement": "target"
+  }
 }

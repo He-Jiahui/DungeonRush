@@ -1,114 +1,7 @@
 {
-  "version": 1,
+  "version": 2,
   "id": "dps.st.overrun",
-  "windup": 0,
-  "recovery": 0.23333333333333334,
-  "motion": {
-    "clip": "shuangdao_martial",
-    "contact": 0.18363636363636363,
-    "windup": 0,
-    "recover": 14,
-    "link": 5,
-    "dodge": 2,
-    "buffer": 10
-  },
-  "visual": {
-    "release": "slash_arc",
-    "impact": "spark",
-    "color": 7372287
-  },
-  "source": {
-    "family": "linear",
-    "key": "thunder",
-    "placement": "line"
-  },
-  "events": [
-    {
-      "key": "release-1",
-      "phase": "release",
-      "at": 0,
-      "effect": {
-        "type": "countEnemies",
-        "shape": {
-          "kind": "line",
-          "length": 10,
-          "width": 2
-        },
-        "status": "st.dps.momentum",
-        "cap": 2
-      }
-    },
-    {
-      "key": "release-2",
-      "phase": "release",
-      "at": 0,
-      "effect": {
-        "type": "damage",
-        "shape": {
-          "kind": "line",
-          "length": 10,
-          "width": 2
-        },
-        "amount": {
-          "power": 0.7
-        }
-      }
-    },
-    {
-      "key": "release-3",
-      "phase": "release",
-      "at": 0,
-      "effect": {
-        "type": "dash",
-        "distance": 10,
-        "direction": "aim",
-        "through": true,
-        "iframes": false,
-        "duration": 0.18
-      }
-    }
-  ],
-  "clips": [
-    {
-      "key": "release",
-      "kind": "fx",
-      "asset": "charge",
-      "trigger": "release",
-      "anchor": "caster",
-      "at": 0,
-      "duration": 0.23333333333333334,
-      "trim": 0,
-      "speed": 1,
-      "yaw": 0,
-      "scale": 0.65,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    },
-    {
-      "key": "contact",
-      "kind": "fx",
-      "asset": "accent/storm",
-      "trigger": "hit",
-      "anchor": "target",
-      "at": 0,
-      "duration": 0.38,
-      "trim": 0,
-      "speed": 1,
-      "yaw": 0,
-      "scale": 1.071,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    }
-  ],
-  "rules": {
+  "defaults": {
     "name": "Overrun",
     "description": "Cut through enemies ahead and build Momentum with each hit.",
     "school": "storm",
@@ -123,20 +16,226 @@
     "feel": "medium",
     "tags": [
       "storm"
+    ],
+    "targeting": "direction",
+    "range": 10,
+    "flows": [
+      {
+        "owner": "dps.stormtread",
+        "name": "疾奔穿阵 · 进攻",
+        "trigger": "attack",
+        "steps": [
+          "dps.st.overrun",
+          "dps.st.discharge"
+        ],
+        "window": 4
+      }
     ]
   },
-  "targeting": "direction",
-  "range": 10,
-  "flows": [
+  "length": 0.23333333333333334,
+  "sections": [
     {
-      "owner": "dps.stormtread",
-      "name": "疾奔穿阵 · 进攻",
-      "trigger": "attack",
-      "steps": [
-        "dps.st.overrun",
-        "dps.st.discharge"
-      ],
-      "window": 4
+      "id": "windup",
+      "name": "起手",
+      "start": 0,
+      "tag": "windup",
+      "timeScale": "haste"
+    },
+    {
+      "id": "recovery",
+      "name": "收招",
+      "start": 0,
+      "tag": "recovery",
+      "timeScale": "weapon",
+      "seconds": 0.23333333333333334
     }
-  ]
+  ],
+  "slots": [
+    {
+      "id": "$weapon",
+      "name": "全身",
+      "slot": "full",
+      "segments": [
+        {
+          "key": "$prepare",
+          "asset": "shuangdao_martial",
+          "at": 0,
+          "duration": 0,
+          "from": 0,
+          "to": 0.18363636363636363
+        },
+        {
+          "key": "$recover",
+          "asset": "shuangdao_martial",
+          "at": 0,
+          "duration": 0.23333333333333334,
+          "from": 0.18363636363636363,
+          "to": 1
+        }
+      ]
+    }
+  ],
+  "tracks": [
+    {
+      "id": "$control",
+      "name": "释放与时序"
+    },
+    {
+      "id": "battle",
+      "name": "战斗效果"
+    },
+    {
+      "id": "fx",
+      "name": "特效"
+    }
+  ],
+  "notifies": [
+    {
+      "key": "$commit",
+      "track": "$control",
+      "class": "Commit",
+      "at": 0,
+      "section": "windup"
+    },
+    {
+      "key": "$release",
+      "track": "battle",
+      "class": "Effects",
+      "at": 0,
+      "section": "windup",
+      "payload": [
+        {
+          "key": "release-1",
+          "effect": {
+            "type": "countEnemies",
+            "shape": {
+              "kind": "line",
+              "length": 10,
+              "width": 2
+            },
+            "status": "st.dps.momentum",
+            "cap": 2
+          }
+        },
+        {
+          "key": "release-2",
+          "effect": {
+            "type": "damage",
+            "shape": {
+              "kind": "line",
+              "length": 10,
+              "width": 2
+            },
+            "amount": {
+              "power": 0.7
+            }
+          }
+        },
+        {
+          "key": "release-3",
+          "effect": {
+            "type": "dash",
+            "distance": 10,
+            "direction": "aim",
+            "through": true,
+            "iframes": false,
+            "duration": 0.18
+          }
+        }
+      ]
+    },
+    {
+      "key": "$CancelWindow",
+      "class": "CancelWindow",
+      "at": 0.08333333333333333,
+      "duration": 0.15000000000000002,
+      "track": "$control",
+      "params": {
+        "by": "link",
+        "frames": 5
+      }
+    },
+    {
+      "key": "$CancelWindow_",
+      "class": "CancelWindow",
+      "at": 0.03333333333333333,
+      "duration": 0.2,
+      "track": "$control",
+      "params": {
+        "by": "dodge",
+        "frames": 2
+      }
+    },
+    {
+      "key": "$InputBuffer",
+      "class": "InputBuffer",
+      "at": 0.06666666666666668,
+      "duration": 0.16666666666666666,
+      "track": "$control",
+      "params": {
+        "frames": 10
+      }
+    },
+    {
+      "key": "release",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0,
+      "fx": {
+        "asset": "charge",
+        "anchor": "caster",
+        "trim": 0,
+        "speed": 1,
+        "yaw": 0,
+        "scale": 0.65,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.23333333333333334,
+      "params": {
+        "trigger": "release"
+      }
+    },
+    {
+      "key": "contact",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0,
+      "on": {
+        "event": "hit"
+      },
+      "fx": {
+        "asset": "accent/storm",
+        "anchor": "target",
+        "trim": 0,
+        "speed": 1,
+        "yaw": 0,
+        "scale": 1.071,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.38,
+      "params": {
+        "trigger": "hit"
+      }
+    }
+  ],
+  "look": {
+    "release": "slash_arc",
+    "impact": "spark",
+    "color": 7372287
+  },
+  "source": {
+    "family": "linear",
+    "key": "thunder",
+    "placement": "line"
+  }
 }

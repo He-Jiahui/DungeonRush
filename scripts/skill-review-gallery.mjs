@@ -6,9 +6,10 @@ export async function reviewGallery(folder, rows) {
       const a = JSON.parse(await readFile(`src/data/skill-axes/${r.id}.json`, 'utf8'));
       return {
         ...r,
-        school: a.rules?.school ?? 'physical',
-        legs: (a.flows ?? []).map((f) => f.name),
-        clips: a.clips.map((c) => ({ key: c.key, asset: c.asset, trigger: c.trigger, duration: c.duration })),
+        school: a.defaults.school ?? 'physical',
+        legs: (a.defaults.flows ?? []).filter(f=>f.id!=='$repeat').map(f=>f.name),
+        clips: [...a.slots.flatMap(s=>s.segments.map(c=>({key:c.key,asset:c.asset,trigger:s.slot,duration:c.duration}))),
+          ...a.notifies.filter(n=>n.fx).map(n=>({key:n.key,asset:n.fx.asset,trigger:n.on?.event??'start',duration:n.duration}))],
       };
     }),
   );

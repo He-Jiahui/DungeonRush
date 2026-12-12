@@ -1,158 +1,7 @@
 {
-  "version": 1,
+  "version": 2,
   "id": "snare.longdraw",
-  "windup": 0.75,
-  "recovery": 0.3333333333333333,
-  "motion": {
-    "clip": "bow",
-    "contact": 0.45,
-    "windup": 45,
-    "recover": 20,
-    "link": 10,
-    "dodge": 2,
-    "buffer": 16
-  },
-  "visual": {
-    "cast": "bow_draw",
-    "release": "arrow_loose",
-    "impact": "burst",
-    "anim": "shoot",
-    "color": 14221194
-  },
-  "source": {
-    "family": "avatar",
-    "key": "earth",
-    "placement": "line"
-  },
-  "events": [
-    {
-      "key": "release-1",
-      "phase": "release",
-      "at": 0,
-      "effect": {
-        "type": "projectile",
-        "speed": 60,
-        "range": 30,
-        "radius": 0.55,
-        "pierce": 2,
-        "visual": "barbed_arrow",
-        "onHit": [
-          {
-            "type": "damage",
-            "shape": {
-              "kind": "target"
-            },
-            "amount": {
-              "power": 1.5
-            },
-            "school": "physical",
-            "stagger": 35,
-            "feel": "large"
-          },
-          {
-            "type": "detonate",
-            "shape": {
-              "kind": "target"
-            },
-            "refund": 15,
-            "bonus": [
-              {
-                "type": "damage",
-                "shape": {
-                  "kind": "target"
-                },
-                "amount": {
-                  "power": 1.2
-                },
-                "school": "physical",
-                "stagger": 30,
-                "feel": "large"
-              }
-            ]
-          }
-        ]
-      }
-    }
-  ],
-  "clips": [
-    {
-      "key": "prepare",
-      "kind": "fx",
-      "asset": "charge",
-      "trigger": "start",
-      "anchor": "weapon",
-      "at": 0.21,
-      "duration": 0.54,
-      "trim": 0,
-      "speed": 1,
-      "yaw": 0,
-      "scale": 0.472,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    },
-    {
-      "key": "flight",
-      "kind": "fx",
-      "asset": "charge",
-      "trigger": "projectile",
-      "anchor": "projectile",
-      "at": 0,
-      "duration": 0.5333,
-      "trim": 0,
-      "speed": 1,
-      "yaw": 0,
-      "scale": 0.638,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    },
-    {
-      "key": "contact",
-      "kind": "fx",
-      "asset": "accent/physical",
-      "trigger": "hit",
-      "anchor": "target",
-      "at": 0,
-      "duration": 0.27,
-      "trim": 0,
-      "speed": 1.5185,
-      "yaw": 0,
-      "scale": 1.6317,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    },
-    {
-      "key": "afterglow",
-      "kind": "fx",
-      "asset": "ring",
-      "trigger": "hit",
-      "anchor": "target",
-      "at": 0.0833,
-      "duration": 0.2,
-      "trim": 0,
-      "speed": 1,
-      "yaw": 0,
-      "scale": 1.3978,
-      "offset": [
-        0,
-        -0.5,
-        0
-      ],
-      "blend": 0
-    }
-  ],
-  "rules": {
+  "defaults": {
     "name": "Longdraw",
     "icon": "🪶",
     "school": "physical",
@@ -163,17 +12,314 @@
     "description": "Draw for 0.75 s, then loose a barbed arrow out to 30 m that pierces 3 enemies: 150% power each, and a primed enemy is detonated for another 120% power and refunds 15 Tension. Costs 30 Tension.",
     "cooldown": 7,
     "cost": 30,
-    "moveMult": 0.3,
-    "tracking": true,
-    "telegraph": "auto",
     "feel": "large",
     "tags": [
       "heavy",
       "ranged",
       "detonator",
       "charged"
-    ]
+    ],
+    "targeting": "direction",
+    "range": 30
   },
-  "targeting": "direction",
-  "range": 30
+  "length": 1.0833333333333333,
+  "sections": [
+    {
+      "id": "windup",
+      "name": "起手",
+      "start": 0,
+      "tag": "windup",
+      "timeScale": "haste"
+    },
+    {
+      "id": "recovery",
+      "name": "收招",
+      "start": 0.75,
+      "tag": "recovery",
+      "timeScale": "weapon",
+      "seconds": 0.3333333333333333
+    }
+  ],
+  "slots": [
+    {
+      "id": "$weapon",
+      "name": "全身",
+      "slot": "full",
+      "segments": [
+        {
+          "key": "$prepare",
+          "asset": "bow",
+          "at": 0,
+          "duration": 0.75,
+          "from": 0,
+          "to": 0.45
+        },
+        {
+          "key": "$recover",
+          "asset": "bow",
+          "at": 0.75,
+          "duration": 0.3333333333333333,
+          "from": 0.45,
+          "to": 1
+        }
+      ]
+    }
+  ],
+  "tracks": [
+    {
+      "id": "$control",
+      "name": "释放与时序"
+    },
+    {
+      "id": "battle",
+      "name": "战斗效果"
+    },
+    {
+      "id": "fx",
+      "name": "特效"
+    }
+  ],
+  "notifies": [
+    {
+      "key": "$MoveScale",
+      "class": "MoveScale",
+      "at": 0,
+      "duration": 0.75,
+      "track": "$control",
+      "params": {
+        "scale": 0.3
+      }
+    },
+    {
+      "key": "$Tracking",
+      "class": "Tracking",
+      "at": 0,
+      "duration": 0.75,
+      "track": "$control",
+      "params": {
+        "enabled": true,
+        "lock": 0.2
+      }
+    },
+    {
+      "key": "$Telegraph",
+      "class": "Telegraph",
+      "at": 0,
+      "duration": 0.75,
+      "track": "$control",
+      "section": "windup",
+      "telegraph": "auto"
+    },
+    {
+      "key": "$commit",
+      "track": "$control",
+      "class": "Commit",
+      "at": 0.75,
+      "section": "windup"
+    },
+    {
+      "key": "$release",
+      "track": "battle",
+      "class": "Effects",
+      "at": 0.75,
+      "section": "windup",
+      "payload": [
+        {
+          "key": "release-1",
+          "effect": {
+            "type": "projectile",
+            "speed": 60,
+            "range": 30,
+            "radius": 0.55,
+            "pierce": 2,
+            "visual": "barbed_arrow",
+            "onHit": [
+              {
+                "type": "damage",
+                "shape": {
+                  "kind": "target"
+                },
+                "amount": {
+                  "power": 1.5
+                },
+                "school": "physical",
+                "stagger": 35,
+                "feel": "large"
+              },
+              {
+                "type": "detonate",
+                "shape": {
+                  "kind": "target"
+                },
+                "refund": 15,
+                "bonus": [
+                  {
+                    "type": "damage",
+                    "shape": {
+                      "kind": "target"
+                    },
+                    "amount": {
+                      "power": 1.2
+                    },
+                    "school": "physical",
+                    "stagger": 30,
+                    "feel": "large"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "key": "$CancelWindow",
+      "class": "CancelWindow",
+      "at": 0.9166666666666666,
+      "duration": 0.16666666666666663,
+      "track": "$control",
+      "params": {
+        "by": "link",
+        "frames": 10
+      }
+    },
+    {
+      "key": "$CancelWindow_",
+      "class": "CancelWindow",
+      "at": 0.7833333333333333,
+      "duration": 0.29999999999999993,
+      "track": "$control",
+      "params": {
+        "by": "dodge",
+        "frames": 2
+      }
+    },
+    {
+      "key": "$InputBuffer",
+      "class": "InputBuffer",
+      "at": 0.8166666666666667,
+      "duration": 0.26666666666666666,
+      "track": "$control",
+      "params": {
+        "frames": 16
+      }
+    },
+    {
+      "key": "prepare",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0.21,
+      "fx": {
+        "asset": "charge",
+        "anchor": "weapon",
+        "trim": 0,
+        "speed": 1,
+        "yaw": 0,
+        "scale": 0.472,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.54,
+      "params": {
+        "trigger": "start"
+      }
+    },
+    {
+      "key": "flight",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0,
+      "on": {
+        "event": "projectile"
+      },
+      "fx": {
+        "asset": "charge",
+        "anchor": "projectile",
+        "trim": 0,
+        "speed": 1,
+        "yaw": 0,
+        "scale": 0.638,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.5333,
+      "params": {
+        "trigger": "projectile"
+      }
+    },
+    {
+      "key": "contact",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0,
+      "on": {
+        "event": "hit"
+      },
+      "fx": {
+        "asset": "accent/physical",
+        "anchor": "target",
+        "trim": 0,
+        "speed": 1.5185,
+        "yaw": 0,
+        "scale": 1.6317,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.27,
+      "params": {
+        "trigger": "hit"
+      }
+    },
+    {
+      "key": "afterglow",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0.0833,
+      "on": {
+        "event": "hit"
+      },
+      "fx": {
+        "asset": "ring",
+        "anchor": "target",
+        "trim": 0,
+        "speed": 1,
+        "yaw": 0,
+        "scale": 1.3978,
+        "offset": [
+          0,
+          -0.5,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.2,
+      "params": {
+        "trigger": "hit"
+      }
+    }
+  ],
+  "look": {
+    "cast": "bow_draw",
+    "release": "arrow_loose",
+    "impact": "burst",
+    "anim": "shoot",
+    "color": 14221194
+  },
+  "source": {
+    "family": "avatar",
+    "key": "earth",
+    "placement": "line"
+  }
 }

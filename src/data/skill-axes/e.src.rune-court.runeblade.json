@@ -1,119 +1,198 @@
 {
-  "version": 1,
+  "version": 2,
   "id": "e.src.rune-court.runeblade",
-  "windup": 0.45,
-  "recovery": 0.5,
-  "visual": {
+  "defaults": {
+    "name": "Runeblade",
+    "description": "Strikes a 90° arc up to 3.4 m ahead.",
+    "school": "arcane",
+    "feel": "small",
+    "cooldown": 1.6,
+    "tags": [
+      "basic",
+      "melee"
+    ],
+    "targeting": "direction",
+    "range": 3.4,
+    "flows": [
+      {
+        "owner": "mob.src.rune-court.runeknight",
+        "name": "符文剑 · 衔接",
+        "trigger": "attack",
+        "steps": [
+          "e.src.rune-court.runeblade",
+          "e.src.rune-court.invertingglyph",
+          "e.src.rune-court.sevenrunes"
+        ],
+        "window": 4
+      }
+    ]
+  },
+  "length": 0.95,
+  "sections": [
+    {
+      "id": "windup",
+      "name": "起手",
+      "start": 0,
+      "tag": "windup",
+      "timeScale": "haste"
+    },
+    {
+      "id": "recovery",
+      "name": "收招",
+      "start": 0.45,
+      "tag": "recovery",
+      "timeScale": "fixed",
+      "seconds": 0.5
+    }
+  ],
+  "slots": [],
+  "tracks": [
+    {
+      "id": "$control",
+      "name": "释放与时序"
+    },
+    {
+      "id": "battle",
+      "name": "战斗效果"
+    },
+    {
+      "id": "fx",
+      "name": "特效"
+    }
+  ],
+  "notifies": [
+    {
+      "key": "$Tracking",
+      "class": "Tracking",
+      "at": 0,
+      "duration": 0.45,
+      "track": "$control",
+      "params": {
+        "enabled": true,
+        "lock": 0.2
+      }
+    },
+    {
+      "key": "$Telegraph",
+      "class": "Telegraph",
+      "at": 0,
+      "duration": 0.45,
+      "track": "$control",
+      "section": "windup"
+    },
+    {
+      "key": "$commit",
+      "track": "$control",
+      "class": "Commit",
+      "at": 0.45,
+      "section": "windup"
+    },
+    {
+      "key": "$release",
+      "track": "battle",
+      "class": "Effects",
+      "at": 0.45,
+      "section": "windup",
+      "payload": [
+        {
+          "key": "release-1",
+          "effect": {
+            "type": "damage",
+            "shape": {
+              "kind": "cone",
+              "range": 3.4,
+              "arcDeg": 90
+            },
+            "amount": {
+              "power": 1
+            },
+            "school": "arcane"
+          }
+        }
+      ]
+    },
+    {
+      "key": "prepare",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0,
+      "fx": {
+        "asset": "charge",
+        "anchor": "weapon",
+        "trim": 0,
+        "speed": 1,
+        "yaw": 0,
+        "scale": 0.566,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.45,
+      "params": {
+        "trigger": "start"
+      }
+    },
+    {
+      "key": "swing",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0.45,
+      "fx": {
+        "asset": "slash",
+        "anchor": "weapon",
+        "trim": 0,
+        "speed": 1,
+        "yaw": 0,
+        "scale": 0.968,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.36,
+      "params": {
+        "trigger": "release"
+      }
+    },
+    {
+      "key": "contact",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0,
+      "on": {
+        "event": "hit"
+      },
+      "fx": {
+        "asset": "accent/arcane",
+        "anchor": "target",
+        "trim": 0,
+        "speed": 1.12,
+        "yaw": 0,
+        "scale": 0.849,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.522,
+      "params": {
+        "trigger": "hit"
+      }
+    }
+  ],
+  "look": {
     "impact": "burst",
     "color": 11570431,
     "cast": "weapon_glow",
     "release": "slash_arc",
     "anim": "swing_r"
   },
-  "source": null,
-  "events": [
-    {
-      "key": "release-1",
-      "phase": "release",
-      "at": 0,
-      "effect": {
-        "type": "damage",
-        "shape": {
-          "kind": "cone",
-          "range": 3.4,
-          "arcDeg": 90
-        },
-        "amount": {
-          "power": 1
-        },
-        "school": "arcane"
-      }
-    }
-  ],
-  "clips": [
-    {
-      "key": "prepare",
-      "kind": "fx",
-      "asset": "charge",
-      "trigger": "start",
-      "anchor": "weapon",
-      "at": 0,
-      "duration": 0.45,
-      "trim": 0,
-      "speed": 1,
-      "yaw": 0,
-      "scale": 0.566,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    },
-    {
-      "key": "swing",
-      "kind": "fx",
-      "asset": "slash",
-      "trigger": "release",
-      "anchor": "weapon",
-      "at": 0,
-      "duration": 0.36,
-      "trim": 0,
-      "speed": 1,
-      "yaw": 0,
-      "scale": 0.968,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    },
-    {
-      "key": "contact",
-      "kind": "fx",
-      "asset": "accent/arcane",
-      "trigger": "hit",
-      "anchor": "target",
-      "at": 0,
-      "duration": 0.522,
-      "trim": 0,
-      "speed": 1.12,
-      "yaw": 0,
-      "scale": 0.849,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    }
-  ],
-  "rules": {
-    "name": "Runeblade",
-    "description": "Strikes a 90° arc up to 3.4 m ahead.",
-    "school": "arcane",
-    "feel": "small",
-    "cooldown": 1.6,
-    "tracking": true,
-    "tags": [
-      "basic",
-      "melee"
-    ]
-  },
-  "targeting": "direction",
-  "range": 3.4,
-  "flows": [
-    {
-      "owner": "mob.src.rune-court.runeknight",
-      "name": "符文剑 · 衔接",
-      "trigger": "attack",
-      "steps": [
-        "e.src.rune-court.runeblade",
-        "e.src.rune-court.invertingglyph",
-        "e.src.rune-court.sevenrunes"
-      ],
-      "window": 4
-    }
-  ]
+  "source": null
 }

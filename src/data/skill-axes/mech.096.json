@@ -1,114 +1,189 @@
 {
-  "version": 1,
+  "version": 2,
   "id": "mech.096",
-  "windup": 1.05,
-  "recovery": 0.5,
-  "visual": {
+  "defaults": {
+    "pattern": "MP-096",
+    "name": "Cast Net",
+    "description": "A 2.2 m circle roots whoever is inside for 1.5 s after a 1.0 s mark.",
+    "cooldown": 12,
+    "targeting": "ground",
+    "range": 18,
+    "flows": [
+      {
+        "owner": "encounter",
+        "name": "Cast Net · 事件响应",
+        "trigger": "encounter",
+        "steps": [
+          "mech.096"
+        ],
+        "window": 4
+      }
+    ]
+  },
+  "length": 1.55,
+  "sections": [
+    {
+      "id": "windup",
+      "name": "起手",
+      "start": 0,
+      "tag": "windup",
+      "timeScale": "haste"
+    },
+    {
+      "id": "recovery",
+      "name": "收招",
+      "start": 1.05,
+      "tag": "recovery",
+      "timeScale": "fixed",
+      "seconds": 0.5
+    }
+  ],
+  "slots": [],
+  "tracks": [
+    {
+      "id": "$control",
+      "name": "释放与时序"
+    },
+    {
+      "id": "battle",
+      "name": "战斗效果"
+    },
+    {
+      "id": "fx",
+      "name": "特效"
+    }
+  ],
+  "notifies": [
+    {
+      "key": "$Interruptible",
+      "class": "Interruptible",
+      "at": 0,
+      "duration": 1.05,
+      "track": "$control",
+      "params": {
+        "enabled": false
+      }
+    },
+    {
+      "key": "$Telegraph",
+      "class": "Telegraph",
+      "at": 0,
+      "duration": 1.05,
+      "track": "$control",
+      "section": "windup",
+      "telegraph": {
+        "kind": "circle",
+        "radius": 2.2,
+        "at": "aim"
+      }
+    },
+    {
+      "key": "$commit",
+      "track": "$control",
+      "class": "Commit",
+      "at": 1.05,
+      "section": "windup"
+    },
+    {
+      "key": "$release",
+      "track": "battle",
+      "class": "Effects",
+      "at": 1.05,
+      "section": "windup",
+      "payload": [
+        {
+          "key": "release-1",
+          "effect": {
+            "type": "status",
+            "shape": {
+              "kind": "circle",
+              "radius": 2.2,
+              "at": "aim"
+            },
+            "status": "st.mech.net"
+          }
+        }
+      ]
+    },
+    {
+      "key": "prepare",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0,
+      "fx": {
+        "asset": "ring",
+        "anchor": "ground",
+        "trim": 0,
+        "speed": 1,
+        "yaw": 0,
+        "scale": 0.81,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 1.05,
+      "params": {
+        "trigger": "start"
+      }
+    },
+    {
+      "key": "release",
+      "class": "Fx",
+      "track": "fx",
+      "at": 1.05,
+      "fx": {
+        "asset": "ring",
+        "anchor": "ground",
+        "trim": 0,
+        "speed": 1,
+        "yaw": 0,
+        "scale": 0.95,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.38,
+      "params": {
+        "trigger": "release"
+      }
+    },
+    {
+      "key": "settle",
+      "class": "Fx",
+      "track": "fx",
+      "at": 1.11,
+      "fx": {
+        "asset": "accent/physical",
+        "anchor": "ground",
+        "trim": 0,
+        "speed": 1,
+        "yaw": 0,
+        "scale": 0.963,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.41,
+      "params": {
+        "trigger": "release"
+      }
+    }
+  ],
+  "look": {
     "cast": "ground_rune",
     "anim": "cast_fwd",
     "release": "none",
     "impact": "none",
     "color": 13351317
   },
-  "source": null,
-  "events": [
-    {
-      "key": "release-1",
-      "phase": "release",
-      "at": 0,
-      "effect": {
-        "type": "status",
-        "shape": {
-          "kind": "circle",
-          "radius": 2.2,
-          "at": "aim"
-        },
-        "status": "st.mech.net"
-      }
-    }
-  ],
-  "clips": [
-    {
-      "key": "prepare",
-      "kind": "fx",
-      "asset": "ring",
-      "trigger": "start",
-      "anchor": "ground",
-      "at": 0,
-      "duration": 1.05,
-      "trim": 0,
-      "speed": 1,
-      "yaw": 0,
-      "scale": 0.81,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    },
-    {
-      "key": "release",
-      "kind": "fx",
-      "asset": "ring",
-      "trigger": "release",
-      "anchor": "ground",
-      "at": 0,
-      "duration": 0.38,
-      "trim": 0,
-      "speed": 1,
-      "yaw": 0,
-      "scale": 0.95,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    },
-    {
-      "key": "settle",
-      "kind": "fx",
-      "asset": "accent/physical",
-      "trigger": "release",
-      "anchor": "ground",
-      "at": 0.06,
-      "duration": 0.41,
-      "trim": 0,
-      "speed": 1,
-      "yaw": 0,
-      "scale": 0.963,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    }
-  ],
-  "rules": {
-    "pattern": "MP-096",
-    "name": "Cast Net",
-    "description": "A 2.2 m circle roots whoever is inside for 1.5 s after a 1.0 s mark.",
-    "telegraph": {
-      "kind": "circle",
-      "radius": 2.2,
-      "at": "aim"
-    },
-    "cooldown": 12,
-    "interruptible": false
-  },
-  "targeting": "ground",
-  "range": 18,
-  "flows": [
-    {
-      "owner": "encounter",
-      "name": "Cast Net · 事件响应",
-      "trigger": "encounter",
-      "steps": [
-        "mech.096"
-      ],
-      "window": 4
-    }
-  ]
+  "source": null
 }

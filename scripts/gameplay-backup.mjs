@@ -25,15 +25,17 @@ if (values.probe) {
   const { installContent } = await import('../src/content.ts');
   installContent();
   const { axes, liveClips, liveEvents } = await import('../src/timeline/axis.ts');
+  const { montages } = await import('../src/montage/catalog.ts');
+  const { storedProject } = await import('../src/editor/projectFormat.ts');
   const { default: rows } = await import('../src/data/skill-axes/index.ts');
   const { default: objects } = await import('../src/objects/library.ts');
   const { fullGameplay } = await import('../src/objects/gameplayData.ts');
-  const project = {
+  const project = storedProject({
     ...overlay,
-    axes: rows.map((row) => axes.get(row.id)),
+    axes: rows.map((row) => montages.get(row.id) ?? row),
     objects: overlay.objects ?? objects,
     gameplay: fullGameplay(),
-  };
+  });
   const { validateProject } = await import('../src/objects/projectValidation.ts');
   validateProject(project);
   if (values.snapshot) await writeFile(values.snapshot, JSON.stringify(project) + '\n');

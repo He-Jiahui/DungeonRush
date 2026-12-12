@@ -1,139 +1,230 @@
 {
-  "version": 1,
+  "version": 2,
   "id": "e.acolyte.bolt",
-  "windup": 1.6,
-  "recovery": 0.4,
-  "visual": {
-    "cast": "charge_glow",
-    "release": "none",
-    "impact": "fire",
-    "anim": "cast_fwd",
-    "color": 16757575
-  },
-  "source": null,
-  "events": [
-    {
-      "key": "release-1",
-      "phase": "release",
-      "at": 0,
-      "effect": {
-        "type": "projectile",
-        "speed": 16,
-        "range": 22,
-        "radius": 0.45,
-        "homing": 1.2,
-        "visual": "bolt",
-        "onHit": [
-          {
-            "type": "damage",
-            "shape": {
-              "kind": "target"
-            },
-            "amount": {
-              "power": 3
-            },
-            "school": "fire",
-            "feel": "medium",
-            "stagger": 10
-          },
-          {
-            "type": "status",
-            "status": "st.ignited",
-            "duration": 5,
-            "chance": 1
-          }
-        ]
-      }
-    }
-  ],
-  "clips": [
-    {
-      "key": "prepare",
-      "kind": "fx",
-      "asset": "charge",
-      "trigger": "start",
-      "anchor": "weapon",
-      "at": 0,
-      "duration": 1.6,
-      "trim": 0,
-      "speed": 1,
-      "yaw": 0,
-      "scale": 0.657,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    },
-    {
-      "key": "flight",
-      "kind": "fx",
-      "asset": "charge",
-      "trigger": "projectile",
-      "anchor": "projectile",
-      "at": 0,
-      "duration": 0.36,
-      "trim": 0,
-      "speed": 1,
-      "yaw": 0,
-      "scale": 0.55,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    },
-    {
-      "key": "contact",
-      "kind": "fx",
-      "asset": "accent/fire",
-      "trigger": "hit",
-      "anchor": "target",
-      "at": 0,
-      "duration": 0.68,
-      "trim": 0,
-      "speed": 1,
-      "yaw": 0,
-      "scale": 1.345,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    }
-  ],
-  "rules": {
+  "defaults": {
     "name": "Kiln Bolt",
     "description": "A slow, interruptible channel that hurls a homing bolt of molten glass.",
     "school": "fire",
     "cooldown": 4,
-    "tracking": true,
-    "interruptible": true,
-    "telegraph": "none",
     "tags": [
       "ranged",
       "signature"
     ],
     "sfx": "enemy_cast",
     "feel": "medium",
-    "pattern": "MP-001"
+    "pattern": "MP-001",
+    "targeting": "enemy",
+    "range": 18,
+    "flows": [
+      {
+        "owner": "mob.ember.acolyte",
+        "name": "窑火弹 · 衔接",
+        "trigger": "attack",
+        "steps": [
+          "e.acolyte.bolt",
+          "e.acolyte.stoke",
+          "e.acolyte.flick"
+        ],
+        "window": 5
+      }
+    ]
   },
-  "targeting": "enemy",
-  "range": 18,
-  "flows": [
+  "length": 2,
+  "sections": [
     {
-      "owner": "mob.ember.acolyte",
-      "name": "窑火弹 · 衔接",
-      "trigger": "attack",
-      "steps": [
-        "e.acolyte.bolt",
-        "e.acolyte.stoke",
-        "e.acolyte.flick"
-      ],
-      "window": 5
+      "id": "windup",
+      "name": "起手",
+      "start": 0,
+      "tag": "windup",
+      "timeScale": "haste"
+    },
+    {
+      "id": "recovery",
+      "name": "收招",
+      "start": 1.6,
+      "tag": "recovery",
+      "timeScale": "fixed",
+      "seconds": 0.4
     }
-  ]
+  ],
+  "slots": [],
+  "tracks": [
+    {
+      "id": "$control",
+      "name": "释放与时序"
+    },
+    {
+      "id": "battle",
+      "name": "战斗效果"
+    },
+    {
+      "id": "fx",
+      "name": "特效"
+    }
+  ],
+  "notifies": [
+    {
+      "key": "$Tracking",
+      "class": "Tracking",
+      "at": 0,
+      "duration": 1.6,
+      "track": "$control",
+      "params": {
+        "enabled": true,
+        "lock": 0.2
+      }
+    },
+    {
+      "key": "$Interruptible",
+      "class": "Interruptible",
+      "at": 0,
+      "duration": 1.6,
+      "track": "$control",
+      "params": {
+        "enabled": true
+      }
+    },
+    {
+      "key": "$Telegraph",
+      "class": "Telegraph",
+      "at": 0,
+      "duration": 1.6,
+      "track": "$control",
+      "section": "windup",
+      "telegraph": "none"
+    },
+    {
+      "key": "$commit",
+      "track": "$control",
+      "class": "Commit",
+      "at": 1.6,
+      "section": "windup"
+    },
+    {
+      "key": "$release",
+      "track": "battle",
+      "class": "Effects",
+      "at": 1.6,
+      "section": "windup",
+      "payload": [
+        {
+          "key": "release-1",
+          "effect": {
+            "type": "projectile",
+            "speed": 16,
+            "range": 22,
+            "radius": 0.45,
+            "homing": 1.2,
+            "visual": "bolt",
+            "onHit": [
+              {
+                "type": "damage",
+                "shape": {
+                  "kind": "target"
+                },
+                "amount": {
+                  "power": 3
+                },
+                "school": "fire",
+                "feel": "medium",
+                "stagger": 10
+              },
+              {
+                "type": "status",
+                "status": "st.ignited",
+                "duration": 5,
+                "chance": 1
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "key": "prepare",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0,
+      "fx": {
+        "asset": "charge",
+        "anchor": "weapon",
+        "trim": 0,
+        "speed": 1,
+        "yaw": 0,
+        "scale": 0.657,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 1.6,
+      "params": {
+        "trigger": "start"
+      }
+    },
+    {
+      "key": "flight",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0,
+      "on": {
+        "event": "projectile"
+      },
+      "fx": {
+        "asset": "charge",
+        "anchor": "projectile",
+        "trim": 0,
+        "speed": 1,
+        "yaw": 0,
+        "scale": 0.55,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.36,
+      "params": {
+        "trigger": "projectile"
+      }
+    },
+    {
+      "key": "contact",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0,
+      "on": {
+        "event": "hit"
+      },
+      "fx": {
+        "asset": "accent/fire",
+        "anchor": "target",
+        "trim": 0,
+        "speed": 1,
+        "yaw": 0,
+        "scale": 1.345,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.68,
+      "params": {
+        "trigger": "hit"
+      }
+    }
+  ],
+  "look": {
+    "cast": "charge_glow",
+    "release": "none",
+    "impact": "fire",
+    "anim": "cast_fwd",
+    "color": 16757575
+  },
+  "source": null
 }

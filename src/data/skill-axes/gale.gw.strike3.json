@@ -1,132 +1,7 @@
 {
-  "version": 1,
+  "version": 2,
   "id": "gale.gw.strike3",
-  "windup": 0.13333333333333333,
-  "recovery": 0.31666666666666665,
-  "motion": {
-    "clip": "qiang_l3",
-    "contact": 0.2881578947368421,
-    "windup": 8,
-    "recover": 19,
-    "link": 8,
-    "dodge": 4,
-    "buffer": 13
-  },
-  "visual": {
-    "release": "lightning",
-    "impact": "spark",
-    "color": 7372287
-  },
-  "source": {
-    "family": "extended",
-    "key": "cascade",
-    "placement": "target"
-  },
-  "events": [
-    {
-      "key": "release-1",
-      "phase": "release",
-      "at": 0,
-      "effect": {
-        "type": "damage",
-        "shape": {
-          "kind": "target"
-        },
-        "amount": {
-          "power": 0.4
-        },
-        "onHit": [
-          {
-            "type": "status",
-            "status": "st.shocked",
-            "shape": {
-              "kind": "target"
-            }
-          }
-        ],
-        "feel": "medium"
-      }
-    }
-  ],
-  "clips": [
-    {
-      "key": "prepare",
-      "kind": "fx",
-      "asset": "charge",
-      "trigger": "start",
-      "anchor": "weapon",
-      "at": 0.02,
-      "duration": 0.063333,
-      "trim": 0,
-      "speed": 1,
-      "yaw": 0,
-      "scale": 0.4707,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    },
-    {
-      "key": "approach",
-      "kind": "fx",
-      "asset": "slash",
-      "trigger": "start",
-      "anchor": "weapon",
-      "at": 0.083333,
-      "duration": 0.05,
-      "trim": 0,
-      "speed": 0.69,
-      "yaw": 0,
-      "scale": 1.0304,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    },
-    {
-      "key": "swing",
-      "kind": "fx",
-      "asset": "slash",
-      "trigger": "release",
-      "anchor": "weapon",
-      "at": 0,
-      "duration": 0.133333,
-      "trim": 0.0919998,
-      "speed": 0.31,
-      "yaw": 0,
-      "scale": 1.0304,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    },
-    {
-      "key": "contact",
-      "kind": "fx",
-      "asset": "accent/storm",
-      "trigger": "hit",
-      "anchor": "target",
-      "at": 0,
-      "duration": 0.235,
-      "trim": 0,
-      "speed": 1.617,
-      "yaw": 0,
-      "scale": 0.8677,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    }
-  ],
-  "rules": {
+  "defaults": {
     "name": "Live Notch",
     "description": "Finish the chain by Shocking the target. Restores 10 Static.",
     "school": "storm",
@@ -141,21 +16,267 @@
     "tags": [
       "basic",
       "melee"
+    ],
+    "targeting": "enemy",
+    "range": 3,
+    "flows": [
+      {
+        "owner": "galecarver.groundwire",
+        "name": "终结技窗口",
+        "trigger": "attack",
+        "steps": [
+          "gale.gw.strike3",
+          "gale.gw.ult"
+        ],
+        "window": 4
+      }
     ]
   },
-  "targeting": "enemy",
-  "range": 3,
-  "flows": [
+  "length": 0.44999999999999996,
+  "sections": [
     {
-      "owner": "galecarver.groundwire",
-      "name": "终结技窗口",
-      "trigger": "attack",
-      "steps": [
-        "gale.gw.strike3",
-        "gale.gw.ult"
-      ],
-      "window": 4
+      "id": "windup",
+      "name": "起手",
+      "start": 0,
+      "tag": "windup",
+      "timeScale": "haste"
+    },
+    {
+      "id": "recovery",
+      "name": "收招",
+      "start": 0.13333333333333333,
+      "tag": "recovery",
+      "timeScale": "weapon",
+      "seconds": 0.31666666666666665
     }
   ],
+  "slots": [
+    {
+      "id": "$weapon",
+      "name": "全身",
+      "slot": "full",
+      "segments": [
+        {
+          "key": "$prepare",
+          "asset": "qiang_l3",
+          "at": 0,
+          "duration": 0.13333333333333333,
+          "from": 0,
+          "to": 0.2881578947368421
+        },
+        {
+          "key": "$recover",
+          "asset": "qiang_l3",
+          "at": 0.13333333333333333,
+          "duration": 0.31666666666666665,
+          "from": 0.2881578947368421,
+          "to": 1
+        }
+      ]
+    }
+  ],
+  "tracks": [
+    {
+      "id": "$control",
+      "name": "释放与时序"
+    },
+    {
+      "id": "battle",
+      "name": "战斗效果"
+    },
+    {
+      "id": "fx",
+      "name": "特效"
+    }
+  ],
+  "notifies": [
+    {
+      "key": "$Telegraph",
+      "class": "Telegraph",
+      "at": 0,
+      "duration": 0.13333333333333333,
+      "track": "$control",
+      "section": "windup"
+    },
+    {
+      "key": "$commit",
+      "track": "$control",
+      "class": "Commit",
+      "at": 0.13333333333333333,
+      "section": "windup"
+    },
+    {
+      "key": "$release",
+      "track": "battle",
+      "class": "Effects",
+      "at": 0.13333333333333333,
+      "section": "windup",
+      "payload": [
+        {
+          "key": "release-1",
+          "effect": {
+            "type": "damage",
+            "shape": {
+              "kind": "target"
+            },
+            "amount": {
+              "power": 0.4
+            },
+            "onHit": [
+              {
+                "type": "status",
+                "status": "st.shocked",
+                "shape": {
+                  "kind": "target"
+                }
+              }
+            ],
+            "feel": "medium"
+          }
+        }
+      ]
+    },
+    {
+      "key": "$CancelWindow",
+      "class": "CancelWindow",
+      "at": 0.26666666666666666,
+      "duration": 0.1833333333333333,
+      "track": "$control",
+      "params": {
+        "by": "link",
+        "frames": 8
+      }
+    },
+    {
+      "key": "$CancelWindow_",
+      "class": "CancelWindow",
+      "at": 0.2,
+      "duration": 0.24999999999999994,
+      "track": "$control",
+      "params": {
+        "by": "dodge",
+        "frames": 4
+      }
+    },
+    {
+      "key": "$InputBuffer",
+      "class": "InputBuffer",
+      "at": 0.23333333333333328,
+      "duration": 0.21666666666666667,
+      "track": "$control",
+      "params": {
+        "frames": 13
+      }
+    },
+    {
+      "key": "prepare",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0.02,
+      "fx": {
+        "asset": "charge",
+        "anchor": "weapon",
+        "trim": 0,
+        "speed": 1,
+        "yaw": 0,
+        "scale": 0.4707,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.063333,
+      "params": {
+        "trigger": "start"
+      }
+    },
+    {
+      "key": "approach",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0.083333,
+      "fx": {
+        "asset": "slash",
+        "anchor": "weapon",
+        "trim": 0,
+        "speed": 0.69,
+        "yaw": 0,
+        "scale": 1.0304,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.05,
+      "params": {
+        "trigger": "start"
+      }
+    },
+    {
+      "key": "swing",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0.13333333333333333,
+      "fx": {
+        "asset": "slash",
+        "anchor": "weapon",
+        "trim": 0.0919998,
+        "speed": 0.31,
+        "yaw": 0,
+        "scale": 1.0304,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.133333,
+      "params": {
+        "trigger": "release"
+      }
+    },
+    {
+      "key": "contact",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0,
+      "on": {
+        "event": "hit"
+      },
+      "fx": {
+        "asset": "accent/storm",
+        "anchor": "target",
+        "trim": 0,
+        "speed": 1.617,
+        "yaw": 0,
+        "scale": 0.8677,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.235,
+      "params": {
+        "trigger": "hit"
+      }
+    }
+  ],
+  "look": {
+    "release": "lightning",
+    "impact": "spark",
+    "color": 7372287
+  },
+  "source": {
+    "family": "extended",
+    "key": "cascade",
+    "placement": "target"
+  },
   "primaryHitOnly": true
 }

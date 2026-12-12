@@ -1,103 +1,7 @@
 {
-  "version": 1,
+  "version": 2,
   "id": "gale.rp.flick2",
-  "windup": 0.16666666666666666,
-  "recovery": 0.2833333333333333,
-  "motion": {
-    "clip": "cast",
-    "contact": 0.54,
-    "windup": 10,
-    "recover": 17,
-    "link": 9,
-    "dodge": 2,
-    "buffer": 13
-  },
-  "visual": {
-    "release": "lightning",
-    "impact": "spark",
-    "color": 8699218
-  },
-  "source": {
-    "family": "ext",
-    "key": "kraken",
-    "placement": "target"
-  },
-  "events": [
-    {
-      "key": "release-1",
-      "phase": "release",
-      "at": 0,
-      "effect": {
-        "type": "damage",
-        "shape": {
-          "kind": "target"
-        },
-        "amount": {
-          "power": 0.17
-        }
-      }
-    }
-  ],
-  "clips": [
-    {
-      "key": "prepare",
-      "kind": "fx",
-      "asset": "charge",
-      "trigger": "start",
-      "anchor": "weapon",
-      "at": 0.0467,
-      "duration": 0.12,
-      "trim": 0,
-      "speed": 1,
-      "yaw": 0,
-      "scale": 0.3204,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    },
-    {
-      "key": "release",
-      "kind": "fx",
-      "asset": "charge",
-      "trigger": "release",
-      "anchor": "weapon",
-      "at": 0,
-      "duration": 0.066667,
-      "trim": 0,
-      "speed": 1,
-      "yaw": 0,
-      "scale": 0.546,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    },
-    {
-      "key": "contact",
-      "kind": "fx",
-      "asset": "accent/nature",
-      "trigger": "hit",
-      "anchor": "target",
-      "at": 0,
-      "duration": 0.15,
-      "trim": 0,
-      "speed": 4.9333,
-      "yaw": 0,
-      "scale": 0.576,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    }
-  ],
-  "rules": {
+  "defaults": {
     "name": "Second Dew",
     "description": "Follow the first drop with another. Restores 3 Static.",
     "school": "nature",
@@ -113,9 +17,244 @@
       "basic",
       "ranged"
     ],
-    "comboNext": "gale.rp.flick3"
+    "targeting": "enemy",
+    "range": 20,
+    "flows": [
+      {
+        "id": "$repeat",
+        "owner": "gale.rp.flick2",
+        "name": "连续输入",
+        "trigger": "attack",
+        "steps": [
+          "gale.rp.flick2",
+          "gale.rp.flick3"
+        ],
+        "window": 1,
+        "edges": [
+          {
+            "from": "gale.rp.flick2",
+            "to": "gale.rp.flick3",
+            "priority": 0,
+            "input": "repeat",
+            "start": 0,
+            "end": 1,
+            "minResource": 0
+          }
+        ]
+      }
+    ]
   },
-  "targeting": "enemy",
-  "range": 20,
+  "length": 0.44999999999999996,
+  "sections": [
+    {
+      "id": "windup",
+      "name": "起手",
+      "start": 0,
+      "tag": "windup",
+      "timeScale": "haste"
+    },
+    {
+      "id": "recovery",
+      "name": "收招",
+      "start": 0.16666666666666666,
+      "tag": "recovery",
+      "timeScale": "weapon",
+      "seconds": 0.2833333333333333
+    }
+  ],
+  "slots": [
+    {
+      "id": "$weapon",
+      "name": "全身",
+      "slot": "full",
+      "segments": [
+        {
+          "key": "$prepare",
+          "asset": "cast",
+          "at": 0,
+          "duration": 0.16666666666666666,
+          "from": 0,
+          "to": 0.54
+        },
+        {
+          "key": "$recover",
+          "asset": "cast",
+          "at": 0.16666666666666666,
+          "duration": 0.2833333333333333,
+          "from": 0.54,
+          "to": 1
+        }
+      ]
+    }
+  ],
+  "tracks": [
+    {
+      "id": "$control",
+      "name": "释放与时序"
+    },
+    {
+      "id": "battle",
+      "name": "战斗效果"
+    },
+    {
+      "id": "fx",
+      "name": "特效"
+    }
+  ],
+  "notifies": [
+    {
+      "key": "$Telegraph",
+      "class": "Telegraph",
+      "at": 0,
+      "duration": 0.16666666666666666,
+      "track": "$control",
+      "section": "windup"
+    },
+    {
+      "key": "$commit",
+      "track": "$control",
+      "class": "Commit",
+      "at": 0.16666666666666666,
+      "section": "windup"
+    },
+    {
+      "key": "$release",
+      "track": "battle",
+      "class": "Effects",
+      "at": 0.16666666666666666,
+      "section": "windup",
+      "payload": [
+        {
+          "key": "release-1",
+          "effect": {
+            "type": "damage",
+            "shape": {
+              "kind": "target"
+            },
+            "amount": {
+              "power": 0.17
+            }
+          }
+        }
+      ]
+    },
+    {
+      "key": "$CancelWindow",
+      "class": "CancelWindow",
+      "at": 0.31666666666666665,
+      "duration": 0.1333333333333333,
+      "track": "$control",
+      "params": {
+        "by": "link",
+        "frames": 9
+      }
+    },
+    {
+      "key": "$CancelWindow_",
+      "class": "CancelWindow",
+      "at": 0.19999999999999998,
+      "duration": 0.24999999999999997,
+      "track": "$control",
+      "params": {
+        "by": "dodge",
+        "frames": 2
+      }
+    },
+    {
+      "key": "$InputBuffer",
+      "class": "InputBuffer",
+      "at": 0.23333333333333328,
+      "duration": 0.21666666666666667,
+      "track": "$control",
+      "params": {
+        "frames": 13
+      }
+    },
+    {
+      "key": "prepare",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0.0467,
+      "fx": {
+        "asset": "charge",
+        "anchor": "weapon",
+        "trim": 0,
+        "speed": 1,
+        "yaw": 0,
+        "scale": 0.3204,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.12,
+      "params": {
+        "trigger": "start"
+      }
+    },
+    {
+      "key": "release",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0.16666666666666666,
+      "fx": {
+        "asset": "charge",
+        "anchor": "weapon",
+        "trim": 0,
+        "speed": 1,
+        "yaw": 0,
+        "scale": 0.546,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.066667,
+      "params": {
+        "trigger": "release"
+      }
+    },
+    {
+      "key": "contact",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0,
+      "on": {
+        "event": "hit"
+      },
+      "fx": {
+        "asset": "accent/nature",
+        "anchor": "target",
+        "trim": 0,
+        "speed": 4.9333,
+        "yaw": 0,
+        "scale": 0.576,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.15,
+      "params": {
+        "trigger": "hit"
+      }
+    }
+  ],
+  "look": {
+    "release": "lightning",
+    "impact": "spark",
+    "color": 8699218
+  },
+  "source": {
+    "family": "ext",
+    "key": "kraken",
+    "placement": "target"
+  },
   "primaryHitOnly": true
 }

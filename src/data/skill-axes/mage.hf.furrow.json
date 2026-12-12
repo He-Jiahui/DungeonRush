@@ -1,105 +1,7 @@
 {
-  "version": 1,
+  "version": 2,
   "id": "mage.hf.furrow",
-  "windup": 0,
-  "recovery": 0.25,
-  "motion": {
-    "clip": "shan_martial",
-    "contact": 0.3690909090909091,
-    "windup": 0,
-    "recover": 15,
-    "link": 5,
-    "dodge": 2,
-    "buffer": 13
-  },
-  "visual": {
-    "release": "bolt_cast",
-    "impact": "spark",
-    "color": 9664489
-  },
-  "source": {
-    "family": "linear",
-    "key": "glacier",
-    "placement": "line"
-  },
-  "events": [
-    {
-      "key": "release-1",
-      "phase": "release",
-      "at": 0,
-      "effect": {
-        "type": "zone",
-        "shape": {
-          "kind": "line",
-          "length": 10,
-          "width": 2
-        },
-        "at": "aim",
-        "duration": 6,
-        "interval": 0.15,
-        "onTick": [
-          {
-            "type": "status",
-            "status": "st.mage.rimebound",
-            "shape": {
-              "kind": "target"
-            },
-            "duration": 1.5
-          },
-          {
-            "type": "status",
-            "status": "st.chilled",
-            "shape": {
-              "kind": "target"
-            }
-          }
-        ],
-        "oncePerTarget": true,
-        "visual": "frost_field"
-      }
-    }
-  ],
-  "clips": [
-    {
-      "key": "release",
-      "kind": "fx",
-      "asset": "ring",
-      "trigger": "release",
-      "anchor": "ground",
-      "at": 0,
-      "duration": 0.25,
-      "trim": 0,
-      "speed": 1,
-      "yaw": 0,
-      "scale": 0.95,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    },
-    {
-      "key": "settle",
-      "kind": "fx",
-      "asset": "accent/arcane",
-      "trigger": "release",
-      "anchor": "ground",
-      "at": 0.06,
-      "duration": 0.58,
-      "trim": 0,
-      "speed": 1,
-      "yaw": 0,
-      "scale": 1.001,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    }
-  ],
-  "rules": {
+  "defaults": {
     "name": "Frost Furrow",
     "description": "Carve a frozen strip that roots each enemy on first crossing. Costs 25 Ink.",
     "school": "arcane",
@@ -113,20 +15,219 @@
     "feel": "medium",
     "tags": [
       "arcane"
+    ],
+    "targeting": "ground",
+    "range": 20,
+    "flows": [
+      {
+        "owner": "mage.hoarfrost",
+        "name": "霜沟 · 进攻",
+        "trigger": "attack",
+        "steps": [
+          "mage.hf.furrow",
+          "mage.hf.break"
+        ],
+        "window": 4
+      }
     ]
   },
-  "targeting": "ground",
-  "range": 20,
-  "flows": [
+  "length": 0.25,
+  "sections": [
     {
-      "owner": "mage.hoarfrost",
-      "name": "霜沟 · 进攻",
-      "trigger": "attack",
-      "steps": [
-        "mage.hf.furrow",
-        "mage.hf.break"
-      ],
-      "window": 4
+      "id": "windup",
+      "name": "起手",
+      "start": 0,
+      "tag": "windup",
+      "timeScale": "haste"
+    },
+    {
+      "id": "recovery",
+      "name": "收招",
+      "start": 0,
+      "tag": "recovery",
+      "timeScale": "weapon",
+      "seconds": 0.25
     }
-  ]
+  ],
+  "slots": [
+    {
+      "id": "$weapon",
+      "name": "全身",
+      "slot": "full",
+      "segments": [
+        {
+          "key": "$prepare",
+          "asset": "shan_martial",
+          "at": 0,
+          "duration": 0,
+          "from": 0,
+          "to": 0.3690909090909091
+        },
+        {
+          "key": "$recover",
+          "asset": "shan_martial",
+          "at": 0,
+          "duration": 0.25,
+          "from": 0.3690909090909091,
+          "to": 1
+        }
+      ]
+    }
+  ],
+  "tracks": [
+    {
+      "id": "$control",
+      "name": "释放与时序"
+    },
+    {
+      "id": "battle",
+      "name": "战斗效果"
+    },
+    {
+      "id": "fx",
+      "name": "特效"
+    }
+  ],
+  "notifies": [
+    {
+      "key": "$commit",
+      "track": "$control",
+      "class": "Commit",
+      "at": 0,
+      "section": "windup"
+    },
+    {
+      "key": "$release",
+      "track": "battle",
+      "class": "Effects",
+      "at": 0,
+      "section": "windup",
+      "payload": [
+        {
+          "key": "release-1",
+          "effect": {
+            "type": "zone",
+            "shape": {
+              "kind": "line",
+              "length": 10,
+              "width": 2
+            },
+            "at": "aim",
+            "duration": 6,
+            "interval": 0.15,
+            "onTick": [
+              {
+                "type": "status",
+                "status": "st.mage.rimebound",
+                "shape": {
+                  "kind": "target"
+                },
+                "duration": 1.5
+              },
+              {
+                "type": "status",
+                "status": "st.chilled",
+                "shape": {
+                  "kind": "target"
+                }
+              }
+            ],
+            "oncePerTarget": true,
+            "visual": "frost_field"
+          }
+        }
+      ]
+    },
+    {
+      "key": "$CancelWindow",
+      "class": "CancelWindow",
+      "at": 0.08333333333333333,
+      "duration": 0.16666666666666669,
+      "track": "$control",
+      "params": {
+        "by": "link",
+        "frames": 5
+      }
+    },
+    {
+      "key": "$CancelWindow_",
+      "class": "CancelWindow",
+      "at": 0.03333333333333333,
+      "duration": 0.21666666666666667,
+      "track": "$control",
+      "params": {
+        "by": "dodge",
+        "frames": 2
+      }
+    },
+    {
+      "key": "$InputBuffer",
+      "class": "InputBuffer",
+      "at": 0.033333333333333326,
+      "duration": 0.21666666666666667,
+      "track": "$control",
+      "params": {
+        "frames": 13
+      }
+    },
+    {
+      "key": "release",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0,
+      "fx": {
+        "asset": "ring",
+        "anchor": "ground",
+        "trim": 0,
+        "speed": 1,
+        "yaw": 0,
+        "scale": 0.95,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.25,
+      "params": {
+        "trigger": "release"
+      }
+    },
+    {
+      "key": "settle",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0.06,
+      "fx": {
+        "asset": "accent/arcane",
+        "anchor": "ground",
+        "trim": 0,
+        "speed": 1,
+        "yaw": 0,
+        "scale": 1.001,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "params": {
+        "trigger": "release",
+        "lifetime": 0.58,
+        "delay": 0
+      }
+    }
+  ],
+  "look": {
+    "release": "bolt_cast",
+    "impact": "spark",
+    "color": 9664489
+  },
+  "source": {
+    "family": "linear",
+    "key": "glacier",
+    "placement": "line"
+  }
 }

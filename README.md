@@ -338,23 +338,29 @@ Watch the wind and leave the marked herd lane on the Steppe. Stand by a dark lam
 
 The **Sortie** tab shows the selected specialization portrait and the dungeon list. Open **Class Skills** for the active ultimate, or **Folio → Places** for encountered creature portraits. **Settings → Field Folio** can reveal all entries. See `assets/astra-runtime/README.md` for the source archive, web editions and packaging details.
 
-## ?????
+## 技能蒙太奇与资产编辑器
 
-?? `npm run dev` ??? [?????](http://localhost:5173/skill-timeline.html)????????????????????????????????????????????????????????????????????????????????????????
+运行 `npm run dev`，在终端所示地址打开 `/skill-timeline.html`。左侧资产树可按类型、名称或 ID 筛选，双击资产打开标签页。`Ctrl+Space` 打开内容抽屉。模块栏依次为对象、蒙太奇、触发器、特效、连招图、导入管理器和对象管理器（F5 至 F11）。对象管理器显示引用与被引用的资产。修改共享资产会影响所有引用；只改一次施放时，请编辑通知实例。
 
-??? Chrome ? Edge ????????????? `src/data/skill-axes`??? JSON ???????????????????????????????????????????????????????? JSON?
+### 编辑与试放
 
-## 技能、单位与特效对象
+1. 从「新建」选择空白蒙太奇、复制已有技能或选择示例。资产细节包含消耗、冷却、目标等默认值。双击字段或按 Enter 编辑，`Ctrl+D` 切换原始键名，右键可将覆盖值重置为默认值。
+2. 时间尺按每秒 60 帧显示，JSON 以秒保存。拖动片段边界会连带后续内容，按住 Alt 可只改边界。在片段面板先选起点再选后继，循环必须设置次数。可试放指定链或全部片段。
+3. 将动作拖到全身、上身或叠加槽，调整裁剪和混合。通知轨道的菱形是瞬时事件，横条是有开始、持续和结束的状态。`Commit` 是释放点，`Effects` 执行有序效果，`HitWindow` 检查接触，`Pulse` 按间隔结算。事件响应轨可把特效绑定到指定的命中、脉冲或弹体。时序行只读。
+4. F7 打开触发器，`Ctrl+B` 管理变量。按事件、条件、动作编辑，点击带下划线的参数选取值、变量或函数，拖动行改变顺序。通知类可以定义参数和开始、每帧、结束动作。连招图的转移条件使用相同表达式，可指定目标片段。每次执行限 256 步、8 层嵌套、每组 64 个单位；每次施放最多 32 个触发器、32 个变量、16 个命名计时器。默认计时器随施放结束而取消。
+5. `Ctrl+F9` 试放，逐帧拖动查看事件日志。示例 A「三连击」对比命中与落空，第二次命中才进入终结段。示例 B「蓄力重击」选择第 30 帧松开，再与持续按住比较。示例 C「加速引导」在中途加快脉冲，第三次脉冲前被打断退还一半冷却。
 
-打开 [对象编辑器](http://localhost:5173/skill-timeline.html)。特效卡片显示实际录制的动图和素材时长。右键卡片可编辑共享素材、加速、裁剪或收藏；右键时间轴片段可修改本次使用。重叠的动作可选择线性或平滑过渡。
+### 资产与兼容性
 
 在「单位」或「特效」页点击「载入守灵者示例」，可试用独立职业、毒灵、陨石雨、毒池、打断位移和组合粒子。切换回技能页可逐帧检查预警、命中和取消。永久召唤持续到本局结束、单位死亡或被遣散。
 
-使用本地目录保存模式时，编辑原有技能轴选择 `src/data/skill-axes`。新建技能、单位和特效保存时选择 `src/objects`；每个对象写入 `definitions` 下的独立 JSON，全部写入后更新 `library.ts` 索引。导出依赖包可把相关对象一起带到另一份工程。重新载入游戏并开一局即可使用已保存的对象。基础法术动图可用 `python scripts/reference-fx/build-thumbnails.py` 从原作对照录制重建，部件动图可在开发服务运行时执行 `node scripts/reference-fx/bake-part-thumbnails.mjs` 重建。
+`src/data/skill-axes` 中每个技能都是 `version: 2` 的原生蒙太奇。旧技能轴和对象包在载入时升级，编辑器只写出 v2 技能，项目和对象的外层版本不变。基础资产是父级；项目只记录覆盖项。导出依赖包可一起携带相关对象、通知类和战斗事件。`node --import tsx scripts/migrate-skill-axes.ts` 校验原生目录、升级遗留文件并维护索引，不替换已有 v2 技能，不把项目覆盖写回基础数据。
+
+验证：`node --import tsx --test tests/sim/montage-*.test.ts tests/data/montage-*.test.ts`。运行开发服务后，设置 `DR_EDITOR_URL` 为其本机 `http://127.0.0.1:端口/` 地址，再执行 `node scripts/check-montage-authoring.mjs`。该检查使用临时项目，不会改动工作项目。
 
 ## 网页整套配置与服务器
 
-运行 `npm run dev`，打开终端显示的 `/skill-timeline.html`。编辑器自动加载同一台服务器的项目。修改多个技能、单位或特效后，点击「保存整套配置」即可一起写入。服务器会校验引用和版本，然后原子替换 `src/objects/server-project.json`。重启后配置仍在，开发版游戏刷新并开始新一局即可读取。生产版通过 `npm run build` 将配置打入构建。
+「保存」只提交当前资产，其他标签的草稿仍会标为已修改。「全部保存」一起提交所有资产；新建互相引用的资产时请使用此项。服务器检查版本、字段和引用，再原子替换 `src/objects/server-project.json`。开发版刷新并开始新一局即可读取。生产版通过 `npm run build` 将配置打入构建。
 
 「服务器」面板可填写另一台运行此项目的服务器地址和访问密钥，再点「连接并加载」。若两人编辑了同一版本，后保存者会看到冲突提示，草稿仍可导出。使用「导出整套草稿」备份，通过页头「导入 JSON」恢复后可继续编辑并保存。
 
@@ -362,7 +368,7 @@ The **Sortie** tab shows the selected specialization portrait and the dungeon li
 
 ## 连招与技能逐帧回看
 
-在技能时间轴顶部打开「连招库」，按专精、敌人、技能名或 ID 搜索。选择「霜印 · 冰牢 · 碎霜」可试放五段霜系连招。编辑连招的启动条件、步骤和续招时限后，点击「应用到技能草稿」，再保存整套配置。每招的基础规则、表现片段及以它起手的连招都在对应的技能轴 JSON 中。战斗中玩家手动接招，当前可接的技能槽有青色底边。AI 在原有可用技能和 Boss 阶段牌组内优先选择后续招式。
+在「连招图」中按专精、敌人、技能名或 ID 搜索。编辑启动条件、步骤和续招时限后，点击「应用到技能草稿」，再保存。以该招起手的连招保存在蒙太奇的 `defaults.flows` 中。战斗中玩家手动接招，当前可接的技能槽有青色底边。AI 在原有可用技能和阶段牌组内优先选择后续招式。
 
 闪电链逐跳选敌，折射从同一个受击点分束，治疗链选择附近受伤友军。治疗波和光波按波前实际到达时间结算。高压预警区域会降低装饰层增益，精简特效设置收起次要余辉。
 

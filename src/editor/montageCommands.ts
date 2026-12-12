@@ -3,9 +3,9 @@ import {hitWindow} from '../montage/showcases';
 import type {VolumePrimitive} from '../core/hitVolume';
 import {battles} from '../objects/battleAssets';
 import {classCatalog} from '../montage/logic/classes';
-import {chooseAsset,command,dialogPage,type AssetEntry,type AssetRef} from '../timeline/contentBrowser';
+import {chooseAsset,dialogPage,type AssetEntry,type AssetRef} from '../timeline/contentBrowser';
 import {trackDialog} from '../timeline/trackDialog';
-import {frame,items,removeSection} from './montageEdits';
+import {items,removeSection} from './montageEdits';
 
 export type Operation=(m:SkillMontage)=>void;
 export interface Studio {

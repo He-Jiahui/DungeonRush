@@ -25,6 +25,7 @@
       <span class="spacer"></span><button id="projectServer">项目服务器</button>
       <input id="file" type="file" accept=".json,.zip" hidden />
       <button id="import" hidden>导入资产</button><button id="export" hidden>导出资产</button>
+      <button id="skillPack" hidden>导出依赖包</button>
     </div>
     <aside id="contentTree" aria-label="资产树">
       <h2>资产</h2><select aria-label="树类别"></select>
@@ -32,33 +33,6 @@
       <label><input type="checkbox"> 只看收藏</label><div role="tree"></div>
     </aside>
     <main>
-      <aside class="library">
-        <div class="heading">
-          <h2>技能库</h2>
-          <button id="newSkill">复制新建</button><button id="skillPack">导出依赖包</button>
-        </div>
-        <input id="find" type="search" placeholder="搜索技能名或 ID" aria-label="搜索技能" /><select
-          id="group"
-          aria-label="技能分类"
-        ></select
-        ><select id="skills" size="7" aria-label="技能列表"></select>
-        <div class="heading">
-          <h2>素材库</h2>
-          <label><input id="favorites" type="checkbox" /> 只看收藏</label>
-        </div>
-        <select id="kind" aria-label="素材类型">
-          <option value="fx">特效</option>
-          <option value="motion">角色动作</option>
-          <option value="battle">战斗效果</option></select
-        ><input id="searchAsset" type="search" placeholder="筛选素材" aria-label="筛选素材" />
-        <div id="assets"></div>
-        <nav id="assetPages" aria-label="素材分页">
-          <button id="assetPrev" type="button" aria-label="上一页素材">上一页</button>
-          <output id="assetPage" aria-live="polite"></output>
-          <button id="assetNext" type="button" aria-label="下一页素材">下一页</button>
-        </nav>
-        <div class="buttons"><button id="solo">试播</button><button id="add">＋ 加入时间轴</button></div>
-      </aside>
       <section class="stage">
         <div class="heading">
           <div>

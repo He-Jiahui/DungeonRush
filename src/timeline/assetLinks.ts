@@ -48,8 +48,15 @@ export function assetLinks(axes: SkillAxis[], units: UnitObject[], effects: FxOb
   }
   for (const a of axes) {
     const owner: AssetRef = { kind: 'skill', id: a.id };
-    for(const n of a.montage?.notifies??[])link(owner,'notify',n.class,'通知类',n.key);
-    for(const t of a.montage?.triggers??[])actions(owner,t.actions,t.id);
+    for(const n of a.montage?.notifies??[]){
+      link(owner,'notify',n.class,'通知类',n.key);
+      if(n.class.startsWith('battle.'))link(owner,'battle',n.class.slice(7),'战斗通知',n.key);
+    }
+    for(const c of a.montage?.curves??[])link(owner,'curve',a.id+'/'+c.id,'曲线','curve:'+c.id);
+    for(const t of a.montage?.triggers??[]){
+      for(const r of t.events)if(['pressed','released','cancelled'].includes(r.event))link(owner,'skill',r.key,'技能事件',t.id);
+      actions(owner,t.actions,t.id);
+    }
     for (const c of a.clips) link(owner, c.kind, c.asset, '片段', c.key);
     if (a.source) link(owner, 'fx', a.source.family + '/' + a.source.key, '完整法术', 'source');
     link(owner, 'motion', a.motion?.clip, '基础动作', 'base');

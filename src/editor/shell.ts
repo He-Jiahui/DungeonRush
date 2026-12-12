@@ -73,7 +73,7 @@ export function installModules(hooks:BrowserHooks) {
       command('导入 GLB',()=>{d.close();document.querySelector<HTMLInputElement>('#contentDrawer input[type=file]')!.click();}));
   };
   function history(redo:boolean) {
-    const prefix=({unit:'obj',fx:'obj',battle:'battle',gear:'gear',status:'status'} as Record<string,string>)[document.body.dataset.page!];
+    const prefix=({unit:'obj',fx:'obj',battle:'battle',gear:'gear',status:'status',notify:'notify'} as Record<string,string>)[document.body.dataset.page!];
     button(prefix ? prefix+(redo?'Redo':'Undo') : redo?'redo':'undo')?.click();
   }
   button('backEdit').onclick=()=>history(false); button('forwardEdit').onclick=()=>history(true);

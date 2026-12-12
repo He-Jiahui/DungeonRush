@@ -1,18 +1,266 @@
 {
-  "version": 1,
+  "version": 2,
   "id": "mage.bolt3",
-  "windup": 0.25,
-  "recovery": 0.4166666666666667,
-  "motion": {
-    "clip": "shan_l3",
-    "contact": 0.15586206896551724,
-    "windup": 15,
-    "recover": 25,
-    "link": 11,
-    "dodge": 5,
-    "buffer": 13
+  "defaults": {
+    "name": "Inkfire Lance",
+    "icon": "🔥",
+    "school": "fire",
+    "hudTags": [
+      "aoe_damage"
+    ],
+    "description": "Finisher: a burning lance out to 26 m that pierces 2 enemies for 50% power each. Restores 8 Ink.",
+    "cooldown": 0,
+    "gain": 8,
+    "feel": "medium",
+    "tags": [
+      "basic",
+      "ranged",
+      "finisher"
+    ],
+    "targeting": "direction",
+    "range": 26,
+    "flows": [
+      {
+        "owner": "mage.starscribe",
+        "name": "终结技窗口",
+        "trigger": "defend",
+        "steps": [
+          "mage.bolt3",
+          "mage.ult"
+        ],
+        "window": 6
+      }
+    ]
   },
-  "visual": {
+  "length": 0.6666666666666667,
+  "sections": [
+    {
+      "id": "windup",
+      "name": "起手",
+      "start": 0,
+      "tag": "windup",
+      "timeScale": "haste"
+    },
+    {
+      "id": "recovery",
+      "name": "收招",
+      "start": 0.25,
+      "tag": "recovery",
+      "timeScale": "weapon",
+      "seconds": 0.4166666666666667
+    }
+  ],
+  "slots": [
+    {
+      "id": "$weapon",
+      "name": "全身",
+      "slot": "full",
+      "segments": [
+        {
+          "key": "$prepare",
+          "asset": "shan_l3",
+          "at": 0,
+          "duration": 0.25,
+          "from": 0,
+          "to": 0.15586206896551724
+        },
+        {
+          "key": "$recover",
+          "asset": "shan_l3",
+          "at": 0.25,
+          "duration": 0.4166666666666667,
+          "from": 0.15586206896551724,
+          "to": 1
+        }
+      ]
+    }
+  ],
+  "tracks": [
+    {
+      "id": "$control",
+      "name": "释放与时序"
+    },
+    {
+      "id": "battle",
+      "name": "战斗效果"
+    },
+    {
+      "id": "fx",
+      "name": "特效"
+    }
+  ],
+  "notifies": [
+    {
+      "key": "$MoveScale",
+      "class": "MoveScale",
+      "at": 0,
+      "duration": 0.25,
+      "track": "$control",
+      "params": {
+        "scale": 0.5
+      }
+    },
+    {
+      "key": "$Telegraph",
+      "class": "Telegraph",
+      "at": 0,
+      "duration": 0.25,
+      "track": "$control",
+      "section": "windup"
+    },
+    {
+      "key": "$commit",
+      "track": "$control",
+      "class": "Commit",
+      "at": 0.25,
+      "section": "windup"
+    },
+    {
+      "key": "$release",
+      "track": "battle",
+      "class": "Effects",
+      "at": 0.25,
+      "section": "windup",
+      "payload": [
+        {
+          "key": "release-1",
+          "effect": {
+            "type": "projectile",
+            "speed": 40,
+            "range": 26,
+            "radius": 0.5,
+            "pierce": 1,
+            "visual": "fire_lance",
+            "onHit": [
+              {
+                "type": "damage",
+                "shape": {
+                  "kind": "target"
+                },
+                "amount": {
+                  "power": 0.5
+                },
+                "school": "fire",
+                "stagger": 12,
+                "feel": "medium"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "key": "$CancelWindow",
+      "class": "CancelWindow",
+      "at": 0.43333333333333335,
+      "duration": 0.2333333333333334,
+      "track": "$control",
+      "params": {
+        "by": "link",
+        "frames": 11
+      }
+    },
+    {
+      "key": "$CancelWindow_",
+      "class": "CancelWindow",
+      "at": 0.3333333333333333,
+      "duration": 0.3333333333333334,
+      "track": "$control",
+      "params": {
+        "by": "dodge",
+        "frames": 5
+      }
+    },
+    {
+      "key": "$InputBuffer",
+      "class": "InputBuffer",
+      "at": 0.45000000000000007,
+      "duration": 0.21666666666666667,
+      "track": "$control",
+      "params": {
+        "frames": 13
+      }
+    },
+    {
+      "key": "prepare",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0.0375,
+      "fx": {
+        "asset": "charge",
+        "anchor": "weapon",
+        "trim": 0,
+        "speed": 1,
+        "yaw": 0,
+        "scale": 0.4785,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.2125,
+      "params": {
+        "trigger": "start"
+      }
+    },
+    {
+      "key": "flight",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0,
+      "on": {
+        "event": "projectile"
+      },
+      "fx": {
+        "asset": "charge",
+        "anchor": "projectile",
+        "trim": 0,
+        "speed": 1,
+        "yaw": 0,
+        "scale": 0.605,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.6833,
+      "params": {
+        "trigger": "projectile"
+      }
+    },
+    {
+      "key": "contact",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0,
+      "on": {
+        "event": "hit"
+      },
+      "fx": {
+        "asset": "accent/fire",
+        "anchor": "target",
+        "trim": 0,
+        "speed": 2.6154,
+        "yaw": 0,
+        "scale": 1.0521,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.26,
+      "params": {
+        "trigger": "hit"
+      }
+    }
+  ],
+  "look": {
     "cast": "rune_circle",
     "release": "bolt_cast",
     "impact": "fire",
@@ -24,125 +272,5 @@
     "key": "fire",
     "placement": "line"
   },
-  "events": [
-    {
-      "key": "release-1",
-      "phase": "release",
-      "at": 0,
-      "effect": {
-        "type": "projectile",
-        "speed": 40,
-        "range": 26,
-        "radius": 0.5,
-        "pierce": 1,
-        "visual": "fire_lance",
-        "onHit": [
-          {
-            "type": "damage",
-            "shape": {
-              "kind": "target"
-            },
-            "amount": {
-              "power": 0.5
-            },
-            "school": "fire",
-            "stagger": 12,
-            "feel": "medium"
-          }
-        ]
-      }
-    }
-  ],
-  "clips": [
-    {
-      "key": "prepare",
-      "kind": "fx",
-      "asset": "charge",
-      "trigger": "start",
-      "anchor": "weapon",
-      "at": 0.0375,
-      "duration": 0.2125,
-      "trim": 0,
-      "speed": 1,
-      "yaw": 0,
-      "scale": 0.4785,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    },
-    {
-      "key": "flight",
-      "kind": "fx",
-      "asset": "charge",
-      "trigger": "projectile",
-      "anchor": "projectile",
-      "at": 0,
-      "duration": 0.6833,
-      "trim": 0,
-      "speed": 1,
-      "yaw": 0,
-      "scale": 0.605,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    },
-    {
-      "key": "contact",
-      "kind": "fx",
-      "asset": "accent/fire",
-      "trigger": "hit",
-      "anchor": "target",
-      "at": 0,
-      "duration": 0.26,
-      "trim": 0,
-      "speed": 2.6154,
-      "yaw": 0,
-      "scale": 1.0521,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    }
-  ],
-  "rules": {
-    "name": "Inkfire Lance",
-    "icon": "🔥",
-    "school": "fire",
-    "hudTags": [
-      "aoe_damage"
-    ],
-    "description": "Finisher: a burning lance out to 26 m that pierces 2 enemies for 50% power each. Restores 8 Ink.",
-    "cooldown": 0,
-    "gain": 8,
-    "moveMult": 0.5,
-    "feel": "medium",
-    "tags": [
-      "basic",
-      "ranged",
-      "finisher"
-    ]
-  },
-  "targeting": "direction",
-  "range": 26,
-  "flows": [
-    {
-      "owner": "mage.starscribe",
-      "name": "终结技窗口",
-      "trigger": "defend",
-      "steps": [
-        "mage.bolt3",
-        "mage.ult"
-      ],
-      "window": 6
-    }
-  ],
   "primaryHitOnly": true
 }

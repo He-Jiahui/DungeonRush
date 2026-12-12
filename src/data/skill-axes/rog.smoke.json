@@ -1,18 +1,256 @@
 {
-  "version": 1,
+  "version": 2,
   "id": "rog.smoke",
-  "windup": 0.13333333333333333,
-  "recovery": 0.21666666666666667,
-  "motion": {
-    "clip": "toss",
-    "contact": 0.56,
-    "windup": 8,
-    "recover": 13,
-    "link": 7,
-    "dodge": 2,
-    "buffer": 13
+  "defaults": {
+    "name": "Gutter Smoke",
+    "icon": "💨",
+    "school": "nature",
+    "hudTags": [
+      "crowd_control"
+    ],
+    "description": "Smash a smoke pot up to 10 m away: for 6 s, enemies inside the 4.5 m cloud are Choked (deal 20% less damage [×], move 25% slower) and Marked (primed, take 8% more damage).",
+    "cooldown": 16,
+    "feel": "small",
+    "tags": [
+      "aoe",
+      "ground",
+      "zone",
+      "primer",
+      "control"
+    ],
+    "targeting": "ground",
+    "range": 10,
+    "flows": [
+      {
+        "owner": "rogue.cutthroat",
+        "name": "暗巷烟幕 · 进攻",
+        "trigger": "attack",
+        "steps": [
+          "rog.smoke",
+          "rog.settle"
+        ],
+        "window": 4
+      }
+    ]
   },
-  "visual": {
+  "length": 0.35,
+  "sections": [
+    {
+      "id": "windup",
+      "name": "起手",
+      "start": 0,
+      "tag": "windup",
+      "timeScale": "haste"
+    },
+    {
+      "id": "recovery",
+      "name": "收招",
+      "start": 0.13333333333333333,
+      "tag": "recovery",
+      "timeScale": "weapon",
+      "seconds": 0.21666666666666667
+    }
+  ],
+  "slots": [
+    {
+      "id": "$weapon",
+      "name": "全身",
+      "slot": "full",
+      "segments": [
+        {
+          "key": "$prepare",
+          "asset": "toss",
+          "at": 0,
+          "duration": 0.13333333333333333,
+          "from": 0,
+          "to": 0.56
+        },
+        {
+          "key": "$recover",
+          "asset": "toss",
+          "at": 0.13333333333333333,
+          "duration": 0.21666666666666667,
+          "from": 0.56,
+          "to": 1
+        }
+      ]
+    }
+  ],
+  "tracks": [
+    {
+      "id": "$control",
+      "name": "释放与时序"
+    },
+    {
+      "id": "battle",
+      "name": "战斗效果"
+    },
+    {
+      "id": "fx",
+      "name": "特效"
+    }
+  ],
+  "notifies": [
+    {
+      "key": "$Telegraph",
+      "class": "Telegraph",
+      "at": 0,
+      "duration": 0.13333333333333333,
+      "track": "$control",
+      "section": "windup",
+      "telegraph": {
+        "kind": "circle",
+        "radius": 4.5,
+        "at": "aim"
+      }
+    },
+    {
+      "key": "$commit",
+      "track": "$control",
+      "class": "Commit",
+      "at": 0.13333333333333333,
+      "section": "windup"
+    },
+    {
+      "key": "$release",
+      "track": "battle",
+      "class": "Effects",
+      "at": 0.13333333333333333,
+      "section": "windup",
+      "payload": [
+        {
+          "key": "release-1",
+          "effect": {
+            "type": "zone",
+            "at": "aim",
+            "shape": {
+              "kind": "circle",
+              "radius": 4.5
+            },
+            "duration": 6,
+            "interval": 0.5,
+            "visual": "smoke",
+            "onTick": [
+              {
+                "type": "status",
+                "status": "st.rog.choked"
+              },
+              {
+                "type": "status",
+                "status": "st.marked"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "key": "$CancelWindow",
+      "class": "CancelWindow",
+      "at": 0.25,
+      "duration": 0.09999999999999998,
+      "track": "$control",
+      "params": {
+        "by": "link",
+        "frames": 7
+      }
+    },
+    {
+      "key": "$CancelWindow_",
+      "class": "CancelWindow",
+      "at": 0.16666666666666666,
+      "duration": 0.18333333333333332,
+      "track": "$control",
+      "params": {
+        "by": "dodge",
+        "frames": 2
+      }
+    },
+    {
+      "key": "$InputBuffer",
+      "class": "InputBuffer",
+      "at": 0.1333333333333333,
+      "duration": 0.21666666666666667,
+      "track": "$control",
+      "params": {
+        "frames": 13
+      }
+    },
+    {
+      "key": "prepare",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0,
+      "fx": {
+        "asset": "ring",
+        "anchor": "ground",
+        "trim": 0,
+        "speed": 1,
+        "yaw": 0,
+        "scale": 0.714,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.13333333333333333,
+      "params": {
+        "trigger": "start"
+      }
+    },
+    {
+      "key": "release",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0.13333333333333333,
+      "fx": {
+        "asset": "ring",
+        "anchor": "ground",
+        "trim": 0,
+        "speed": 1,
+        "yaw": 0,
+        "scale": 0.95,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.21666666666666667,
+      "params": {
+        "trigger": "release"
+      }
+    },
+    {
+      "key": "settle",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0.19333333333333333,
+      "fx": {
+        "asset": "accent/nature",
+        "anchor": "ground",
+        "trim": 0,
+        "speed": 1,
+        "yaw": 0,
+        "scale": 1.142,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "params": {
+        "trigger": "release",
+        "lifetime": 0.74,
+        "delay": 0
+      }
+    }
+  ],
+  "look": {
     "release": "vanish",
     "impact": "nature",
     "anim": "shoot",
@@ -22,129 +260,5 @@
     "family": "ext",
     "key": "portal",
     "placement": "ground"
-  },
-  "events": [
-    {
-      "key": "release-1",
-      "phase": "release",
-      "at": 0,
-      "effect": {
-        "type": "zone",
-        "at": "aim",
-        "shape": {
-          "kind": "circle",
-          "radius": 4.5
-        },
-        "duration": 6,
-        "interval": 0.5,
-        "visual": "smoke",
-        "onTick": [
-          {
-            "type": "status",
-            "status": "st.rog.choked"
-          },
-          {
-            "type": "status",
-            "status": "st.marked"
-          }
-        ]
-      }
-    }
-  ],
-  "clips": [
-    {
-      "key": "prepare",
-      "kind": "fx",
-      "asset": "ring",
-      "trigger": "start",
-      "anchor": "ground",
-      "at": 0,
-      "duration": 0.13333333333333333,
-      "trim": 0,
-      "speed": 1,
-      "yaw": 0,
-      "scale": 0.714,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    },
-    {
-      "key": "release",
-      "kind": "fx",
-      "asset": "ring",
-      "trigger": "release",
-      "anchor": "ground",
-      "at": 0,
-      "duration": 0.21666666666666667,
-      "trim": 0,
-      "speed": 1,
-      "yaw": 0,
-      "scale": 0.95,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    },
-    {
-      "key": "settle",
-      "kind": "fx",
-      "asset": "accent/nature",
-      "trigger": "release",
-      "anchor": "ground",
-      "at": 0.06,
-      "duration": 0.74,
-      "trim": 0,
-      "speed": 1,
-      "yaw": 0,
-      "scale": 1.142,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    }
-  ],
-  "rules": {
-    "name": "Gutter Smoke",
-    "icon": "💨",
-    "school": "nature",
-    "hudTags": [
-      "crowd_control"
-    ],
-    "description": "Smash a smoke pot up to 10 m away: for 6 s, enemies inside the 4.5 m cloud are Choked (deal 20% less damage [×], move 25% slower) and Marked (primed, take 8% more damage).",
-    "cooldown": 16,
-    "telegraph": {
-      "kind": "circle",
-      "radius": 4.5,
-      "at": "aim"
-    },
-    "feel": "small",
-    "tags": [
-      "aoe",
-      "ground",
-      "zone",
-      "primer",
-      "control"
-    ]
-  },
-  "targeting": "ground",
-  "range": 10,
-  "flows": [
-    {
-      "owner": "rogue.cutthroat",
-      "name": "暗巷烟幕 · 进攻",
-      "trigger": "attack",
-      "steps": [
-        "rog.smoke",
-        "rog.settle"
-      ],
-      "window": 4
-    }
-  ]
+  }
 }

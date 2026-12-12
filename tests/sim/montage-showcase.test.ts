@@ -7,7 +7,8 @@ import {activeProject} from '../../src/objects/project';
 import {upgradeEdge} from '../../src/timeline/flows';
 import {applyMontage} from '../../src/montage/compile';
 import {validateMontage} from '../../src/montage/validate';
-import type {SkillMontage} from '../../src/montage/model';
+import type {Notify,SkillMontage} from '../../src/montage/model';
+import {viewFx} from '../../src/montage/sampling';
 import {makeTestAbility} from '../../src/sim/testing';
 import {arena,member,dummy,ofType,resetContent,run} from './helpers';
 
@@ -33,6 +34,18 @@ test('showcase A: second contact alone gates the finisher',()=>{
     assert.deepEqual(events.filter(e=>e.type.startsWith('ability')).map(e=>e.type),['abilityStart','abilityRelease','abilityEnd']);
     assert.equal(actor.action,null);
   }
+});
+test('conditional FX use confirmed hits and cast-local state exactly once',()=>{
+  const m=showcaseA();
+  const cue:Notify={key:'clock',class:'Fx',track:'fx',at:.15,when:[{fn:'hit',args:['hit1']}],
+    fx:{asset:'ring',anchor:'caster',offset:[0,0,0],scale:1,speed:1,trim:0,yaw:0,blend:0}};
+  m.notifies.push(cue,{...cue,key:'bound',on:{event:'hit',source:'hit1'},at:0},
+    {...cue,key:'never',when:[false]});
+  const {world,events}=stage(m);run(world,2);
+  assert.deepEqual(ofType(events,'objectFx').map(e=>e.timelineKey),['$fx:bound','$fx:clock']);
+  assert.deepEqual(viewFx(m),{ruler:[],events:[]});
+  cue.when=[{fn:'lt',args:[{fn:'randomReal',args:[0,1]},.5]}];
+  assert.throws(()=>validateMontage(m),/随机/);
 });
 test('showcase B: release on second pass or hold to cap, preserving movement and potency',()=>{
   for(const early of [true,false]){
@@ -104,18 +117,20 @@ test('logic: seeded runs, class parameters, state callbacks and timer ownership'
     assert.deepEqual(a.slice(-2).map(e=>e.sound),['end','ring']);
   }finally{activeProject.notifyClasses=original;}
 });
-test('logic: a confirmed edge enters the specified section, bypassing its opening',()=>{
-  const m=showcaseA(),next=emptyMontage('follow','追击');
+test('logic: a confirmed edge enters the specified section and evaluates the following edge',()=>{
+  const m=showcaseA(),next=emptyMontage('follow','追击'),end=emptyMontage('end','收尾');
   next.sections.push({id:'late',start:.5,name:'追击'});
   next.notifies[0].at=.5;
-  m.defaults.flows=[{name:'追击',owner:'dps',trigger:'attack',steps:[m.id,next.id],window:2,edges:[
-    {...upgradeEdge({from:m.id,to:next.id,condition:'hit',input:'skill',minResource:0,priority:1,start:0,end:1,interrupt:true}),section:'late'}]}];
+  m.defaults.flows=[{name:'追击',owner:'dps',trigger:'attack',steps:[m.id,next.id,end.id],window:2,edges:[
+    {...upgradeEdge({from:m.id,to:next.id,condition:'hit',input:'skill',minResource:0,priority:1,start:0,end:1,interrupt:true}),section:'late'},
+    {from:next.id,to:end.id,when:[{fn:'sameText',args:[{fn:'section',args:[]},'late']}],input:'skill',minResource:0,priority:1,start:0,end:1,interrupt:true}]}];
   validateMontage(m);
-  const {world,events}=arena(),actor=member(world,'dps',[m,next].map(a=>applyMontage(makeTestAbility(a.id),a)),10,10,true);
+  const {world,events}=arena(),actor=member(world,'dps',[m,next,end].map(a=>applyMontage(makeTestAbility(a.id),a)),10,10,true);
   dummy(world,10,11.5);
   assert.ok(world.tryUseAbility(actor,m.id,{yaw:0}));
   assert.equal(world.tryUseAbility(actor,next.id),false);
   run(world,.2);assert.ok(world.tryUseAbility(actor,next.id));
   assert.equal(actor.action?.section,1);
-  assert.deepEqual(ofType(events,'abilityRelease').map(e=>e.abilityId),[m.id,next.id]);
+  run(world,.1);assert.ok(world.tryUseAbility(actor,end.id));
+  assert.deepEqual(ofType(events,'abilityRelease').map(e=>e.abilityId),[m.id,next.id,end.id]);
 });

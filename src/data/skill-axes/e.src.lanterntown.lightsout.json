@@ -1,106 +1,182 @@
 {
-  "version": 1,
+  "version": 2,
   "id": "e.src.lanterntown.lightsout",
-  "windup": 1.5,
-  "recovery": 0.6,
-  "visual": {
+  "defaults": {
+    "name": "Lights Out",
+    "description": "Interruptible. Allies within 8 m take 25% less damage for 5 s.",
+    "school": "shadow",
+    "feel": "medium",
+    "cooldown": 12,
+    "tags": [
+      "support",
+      "buff"
+    ],
+    "targeting": "ally",
+    "range": 14
+  },
+  "length": 2.1,
+  "sections": [
+    {
+      "id": "windup",
+      "name": "起手",
+      "start": 0,
+      "tag": "windup",
+      "timeScale": "haste"
+    },
+    {
+      "id": "recovery",
+      "name": "收招",
+      "start": 1.5,
+      "tag": "recovery",
+      "timeScale": "fixed",
+      "seconds": 0.6
+    }
+  ],
+  "slots": [],
+  "tracks": [
+    {
+      "id": "$control",
+      "name": "释放与时序"
+    },
+    {
+      "id": "battle",
+      "name": "战斗效果"
+    },
+    {
+      "id": "fx",
+      "name": "特效"
+    }
+  ],
+  "notifies": [
+    {
+      "key": "$Interruptible",
+      "class": "Interruptible",
+      "at": 0,
+      "duration": 1.5,
+      "track": "$control",
+      "params": {
+        "enabled": true
+      }
+    },
+    {
+      "key": "$Telegraph",
+      "class": "Telegraph",
+      "at": 0,
+      "duration": 1.5,
+      "track": "$control",
+      "section": "windup",
+      "telegraph": "none"
+    },
+    {
+      "key": "$commit",
+      "track": "$control",
+      "class": "Commit",
+      "at": 1.5,
+      "section": "windup"
+    },
+    {
+      "key": "$release",
+      "track": "battle",
+      "class": "Effects",
+      "at": 1.5,
+      "section": "windup",
+      "payload": [
+        {
+          "key": "release-1",
+          "effect": {
+            "type": "status",
+            "shape": {
+              "kind": "circle",
+              "radius": 8,
+              "at": "target"
+            },
+            "affects": "allies",
+            "status": "st.src.lanterntown.dark",
+            "duration": 5
+          }
+        }
+      ]
+    },
+    {
+      "key": "prepare",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0,
+      "fx": {
+        "asset": "charge",
+        "anchor": "weapon",
+        "trim": 0,
+        "speed": 1,
+        "yaw": 0,
+        "scale": 0.649,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 1.5,
+      "params": {
+        "trigger": "start"
+      }
+    },
+    {
+      "key": "release",
+      "class": "Fx",
+      "track": "fx",
+      "at": 1.5,
+      "fx": {
+        "asset": "ring",
+        "anchor": "target",
+        "trim": 0,
+        "speed": 1,
+        "yaw": 0,
+        "scale": 0.65,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.38,
+      "params": {
+        "trigger": "release"
+      }
+    },
+    {
+      "key": "settle",
+      "class": "Fx",
+      "track": "fx",
+      "at": 1.56,
+      "fx": {
+        "asset": "accent/shadow",
+        "anchor": "target",
+        "trim": 0,
+        "speed": 1,
+        "yaw": 0,
+        "scale": 1.027,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "params": {
+        "trigger": "release",
+        "lifetime": 0.69,
+        "delay": 0
+      }
+    }
+  ],
+  "look": {
     "impact": "shadow",
     "color": 16757575,
     "cast": "charge_glow",
     "release": "buff_aura",
     "anim": "cast_up"
   },
-  "source": null,
-  "events": [
-    {
-      "key": "release-1",
-      "phase": "release",
-      "at": 0,
-      "effect": {
-        "type": "status",
-        "shape": {
-          "kind": "circle",
-          "radius": 8,
-          "at": "target"
-        },
-        "affects": "allies",
-        "status": "st.src.lanterntown.dark",
-        "duration": 5
-      }
-    }
-  ],
-  "clips": [
-    {
-      "key": "prepare",
-      "kind": "fx",
-      "asset": "charge",
-      "trigger": "start",
-      "anchor": "weapon",
-      "at": 0,
-      "duration": 1.5,
-      "trim": 0,
-      "speed": 1,
-      "yaw": 0,
-      "scale": 0.649,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    },
-    {
-      "key": "release",
-      "kind": "fx",
-      "asset": "ring",
-      "trigger": "release",
-      "anchor": "target",
-      "at": 0,
-      "duration": 0.38,
-      "trim": 0,
-      "speed": 1,
-      "yaw": 0,
-      "scale": 0.65,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    },
-    {
-      "key": "settle",
-      "kind": "fx",
-      "asset": "accent/shadow",
-      "trigger": "release",
-      "anchor": "target",
-      "at": 0.06,
-      "duration": 0.69,
-      "trim": 0,
-      "speed": 1,
-      "yaw": 0,
-      "scale": 1.027,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    }
-  ],
-  "rules": {
-    "name": "Lights Out",
-    "description": "Interruptible. Allies within 8 m take 25% less damage for 5 s.",
-    "school": "shadow",
-    "feel": "medium",
-    "cooldown": 12,
-    "telegraph": "none",
-    "interruptible": true,
-    "tags": [
-      "support",
-      "buff"
-    ]
-  },
-  "targeting": "ally",
-  "range": 14
+  "source": null
 }

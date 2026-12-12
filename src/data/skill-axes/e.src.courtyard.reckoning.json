@@ -1,137 +1,216 @@
 {
-  "version": 1,
+  "version": 2,
   "id": "e.src.courtyard.reckoning",
-  "windup": 2.25,
-  "recovery": 0.8,
-  "visual": {
+  "defaults": {
+    "name": "Shield Cadence",
+    "description": "Interrupt the pulse or shield the party. A marked member takes a second hit.",
+    "school": "physical",
+    "feel": "medium",
+    "cooldown": 13,
+    "tags": [
+      "ranged",
+      "aoe"
+    ],
+    "targeting": "none",
+    "range": 24,
+    "flows": [
+      {
+        "owner": "mob.src.courtyard.weaponsmaster",
+        "name": "盾阵擂鼓 · 单招周期",
+        "trigger": "attack",
+        "steps": [
+          "e.src.courtyard.reckoning"
+        ],
+        "window": 6
+      }
+    ]
+  },
+  "length": 3.05,
+  "sections": [
+    {
+      "id": "windup",
+      "name": "起手",
+      "start": 0,
+      "tag": "windup",
+      "timeScale": "haste",
+      "minSeconds": 2.25
+    },
+    {
+      "id": "recovery",
+      "name": "收招",
+      "start": 2.25,
+      "tag": "recovery",
+      "timeScale": "fixed",
+      "seconds": 0.8
+    }
+  ],
+  "slots": [],
+  "tracks": [
+    {
+      "id": "$control",
+      "name": "释放与时序"
+    },
+    {
+      "id": "battle",
+      "name": "战斗效果"
+    },
+    {
+      "id": "fx",
+      "name": "特效"
+    }
+  ],
+  "notifies": [
+    {
+      "key": "$Interruptible",
+      "class": "Interruptible",
+      "at": 0,
+      "duration": 2.25,
+      "track": "$control",
+      "params": {
+        "enabled": true
+      }
+    },
+    {
+      "key": "$Telegraph",
+      "class": "Telegraph",
+      "at": 0,
+      "duration": 2.25,
+      "track": "$control",
+      "section": "windup",
+      "telegraph": "none"
+    },
+    {
+      "key": "$commit",
+      "track": "$control",
+      "class": "Commit",
+      "at": 2.25,
+      "section": "windup"
+    },
+    {
+      "key": "$release",
+      "track": "battle",
+      "class": "Effects",
+      "at": 2.25,
+      "section": "windup",
+      "payload": [
+        {
+          "key": "release-1",
+          "effect": {
+            "type": "damage",
+            "shape": {
+              "kind": "target"
+            },
+            "amount": {
+              "power": 1.65
+            },
+            "school": "physical",
+            "unavoidable": "party",
+            "onHit": [
+              {
+                "type": "withStacks",
+                "status": "st.src.courtyard.exposed",
+                "minimum": 1,
+                "consume": "before",
+                "effects": [
+                  {
+                    "type": "damage",
+                    "shape": {
+                      "kind": "target"
+                    },
+                    "amount": {
+                      "power": 1.8
+                    },
+                    "school": "physical"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "key": "prepare",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0,
+      "fx": {
+        "asset": "charge",
+        "anchor": "weapon",
+        "trim": 0,
+        "speed": 1,
+        "yaw": 0,
+        "scale": 0.689,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 2.25,
+      "params": {
+        "trigger": "start"
+      }
+    },
+    {
+      "key": "release",
+      "class": "Fx",
+      "track": "fx",
+      "at": 2.25,
+      "fx": {
+        "asset": "charge",
+        "anchor": "caster",
+        "trim": 0,
+        "speed": 1,
+        "yaw": 0,
+        "scale": 0.65,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.38,
+      "params": {
+        "trigger": "release"
+      }
+    },
+    {
+      "key": "contact",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0,
+      "on": {
+        "event": "hit"
+      },
+      "fx": {
+        "asset": "accent/physical",
+        "anchor": "target",
+        "trim": 0,
+        "speed": 1,
+        "yaw": 0,
+        "scale": 1.196,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.41,
+      "params": {
+        "trigger": "hit"
+      }
+    }
+  ],
+  "look": {
     "impact": "spark",
     "color": 14733216,
     "cast": "charge_glow",
     "release": "nova",
     "anim": "cast_up"
   },
-  "source": null,
-  "events": [
-    {
-      "key": "release-1",
-      "phase": "release",
-      "at": 0,
-      "effect": {
-        "type": "damage",
-        "shape": {
-          "kind": "target"
-        },
-        "amount": {
-          "power": 1.65
-        },
-        "school": "physical",
-        "unavoidable": "party",
-        "onHit": [
-          {
-            "type": "withStacks",
-            "status": "st.src.courtyard.exposed",
-            "minimum": 1,
-            "consume": "before",
-            "effects": [
-              {
-                "type": "damage",
-                "shape": {
-                  "kind": "target"
-                },
-                "amount": {
-                  "power": 1.8
-                },
-                "school": "physical"
-              }
-            ]
-          }
-        ]
-      }
-    }
-  ],
-  "clips": [
-    {
-      "key": "prepare",
-      "kind": "fx",
-      "asset": "charge",
-      "trigger": "start",
-      "anchor": "weapon",
-      "at": 0,
-      "duration": 2.25,
-      "trim": 0,
-      "speed": 1,
-      "yaw": 0,
-      "scale": 0.689,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    },
-    {
-      "key": "release",
-      "kind": "fx",
-      "asset": "charge",
-      "trigger": "release",
-      "anchor": "caster",
-      "at": 0,
-      "duration": 0.38,
-      "trim": 0,
-      "speed": 1,
-      "yaw": 0,
-      "scale": 0.65,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    },
-    {
-      "key": "contact",
-      "kind": "fx",
-      "asset": "accent/physical",
-      "trigger": "hit",
-      "anchor": "target",
-      "at": 0,
-      "duration": 0.41,
-      "trim": 0,
-      "speed": 1,
-      "yaw": 0,
-      "scale": 1.196,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    }
-  ],
-  "rules": {
-    "name": "Shield Cadence",
-    "description": "Interrupt the pulse or shield the party. A marked member takes a second hit.",
-    "school": "physical",
-    "feel": "medium",
-    "cooldown": 13,
-    "telegraph": "none",
-    "interruptible": true,
-    "tags": [
-      "ranged",
-      "aoe"
-    ]
-  },
-  "targeting": "none",
-  "range": 24,
-  "flows": [
-    {
-      "owner": "mob.src.courtyard.weaponsmaster",
-      "name": "盾阵擂鼓 · 单招周期",
-      "trigger": "attack",
-      "steps": [
-        "e.src.courtyard.reckoning"
-      ],
-      "window": 6
-    }
-  ]
+  "source": null
 }

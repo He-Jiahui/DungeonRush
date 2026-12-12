@@ -1,91 +1,7 @@
 {
-  "version": 1,
+  "version": 2,
   "id": "boss.eclipsed.procession",
-  "windup": 1,
-  "recovery": 0.8,
-  "visual": {
-    "cast": "charge_glow",
-    "release": "roar",
-    "anim": "cast_up",
-    "color": 10483199
-  },
-  "source": null,
-  "events": [
-    {
-      "key": "release-1",
-      "phase": "release",
-      "at": 0,
-      "effect": {
-        "type": "hazardPattern",
-        "pattern": {
-          "kind": "marchingBands",
-          "hazard": "boss.eclipsed.procession.band",
-          "interval": 0.7
-        }
-      }
-    }
-  ],
-  "clips": [
-    {
-      "key": "prepare",
-      "kind": "fx",
-      "asset": "charge",
-      "trigger": "start",
-      "anchor": "weapon",
-      "at": 0,
-      "duration": 1,
-      "trim": 0,
-      "speed": 1,
-      "yaw": 0,
-      "scale": 0.609,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    },
-    {
-      "key": "release",
-      "kind": "fx",
-      "asset": "charge",
-      "trigger": "release",
-      "anchor": "caster",
-      "at": 0,
-      "duration": 0.38,
-      "trim": 0,
-      "speed": 1,
-      "yaw": 0,
-      "scale": 0.65,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    },
-    {
-      "key": "settle",
-      "kind": "fx",
-      "asset": "accent/arcane",
-      "trigger": "release",
-      "anchor": "caster",
-      "at": 0.06,
-      "duration": 0.58,
-      "trim": 0,
-      "speed": 1,
-      "yaw": 0,
-      "scale": 0.933,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    }
-  ],
-  "rules": {
-    "telegraph": "none",
+  "defaults": {
     "name": "Moonbeam Procession",
     "description": "A beam of moonlight crosses the nave band by band, each 3.2 m band shown 1.2 s before it burns for 120 arcane. It does not stop: step back through it once the band in front of you has passed.",
     "icon": "☄",
@@ -97,22 +13,172 @@
     ],
     "feel": "medium",
     "sfx": "boss_wave",
-    "cooldown": 18
+    "cooldown": 18,
+    "targeting": "none",
+    "range": 40,
+    "flows": [
+      {
+        "owner": "boss.eclipsed",
+        "name": "阶段 1 · 月光巡行",
+        "trigger": "attack",
+        "steps": [
+          "boss.eclipsed.procession",
+          "boss.eclipsed.litany",
+          "mech.005"
+        ],
+        "window": 7,
+        "phase": 1
+      }
+    ]
   },
-  "targeting": "none",
-  "range": 40,
-  "flows": [
+  "length": 1.8,
+  "sections": [
     {
-      "owner": "boss.eclipsed",
-      "name": "阶段 1 · 月光巡行",
-      "trigger": "attack",
-      "steps": [
-        "boss.eclipsed.procession",
-        "boss.eclipsed.litany",
-        "mech.005"
-      ],
-      "window": 7,
-      "phase": 1
+      "id": "windup",
+      "name": "起手",
+      "start": 0,
+      "tag": "windup",
+      "timeScale": "haste"
+    },
+    {
+      "id": "recovery",
+      "name": "收招",
+      "start": 1,
+      "tag": "recovery",
+      "timeScale": "fixed",
+      "seconds": 0.8
     }
-  ]
+  ],
+  "slots": [],
+  "tracks": [
+    {
+      "id": "$control",
+      "name": "释放与时序"
+    },
+    {
+      "id": "battle",
+      "name": "战斗效果"
+    },
+    {
+      "id": "fx",
+      "name": "特效"
+    }
+  ],
+  "notifies": [
+    {
+      "key": "$Telegraph",
+      "class": "Telegraph",
+      "at": 0,
+      "duration": 1,
+      "track": "$control",
+      "section": "windup",
+      "telegraph": "none"
+    },
+    {
+      "key": "$commit",
+      "track": "$control",
+      "class": "Commit",
+      "at": 1,
+      "section": "windup"
+    },
+    {
+      "key": "$release",
+      "track": "battle",
+      "class": "Effects",
+      "at": 1,
+      "section": "windup",
+      "payload": [
+        {
+          "key": "release-1",
+          "effect": {
+            "type": "hazardPattern",
+            "pattern": {
+              "kind": "marchingBands",
+              "hazard": "boss.eclipsed.procession.band",
+              "interval": 0.7
+            }
+          }
+        }
+      ]
+    },
+    {
+      "key": "prepare",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0,
+      "fx": {
+        "asset": "charge",
+        "anchor": "weapon",
+        "trim": 0,
+        "speed": 1,
+        "yaw": 0,
+        "scale": 0.609,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 1,
+      "params": {
+        "trigger": "start"
+      }
+    },
+    {
+      "key": "release",
+      "class": "Fx",
+      "track": "fx",
+      "at": 1,
+      "fx": {
+        "asset": "charge",
+        "anchor": "caster",
+        "trim": 0,
+        "speed": 1,
+        "yaw": 0,
+        "scale": 0.65,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.38,
+      "params": {
+        "trigger": "release"
+      }
+    },
+    {
+      "key": "settle",
+      "class": "Fx",
+      "track": "fx",
+      "at": 1.06,
+      "fx": {
+        "asset": "accent/arcane",
+        "anchor": "caster",
+        "trim": 0,
+        "speed": 1,
+        "yaw": 0,
+        "scale": 0.933,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.58,
+      "params": {
+        "trigger": "release"
+      }
+    }
+  ],
+  "look": {
+    "cast": "charge_glow",
+    "release": "roar",
+    "anim": "cast_up",
+    "color": 10483199
+  },
+  "source": null
 }

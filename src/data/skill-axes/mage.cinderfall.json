@@ -1,18 +1,310 @@
 {
-  "version": 1,
+  "version": 2,
   "id": "mage.cinderfall",
-  "windup": 0.35,
-  "recovery": 0.3333333333333333,
-  "motion": {
-    "clip": "shan_h1",
-    "contact": 0.19826589595375724,
-    "windup": 21,
-    "recover": 20,
-    "link": 9,
-    "dodge": 4,
-    "buffer": 16
+  "defaults": {
+    "name": "Cinderfall",
+    "icon": "☄️",
+    "school": "fire",
+    "hudTags": [
+      "aoe_damage"
+    ],
+    "description": "Mark a 5 m star-rune up to 22 m away; 1.5 s later a burning star lands on it for 200% power, shattering Chilled enemies for another 100% power and Igniting everything it hits (primed). Costs 35 Ink.",
+    "cooldown": 16,
+    "cost": 35,
+    "feel": "large",
+    "tags": [
+      "ranged",
+      "aoe",
+      "ground",
+      "delayed",
+      "primer",
+      "detonator"
+    ],
+    "targeting": "ground",
+    "range": 22
   },
-  "visual": {
+  "length": 0.6833333333333333,
+  "sections": [
+    {
+      "id": "windup",
+      "name": "起手",
+      "start": 0,
+      "tag": "windup",
+      "timeScale": "haste"
+    },
+    {
+      "id": "recovery",
+      "name": "收招",
+      "start": 0.35,
+      "tag": "recovery",
+      "timeScale": "weapon",
+      "seconds": 0.3333333333333333
+    }
+  ],
+  "slots": [
+    {
+      "id": "$weapon",
+      "name": "全身",
+      "slot": "full",
+      "segments": [
+        {
+          "key": "$prepare",
+          "asset": "shan_h1",
+          "at": 0,
+          "duration": 0.35,
+          "from": 0,
+          "to": 0.19826589595375724
+        },
+        {
+          "key": "$recover",
+          "asset": "shan_h1",
+          "at": 0.35,
+          "duration": 0.3333333333333333,
+          "from": 0.19826589595375724,
+          "to": 1
+        }
+      ]
+    }
+  ],
+  "tracks": [
+    {
+      "id": "$control",
+      "name": "释放与时序"
+    },
+    {
+      "id": "battle",
+      "name": "战斗效果"
+    },
+    {
+      "id": "fx",
+      "name": "特效"
+    }
+  ],
+  "notifies": [
+    {
+      "key": "$Telegraph",
+      "class": "Telegraph",
+      "at": 0,
+      "duration": 0.35,
+      "track": "$control",
+      "section": "windup",
+      "telegraph": {
+        "kind": "circle",
+        "radius": 5,
+        "at": "aim"
+      }
+    },
+    {
+      "key": "$commit",
+      "track": "$control",
+      "class": "Commit",
+      "at": 0.35,
+      "section": "windup"
+    },
+    {
+      "key": "$release",
+      "track": "battle",
+      "class": "Effects",
+      "at": 0.35,
+      "section": "windup",
+      "payload": [
+        {
+          "key": "release-1",
+          "effect": {
+            "type": "zone",
+            "at": "aim",
+            "shape": {
+              "kind": "circle",
+              "radius": 5
+            },
+            "delay": 1.5,
+            "duration": 0,
+            "visual": "star_rune",
+            "onTick": [
+              {
+                "type": "detonate",
+                "shape": {
+                  "kind": "target"
+                },
+                "primers": [
+                  "chill"
+                ],
+                "bonus": [
+                  {
+                    "type": "damage",
+                    "shape": {
+                      "kind": "target"
+                    },
+                    "amount": {
+                      "power": 1
+                    },
+                    "school": "frost",
+                    "stagger": 20,
+                    "feel": "large"
+                  }
+                ]
+              },
+              {
+                "type": "damage",
+                "shape": {
+                  "kind": "target"
+                },
+                "amount": {
+                  "power": 2
+                },
+                "school": "fire",
+                "stagger": 40,
+                "knockback": 1,
+                "feel": "large"
+              },
+              {
+                "type": "status",
+                "shape": {
+                  "kind": "target"
+                },
+                "status": "st.ignited"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "key": "$CancelWindow",
+      "class": "CancelWindow",
+      "at": 0.5,
+      "duration": 0.18333333333333335,
+      "track": "$control",
+      "params": {
+        "by": "link",
+        "frames": 9
+      }
+    },
+    {
+      "key": "$CancelWindow_",
+      "class": "CancelWindow",
+      "at": 0.41666666666666663,
+      "duration": 0.2666666666666667,
+      "track": "$control",
+      "params": {
+        "by": "dodge",
+        "frames": 4
+      }
+    },
+    {
+      "key": "$InputBuffer",
+      "class": "InputBuffer",
+      "at": 0.4166666666666667,
+      "duration": 0.26666666666666666,
+      "track": "$control",
+      "params": {
+        "frames": 16
+      }
+    },
+    {
+      "key": "prepare",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0,
+      "fx": {
+        "asset": "ring",
+        "anchor": "ground",
+        "trim": 0,
+        "speed": 1,
+        "yaw": 0,
+        "scale": 0.737,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.35,
+      "params": {
+        "trigger": "start"
+      }
+    },
+    {
+      "key": "release",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0.35,
+      "fx": {
+        "asset": "ring",
+        "anchor": "ground",
+        "trim": 0,
+        "speed": 1,
+        "yaw": 0,
+        "scale": 0.95,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.3333333333333333,
+      "params": {
+        "trigger": "release"
+      }
+    },
+    {
+      "key": "contact",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0,
+      "on": {
+        "event": "hit"
+      },
+      "fx": {
+        "asset": "accent/frost",
+        "anchor": "target",
+        "trim": 0,
+        "speed": 1,
+        "yaw": 0,
+        "scale": 1.257,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.662,
+      "params": {
+        "trigger": "hit"
+      }
+    },
+    {
+      "key": "afterglow",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0.1,
+      "on": {
+        "event": "hit"
+      },
+      "fx": {
+        "asset": "ring",
+        "anchor": "target",
+        "trim": 0,
+        "speed": 1,
+        "yaw": 0,
+        "scale": 1.634,
+        "offset": [
+          0,
+          -0.5,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.3,
+      "params": {
+        "trigger": "hit"
+      }
+    }
+  ],
+  "look": {
     "cast": "rune_circle",
     "release": "meteor",
     "impact": "fire",
@@ -23,173 +315,5 @@
     "family": "linear",
     "key": "meteor",
     "placement": "ground"
-  },
-  "events": [
-    {
-      "key": "release-1",
-      "phase": "release",
-      "at": 0,
-      "effect": {
-        "type": "zone",
-        "at": "aim",
-        "shape": {
-          "kind": "circle",
-          "radius": 5
-        },
-        "delay": 1.5,
-        "duration": 0,
-        "visual": "star_rune",
-        "onTick": [
-          {
-            "type": "detonate",
-            "shape": {
-              "kind": "target"
-            },
-            "primers": [
-              "chill"
-            ],
-            "bonus": [
-              {
-                "type": "damage",
-                "shape": {
-                  "kind": "target"
-                },
-                "amount": {
-                  "power": 1
-                },
-                "school": "frost",
-                "stagger": 20,
-                "feel": "large"
-              }
-            ]
-          },
-          {
-            "type": "damage",
-            "shape": {
-              "kind": "target"
-            },
-            "amount": {
-              "power": 2
-            },
-            "school": "fire",
-            "stagger": 40,
-            "knockback": 1,
-            "feel": "large"
-          },
-          {
-            "type": "status",
-            "shape": {
-              "kind": "target"
-            },
-            "status": "st.ignited"
-          }
-        ]
-      }
-    }
-  ],
-  "clips": [
-    {
-      "key": "prepare",
-      "kind": "fx",
-      "asset": "ring",
-      "trigger": "start",
-      "anchor": "ground",
-      "at": 0,
-      "duration": 0.35,
-      "trim": 0,
-      "speed": 1,
-      "yaw": 0,
-      "scale": 0.737,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    },
-    {
-      "key": "release",
-      "kind": "fx",
-      "asset": "ring",
-      "trigger": "release",
-      "anchor": "ground",
-      "at": 0,
-      "duration": 0.3333333333333333,
-      "trim": 0,
-      "speed": 1,
-      "yaw": 0,
-      "scale": 0.95,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    },
-    {
-      "key": "contact",
-      "kind": "fx",
-      "asset": "accent/frost",
-      "trigger": "hit",
-      "anchor": "target",
-      "at": 0,
-      "duration": 0.662,
-      "trim": 0,
-      "speed": 1,
-      "yaw": 0,
-      "scale": 1.257,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    },
-    {
-      "key": "afterglow",
-      "kind": "fx",
-      "asset": "ring",
-      "trigger": "hit",
-      "anchor": "target",
-      "at": 0.1,
-      "duration": 0.3,
-      "trim": 0,
-      "speed": 1,
-      "yaw": 0,
-      "scale": 1.634,
-      "offset": [
-        0,
-        -0.5,
-        0
-      ],
-      "blend": 0
-    }
-  ],
-  "rules": {
-    "name": "Cinderfall",
-    "icon": "☄️",
-    "school": "fire",
-    "hudTags": [
-      "aoe_damage"
-    ],
-    "description": "Mark a 5 m star-rune up to 22 m away; 1.5 s later a burning star lands on it for 200% power, shattering Chilled enemies for another 100% power and Igniting everything it hits (primed). Costs 35 Ink.",
-    "cooldown": 16,
-    "cost": 35,
-    "telegraph": {
-      "kind": "circle",
-      "radius": 5,
-      "at": "aim"
-    },
-    "feel": "large",
-    "tags": [
-      "ranged",
-      "aoe",
-      "ground",
-      "delayed",
-      "primer",
-      "detonator"
-    ]
-  },
-  "targeting": "ground",
-  "range": 22
+  }
 }

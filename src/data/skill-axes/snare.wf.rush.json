@@ -1,139 +1,7 @@
 {
-  "version": 1,
+  "version": 2,
   "id": "snare.wf.rush",
-  "windup": 0,
-  "recovery": 0.25,
-  "motion": {
-    "clip": "bow",
-    "contact": 0.45,
-    "windup": 0,
-    "recover": 15,
-    "link": 8,
-    "dodge": 2,
-    "buffer": 13
-  },
-  "visual": {
-    "release": "arrow_loose",
-    "impact": "spark",
-    "color": 12416839
-  },
-  "source": {
-    "family": "hand",
-    "key": "shard",
-    "placement": "target"
-  },
-  "events": [
-    {
-      "key": "release-1",
-      "phase": "release",
-      "at": 0,
-      "effect": {
-        "type": "dash",
-        "distance": 12,
-        "direction": "toTarget",
-        "through": true,
-        "iframes": false,
-        "duration": 0.18,
-        "onArrive": [
-          {
-            "type": "withStacks",
-            "status": "st.snare.toxin",
-            "effects": [
-              {
-                "type": "damage",
-                "shape": {
-                  "kind": "target"
-                },
-                "amount": {
-                  "power": 1.2
-                },
-                "stackPower": {
-                  "perStack": 0.24
-                }
-              },
-              {
-                "type": "detonate",
-                "shape": {
-                  "kind": "target"
-                },
-                "refund": 0,
-                "bonus": [
-                  {
-                    "type": "damage",
-                    "shape": {
-                      "kind": "target"
-                    },
-                    "amount": {
-                      "power": 0.9
-                    }
-                  }
-                ]
-              },
-              {
-                "type": "dash",
-                "distance": 4,
-                "direction": "back",
-                "through": true,
-                "iframes": false,
-                "duration": 0.18
-              }
-            ],
-            "otherwise": [
-              {
-                "type": "dash",
-                "distance": 4,
-                "direction": "back",
-                "through": true,
-                "iframes": false,
-                "duration": 0.18
-              }
-            ]
-          }
-        ]
-      }
-    }
-  ],
-  "clips": [
-    {
-      "key": "release",
-      "kind": "fx",
-      "asset": "charge",
-      "trigger": "release",
-      "anchor": "caster",
-      "at": 0,
-      "duration": 0.17,
-      "trim": 0,
-      "speed": 1,
-      "yaw": 0,
-      "scale": 0.65,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    },
-    {
-      "key": "contact",
-      "kind": "fx",
-      "asset": "accent/physical",
-      "trigger": "hit",
-      "anchor": "target",
-      "at": 0,
-      "duration": 0.27,
-      "trim": 0,
-      "speed": 1.5185,
-      "yaw": 0,
-      "scale": 1.3718,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    }
-  ],
-  "rules": {
+  "defaults": {
     "name": "Hatchet Rush",
     "description": "Dash 12 m. Close in, chop harder for each Toxin stack, then spring back. Costs 25 Tension.",
     "school": "physical",
@@ -149,8 +17,243 @@
     "tags": [
       "heavy",
       "mobility"
-    ]
+    ],
+    "targeting": "enemy",
+    "range": 12
   },
-  "targeting": "enemy",
-  "range": 12
+  "length": 0.25,
+  "sections": [
+    {
+      "id": "windup",
+      "name": "起手",
+      "start": 0,
+      "tag": "windup",
+      "timeScale": "haste"
+    },
+    {
+      "id": "recovery",
+      "name": "收招",
+      "start": 0,
+      "tag": "recovery",
+      "timeScale": "weapon",
+      "seconds": 0.25
+    }
+  ],
+  "slots": [
+    {
+      "id": "$weapon",
+      "name": "全身",
+      "slot": "full",
+      "segments": [
+        {
+          "key": "$prepare",
+          "asset": "bow",
+          "at": 0,
+          "duration": 0,
+          "from": 0,
+          "to": 0.45
+        },
+        {
+          "key": "$recover",
+          "asset": "bow",
+          "at": 0,
+          "duration": 0.25,
+          "from": 0.45,
+          "to": 1
+        }
+      ]
+    }
+  ],
+  "tracks": [
+    {
+      "id": "$control",
+      "name": "释放与时序"
+    },
+    {
+      "id": "battle",
+      "name": "战斗效果"
+    },
+    {
+      "id": "fx",
+      "name": "特效"
+    }
+  ],
+  "notifies": [
+    {
+      "key": "$commit",
+      "track": "$control",
+      "class": "Commit",
+      "at": 0,
+      "section": "windup"
+    },
+    {
+      "key": "$release",
+      "track": "battle",
+      "class": "Effects",
+      "at": 0,
+      "section": "windup",
+      "payload": [
+        {
+          "key": "release-1",
+          "effect": {
+            "type": "dash",
+            "distance": 12,
+            "direction": "toTarget",
+            "through": true,
+            "iframes": false,
+            "duration": 0.18,
+            "onArrive": [
+              {
+                "type": "withStacks",
+                "status": "st.snare.toxin",
+                "effects": [
+                  {
+                    "type": "damage",
+                    "shape": {
+                      "kind": "target"
+                    },
+                    "amount": {
+                      "power": 1.2
+                    },
+                    "stackPower": {
+                      "perStack": 0.24
+                    }
+                  },
+                  {
+                    "type": "detonate",
+                    "shape": {
+                      "kind": "target"
+                    },
+                    "refund": 0,
+                    "bonus": [
+                      {
+                        "type": "damage",
+                        "shape": {
+                          "kind": "target"
+                        },
+                        "amount": {
+                          "power": 0.9
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "type": "dash",
+                    "distance": 4,
+                    "direction": "back",
+                    "through": true,
+                    "iframes": false,
+                    "duration": 0.18
+                  }
+                ],
+                "otherwise": [
+                  {
+                    "type": "dash",
+                    "distance": 4,
+                    "direction": "back",
+                    "through": true,
+                    "iframes": false,
+                    "duration": 0.18
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "key": "$CancelWindow",
+      "class": "CancelWindow",
+      "at": 0.13333333333333333,
+      "duration": 0.11666666666666667,
+      "track": "$control",
+      "params": {
+        "by": "link",
+        "frames": 8
+      }
+    },
+    {
+      "key": "$CancelWindow_",
+      "class": "CancelWindow",
+      "at": 0.03333333333333333,
+      "duration": 0.21666666666666667,
+      "track": "$control",
+      "params": {
+        "by": "dodge",
+        "frames": 2
+      }
+    },
+    {
+      "key": "$InputBuffer",
+      "class": "InputBuffer",
+      "at": 0.033333333333333326,
+      "duration": 0.21666666666666667,
+      "track": "$control",
+      "params": {
+        "frames": 13
+      }
+    },
+    {
+      "key": "release",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0,
+      "fx": {
+        "asset": "charge",
+        "anchor": "caster",
+        "trim": 0,
+        "speed": 1,
+        "yaw": 0,
+        "scale": 0.65,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.17,
+      "params": {
+        "trigger": "release"
+      }
+    },
+    {
+      "key": "contact",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0,
+      "on": {
+        "event": "hit"
+      },
+      "fx": {
+        "asset": "accent/physical",
+        "anchor": "target",
+        "trim": 0,
+        "speed": 1.5185,
+        "yaw": 0,
+        "scale": 1.3718,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.27,
+      "params": {
+        "trigger": "hit"
+      }
+    }
+  ],
+  "look": {
+    "release": "arrow_loose",
+    "impact": "spark",
+    "color": 12416839
+  },
+  "source": {
+    "family": "hand",
+    "key": "shard",
+    "placement": "target"
+  }
 }

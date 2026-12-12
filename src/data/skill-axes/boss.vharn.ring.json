@@ -1,78 +1,143 @@
 {
-  "version": 1,
+  "version": 2,
   "id": "boss.vharn.ring",
-  "windup": 0,
-  "recovery": 0,
-  "visual": {
-    "cast": "none",
-    "release": "none",
-    "impact": "none",
-    "color": 15620386
-  },
-  "source": null,
-  "events": [],
-  "clips": [
-    {
-      "key": "release",
-      "kind": "fx",
-      "asset": "charge",
-      "trigger": "release",
-      "anchor": "caster",
-      "at": 0,
-      "duration": 0.2,
-      "trim": 0,
-      "speed": 1,
-      "yaw": 0,
-      "scale": 0.65,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    },
-    {
-      "key": "settle",
-      "kind": "fx",
-      "asset": "accent/fire",
-      "trigger": "release",
-      "anchor": "caster",
-      "at": 0.06,
-      "duration": 0.68,
-      "trim": 0,
-      "speed": 1,
-      "yaw": 0,
-      "scale": 0.994,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    }
-  ],
-  "rules": {
+  "defaults": {
     "name": "Encroaching Fire",
     "description": "In the last phase the forge floor burns inward: 60 fire per second outside the shrinking safe circle.",
     "icon": "⭕",
     "school": "fire",
     "cooldown": 0,
-    "telegraph": "none",
     "tags": [
       "hazard"
+    ],
+    "targeting": "none",
+    "range": 0,
+    "flows": [
+      {
+        "owner": "boss.vharn",
+        "name": "场地机制 · 步步逼近",
+        "trigger": "encounter",
+        "steps": [
+          "boss.vharn.ring"
+        ],
+        "window": 4
+      }
     ]
   },
-  "targeting": "none",
-  "range": 0,
-  "flows": [
+  "length": 0,
+  "sections": [
     {
-      "owner": "boss.vharn",
-      "name": "场地机制 · 步步逼近",
-      "trigger": "encounter",
-      "steps": [
-        "boss.vharn.ring"
-      ],
-      "window": 4
+      "id": "windup",
+      "name": "起手",
+      "start": 0,
+      "tag": "windup",
+      "timeScale": "haste"
+    },
+    {
+      "id": "recovery",
+      "name": "收招",
+      "start": 0,
+      "tag": "recovery",
+      "timeScale": "fixed",
+      "seconds": 0
     }
-  ]
+  ],
+  "slots": [],
+  "tracks": [
+    {
+      "id": "$control",
+      "name": "释放与时序"
+    },
+    {
+      "id": "battle",
+      "name": "战斗效果"
+    },
+    {
+      "id": "fx",
+      "name": "特效"
+    }
+  ],
+  "notifies": [
+    {
+      "key": "$Telegraph",
+      "class": "Telegraph",
+      "at": 0,
+      "duration": 0,
+      "track": "$control",
+      "section": "windup",
+      "telegraph": "none"
+    },
+    {
+      "key": "$commit",
+      "track": "$control",
+      "class": "Commit",
+      "at": 0,
+      "section": "windup"
+    },
+    {
+      "key": "$release",
+      "track": "battle",
+      "class": "Effects",
+      "at": 0,
+      "section": "windup",
+      "payload": []
+    },
+    {
+      "key": "release",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0,
+      "fx": {
+        "asset": "charge",
+        "anchor": "caster",
+        "trim": 0,
+        "speed": 1,
+        "yaw": 0,
+        "scale": 0.65,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "params": {
+        "trigger": "release",
+        "lifetime": 0.2,
+        "delay": 0
+      }
+    },
+    {
+      "key": "settle",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0,
+      "fx": {
+        "asset": "accent/fire",
+        "anchor": "caster",
+        "trim": 0,
+        "speed": 1,
+        "yaw": 0,
+        "scale": 0.994,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "params": {
+        "trigger": "release",
+        "lifetime": 0.68,
+        "delay": 0.06
+      }
+    }
+  ],
+  "look": {
+    "cast": "none",
+    "release": "none",
+    "impact": "none",
+    "color": 15620386
+  },
+  "source": null
 }

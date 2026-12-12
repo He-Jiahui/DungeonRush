@@ -1,115 +1,194 @@
 {
-  "version": 1,
+  "version": 2,
   "id": "e.husk.rake",
-  "windup": 0.45,
-  "recovery": 0.55,
-  "visual": {
+  "defaults": {
+    "name": "Brine Rake",
+    "description": "Clawing swipe that can leave a creeping chill.",
+    "school": "frost",
+    "cooldown": 0,
+    "tags": [
+      "basic",
+      "melee"
+    ],
+    "sfx": "enemy_swing",
+    "targeting": "enemy",
+    "range": 2.4
+  },
+  "length": 1,
+  "sections": [
+    {
+      "id": "windup",
+      "name": "起手",
+      "start": 0,
+      "tag": "windup",
+      "timeScale": "haste"
+    },
+    {
+      "id": "recovery",
+      "name": "收招",
+      "start": 0.45,
+      "tag": "recovery",
+      "timeScale": "fixed",
+      "seconds": 0.55
+    }
+  ],
+  "slots": [],
+  "tracks": [
+    {
+      "id": "$control",
+      "name": "释放与时序"
+    },
+    {
+      "id": "battle",
+      "name": "战斗效果"
+    },
+    {
+      "id": "fx",
+      "name": "特效"
+    }
+  ],
+  "notifies": [
+    {
+      "key": "$Tracking",
+      "class": "Tracking",
+      "at": 0,
+      "duration": 0.45,
+      "track": "$control",
+      "params": {
+        "enabled": true,
+        "lock": 0.2
+      }
+    },
+    {
+      "key": "$Telegraph",
+      "class": "Telegraph",
+      "at": 0,
+      "duration": 0.45,
+      "track": "$control",
+      "section": "windup"
+    },
+    {
+      "key": "$commit",
+      "track": "$control",
+      "class": "Commit",
+      "at": 0.45,
+      "section": "windup"
+    },
+    {
+      "key": "$release",
+      "track": "battle",
+      "class": "Effects",
+      "at": 0.45,
+      "section": "windup",
+      "payload": [
+        {
+          "key": "release-1",
+          "effect": {
+            "type": "damage",
+            "shape": {
+              "kind": "cone",
+              "range": 2.7,
+              "arcDeg": 100
+            },
+            "amount": {
+              "power": 1
+            },
+            "school": "frost",
+            "stagger": 6,
+            "feel": "small",
+            "onHit": [
+              {
+                "type": "status",
+                "status": "st.chilled",
+                "duration": 3,
+                "chance": 0.35
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "key": "prepare",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0,
+      "fx": {
+        "asset": "charge",
+        "anchor": "weapon",
+        "trim": 0,
+        "speed": 1,
+        "yaw": 0,
+        "scale": 0.566,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.45,
+      "params": {
+        "trigger": "start"
+      }
+    },
+    {
+      "key": "swing",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0.45,
+      "fx": {
+        "asset": "slash",
+        "anchor": "weapon",
+        "trim": 0,
+        "speed": 1,
+        "yaw": 0,
+        "scale": 0.848,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.396,
+      "params": {
+        "trigger": "release"
+      }
+    },
+    {
+      "key": "contact",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0,
+      "on": {
+        "event": "hit"
+      },
+      "fx": {
+        "asset": "accent/frost",
+        "anchor": "target",
+        "trim": 0,
+        "speed": 1.12,
+        "yaw": 0,
+        "scale": 0.86,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.567,
+      "params": {
+        "trigger": "hit"
+      }
+    }
+  ],
+  "look": {
     "release": "slash_arc",
     "impact": "frost",
     "anim": "swing_r",
     "color": 5881577
   },
-  "source": null,
-  "events": [
-    {
-      "key": "release-1",
-      "phase": "release",
-      "at": 0,
-      "effect": {
-        "type": "damage",
-        "shape": {
-          "kind": "cone",
-          "range": 2.7,
-          "arcDeg": 100
-        },
-        "amount": {
-          "power": 1
-        },
-        "school": "frost",
-        "stagger": 6,
-        "feel": "small",
-        "onHit": [
-          {
-            "type": "status",
-            "status": "st.chilled",
-            "duration": 3,
-            "chance": 0.35
-          }
-        ]
-      }
-    }
-  ],
-  "clips": [
-    {
-      "key": "prepare",
-      "kind": "fx",
-      "asset": "charge",
-      "trigger": "start",
-      "anchor": "weapon",
-      "at": 0,
-      "duration": 0.45,
-      "trim": 0,
-      "speed": 1,
-      "yaw": 0,
-      "scale": 0.566,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    },
-    {
-      "key": "swing",
-      "kind": "fx",
-      "asset": "slash",
-      "trigger": "release",
-      "anchor": "weapon",
-      "at": 0,
-      "duration": 0.396,
-      "trim": 0,
-      "speed": 1,
-      "yaw": 0,
-      "scale": 0.848,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    },
-    {
-      "key": "contact",
-      "kind": "fx",
-      "asset": "accent/frost",
-      "trigger": "hit",
-      "anchor": "target",
-      "at": 0,
-      "duration": 0.567,
-      "trim": 0,
-      "speed": 1.12,
-      "yaw": 0,
-      "scale": 0.86,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    }
-  ],
-  "rules": {
-    "name": "Brine Rake",
-    "description": "Clawing swipe that can leave a creeping chill.",
-    "school": "frost",
-    "cooldown": 0,
-    "tracking": true,
-    "tags": [
-      "basic",
-      "melee"
-    ],
-    "sfx": "enemy_swing"
-  },
-  "targeting": "enemy",
-  "range": 2.4
+  "source": null
 }

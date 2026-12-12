@@ -1,128 +1,203 @@
 {
-  "version": 1,
+  "version": 2,
   "id": "mech.067",
-  "windup": 1,
-  "recovery": 0.5,
-  "visual": {
+  "defaults": {
+    "pattern": "MP-067",
+    "name": "Washing Pool",
+    "description": "A friendly-rimmed pool appears; anyone carrying the stacking debuff steps in to clear it. The pool shrinks with each use.",
+    "cooldown": 12,
+    "targeting": "ground",
+    "range": 18,
+    "flows": [
+      {
+        "owner": "encounter",
+        "name": "Washing Pool · 事件响应",
+        "trigger": "encounter",
+        "steps": [
+          "mech.067"
+        ],
+        "window": 4
+      }
+    ]
+  },
+  "length": 1.5,
+  "sections": [
+    {
+      "id": "windup",
+      "name": "起手",
+      "start": 0,
+      "tag": "windup",
+      "timeScale": "haste"
+    },
+    {
+      "id": "recovery",
+      "name": "收招",
+      "start": 1,
+      "tag": "recovery",
+      "timeScale": "fixed",
+      "seconds": 0.5
+    }
+  ],
+  "slots": [],
+  "tracks": [
+    {
+      "id": "$control",
+      "name": "释放与时序"
+    },
+    {
+      "id": "battle",
+      "name": "战斗效果"
+    },
+    {
+      "id": "fx",
+      "name": "特效"
+    }
+  ],
+  "notifies": [
+    {
+      "key": "$Interruptible",
+      "class": "Interruptible",
+      "at": 0,
+      "duration": 1,
+      "track": "$control",
+      "params": {
+        "enabled": false
+      }
+    },
+    {
+      "key": "$Telegraph",
+      "class": "Telegraph",
+      "at": 0,
+      "duration": 1,
+      "track": "$control",
+      "section": "windup",
+      "telegraph": {
+        "kind": "circle",
+        "radius": 3,
+        "at": "aim"
+      }
+    },
+    {
+      "key": "$commit",
+      "track": "$control",
+      "class": "Commit",
+      "at": 1,
+      "section": "windup"
+    },
+    {
+      "key": "$release",
+      "track": "battle",
+      "class": "Effects",
+      "at": 1,
+      "section": "windup",
+      "payload": [
+        {
+          "key": "release-1",
+          "effect": {
+            "type": "zone",
+            "at": "aim",
+            "shape": {
+              "kind": "circle",
+              "radius": 3,
+              "at": "self"
+            },
+            "duration": 8,
+            "interval": 0.25,
+            "visual": "heal_circle",
+            "onTick": [],
+            "wash": {
+              "patterns": [
+                "MP-078",
+                "MP-083",
+                "MP-084",
+                "MP-085"
+              ],
+              "shrink": 0.6,
+              "exhaustedRadius": 0.5
+            }
+          }
+        }
+      ]
+    },
+    {
+      "key": "prepare",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0,
+      "fx": {
+        "asset": "ring",
+        "anchor": "ground",
+        "trim": 0,
+        "speed": 1,
+        "yaw": 0,
+        "scale": 0.805,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 1,
+      "params": {
+        "trigger": "start"
+      }
+    },
+    {
+      "key": "release",
+      "class": "Fx",
+      "track": "fx",
+      "at": 1,
+      "fx": {
+        "asset": "ring",
+        "anchor": "ground",
+        "trim": 0,
+        "speed": 1,
+        "yaw": 0,
+        "scale": 0.95,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.38,
+      "params": {
+        "trigger": "release"
+      }
+    },
+    {
+      "key": "settle",
+      "class": "Fx",
+      "track": "fx",
+      "at": 1.06,
+      "fx": {
+        "asset": "accent/physical",
+        "anchor": "ground",
+        "trim": 0,
+        "speed": 1,
+        "yaw": 0,
+        "scale": 0.961,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.41,
+      "params": {
+        "trigger": "release"
+      }
+    }
+  ],
+  "look": {
     "cast": "ground_rune",
     "anim": "cast_up",
     "release": "none",
     "impact": "none",
     "color": 7000762
   },
-  "source": null,
-  "events": [
-    {
-      "key": "release-1",
-      "phase": "release",
-      "at": 0,
-      "effect": {
-        "type": "zone",
-        "at": "aim",
-        "shape": {
-          "kind": "circle",
-          "radius": 3,
-          "at": "self"
-        },
-        "duration": 8,
-        "interval": 0.25,
-        "visual": "heal_circle",
-        "onTick": [],
-        "wash": {
-          "patterns": [
-            "MP-078",
-            "MP-083",
-            "MP-084",
-            "MP-085"
-          ],
-          "shrink": 0.6,
-          "exhaustedRadius": 0.5
-        }
-      }
-    }
-  ],
-  "clips": [
-    {
-      "key": "prepare",
-      "kind": "fx",
-      "asset": "ring",
-      "trigger": "start",
-      "anchor": "ground",
-      "at": 0,
-      "duration": 1,
-      "trim": 0,
-      "speed": 1,
-      "yaw": 0,
-      "scale": 0.805,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    },
-    {
-      "key": "release",
-      "kind": "fx",
-      "asset": "ring",
-      "trigger": "release",
-      "anchor": "ground",
-      "at": 0,
-      "duration": 0.38,
-      "trim": 0,
-      "speed": 1,
-      "yaw": 0,
-      "scale": 0.95,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    },
-    {
-      "key": "settle",
-      "kind": "fx",
-      "asset": "accent/physical",
-      "trigger": "release",
-      "anchor": "ground",
-      "at": 0.06,
-      "duration": 0.41,
-      "trim": 0,
-      "speed": 1,
-      "yaw": 0,
-      "scale": 0.961,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    }
-  ],
-  "rules": {
-    "pattern": "MP-067",
-    "name": "Washing Pool",
-    "description": "A friendly-rimmed pool appears; anyone carrying the stacking debuff steps in to clear it. The pool shrinks with each use.",
-    "telegraph": {
-      "kind": "circle",
-      "radius": 3,
-      "at": "aim"
-    },
-    "cooldown": 12,
-    "interruptible": false
-  },
-  "targeting": "ground",
-  "range": 18,
-  "flows": [
-    {
-      "owner": "encounter",
-      "name": "Washing Pool · 事件响应",
-      "trigger": "encounter",
-      "steps": [
-        "mech.067"
-      ],
-      "window": 4
-    }
-  ]
+  "source": null
 }

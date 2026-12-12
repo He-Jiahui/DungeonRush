@@ -1,122 +1,7 @@
 {
-  "version": 1,
+  "version": 2,
   "id": "snare.fs.shot3",
-  "windup": 0.16666666666666666,
-  "recovery": 0.31666666666666665,
-  "motion": {
-    "clip": "bow",
-    "contact": 0.45,
-    "windup": 10,
-    "recover": 19,
-    "link": 10,
-    "dodge": 2,
-    "buffer": 13
-  },
-  "visual": {
-    "release": "arrow_loose",
-    "impact": "spark",
-    "color": 12416839
-  },
-  "source": {
-    "family": "hand",
-    "key": "shard",
-    "placement": "target"
-  },
-  "events": [
-    {
-      "key": "release-1",
-      "phase": "release",
-      "at": 0,
-      "effect": {
-        "type": "projectile",
-        "speed": 44,
-        "range": 30,
-        "radius": 0.38,
-        "visual": "arrow",
-        "onHit": [
-          {
-            "type": "damage",
-            "shape": {
-              "kind": "target"
-            },
-            "amount": {
-              "power": 0.5
-            },
-            "onHit": [
-              {
-                "type": "status",
-                "status": "st.marked",
-                "shape": {
-                  "kind": "target"
-                }
-              }
-            ],
-            "feel": "medium"
-          }
-        ]
-      }
-    }
-  ],
-  "clips": [
-    {
-      "key": "prepare",
-      "kind": "fx",
-      "asset": "charge",
-      "trigger": "start",
-      "anchor": "weapon",
-      "at": 0.025,
-      "duration": 0.1417,
-      "trim": 0,
-      "speed": 1,
-      "yaw": 0,
-      "scale": 0.4724,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    },
-    {
-      "key": "flight",
-      "kind": "fx",
-      "asset": "charge",
-      "trigger": "projectile",
-      "anchor": "projectile",
-      "at": 0,
-      "duration": 0.7152,
-      "trim": 0,
-      "speed": 1,
-      "yaw": 0,
-      "scale": 0.605,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    },
-    {
-      "key": "contact",
-      "kind": "fx",
-      "asset": "accent/physical",
-      "trigger": "hit",
-      "anchor": "target",
-      "at": 0,
-      "duration": 0.26,
-      "trim": 0,
-      "speed": 1.5769,
-      "yaw": 0,
-      "scale": 1.0011,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    }
-  ],
-  "rules": {
+  "defaults": {
     "name": "Flagging Shot",
     "description": "Mark the enemy with the last arrow. Restores 8 Tension.",
     "school": "physical",
@@ -132,21 +17,264 @@
       "basic",
       "ranged"
     ],
-    "moveMult": 1
+    "targeting": "enemy",
+    "range": 28,
+    "flows": [
+      {
+        "owner": "snarewright.farshot",
+        "name": "终结技窗口",
+        "trigger": "attack",
+        "steps": [
+          "snare.fs.shot3",
+          "snare.fs.ult"
+        ],
+        "window": 4
+      }
+    ]
   },
-  "targeting": "enemy",
-  "range": 28,
-  "flows": [
+  "length": 0.4833333333333333,
+  "sections": [
     {
-      "owner": "snarewright.farshot",
-      "name": "终结技窗口",
-      "trigger": "attack",
-      "steps": [
-        "snare.fs.shot3",
-        "snare.fs.ult"
-      ],
-      "window": 4
+      "id": "windup",
+      "name": "起手",
+      "start": 0,
+      "tag": "windup",
+      "timeScale": "haste"
+    },
+    {
+      "id": "recovery",
+      "name": "收招",
+      "start": 0.16666666666666666,
+      "tag": "recovery",
+      "timeScale": "weapon",
+      "seconds": 0.31666666666666665
     }
   ],
+  "slots": [
+    {
+      "id": "$weapon",
+      "name": "全身",
+      "slot": "full",
+      "segments": [
+        {
+          "key": "$prepare",
+          "asset": "bow",
+          "at": 0,
+          "duration": 0.16666666666666666,
+          "from": 0,
+          "to": 0.45
+        },
+        {
+          "key": "$recover",
+          "asset": "bow",
+          "at": 0.16666666666666666,
+          "duration": 0.31666666666666665,
+          "from": 0.45,
+          "to": 1
+        }
+      ]
+    }
+  ],
+  "tracks": [
+    {
+      "id": "$control",
+      "name": "释放与时序"
+    },
+    {
+      "id": "battle",
+      "name": "战斗效果"
+    },
+    {
+      "id": "fx",
+      "name": "特效"
+    }
+  ],
+  "notifies": [
+    {
+      "key": "$MoveScale",
+      "class": "MoveScale",
+      "at": 0,
+      "duration": 0.16666666666666666,
+      "track": "$control",
+      "params": {
+        "scale": 1
+      }
+    },
+    {
+      "key": "$Telegraph",
+      "class": "Telegraph",
+      "at": 0,
+      "duration": 0.16666666666666666,
+      "track": "$control",
+      "section": "windup"
+    },
+    {
+      "key": "$commit",
+      "track": "$control",
+      "class": "Commit",
+      "at": 0.16666666666666666,
+      "section": "windup"
+    },
+    {
+      "key": "$release",
+      "track": "battle",
+      "class": "Effects",
+      "at": 0.16666666666666666,
+      "section": "windup",
+      "payload": [
+        {
+          "key": "release-1",
+          "effect": {
+            "type": "projectile",
+            "speed": 44,
+            "range": 30,
+            "radius": 0.38,
+            "visual": "arrow",
+            "onHit": [
+              {
+                "type": "damage",
+                "shape": {
+                  "kind": "target"
+                },
+                "amount": {
+                  "power": 0.5
+                },
+                "onHit": [
+                  {
+                    "type": "status",
+                    "status": "st.marked",
+                    "shape": {
+                      "kind": "target"
+                    }
+                  }
+                ],
+                "feel": "medium"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "key": "$CancelWindow",
+      "class": "CancelWindow",
+      "at": 0.3333333333333333,
+      "duration": 0.14999999999999997,
+      "track": "$control",
+      "params": {
+        "by": "link",
+        "frames": 10
+      }
+    },
+    {
+      "key": "$CancelWindow_",
+      "class": "CancelWindow",
+      "at": 0.19999999999999998,
+      "duration": 0.2833333333333333,
+      "track": "$control",
+      "params": {
+        "by": "dodge",
+        "frames": 2
+      }
+    },
+    {
+      "key": "$InputBuffer",
+      "class": "InputBuffer",
+      "at": 0.2666666666666666,
+      "duration": 0.21666666666666667,
+      "track": "$control",
+      "params": {
+        "frames": 13
+      }
+    },
+    {
+      "key": "prepare",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0.025,
+      "fx": {
+        "asset": "charge",
+        "anchor": "weapon",
+        "trim": 0,
+        "speed": 1,
+        "yaw": 0,
+        "scale": 0.4724,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.1417,
+      "params": {
+        "trigger": "start"
+      }
+    },
+    {
+      "key": "flight",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0,
+      "on": {
+        "event": "projectile"
+      },
+      "fx": {
+        "asset": "charge",
+        "anchor": "projectile",
+        "trim": 0,
+        "speed": 1,
+        "yaw": 0,
+        "scale": 0.605,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.7152,
+      "params": {
+        "trigger": "projectile"
+      }
+    },
+    {
+      "key": "contact",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0,
+      "on": {
+        "event": "hit"
+      },
+      "fx": {
+        "asset": "accent/physical",
+        "anchor": "target",
+        "trim": 0,
+        "speed": 1.5769,
+        "yaw": 0,
+        "scale": 1.0011,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.26,
+      "params": {
+        "trigger": "hit"
+      }
+    }
+  ],
+  "look": {
+    "release": "arrow_loose",
+    "impact": "spark",
+    "color": 12416839
+  },
+  "source": {
+    "family": "hand",
+    "key": "shard",
+    "placement": "target"
+  },
   "primaryHitOnly": true
 }

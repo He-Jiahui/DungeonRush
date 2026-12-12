@@ -1,18 +1,269 @@
 {
-  "version": 1,
+  "version": 2,
   "id": "rog.jab1",
-  "windup": 0.06666666666666667,
-  "recovery": 0.2,
-  "motion": {
-    "clip": "shuangdao_l1",
-    "contact": 0.19642857142857142,
-    "windup": 4,
-    "recover": 12,
-    "link": 4,
-    "dodge": 2,
-    "buffer": 10
+  "defaults": {
+    "name": "Quick Needle",
+    "icon": "🗡️",
+    "school": "physical",
+    "hudTags": [
+      "aoe_damage"
+    ],
+    "description": "A fast stab for 16% power. Builds 10 Tally (half a notch).",
+    "cooldown": 0,
+    "gain": 10,
+    "feel": "small",
+    "tags": [
+      "basic",
+      "melee"
+    ],
+    "targeting": "direction",
+    "range": 2.6,
+    "flows": [
+      {
+        "owner": "rogue.cutthroat",
+        "name": "普攻连段",
+        "trigger": "attack",
+        "steps": [
+          "rog.jab1",
+          "rog.jab2",
+          "rog.jab3"
+        ],
+        "window": 4
+      },
+      {
+        "id": "$repeat",
+        "owner": "rog.jab1",
+        "name": "连续输入",
+        "trigger": "attack",
+        "steps": [
+          "rog.jab1",
+          "rog.jab2"
+        ],
+        "window": 0.8,
+        "edges": [
+          {
+            "from": "rog.jab1",
+            "to": "rog.jab2",
+            "priority": 0,
+            "input": "repeat",
+            "start": 0,
+            "end": 0.8,
+            "minResource": 0
+          }
+        ]
+      }
+    ]
   },
-  "visual": {
+  "length": 0.26666666666666666,
+  "sections": [
+    {
+      "id": "windup",
+      "name": "起手",
+      "start": 0,
+      "tag": "windup",
+      "timeScale": "haste"
+    },
+    {
+      "id": "recovery",
+      "name": "收招",
+      "start": 0.06666666666666667,
+      "tag": "recovery",
+      "timeScale": "weapon",
+      "seconds": 0.2
+    }
+  ],
+  "slots": [
+    {
+      "id": "$weapon",
+      "name": "全身",
+      "slot": "full",
+      "segments": [
+        {
+          "key": "$prepare",
+          "asset": "shuangdao_l1",
+          "at": 0,
+          "duration": 0.06666666666666667,
+          "from": 0,
+          "to": 0.19642857142857142
+        },
+        {
+          "key": "$recover",
+          "asset": "shuangdao_l1",
+          "at": 0.06666666666666667,
+          "duration": 0.2,
+          "from": 0.19642857142857142,
+          "to": 1
+        }
+      ]
+    }
+  ],
+  "tracks": [
+    {
+      "id": "$control",
+      "name": "释放与时序"
+    },
+    {
+      "id": "battle",
+      "name": "战斗效果"
+    },
+    {
+      "id": "fx",
+      "name": "特效"
+    }
+  ],
+  "notifies": [
+    {
+      "key": "$Telegraph",
+      "class": "Telegraph",
+      "at": 0,
+      "duration": 0.06666666666666667,
+      "track": "$control",
+      "section": "windup"
+    },
+    {
+      "key": "$commit",
+      "track": "$control",
+      "class": "Commit",
+      "at": 0.06666666666666667,
+      "section": "windup",
+      "params": {
+        "comboWindow": 0.8
+      }
+    },
+    {
+      "key": "$release",
+      "track": "battle",
+      "class": "Effects",
+      "at": 0.06666666666666667,
+      "section": "windup",
+      "payload": [
+        {
+          "key": "release-1",
+          "effect": {
+            "type": "damage",
+            "shape": {
+              "kind": "cone",
+              "range": 2.6,
+              "arcDeg": 90
+            },
+            "amount": {
+              "power": 0.16
+            },
+            "stagger": 4,
+            "feel": "small"
+          }
+        }
+      ]
+    },
+    {
+      "key": "$CancelWindow",
+      "class": "CancelWindow",
+      "at": 0.13333333333333333,
+      "duration": 0.13333333333333333,
+      "track": "$control",
+      "params": {
+        "by": "link",
+        "frames": 4
+      }
+    },
+    {
+      "key": "$CancelWindow_",
+      "class": "CancelWindow",
+      "at": 0.1,
+      "duration": 0.16666666666666666,
+      "track": "$control",
+      "params": {
+        "by": "dodge",
+        "frames": 2
+      }
+    },
+    {
+      "key": "$InputBuffer",
+      "class": "InputBuffer",
+      "at": 0.1,
+      "duration": 0.16666666666666666,
+      "track": "$control",
+      "params": {
+        "frames": 10
+      }
+    },
+    {
+      "key": "prepare",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0.0047,
+      "fx": {
+        "asset": "charge",
+        "anchor": "weapon",
+        "trim": 0,
+        "speed": 1,
+        "yaw": 0,
+        "scale": 0.3638,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.062,
+      "params": {
+        "trigger": "start"
+      }
+    },
+    {
+      "key": "swing",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0.06666666666666667,
+      "fx": {
+        "asset": "slash",
+        "anchor": "weapon",
+        "trim": 0.066,
+        "speed": 0.34,
+        "yaw": -14,
+        "scale": 0.7412,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.1,
+      "params": {
+        "trigger": "release"
+      }
+    },
+    {
+      "key": "contact",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0,
+      "on": {
+        "event": "hit"
+      },
+      "fx": {
+        "asset": "accent/physical",
+        "anchor": "target",
+        "trim": 0,
+        "speed": 2.7333,
+        "yaw": 0,
+        "scale": 0.754,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.15,
+      "params": {
+        "trigger": "hit"
+      }
+    }
+  ],
+  "look": {
     "release": "thrust",
     "impact": "spark",
     "anim": "thrust",
@@ -23,117 +274,5 @@
     "key": "earth",
     "placement": "line"
   },
-  "events": [
-    {
-      "key": "release-1",
-      "phase": "release",
-      "at": 0,
-      "effect": {
-        "type": "damage",
-        "shape": {
-          "kind": "cone",
-          "range": 2.6,
-          "arcDeg": 90
-        },
-        "amount": {
-          "power": 0.16
-        },
-        "stagger": 4,
-        "feel": "small"
-      }
-    }
-  ],
-  "clips": [
-    {
-      "key": "prepare",
-      "kind": "fx",
-      "asset": "charge",
-      "trigger": "start",
-      "anchor": "weapon",
-      "at": 0.0047,
-      "duration": 0.062,
-      "trim": 0,
-      "speed": 1,
-      "yaw": 0,
-      "scale": 0.3638,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    },
-    {
-      "key": "swing",
-      "kind": "fx",
-      "asset": "slash",
-      "trigger": "release",
-      "anchor": "weapon",
-      "at": 0,
-      "duration": 0.1,
-      "trim": 0.066,
-      "speed": 0.34,
-      "yaw": -14,
-      "scale": 0.7412,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    },
-    {
-      "key": "contact",
-      "kind": "fx",
-      "asset": "accent/physical",
-      "trigger": "hit",
-      "anchor": "target",
-      "at": 0,
-      "duration": 0.15,
-      "trim": 0,
-      "speed": 2.7333,
-      "yaw": 0,
-      "scale": 0.754,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    }
-  ],
-  "rules": {
-    "name": "Quick Needle",
-    "icon": "🗡️",
-    "school": "physical",
-    "hudTags": [
-      "aoe_damage"
-    ],
-    "description": "A fast stab for 16% power. Builds 10 Tally (half a notch).",
-    "cooldown": 0,
-    "gain": 10,
-    "comboWindow": 0.8,
-    "comboNext": "rog.jab2",
-    "feel": "small",
-    "tags": [
-      "basic",
-      "melee"
-    ]
-  },
-  "targeting": "direction",
-  "range": 2.6,
-  "flows": [
-    {
-      "owner": "rogue.cutthroat",
-      "name": "普攻连段",
-      "trigger": "attack",
-      "steps": [
-        "rog.jab1",
-        "rog.jab2",
-        "rog.jab3"
-      ],
-      "window": 4
-    }
-  ],
   "primaryHitOnly": true
 }

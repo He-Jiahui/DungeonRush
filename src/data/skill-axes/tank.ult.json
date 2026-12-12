@@ -1,18 +1,312 @@
 {
-  "version": 1,
+  "version": 2,
   "id": "tank.ult",
-  "windup": 0.35,
-  "recovery": 0.45,
-  "motion": {
-    "clip": "two_atk_xuli",
-    "contact": 0.20743775952585652,
-    "windup": 21,
-    "recover": 27,
-    "link": 10,
-    "dodge": 0,
-    "buffer": 16
+  "defaults": {
+    "name": "Riftcleave",
+    "icon": "🌋",
+    "school": "physical",
+    "hudTags": [
+      "group_taunt",
+      "aoe_damage"
+    ],
+    "description": "Split the ground in a 12 m line: 240% power, heavy stagger, leaves everything hit Cracked and taunts it for 3 s; the rift keeps grinding for 35% power every 0.5 s for 3 s.",
+    "cooldown": 60,
+    "feel": "large",
+    "tags": [
+      "ultimate",
+      "aoe",
+      "primer",
+      "taunt"
+    ],
+    "targeting": "direction",
+    "range": 12
   },
-  "visual": {
+  "length": 0.8,
+  "sections": [
+    {
+      "id": "windup",
+      "name": "起手",
+      "start": 0,
+      "tag": "windup",
+      "timeScale": "haste"
+    },
+    {
+      "id": "recovery",
+      "name": "收招",
+      "start": 0.35,
+      "tag": "recovery",
+      "timeScale": "weapon",
+      "seconds": 0.45
+    }
+  ],
+  "slots": [
+    {
+      "id": "$weapon",
+      "name": "全身",
+      "slot": "full",
+      "segments": [
+        {
+          "key": "$prepare",
+          "asset": "two_atk_xuli",
+          "at": 0,
+          "duration": 0.35,
+          "from": 0,
+          "to": 0.20743775952585652
+        },
+        {
+          "key": "$recover",
+          "asset": "two_atk_xuli",
+          "at": 0.35,
+          "duration": 0.45,
+          "from": 0.20743775952585652,
+          "to": 1
+        }
+      ]
+    }
+  ],
+  "tracks": [
+    {
+      "id": "$control",
+      "name": "释放与时序"
+    },
+    {
+      "id": "battle",
+      "name": "战斗效果"
+    },
+    {
+      "id": "fx",
+      "name": "特效"
+    }
+  ],
+  "notifies": [
+    {
+      "key": "$Telegraph",
+      "class": "Telegraph",
+      "at": 0,
+      "duration": 0.35,
+      "track": "$control",
+      "section": "windup",
+      "telegraph": {
+        "kind": "line",
+        "length": 12,
+        "width": 3.5
+      }
+    },
+    {
+      "key": "$commit",
+      "track": "$control",
+      "class": "Commit",
+      "at": 0.35,
+      "section": "windup"
+    },
+    {
+      "key": "$release",
+      "track": "battle",
+      "class": "Effects",
+      "at": 0.35,
+      "section": "windup",
+      "payload": [
+        {
+          "key": "release-1",
+          "effect": {
+            "type": "damage",
+            "shape": {
+              "kind": "line",
+              "length": 12,
+              "width": 3.5
+            },
+            "amount": {
+              "power": 2.4
+            },
+            "stagger": 90,
+            "knockback": 1,
+            "feel": "large",
+            "onHit": [
+              {
+                "type": "status",
+                "status": "st.sundered"
+              }
+            ]
+          }
+        },
+        {
+          "key": "release-2",
+          "effect": {
+            "type": "taunt",
+            "shape": {
+              "kind": "line",
+              "length": 12,
+              "width": 3.5
+            },
+            "duration": 3
+          }
+        },
+        {
+          "key": "release-3",
+          "effect": {
+            "type": "zone",
+            "at": "self",
+            "shape": {
+              "kind": "line",
+              "length": 12,
+              "width": 3.5
+            },
+            "duration": 3,
+            "interval": 0.5,
+            "visual": "quake",
+            "onTick": [
+              {
+                "type": "damage",
+                "shape": {
+                  "kind": "target"
+                },
+                "amount": {
+                  "power": 0.35
+                },
+                "stagger": 8,
+                "feel": "small"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "key": "$CancelWindow",
+      "class": "CancelWindow",
+      "at": 0.5166666666666666,
+      "duration": 0.28333333333333344,
+      "track": "$control",
+      "params": {
+        "by": "link",
+        "frames": 10
+      }
+    },
+    {
+      "key": "$CancelWindow_",
+      "class": "CancelWindow",
+      "at": 0.35,
+      "duration": 0.45000000000000007,
+      "track": "$control",
+      "params": {
+        "by": "dodge",
+        "frames": 0
+      }
+    },
+    {
+      "key": "$InputBuffer",
+      "class": "InputBuffer",
+      "at": 0.5333333333333334,
+      "duration": 0.26666666666666666,
+      "track": "$control",
+      "params": {
+        "frames": 16
+      }
+    },
+    {
+      "key": "prepare",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0,
+      "fx": {
+        "asset": "ring",
+        "anchor": "ground",
+        "trim": 0,
+        "speed": 1,
+        "yaw": 0,
+        "scale": 0.737,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.35,
+      "params": {
+        "trigger": "start"
+      }
+    },
+    {
+      "key": "release",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0.35,
+      "fx": {
+        "asset": "ring",
+        "anchor": "ground",
+        "trim": 0,
+        "speed": 1,
+        "yaw": 0,
+        "scale": 0.95,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.38,
+      "params": {
+        "trigger": "release"
+      }
+    },
+    {
+      "key": "contact",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0,
+      "on": {
+        "event": "hit"
+      },
+      "fx": {
+        "asset": "accent/physical",
+        "anchor": "target",
+        "trim": 0,
+        "speed": 1,
+        "yaw": 0,
+        "scale": 1.363,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.43,
+      "params": {
+        "trigger": "hit"
+      }
+    },
+    {
+      "key": "afterglow",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0.1,
+      "on": {
+        "event": "hit"
+      },
+      "fx": {
+        "asset": "ring",
+        "anchor": "target",
+        "trim": 0,
+        "speed": 1,
+        "yaw": 0,
+        "scale": 1.772,
+        "offset": [
+          0,
+          -0.5,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.3,
+      "params": {
+        "trigger": "hit"
+      }
+    }
+  ],
+  "look": {
     "cast": "ground_rune",
     "release": "slam",
     "impact": "burst",
@@ -23,179 +317,5 @@
     "family": "avatar",
     "key": "earth",
     "placement": "line"
-  },
-  "events": [
-    {
-      "key": "release-1",
-      "phase": "release",
-      "at": 0,
-      "effect": {
-        "type": "damage",
-        "shape": {
-          "kind": "line",
-          "length": 12,
-          "width": 3.5
-        },
-        "amount": {
-          "power": 2.4
-        },
-        "stagger": 90,
-        "knockback": 1,
-        "feel": "large",
-        "onHit": [
-          {
-            "type": "status",
-            "status": "st.sundered"
-          }
-        ]
-      }
-    },
-    {
-      "key": "release-2",
-      "phase": "release",
-      "at": 0,
-      "effect": {
-        "type": "taunt",
-        "shape": {
-          "kind": "line",
-          "length": 12,
-          "width": 3.5
-        },
-        "duration": 3
-      }
-    },
-    {
-      "key": "release-3",
-      "phase": "release",
-      "at": 0,
-      "effect": {
-        "type": "zone",
-        "at": "self",
-        "shape": {
-          "kind": "line",
-          "length": 12,
-          "width": 3.5
-        },
-        "duration": 3,
-        "interval": 0.5,
-        "visual": "quake",
-        "onTick": [
-          {
-            "type": "damage",
-            "shape": {
-              "kind": "target"
-            },
-            "amount": {
-              "power": 0.35
-            },
-            "stagger": 8,
-            "feel": "small"
-          }
-        ]
-      }
-    }
-  ],
-  "clips": [
-    {
-      "key": "prepare",
-      "kind": "fx",
-      "asset": "ring",
-      "trigger": "start",
-      "anchor": "ground",
-      "at": 0,
-      "duration": 0.35,
-      "trim": 0,
-      "speed": 1,
-      "yaw": 0,
-      "scale": 0.737,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    },
-    {
-      "key": "release",
-      "kind": "fx",
-      "asset": "ring",
-      "trigger": "release",
-      "anchor": "ground",
-      "at": 0,
-      "duration": 0.38,
-      "trim": 0,
-      "speed": 1,
-      "yaw": 0,
-      "scale": 0.95,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    },
-    {
-      "key": "contact",
-      "kind": "fx",
-      "asset": "accent/physical",
-      "trigger": "hit",
-      "anchor": "target",
-      "at": 0,
-      "duration": 0.43,
-      "trim": 0,
-      "speed": 1,
-      "yaw": 0,
-      "scale": 1.363,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    },
-    {
-      "key": "afterglow",
-      "kind": "fx",
-      "asset": "ring",
-      "trigger": "hit",
-      "anchor": "target",
-      "at": 0.1,
-      "duration": 0.3,
-      "trim": 0,
-      "speed": 1,
-      "yaw": 0,
-      "scale": 1.772,
-      "offset": [
-        0,
-        -0.5,
-        0
-      ],
-      "blend": 0
-    }
-  ],
-  "rules": {
-    "name": "Riftcleave",
-    "icon": "🌋",
-    "school": "physical",
-    "hudTags": [
-      "group_taunt",
-      "aoe_damage"
-    ],
-    "description": "Split the ground in a 12 m line: 240% power, heavy stagger, leaves everything hit Cracked and taunts it for 3 s; the rift keeps grinding for 35% power every 0.5 s for 3 s.",
-    "cooldown": 60,
-    "telegraph": {
-      "kind": "line",
-      "length": 12,
-      "width": 3.5
-    },
-    "feel": "large",
-    "tags": [
-      "ultimate",
-      "aoe",
-      "primer",
-      "taunt"
-    ]
-  },
-  "targeting": "direction",
-  "range": 12
+  }
 }

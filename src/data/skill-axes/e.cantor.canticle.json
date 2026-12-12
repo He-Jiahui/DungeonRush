@@ -1,121 +1,197 @@
 {
-  "version": 1,
+  "version": 2,
   "id": "e.cantor.canticle",
-  "windup": 2,
-  "recovery": 0.5,
-  "visual": {
+  "defaults": {
+    "name": "Canticle of Mending",
+    "description": "An interruptible hymn: if it finishes, every ally within 12 m is mended for 15% of its health and hallowed (25% less damage taken, 20% more dealt [×]) for 6 s.",
+    "school": "holy",
+    "cooldown": 14,
+    "tags": [
+      "support",
+      "heal",
+      "buff"
+    ],
+    "sfx": "enemy_chant",
+    "targeting": "none",
+    "range": 14
+  },
+  "length": 2.5,
+  "sections": [
+    {
+      "id": "windup",
+      "name": "起手",
+      "start": 0,
+      "tag": "windup",
+      "timeScale": "haste"
+    },
+    {
+      "id": "recovery",
+      "name": "收招",
+      "start": 2,
+      "tag": "recovery",
+      "timeScale": "fixed",
+      "seconds": 0.5
+    }
+  ],
+  "slots": [],
+  "tracks": [
+    {
+      "id": "$control",
+      "name": "释放与时序"
+    },
+    {
+      "id": "battle",
+      "name": "战斗效果"
+    },
+    {
+      "id": "fx",
+      "name": "特效"
+    }
+  ],
+  "notifies": [
+    {
+      "key": "$Interruptible",
+      "class": "Interruptible",
+      "at": 0,
+      "duration": 2,
+      "track": "$control",
+      "params": {
+        "enabled": true
+      }
+    },
+    {
+      "key": "$Telegraph",
+      "class": "Telegraph",
+      "at": 0,
+      "duration": 2,
+      "track": "$control",
+      "section": "windup",
+      "telegraph": "none"
+    },
+    {
+      "key": "$commit",
+      "track": "$control",
+      "class": "Commit",
+      "at": 2,
+      "section": "windup"
+    },
+    {
+      "key": "$release",
+      "track": "battle",
+      "class": "Effects",
+      "at": 2,
+      "section": "windup",
+      "payload": [
+        {
+          "key": "release-1",
+          "effect": {
+            "type": "heal",
+            "shape": {
+              "kind": "circle",
+              "radius": 12
+            },
+            "amount": {
+              "targetMaxHpPct": 0.15
+            }
+          }
+        },
+        {
+          "key": "release-2",
+          "effect": {
+            "type": "status",
+            "status": "st.e.hallowed",
+            "duration": 6,
+            "affects": "allies",
+            "shape": {
+              "kind": "circle",
+              "radius": 12
+            }
+          }
+        }
+      ]
+    },
+    {
+      "key": "prepare",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0,
+      "fx": {
+        "asset": "charge",
+        "anchor": "weapon",
+        "trim": 0,
+        "speed": 1,
+        "yaw": 0,
+        "scale": 0.689,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 2,
+      "params": {
+        "trigger": "start"
+      }
+    },
+    {
+      "key": "release",
+      "class": "Fx",
+      "track": "fx",
+      "at": 2,
+      "fx": {
+        "asset": "ring",
+        "anchor": "caster",
+        "trim": 0,
+        "speed": 1,
+        "yaw": 0,
+        "scale": 0.65,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.38,
+      "params": {
+        "trigger": "release"
+      }
+    },
+    {
+      "key": "contact",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0,
+      "on": {
+        "event": "hit"
+      },
+      "fx": {
+        "asset": "accent/mend",
+        "anchor": "target",
+        "trim": 0,
+        "speed": 0.96,
+        "yaw": 0,
+        "scale": 0.989,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.75,
+      "params": {
+        "trigger": "hit"
+      }
+    }
+  ],
+  "look": {
     "cast": "ground_rune",
     "release": "heal_burst",
     "impact": "holy",
     "anim": "channel",
     "color": 14542847
   },
-  "source": null,
-  "events": [
-    {
-      "key": "release-1",
-      "phase": "release",
-      "at": 0,
-      "effect": {
-        "type": "heal",
-        "shape": {
-          "kind": "circle",
-          "radius": 12
-        },
-        "amount": {
-          "targetMaxHpPct": 0.15
-        }
-      }
-    },
-    {
-      "key": "release-2",
-      "phase": "release",
-      "at": 0,
-      "effect": {
-        "type": "status",
-        "status": "st.e.hallowed",
-        "duration": 6,
-        "affects": "allies",
-        "shape": {
-          "kind": "circle",
-          "radius": 12
-        }
-      }
-    }
-  ],
-  "clips": [
-    {
-      "key": "prepare",
-      "kind": "fx",
-      "asset": "charge",
-      "trigger": "start",
-      "anchor": "weapon",
-      "at": 0,
-      "duration": 2,
-      "trim": 0,
-      "speed": 1,
-      "yaw": 0,
-      "scale": 0.689,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    },
-    {
-      "key": "release",
-      "kind": "fx",
-      "asset": "ring",
-      "trigger": "release",
-      "anchor": "caster",
-      "at": 0,
-      "duration": 0.38,
-      "trim": 0,
-      "speed": 1,
-      "yaw": 0,
-      "scale": 0.65,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    },
-    {
-      "key": "contact",
-      "kind": "fx",
-      "asset": "accent/mend",
-      "trigger": "hit",
-      "anchor": "target",
-      "at": 0,
-      "duration": 0.75,
-      "trim": 0,
-      "speed": 0.96,
-      "yaw": 0,
-      "scale": 0.989,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    }
-  ],
-  "rules": {
-    "name": "Canticle of Mending",
-    "description": "An interruptible hymn: if it finishes, every ally within 12 m is mended for 15% of its health and hallowed (25% less damage taken, 20% more dealt [×]) for 6 s.",
-    "school": "holy",
-    "cooldown": 14,
-    "interruptible": true,
-    "telegraph": "none",
-    "tags": [
-      "support",
-      "heal",
-      "buff"
-    ],
-    "sfx": "enemy_chant"
-  },
-  "targeting": "none",
-  "range": 14
+  "source": null
 }

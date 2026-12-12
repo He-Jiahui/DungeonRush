@@ -1,139 +1,7 @@
 {
-  "version": 1,
+  "version": 2,
   "id": "heal.lance",
-  "windup": 0.21666666666666667,
-  "recovery": 0.4,
-  "motion": {
-    "clip": "umbrella_l3",
-    "contact": 0.2336842105263158,
-    "windup": 13,
-    "recover": 24,
-    "link": 9,
-    "dodge": 3,
-    "buffer": 13
-  },
-  "visual": {
-    "cast": "charge_glow",
-    "release": "beam",
-    "impact": "holy",
-    "anim": "cast_fwd",
-    "color": 16774872
-  },
-  "source": {
-    "family": "extended",
-    "key": "rend",
-    "placement": "line"
-  },
-  "events": [
-    {
-      "key": "release-1",
-      "phase": "release",
-      "at": 0,
-      "effect": {
-        "type": "projectile",
-        "speed": 40,
-        "range": 24,
-        "radius": 0.5,
-        "pierce": -1,
-        "visual": "wave",
-        "onHit": [
-          {
-            "type": "damage",
-            "shape": {
-              "kind": "target"
-            },
-            "amount": {
-              "power": 0.32
-            },
-            "school": "holy",
-            "stagger": 12,
-            "feel": "medium"
-          },
-          {
-            "type": "detonate",
-            "shape": {
-              "kind": "target"
-            },
-            "refund": 5,
-            "bonus": [
-              {
-                "type": "damage",
-                "shape": {
-                  "kind": "target"
-                },
-                "amount": {
-                  "power": 0.5
-                },
-                "school": "holy",
-                "stagger": 15,
-                "feel": "large"
-              }
-            ]
-          }
-        ]
-      }
-    }
-  ],
-  "clips": [
-    {
-      "key": "prepare",
-      "kind": "fx",
-      "asset": "charge",
-      "trigger": "start",
-      "anchor": "weapon",
-      "at": 0.0325,
-      "duration": 0.1842,
-      "trim": 0,
-      "speed": 1,
-      "yaw": 0,
-      "scale": 0.4759,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    },
-    {
-      "key": "flight",
-      "kind": "fx",
-      "asset": "charge",
-      "trigger": "projectile",
-      "anchor": "projectile",
-      "at": 0,
-      "duration": 0.6333,
-      "trim": 0,
-      "speed": 1,
-      "yaw": 0,
-      "scale": 0.605,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    },
-    {
-      "key": "contact",
-      "kind": "fx",
-      "asset": "accent/holy",
-      "trigger": "hit",
-      "anchor": "target",
-      "at": 0,
-      "duration": 0.26,
-      "trim": 0,
-      "speed": 2.4615,
-      "yaw": 0,
-      "scale": 1.0011,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    }
-  ],
-  "rules": {
+  "defaults": {
     "name": "Prism Lance",
     "icon": "🔆",
     "school": "holy",
@@ -149,21 +17,272 @@
       "ranged",
       "finisher",
       "detonator"
+    ],
+    "targeting": "direction",
+    "range": 24,
+    "flows": [
+      {
+        "owner": "healer.dawnmender",
+        "name": "终结技窗口",
+        "trigger": "wounded",
+        "steps": [
+          "heal.lance",
+          "heal.ult"
+        ],
+        "window": 4
+      }
     ]
   },
-  "targeting": "direction",
-  "range": 24,
-  "flows": [
+  "length": 0.6166666666666667,
+  "sections": [
     {
-      "owner": "healer.dawnmender",
-      "name": "终结技窗口",
-      "trigger": "wounded",
-      "steps": [
-        "heal.lance",
-        "heal.ult"
-      ],
-      "window": 4
+      "id": "windup",
+      "name": "起手",
+      "start": 0,
+      "tag": "windup",
+      "timeScale": "haste"
+    },
+    {
+      "id": "recovery",
+      "name": "收招",
+      "start": 0.21666666666666667,
+      "tag": "recovery",
+      "timeScale": "weapon",
+      "seconds": 0.4
     }
   ],
+  "slots": [
+    {
+      "id": "$weapon",
+      "name": "全身",
+      "slot": "full",
+      "segments": [
+        {
+          "key": "$prepare",
+          "asset": "umbrella_l3",
+          "at": 0,
+          "duration": 0.21666666666666667,
+          "from": 0,
+          "to": 0.2336842105263158
+        },
+        {
+          "key": "$recover",
+          "asset": "umbrella_l3",
+          "at": 0.21666666666666667,
+          "duration": 0.4,
+          "from": 0.2336842105263158,
+          "to": 1
+        }
+      ]
+    }
+  ],
+  "tracks": [
+    {
+      "id": "$control",
+      "name": "释放与时序"
+    },
+    {
+      "id": "battle",
+      "name": "战斗效果"
+    },
+    {
+      "id": "fx",
+      "name": "特效"
+    }
+  ],
+  "notifies": [
+    {
+      "key": "$Telegraph",
+      "class": "Telegraph",
+      "at": 0,
+      "duration": 0.21666666666666667,
+      "track": "$control",
+      "section": "windup"
+    },
+    {
+      "key": "$commit",
+      "track": "$control",
+      "class": "Commit",
+      "at": 0.21666666666666667,
+      "section": "windup"
+    },
+    {
+      "key": "$release",
+      "track": "battle",
+      "class": "Effects",
+      "at": 0.21666666666666667,
+      "section": "windup",
+      "payload": [
+        {
+          "key": "release-1",
+          "effect": {
+            "type": "projectile",
+            "speed": 40,
+            "range": 24,
+            "radius": 0.5,
+            "pierce": -1,
+            "visual": "wave",
+            "onHit": [
+              {
+                "type": "damage",
+                "shape": {
+                  "kind": "target"
+                },
+                "amount": {
+                  "power": 0.32
+                },
+                "school": "holy",
+                "stagger": 12,
+                "feel": "medium"
+              },
+              {
+                "type": "detonate",
+                "shape": {
+                  "kind": "target"
+                },
+                "refund": 5,
+                "bonus": [
+                  {
+                    "type": "damage",
+                    "shape": {
+                      "kind": "target"
+                    },
+                    "amount": {
+                      "power": 0.5
+                    },
+                    "school": "holy",
+                    "stagger": 15,
+                    "feel": "large"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "key": "$CancelWindow",
+      "class": "CancelWindow",
+      "at": 0.3666666666666667,
+      "duration": 0.25,
+      "track": "$control",
+      "params": {
+        "by": "link",
+        "frames": 9
+      }
+    },
+    {
+      "key": "$CancelWindow_",
+      "class": "CancelWindow",
+      "at": 0.26666666666666666,
+      "duration": 0.35000000000000003,
+      "track": "$control",
+      "params": {
+        "by": "dodge",
+        "frames": 3
+      }
+    },
+    {
+      "key": "$InputBuffer",
+      "class": "InputBuffer",
+      "at": 0.4,
+      "duration": 0.21666666666666667,
+      "track": "$control",
+      "params": {
+        "frames": 13
+      }
+    },
+    {
+      "key": "prepare",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0.0325,
+      "fx": {
+        "asset": "charge",
+        "anchor": "weapon",
+        "trim": 0,
+        "speed": 1,
+        "yaw": 0,
+        "scale": 0.4759,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.1842,
+      "params": {
+        "trigger": "start"
+      }
+    },
+    {
+      "key": "flight",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0,
+      "on": {
+        "event": "projectile"
+      },
+      "fx": {
+        "asset": "charge",
+        "anchor": "projectile",
+        "trim": 0,
+        "speed": 1,
+        "yaw": 0,
+        "scale": 0.605,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.6333,
+      "params": {
+        "trigger": "projectile"
+      }
+    },
+    {
+      "key": "contact",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0,
+      "on": {
+        "event": "hit"
+      },
+      "fx": {
+        "asset": "accent/holy",
+        "anchor": "target",
+        "trim": 0,
+        "speed": 2.4615,
+        "yaw": 0,
+        "scale": 1.0011,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.26,
+      "params": {
+        "trigger": "hit"
+      }
+    }
+  ],
+  "look": {
+    "cast": "charge_glow",
+    "release": "beam",
+    "impact": "holy",
+    "anim": "cast_fwd",
+    "color": 16774872
+  },
+  "source": {
+    "family": "extended",
+    "key": "rend",
+    "placement": "line"
+  },
   "primaryHitOnly": true
 }

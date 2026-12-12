@@ -1,144 +1,7 @@
 {
-  "version": 1,
+  "version": 2,
   "id": "gale.gw.warpost",
-  "windup": 0,
-  "recovery": 0.25,
-  "motion": {
-    "clip": "qiang_martial",
-    "contact": 0.1356521739130435,
-    "windup": 0,
-    "recover": 15,
-    "link": 5,
-    "dodge": 3,
-    "buffer": 13
-  },
-  "visual": {
-    "release": "lightning",
-    "impact": "spark",
-    "color": 7372287
-  },
-  "source": {
-    "family": "ext",
-    "key": "electrical",
-    "placement": "ground"
-  },
-  "events": [
-    {
-      "key": "release-1",
-      "phase": "release",
-      "at": 0,
-      "effect": {
-        "type": "zone",
-        "shape": {
-          "kind": "circle",
-          "radius": 8,
-          "at": "self"
-        },
-        "at": "aim",
-        "duration": 12,
-        "interval": 1,
-        "onTick": [
-          {
-            "type": "damage",
-            "shape": {
-              "kind": "target"
-            },
-            "amount": {
-              "power": 0.1
-            }
-          }
-        ],
-        "visual": "storm_post"
-      }
-    },
-    {
-      "key": "release-2",
-      "phase": "release",
-      "at": 0,
-      "effect": {
-        "type": "zone",
-        "shape": {
-          "kind": "circle",
-          "radius": 8,
-          "at": "self"
-        },
-        "at": "aim",
-        "duration": 12,
-        "interval": 0.5,
-        "onTick": [
-          {
-            "type": "status",
-            "status": "st.gale.war",
-            "shape": {
-              "kind": "target"
-            }
-          }
-        ],
-        "affects": "allies",
-        "visual": "storm_post"
-      }
-    }
-  ],
-  "clips": [
-    {
-      "key": "release",
-      "kind": "fx",
-      "asset": "ring",
-      "trigger": "release",
-      "anchor": "ground",
-      "at": 0,
-      "duration": 0.25,
-      "trim": 0,
-      "speed": 1,
-      "yaw": 0,
-      "scale": 0.95,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    },
-    {
-      "key": "contact",
-      "kind": "fx",
-      "asset": "accent/storm",
-      "trigger": "hit",
-      "anchor": "target",
-      "at": 0,
-      "duration": 0.38,
-      "trim": 0,
-      "speed": 1,
-      "yaw": 0,
-      "scale": 0.945,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    },
-    {
-      "key": "afterglow",
-      "kind": "fx",
-      "asset": "ring",
-      "trigger": "hit",
-      "anchor": "target",
-      "at": 0.065,
-      "duration": 0.22,
-      "trim": 0,
-      "speed": 1,
-      "yaw": 0,
-      "scale": 1.217,
-      "offset": [
-        0,
-        -0.5,
-        0
-      ],
-      "blend": 0
-    }
-  ],
-  "rules": {
+  "defaults": {
     "name": "Warpost",
     "description": "Carve a post that empowers allies and pulses damage into enemies. Costs 20 Static.",
     "school": "storm",
@@ -154,21 +17,267 @@
     "feel": "medium",
     "tags": [
       "storm"
+    ],
+    "targeting": "ground",
+    "range": 10,
+    "flows": [
+      {
+        "owner": "galecarver.groundwire",
+        "name": "地桩导流",
+        "trigger": "attack",
+        "steps": [
+          "gale.gw.warpost",
+          "gale.gw.lash",
+          "gale.gw.ground"
+        ],
+        "window": 4
+      }
     ]
   },
-  "targeting": "ground",
-  "range": 10,
-  "flows": [
+  "length": 0.25,
+  "sections": [
     {
-      "owner": "galecarver.groundwire",
-      "name": "地桩导流",
-      "trigger": "attack",
-      "steps": [
-        "gale.gw.warpost",
-        "gale.gw.lash",
-        "gale.gw.ground"
-      ],
-      "window": 4
+      "id": "windup",
+      "name": "起手",
+      "start": 0,
+      "tag": "windup",
+      "timeScale": "haste"
+    },
+    {
+      "id": "recovery",
+      "name": "收招",
+      "start": 0,
+      "tag": "recovery",
+      "timeScale": "weapon",
+      "seconds": 0.25
     }
-  ]
+  ],
+  "slots": [
+    {
+      "id": "$weapon",
+      "name": "全身",
+      "slot": "full",
+      "segments": [
+        {
+          "key": "$prepare",
+          "asset": "qiang_martial",
+          "at": 0,
+          "duration": 0,
+          "from": 0,
+          "to": 0.1356521739130435
+        },
+        {
+          "key": "$recover",
+          "asset": "qiang_martial",
+          "at": 0,
+          "duration": 0.25,
+          "from": 0.1356521739130435,
+          "to": 1
+        }
+      ]
+    }
+  ],
+  "tracks": [
+    {
+      "id": "$control",
+      "name": "释放与时序"
+    },
+    {
+      "id": "battle",
+      "name": "战斗效果"
+    },
+    {
+      "id": "fx",
+      "name": "特效"
+    }
+  ],
+  "notifies": [
+    {
+      "key": "$commit",
+      "track": "$control",
+      "class": "Commit",
+      "at": 0,
+      "section": "windup"
+    },
+    {
+      "key": "$release",
+      "track": "battle",
+      "class": "Effects",
+      "at": 0,
+      "section": "windup",
+      "payload": [
+        {
+          "key": "release-1",
+          "effect": {
+            "type": "zone",
+            "shape": {
+              "kind": "circle",
+              "radius": 8,
+              "at": "self"
+            },
+            "at": "aim",
+            "duration": 12,
+            "interval": 1,
+            "onTick": [
+              {
+                "type": "damage",
+                "shape": {
+                  "kind": "target"
+                },
+                "amount": {
+                  "power": 0.1
+                }
+              }
+            ],
+            "visual": "storm_post"
+          }
+        },
+        {
+          "key": "release-2",
+          "effect": {
+            "type": "zone",
+            "shape": {
+              "kind": "circle",
+              "radius": 8,
+              "at": "self"
+            },
+            "at": "aim",
+            "duration": 12,
+            "interval": 0.5,
+            "onTick": [
+              {
+                "type": "status",
+                "status": "st.gale.war",
+                "shape": {
+                  "kind": "target"
+                }
+              }
+            ],
+            "affects": "allies",
+            "visual": "storm_post"
+          }
+        }
+      ]
+    },
+    {
+      "key": "$CancelWindow",
+      "class": "CancelWindow",
+      "at": 0.08333333333333333,
+      "duration": 0.16666666666666669,
+      "track": "$control",
+      "params": {
+        "by": "link",
+        "frames": 5
+      }
+    },
+    {
+      "key": "$CancelWindow_",
+      "class": "CancelWindow",
+      "at": 0.05,
+      "duration": 0.2,
+      "track": "$control",
+      "params": {
+        "by": "dodge",
+        "frames": 3
+      }
+    },
+    {
+      "key": "$InputBuffer",
+      "class": "InputBuffer",
+      "at": 0.033333333333333326,
+      "duration": 0.21666666666666667,
+      "track": "$control",
+      "params": {
+        "frames": 13
+      }
+    },
+    {
+      "key": "release",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0,
+      "fx": {
+        "asset": "ring",
+        "anchor": "ground",
+        "trim": 0,
+        "speed": 1,
+        "yaw": 0,
+        "scale": 0.95,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.25,
+      "params": {
+        "trigger": "release"
+      }
+    },
+    {
+      "key": "contact",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0,
+      "on": {
+        "event": "hit"
+      },
+      "fx": {
+        "asset": "accent/storm",
+        "anchor": "target",
+        "trim": 0,
+        "speed": 1,
+        "yaw": 0,
+        "scale": 0.945,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.38,
+      "params": {
+        "trigger": "hit"
+      }
+    },
+    {
+      "key": "afterglow",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0.065,
+      "on": {
+        "event": "hit"
+      },
+      "fx": {
+        "asset": "ring",
+        "anchor": "target",
+        "trim": 0,
+        "speed": 1,
+        "yaw": 0,
+        "scale": 1.217,
+        "offset": [
+          0,
+          -0.5,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.22,
+      "params": {
+        "trigger": "hit"
+      }
+    }
+  ],
+  "look": {
+    "release": "lightning",
+    "impact": "spark",
+    "color": 7372287
+  },
+  "source": {
+    "family": "ext",
+    "key": "electrical",
+    "placement": "ground"
+  }
 }

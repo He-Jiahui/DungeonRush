@@ -1,8 +1,9 @@
-import { EQUIPPED_SLOTS, type SimEvent } from '../../core/types';
+import { EQUIPPED_SLOTS, type SimEvent, type Vec2 } from '../../core/types';
 import type { Cue } from '../compile';
 import type { Playback } from '../playback';
 import type { Action, Expr, Value } from '../model';
-import { actions, events, functions, type Signal } from './library';
+import { events, type Signal } from './library';
+import { conditionsOf,stepsOf } from './expressions';
 
 export class Logic {
   readonly values=new Map<string,Value>();
@@ -11,7 +12,7 @@ export class Logic {
   private locals?:Map<string,Value>;
   private depth=0;
   private steps=0;
-  private aborted=false;
+  aborted=false;
   private held:number;
   private resource:number;
   private targetAlive:boolean;
@@ -42,11 +43,8 @@ export class Logic {
     if(!this.aborted)this.p.w.montageDiagnostic(this.p.e,reason);
     this.aborted=true;
   }
-  private evaluate(v:Expr,level=0):Value{
-    if(level>8){this.abort('depth');return false;}
-    if(typeof v!=='object')return v;
-    if('var' in v)return this.locals?.get(v.var)??this.values.get(v.var)??false;
-    const result='fn' in v?functions.get(v.fn)?.run(this,v.args.map(x=>this.evaluate(x,level+1)))??false:v;
+  read(name:string){return this.locals?.get(name)??this.values.get(name)??false;}
+  checked(result:Value):Value{
     if(Array.isArray(result)&&result.length>64){this.abort('group');return [];}
     if(typeof result==='number'&&!Number.isFinite(result)){this.abort('value');return 0;}
     return result;
@@ -54,7 +52,7 @@ export class Logic {
   when(list?:Expr[],hit?:boolean){
     if(!this.depth)this.aborted=false;
     this.graphHit=hit;
-    try{return !list||list.every(v=>typeof v==='object'&&'disabled' in v&&v.disabled||this.evaluate(v)===true&&!this.aborted);}
+    try{return !list?.length||!!conditionsOf(list)?.every(read=>read(this)===true&&!this.aborted);}
     catch{this.abort('condition');return false;}
     finally{this.graphHit=undefined;}
   }
@@ -66,12 +64,10 @@ export class Logic {
     const live=this.p.live;
     this.depth++;
     try{
-      for(const a of list){
+      for(const step of stepsOf(list)??[]){
         if(this.aborted||live&&!this.p.live)break;
-        if(a.disabled)continue;
         if(++this.steps>256)return this.abort('steps');
-        const args=(a.args??[]).map(v=>this.evaluate(v));
-        if(!this.aborted)actions.get(a.action)?.run(this,args,a);
+        step(this);
       }
     }catch{this.abort('action');}finally{this.depth--;}
   }
@@ -108,14 +104,32 @@ export class Logic {
     this.closed=true;
     for(const [name,item] of this.timers)if(item.outlive)this.schedule(name,item);else this.timers.delete(name);
   }
+  private respond(event:string,ev:SimEvent,point?:Vec2,unit?:number){
+    const {p}=this;
+    if(!p.program.responses.length)return;
+    const old=this.signal,scope=this.locals,prev=this.current;
+    this.signal={event,key:p.source??ev.timelineKey,unit};
+    this.locals=undefined;this.current=undefined;
+    try{
+      for(const n of p.program.responses){
+        if(n.on?.event!==event)continue;
+        const source=n.on.source;
+        if(source&&source!==ev.timelineKey&&source!==p.source)continue;
+        if(this.when(n.when))p.emitFx(n,point);
+      }
+    }finally{this.signal=old;this.locals=scope;this.current=prev;}
+  }
   contact(ev:SimEvent){
     if(ev.castId!==this.p.a.castId||!this.p.live)return;
     const key=this.p.source??ev.timelineKey;
     if(ev.type==='damage'||ev.type==='heal'){
       if(ev.type==='damage'&&ev.amount===0){this.send('blocked',key,ev.targetId);return;}
       if(key)this.p.hits.add(key);
+      if(ev.amount>0)this.respond('hit',ev,ev.pos,ev.targetId);
       this.send('hit',key,ev.targetId);
     }else if(ev.type==='dodged')this.send('blocked',key,ev.targetId);
+    else if(ev.type==='abilityPulse')this.respond('pulse',ev,ev.pos);
+    else if(ev.type==='projectileSpawn')this.respond('projectile',ev,ev.pos);
   }
   tick(){
     const {p}=this,mask=p.e.intent.held??0;

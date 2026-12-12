@@ -1,90 +1,7 @@
 {
-  "version": 1,
+  "version": 2,
   "id": "tank.br.mill",
-  "windup": 0,
-  "recovery": 0.2833333333333333,
-  "channel": {
-    "duration": 2,
-    "interval": 0.4
-  },
-  "motion": {
-    "clip": "two_atk_xuli",
-    "contact": 0.20743775952585652,
-    "windup": 0,
-    "recover": 17,
-    "link": 7,
-    "dodge": 0,
-    "buffer": 16
-  },
-  "visual": {
-    "release": "slam",
-    "impact": "spark",
-    "anim": "slam",
-    "color": 12416839
-  },
-  "source": {
-    "family": "shots",
-    "key": "djinn",
-    "placement": "self"
-  },
-  "events": [
-    {
-      "key": "pulse-1",
-      "phase": "pulse",
-      "at": 0,
-      "effect": {
-        "type": "damage",
-        "shape": {
-          "kind": "circle",
-          "radius": 4
-        },
-        "amount": {
-          "power": 0.35
-        }
-      }
-    }
-  ],
-  "clips": [
-    {
-      "key": "pulse",
-      "kind": "fx",
-      "asset": "burst",
-      "trigger": "pulse",
-      "anchor": "target",
-      "at": 0,
-      "duration": 0.16,
-      "trim": 0,
-      "speed": 1,
-      "yaw": 0,
-      "scale": 0.52,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    },
-    {
-      "key": "contact",
-      "kind": "fx",
-      "asset": "accent/physical",
-      "trigger": "hit",
-      "anchor": "target",
-      "at": 0,
-      "duration": 0.21,
-      "trim": 0,
-      "speed": 1.9524,
-      "yaw": 0,
-      "scale": 0.7766,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    }
-  ],
-  "rules": {
+  "defaults": {
     "name": "Millwheel",
     "description": "Spin through nearby enemies while moving.",
     "hudTags": [
@@ -100,20 +17,234 @@
     ],
     "feel": "medium",
     "icon": "⚒",
-    "moveMult": 0.7
+    "targeting": "none",
+    "range": 4,
+    "flows": [
+      {
+        "owner": "tank.breaker",
+        "name": "旋槌 · 进攻",
+        "trigger": "attack",
+        "steps": [
+          "tank.br.mill",
+          "tank.br.split"
+        ],
+        "window": 5
+      }
+    ]
   },
-  "targeting": "none",
-  "range": 4,
-  "flows": [
+  "length": 2.283333333333333,
+  "sections": [
     {
-      "owner": "tank.breaker",
-      "name": "旋槌 · 进攻",
-      "trigger": "attack",
-      "steps": [
-        "tank.br.mill",
-        "tank.br.split"
-      ],
-      "window": 5
+      "id": "windup",
+      "name": "起手",
+      "start": 0,
+      "tag": "windup",
+      "timeScale": "haste"
+    },
+    {
+      "id": "channel",
+      "name": "引导",
+      "start": 0,
+      "tag": "channel",
+      "timeScale": "haste",
+      "seconds": 2
+    },
+    {
+      "id": "recovery",
+      "name": "收招",
+      "start": 2,
+      "tag": "recovery",
+      "timeScale": "weapon",
+      "seconds": 0.2833333333333333
     }
-  ]
+  ],
+  "slots": [
+    {
+      "id": "$weapon",
+      "name": "全身",
+      "slot": "full",
+      "segments": [
+        {
+          "key": "$prepare",
+          "asset": "two_atk_xuli",
+          "at": 0,
+          "duration": 0,
+          "from": 0,
+          "to": 0.20743775952585652
+        },
+        {
+          "key": "$recover",
+          "asset": "two_atk_xuli",
+          "at": 0,
+          "duration": 2.283333333333333,
+          "from": 0.20743775952585652,
+          "to": 1
+        }
+      ]
+    }
+  ],
+  "tracks": [
+    {
+      "id": "$control",
+      "name": "释放与时序"
+    },
+    {
+      "id": "battle",
+      "name": "战斗效果"
+    },
+    {
+      "id": "fx",
+      "name": "特效"
+    }
+  ],
+  "notifies": [
+    {
+      "key": "$MoveScale",
+      "class": "MoveScale",
+      "at": 0,
+      "duration": 2,
+      "track": "$control",
+      "params": {
+        "scale": 0.7
+      }
+    },
+    {
+      "key": "$commit",
+      "track": "$control",
+      "class": "Commit",
+      "at": 0,
+      "section": "windup"
+    },
+    {
+      "key": "$release",
+      "track": "battle",
+      "class": "Effects",
+      "at": 0,
+      "section": "windup",
+      "payload": []
+    },
+    {
+      "key": "$pulse",
+      "track": "battle",
+      "class": "Pulse",
+      "at": 0,
+      "section": "channel",
+      "duration": 2,
+      "params": {
+        "interval": 0.4
+      },
+      "payload": [
+        {
+          "key": "pulse-1",
+          "effect": {
+            "type": "damage",
+            "shape": {
+              "kind": "circle",
+              "radius": 4
+            },
+            "amount": {
+              "power": 0.35
+            }
+          }
+        }
+      ]
+    },
+    {
+      "key": "$CancelWindow",
+      "class": "CancelWindow",
+      "at": 2.1166666666666667,
+      "duration": 0.16666666666666652,
+      "track": "$control",
+      "params": {
+        "by": "link",
+        "frames": 7
+      }
+    },
+    {
+      "key": "$CancelWindow_",
+      "class": "CancelWindow",
+      "at": 2,
+      "duration": 0.2833333333333332,
+      "track": "$control",
+      "params": {
+        "by": "dodge",
+        "frames": 0
+      }
+    },
+    {
+      "key": "$InputBuffer",
+      "class": "InputBuffer",
+      "at": 2.0166666666666666,
+      "duration": 0.26666666666666666,
+      "track": "$control",
+      "params": {
+        "frames": 16
+      }
+    },
+    {
+      "key": "pulse",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0,
+      "on": {
+        "event": "pulse"
+      },
+      "fx": {
+        "asset": "burst",
+        "anchor": "target",
+        "trim": 0,
+        "speed": 1,
+        "yaw": 0,
+        "scale": 0.52,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.16,
+      "params": {
+        "trigger": "pulse"
+      }
+    },
+    {
+      "key": "contact",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0,
+      "on": {
+        "event": "hit"
+      },
+      "fx": {
+        "asset": "accent/physical",
+        "anchor": "target",
+        "trim": 0,
+        "speed": 1.9524,
+        "yaw": 0,
+        "scale": 0.7766,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.21,
+      "params": {
+        "trigger": "hit"
+      }
+    }
+  ],
+  "look": {
+    "release": "slam",
+    "impact": "spark",
+    "anim": "slam",
+    "color": 12416839
+  },
+  "source": {
+    "family": "shots",
+    "key": "djinn",
+    "placement": "self"
+  }
 }

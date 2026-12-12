@@ -356,7 +356,6 @@ body > main,
   background: var(--panel);
   border-radius: 3px;
 }
-body > main > .library,
 #objects > .library,
 .flow-library {
   display: none;
@@ -804,6 +803,7 @@ code {
 .lane .track .block{min-width:4px}
 .lane .track .block.diamond{width:13px;height:13px;min-height:0;margin:4px 0 0 -5px;padding:0;transform:rotate(45deg);font-size:0;background:var(--lane-color)}
 .lane .track .response{border-left:2px dashed white}
+.response-link{position:absolute;border:1px dashed #c79eed;border-width:0 0 1px 1px;pointer-events:none;opacity:.85}
 .lane[data-kind=derived] .track::before{content:'';position:absolute;left:var(--commit,-5px);height:100%;border-left:2px solid #eaba4c;z-index:1;pointer-events:none}
 .lane[data-kind=sections] .block{cursor:ew-resize}
 .lane .block i{position:absolute;top:0;width:8px;height:8px;background:white;clip-path:polygon(0 0,100% 0,50% 100%);cursor:ew-resize}
@@ -842,6 +842,11 @@ body:is([data-page='unit'], [data-page='fx']) #objects {
 #objects > .stage {
   grid-row: 1;
 }
+body[data-page=notify] > main {display:none}
+body[data-page=notify] #assetPageHost {display:block;overflow:auto}
+.notify-properties {max-width:780px;margin:12px auto;padding:8px}
+.notify-properties .battle-tools {flex-wrap:wrap}
+.notify-properties h2 {overflow-wrap:anywhere}
 #objects > .inspector {
   grid-row: 1/3;
 }

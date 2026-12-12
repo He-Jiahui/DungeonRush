@@ -83,14 +83,17 @@ export class AxisEffects {
   handle(e: SimEvent, w: WorldView, age = 0, only?: string, preview?: AxisClip[], resolve = fxObject) {
     if(e.type==='skillLink'||e.type==='skillWave'){this.propagation.handle(e,!!this.d.settings().reduceFlash);return;}
     if (e.type === 'objectFx') {
-      const clip = impactClip(e.asset);
+      const key=e.timelineKey?.startsWith('$fx:')?e.timelineKey.slice(4):undefined;
+      const cue=key&&viewMontage(e.abilityId)?.notifies.find(n=>n.key===key);
+      const clip:AxisClip=cue&&cue.fx ? {...fxClip(cue,0),trigger:'release',event:undefined,
+        at:(cue.on?cue.at:0)+Number(cue.params?.delay??0)} : impactClip(e.asset);
       this.handle(
         {
           type: 'abilityRelease',
           id: e.id,
           castId: e.castId,
           abilityId: e.abilityId,
-          pos: e.point,
+          pos: cue ? w.getEntity(e.id)?.pos??e.point : e.point,
           aimPoint: e.point,
           yaw: e.yaw,
           feel: 'small',

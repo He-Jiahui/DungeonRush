@@ -1,112 +1,7 @@
 {
-  "version": 1,
+  "version": 2,
   "id": "priest.rite",
-  "windup": 0,
-  "recovery": 0.25,
-  "motion": {
-    "clip": "cast",
-    "contact": 0.54,
-    "windup": 0,
-    "recover": 15,
-    "link": 8,
-    "dodge": 2,
-    "buffer": 13
-  },
-  "visual": {
-    "cast": "sigil_hand",
-    "release": "heal_burst",
-    "impact": "heal",
-    "anim": "cast_fwd",
-    "color": 12582864
-  },
-  "source": {
-    "family": "hand",
-    "key": "shard",
-    "placement": "target"
-  },
-  "events": [
-    {
-      "key": "release-1",
-      "phase": "release",
-      "at": 0,
-      "effect": {
-        "type": "heal",
-        "shape": {
-          "kind": "target"
-        },
-        "amount": {
-          "power": 0.35
-        },
-        "feel": "small"
-      }
-    },
-    {
-      "key": "release-2",
-      "phase": "release",
-      "at": 0,
-      "effect": {
-        "type": "status",
-        "shape": {
-          "kind": "target"
-        },
-        "affects": "allies",
-        "status": "st.priest.tended"
-      }
-    },
-    {
-      "key": "release-3",
-      "phase": "release",
-      "at": 0,
-      "effect": {
-        "type": "cleanse",
-        "shape": {
-          "kind": "target"
-        },
-        "count": 1
-      }
-    }
-  ],
-  "clips": [
-    {
-      "key": "release",
-      "kind": "fx",
-      "asset": "ring",
-      "trigger": "release",
-      "anchor": "target",
-      "at": 0,
-      "duration": 0.23,
-      "trim": 0,
-      "speed": 1,
-      "yaw": 0,
-      "scale": 0.65,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    },
-    {
-      "key": "contact",
-      "kind": "fx",
-      "asset": "accent/mend",
-      "trigger": "hit",
-      "anchor": "target",
-      "at": 0,
-      "duration": 0.44,
-      "trim": 0,
-      "speed": 1.7045,
-      "yaw": 0,
-      "scale": 1.0621,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    }
-  ],
-  "rules": {
+  "defaults": {
     "name": "Tending Rite",
     "icon": "🌿",
     "school": "holy",
@@ -124,20 +19,224 @@
       "cleanse",
       "single-target",
       "ranged"
+    ],
+    "targeting": "ally",
+    "range": 25,
+    "flows": [
+      {
+        "owner": "priest.vigilkeeper",
+        "name": "照拂仪式 · 救援",
+        "trigger": "wounded",
+        "steps": [
+          "priest.rite",
+          "priest.prayer"
+        ],
+        "window": 4
+      }
     ]
   },
-  "targeting": "ally",
-  "range": 25,
-  "flows": [
+  "length": 0.25,
+  "sections": [
     {
-      "owner": "priest.vigilkeeper",
-      "name": "照拂仪式 · 救援",
-      "trigger": "wounded",
-      "steps": [
-        "priest.rite",
-        "priest.prayer"
-      ],
-      "window": 4
+      "id": "windup",
+      "name": "起手",
+      "start": 0,
+      "tag": "windup",
+      "timeScale": "haste"
+    },
+    {
+      "id": "recovery",
+      "name": "收招",
+      "start": 0,
+      "tag": "recovery",
+      "timeScale": "weapon",
+      "seconds": 0.25
     }
-  ]
+  ],
+  "slots": [
+    {
+      "id": "$weapon",
+      "name": "全身",
+      "slot": "full",
+      "segments": [
+        {
+          "key": "$prepare",
+          "asset": "cast",
+          "at": 0,
+          "duration": 0,
+          "from": 0,
+          "to": 0.54
+        },
+        {
+          "key": "$recover",
+          "asset": "cast",
+          "at": 0,
+          "duration": 0.25,
+          "from": 0.54,
+          "to": 1
+        }
+      ]
+    }
+  ],
+  "tracks": [
+    {
+      "id": "$control",
+      "name": "释放与时序"
+    },
+    {
+      "id": "battle",
+      "name": "战斗效果"
+    },
+    {
+      "id": "fx",
+      "name": "特效"
+    }
+  ],
+  "notifies": [
+    {
+      "key": "$commit",
+      "track": "$control",
+      "class": "Commit",
+      "at": 0,
+      "section": "windup"
+    },
+    {
+      "key": "$release",
+      "track": "battle",
+      "class": "Effects",
+      "at": 0,
+      "section": "windup",
+      "payload": [
+        {
+          "key": "release-1",
+          "effect": {
+            "type": "heal",
+            "shape": {
+              "kind": "target"
+            },
+            "amount": {
+              "power": 0.35
+            },
+            "feel": "small"
+          }
+        },
+        {
+          "key": "release-2",
+          "effect": {
+            "type": "status",
+            "shape": {
+              "kind": "target"
+            },
+            "affects": "allies",
+            "status": "st.priest.tended"
+          }
+        },
+        {
+          "key": "release-3",
+          "effect": {
+            "type": "cleanse",
+            "shape": {
+              "kind": "target"
+            },
+            "count": 1
+          }
+        }
+      ]
+    },
+    {
+      "key": "$CancelWindow",
+      "class": "CancelWindow",
+      "at": 0.13333333333333333,
+      "duration": 0.11666666666666667,
+      "track": "$control",
+      "params": {
+        "by": "link",
+        "frames": 8
+      }
+    },
+    {
+      "key": "$CancelWindow_",
+      "class": "CancelWindow",
+      "at": 0.03333333333333333,
+      "duration": 0.21666666666666667,
+      "track": "$control",
+      "params": {
+        "by": "dodge",
+        "frames": 2
+      }
+    },
+    {
+      "key": "$InputBuffer",
+      "class": "InputBuffer",
+      "at": 0.033333333333333326,
+      "duration": 0.21666666666666667,
+      "track": "$control",
+      "params": {
+        "frames": 13
+      }
+    },
+    {
+      "key": "release",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0,
+      "fx": {
+        "asset": "ring",
+        "anchor": "target",
+        "trim": 0,
+        "speed": 1,
+        "yaw": 0,
+        "scale": 0.65,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.23,
+      "params": {
+        "trigger": "release"
+      }
+    },
+    {
+      "key": "contact",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0,
+      "on": {
+        "event": "hit"
+      },
+      "fx": {
+        "asset": "accent/mend",
+        "anchor": "target",
+        "trim": 0,
+        "speed": 1.7045,
+        "yaw": 0,
+        "scale": 1.0621,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.44,
+      "params": {
+        "trigger": "hit"
+      }
+    }
+  ],
+  "look": {
+    "cast": "sigil_hand",
+    "release": "heal_burst",
+    "impact": "heal",
+    "anim": "cast_fwd",
+    "color": 12582864
+  },
+  "source": {
+    "family": "hand",
+    "key": "shard",
+    "placement": "target"
+  }
 }

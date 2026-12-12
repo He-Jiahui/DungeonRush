@@ -104,6 +104,11 @@ function logicChecks(assets:MontageAssets,variables:VariableDecl[],m?:SkillMonta
   return {conditions,list,expr};
 }
 
+function usesRandom(v:Expr):boolean {
+  return typeof v==='object' && 'fn' in v &&
+    (v.fn==='randomInt'||v.fn==='randomReal'||v.args.some(usesRandom));
+}
+
 export function validateMontage(raw: unknown, assets: MontageAssets = {}): asserts raw is SkillMontage {
   requireValue(matches(0, raw), '蒙太奇数据类型或必要字段错误');
   const m = raw as SkillMontage;
@@ -168,6 +173,7 @@ export function validateMontage(raw: unknown, assets: MontageAssets = {}): asser
     if (n.class === 'HitWindow') requireValue(n.volume?.layers.some(l => l.operation === 'add') && n.payload?.length, '判定窗口缺少体积或效果');
     if (n.class === 'Fx') {
       const id = n.fx?.asset;
+      requireValue(!n.when?.some(usesRandom),'特效条件不能消耗战斗随机数');
       requireValue(id && (Object.hasOwn(parts, id) || spells.has(id) || fxObject(id) || assets.fx?.has(id)), '未知特效: ' + id);
     }
     for (const p of n.payload ?? []) {

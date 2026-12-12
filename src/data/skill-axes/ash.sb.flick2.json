@@ -1,111 +1,7 @@
 {
-  "version": 1,
+  "version": 2,
   "id": "ash.sb.flick2",
-  "windup": 0.15,
-  "recovery": 0.35,
-  "motion": {
-    "clip": "shan_l2",
-    "contact": 0.19799999999999998,
-    "windup": 9,
-    "recover": 21,
-    "link": 9,
-    "dodge": 4,
-    "buffer": 13
-  },
-  "visual": {
-    "release": "cinder_cast",
-    "impact": "spark",
-    "anim": "cast_fwd",
-    "color": 16742954
-  },
-  "source": {
-    "family": "hand",
-    "key": "shard",
-    "placement": "target"
-  },
-  "events": [
-    {
-      "key": "release-1",
-      "phase": "release",
-      "at": 0,
-      "effect": {
-        "type": "damage",
-        "shape": {
-          "kind": "target"
-        },
-        "amount": {
-          "power": 0.2
-        },
-        "onHit": [
-          {
-            "type": "status",
-            "status": "st.ash.smoulder",
-            "stacks": 1
-          }
-        ]
-      }
-    }
-  ],
-  "clips": [
-    {
-      "key": "prepare",
-      "kind": "fx",
-      "asset": "charge",
-      "trigger": "start",
-      "anchor": "weapon",
-      "at": 0.042,
-      "duration": 0.108,
-      "trim": 0,
-      "speed": 1,
-      "yaw": 0,
-      "scale": 0.3198,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    },
-    {
-      "key": "release",
-      "kind": "fx",
-      "asset": "charge",
-      "trigger": "release",
-      "anchor": "weapon",
-      "at": 0,
-      "duration": 0.066667,
-      "trim": 0,
-      "speed": 1,
-      "yaw": 0,
-      "scale": 0.546,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    },
-    {
-      "key": "contact",
-      "kind": "fx",
-      "asset": "accent/fire",
-      "trigger": "hit",
-      "anchor": "target",
-      "at": 0,
-      "duration": 0.15,
-      "trim": 0,
-      "speed": 4.5333,
-      "yaw": 0,
-      "scale": 0.6263,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    }
-  ],
-  "rules": {
+  "defaults": {
     "name": "Banked Flick",
     "description": "Add another layer of Smoulder. Restores 3 Kindling.",
     "school": "fire",
@@ -121,9 +17,252 @@
       "basic",
       "ranged"
     ],
-    "comboNext": "ash.sb.flick3"
+    "targeting": "enemy",
+    "range": 24,
+    "flows": [
+      {
+        "id": "$repeat",
+        "owner": "ash.sb.flick2",
+        "name": "连续输入",
+        "trigger": "attack",
+        "steps": [
+          "ash.sb.flick2",
+          "ash.sb.flick3"
+        ],
+        "window": 1,
+        "edges": [
+          {
+            "from": "ash.sb.flick2",
+            "to": "ash.sb.flick3",
+            "priority": 0,
+            "input": "repeat",
+            "start": 0,
+            "end": 1,
+            "minResource": 0
+          }
+        ]
+      }
+    ]
   },
-  "targeting": "enemy",
-  "range": 24,
+  "length": 0.5,
+  "sections": [
+    {
+      "id": "windup",
+      "name": "起手",
+      "start": 0,
+      "tag": "windup",
+      "timeScale": "haste"
+    },
+    {
+      "id": "recovery",
+      "name": "收招",
+      "start": 0.15,
+      "tag": "recovery",
+      "timeScale": "weapon",
+      "seconds": 0.35
+    }
+  ],
+  "slots": [
+    {
+      "id": "$weapon",
+      "name": "全身",
+      "slot": "full",
+      "segments": [
+        {
+          "key": "$prepare",
+          "asset": "shan_l2",
+          "at": 0,
+          "duration": 0.15,
+          "from": 0,
+          "to": 0.19799999999999998
+        },
+        {
+          "key": "$recover",
+          "asset": "shan_l2",
+          "at": 0.15,
+          "duration": 0.35,
+          "from": 0.19799999999999998,
+          "to": 1
+        }
+      ]
+    }
+  ],
+  "tracks": [
+    {
+      "id": "$control",
+      "name": "释放与时序"
+    },
+    {
+      "id": "battle",
+      "name": "战斗效果"
+    },
+    {
+      "id": "fx",
+      "name": "特效"
+    }
+  ],
+  "notifies": [
+    {
+      "key": "$Telegraph",
+      "class": "Telegraph",
+      "at": 0,
+      "duration": 0.15,
+      "track": "$control",
+      "section": "windup"
+    },
+    {
+      "key": "$commit",
+      "track": "$control",
+      "class": "Commit",
+      "at": 0.15,
+      "section": "windup"
+    },
+    {
+      "key": "$release",
+      "track": "battle",
+      "class": "Effects",
+      "at": 0.15,
+      "section": "windup",
+      "payload": [
+        {
+          "key": "release-1",
+          "effect": {
+            "type": "damage",
+            "shape": {
+              "kind": "target"
+            },
+            "amount": {
+              "power": 0.2
+            },
+            "onHit": [
+              {
+                "type": "status",
+                "status": "st.ash.smoulder",
+                "stacks": 1
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "key": "$CancelWindow",
+      "class": "CancelWindow",
+      "at": 0.3,
+      "duration": 0.2,
+      "track": "$control",
+      "params": {
+        "by": "link",
+        "frames": 9
+      }
+    },
+    {
+      "key": "$CancelWindow_",
+      "class": "CancelWindow",
+      "at": 0.21666666666666667,
+      "duration": 0.2833333333333333,
+      "track": "$control",
+      "params": {
+        "by": "dodge",
+        "frames": 4
+      }
+    },
+    {
+      "key": "$InputBuffer",
+      "class": "InputBuffer",
+      "at": 0.2833333333333333,
+      "duration": 0.21666666666666667,
+      "track": "$control",
+      "params": {
+        "frames": 13
+      }
+    },
+    {
+      "key": "prepare",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0.042,
+      "fx": {
+        "asset": "charge",
+        "anchor": "weapon",
+        "trim": 0,
+        "speed": 1,
+        "yaw": 0,
+        "scale": 0.3198,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.108,
+      "params": {
+        "trigger": "start"
+      }
+    },
+    {
+      "key": "release",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0.15,
+      "fx": {
+        "asset": "charge",
+        "anchor": "weapon",
+        "trim": 0,
+        "speed": 1,
+        "yaw": 0,
+        "scale": 0.546,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.066667,
+      "params": {
+        "trigger": "release"
+      }
+    },
+    {
+      "key": "contact",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0,
+      "on": {
+        "event": "hit"
+      },
+      "fx": {
+        "asset": "accent/fire",
+        "anchor": "target",
+        "trim": 0,
+        "speed": 4.5333,
+        "yaw": 0,
+        "scale": 0.6263,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.15,
+      "params": {
+        "trigger": "hit"
+      }
+    }
+  ],
+  "look": {
+    "release": "cinder_cast",
+    "impact": "spark",
+    "anim": "cast_fwd",
+    "color": 16742954
+  },
+  "source": {
+    "family": "hand",
+    "key": "shard",
+    "placement": "target"
+  },
   "primaryHitOnly": true
 }

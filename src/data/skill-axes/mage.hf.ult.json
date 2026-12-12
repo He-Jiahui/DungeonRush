@@ -1,150 +1,7 @@
 {
-  "version": 1,
+  "version": 2,
   "id": "mage.hf.ult",
-  "windup": 0.5,
-  "recovery": 0.25,
-  "channel": {
-    "duration": 4,
-    "interval": 0.5
-  },
-  "motion": {
-    "clip": "raise",
-    "contact": 0.6,
-    "windup": 30,
-    "recover": 15,
-    "link": 8,
-    "dodge": 2,
-    "buffer": 13
-  },
-  "visual": {
-    "release": "bolt_cast",
-    "impact": "spark",
-    "color": 5881577
-  },
-  "source": {
-    "family": "shots",
-    "key": "cryo",
-    "placement": "ground"
-  },
-  "events": [
-    {
-      "key": "pulse-1",
-      "phase": "pulse",
-      "at": 0,
-      "effect": {
-        "type": "damage",
-        "shape": {
-          "kind": "circle",
-          "radius": 8,
-          "at": "aim"
-        },
-        "amount": {
-          "power": 0.35
-        },
-        "onHit": [
-          {
-            "type": "status",
-            "status": "st.chilled",
-            "shape": {
-              "kind": "target"
-            }
-          },
-          {
-            "type": "status",
-            "status": "st.mage.whiteout",
-            "shape": {
-              "kind": "target"
-            }
-          },
-          {
-            "type": "consecutiveHits",
-            "status": "st.mage.frozen",
-            "count": 3,
-            "maxGap": 0.8
-          }
-        ]
-      }
-    }
-  ],
-  "clips": [
-    {
-      "key": "prepare",
-      "kind": "fx",
-      "asset": "ring",
-      "trigger": "start",
-      "anchor": "ground",
-      "at": 0.065,
-      "duration": 0.435,
-      "trim": 0,
-      "speed": 1,
-      "yaw": 0,
-      "scale": 0.5715,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    },
-    {
-      "key": "pulse",
-      "kind": "fx",
-      "asset": "burst",
-      "trigger": "pulse",
-      "anchor": "target",
-      "at": 0,
-      "duration": 0.16,
-      "trim": 0,
-      "speed": 1,
-      "yaw": 0,
-      "scale": 0.52,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    },
-    {
-      "key": "contact",
-      "kind": "fx",
-      "asset": "accent/frost",
-      "trigger": "hit",
-      "anchor": "target",
-      "at": 0,
-      "duration": 0.21,
-      "trim": 0,
-      "speed": 3,
-      "yaw": 0,
-      "scale": 0.9343,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    },
-    {
-      "key": "afterglow",
-      "kind": "fx",
-      "asset": "ring",
-      "trigger": "hit",
-      "anchor": "target",
-      "at": 0.065,
-      "duration": 0.12,
-      "trim": 0,
-      "speed": 1,
-      "yaw": 0,
-      "scale": 0.937,
-      "offset": [
-        0,
-        -0.5,
-        0
-      ],
-      "blend": 0
-    }
-  ],
-  "rules": {
+  "defaults": {
     "name": "Whiteout",
     "description": "Channel a blizzard that Chills and eventually freezes enemies inside.",
     "school": "frost",
@@ -161,8 +18,294 @@
     "feel": "medium",
     "tags": [
       "ultimate"
-    ]
+    ],
+    "targeting": "ground",
+    "range": 24
   },
-  "targeting": "ground",
-  "range": 24
+  "length": 4.75,
+  "sections": [
+    {
+      "id": "windup",
+      "name": "起手",
+      "start": 0,
+      "tag": "windup",
+      "timeScale": "haste"
+    },
+    {
+      "id": "channel",
+      "name": "引导",
+      "start": 0.5,
+      "tag": "channel",
+      "timeScale": "haste",
+      "seconds": 4
+    },
+    {
+      "id": "recovery",
+      "name": "收招",
+      "start": 4.5,
+      "tag": "recovery",
+      "timeScale": "weapon",
+      "seconds": 0.25
+    }
+  ],
+  "slots": [
+    {
+      "id": "$weapon",
+      "name": "全身",
+      "slot": "full",
+      "segments": [
+        {
+          "key": "$prepare",
+          "asset": "raise",
+          "at": 0,
+          "duration": 0.5,
+          "from": 0,
+          "to": 0.6
+        },
+        {
+          "key": "$recover",
+          "asset": "raise",
+          "at": 0.5,
+          "duration": 4.25,
+          "from": 0.6,
+          "to": 1
+        }
+      ]
+    }
+  ],
+  "tracks": [
+    {
+      "id": "$control",
+      "name": "释放与时序"
+    },
+    {
+      "id": "battle",
+      "name": "战斗效果"
+    },
+    {
+      "id": "fx",
+      "name": "特效"
+    }
+  ],
+  "notifies": [
+    {
+      "key": "$Telegraph",
+      "class": "Telegraph",
+      "at": 0,
+      "duration": 0.5,
+      "track": "$control",
+      "section": "windup"
+    },
+    {
+      "key": "$commit",
+      "track": "$control",
+      "class": "Commit",
+      "at": 0.5,
+      "section": "windup"
+    },
+    {
+      "key": "$release",
+      "track": "battle",
+      "class": "Effects",
+      "at": 0.5,
+      "section": "windup",
+      "payload": []
+    },
+    {
+      "key": "$pulse",
+      "track": "battle",
+      "class": "Pulse",
+      "at": 0.5,
+      "section": "channel",
+      "duration": 4,
+      "params": {
+        "interval": 0.5
+      },
+      "payload": [
+        {
+          "key": "pulse-1",
+          "effect": {
+            "type": "damage",
+            "shape": {
+              "kind": "circle",
+              "radius": 8,
+              "at": "aim"
+            },
+            "amount": {
+              "power": 0.35
+            },
+            "onHit": [
+              {
+                "type": "status",
+                "status": "st.chilled",
+                "shape": {
+                  "kind": "target"
+                }
+              },
+              {
+                "type": "status",
+                "status": "st.mage.whiteout",
+                "shape": {
+                  "kind": "target"
+                }
+              },
+              {
+                "type": "consecutiveHits",
+                "status": "st.mage.frozen",
+                "count": 3,
+                "maxGap": 0.8
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "key": "$CancelWindow",
+      "class": "CancelWindow",
+      "at": 4.633333333333334,
+      "duration": 0.11666666666666625,
+      "track": "$control",
+      "params": {
+        "by": "link",
+        "frames": 8
+      }
+    },
+    {
+      "key": "$CancelWindow_",
+      "class": "CancelWindow",
+      "at": 4.533333333333333,
+      "duration": 0.21666666666666679,
+      "track": "$control",
+      "params": {
+        "by": "dodge",
+        "frames": 2
+      }
+    },
+    {
+      "key": "$InputBuffer",
+      "class": "InputBuffer",
+      "at": 4.533333333333333,
+      "duration": 0.21666666666666667,
+      "track": "$control",
+      "params": {
+        "frames": 13
+      }
+    },
+    {
+      "key": "prepare",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0.065,
+      "fx": {
+        "asset": "ring",
+        "anchor": "ground",
+        "trim": 0,
+        "speed": 1,
+        "yaw": 0,
+        "scale": 0.5715,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.435,
+      "params": {
+        "trigger": "start"
+      }
+    },
+    {
+      "key": "pulse",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0,
+      "on": {
+        "event": "pulse"
+      },
+      "fx": {
+        "asset": "burst",
+        "anchor": "target",
+        "trim": 0,
+        "speed": 1,
+        "yaw": 0,
+        "scale": 0.52,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.16,
+      "params": {
+        "trigger": "pulse"
+      }
+    },
+    {
+      "key": "contact",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0,
+      "on": {
+        "event": "hit"
+      },
+      "fx": {
+        "asset": "accent/frost",
+        "anchor": "target",
+        "trim": 0,
+        "speed": 3,
+        "yaw": 0,
+        "scale": 0.9343,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.21,
+      "params": {
+        "trigger": "hit"
+      }
+    },
+    {
+      "key": "afterglow",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0.065,
+      "on": {
+        "event": "hit"
+      },
+      "fx": {
+        "asset": "ring",
+        "anchor": "target",
+        "trim": 0,
+        "speed": 1,
+        "yaw": 0,
+        "scale": 0.937,
+        "offset": [
+          0,
+          -0.5,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.12,
+      "params": {
+        "trigger": "hit"
+      }
+    }
+  ],
+  "look": {
+    "release": "bolt_cast",
+    "impact": "spark",
+    "color": 5881577
+  },
+  "source": {
+    "family": "shots",
+    "key": "cryo",
+    "placement": "ground"
+  }
 }

@@ -1,100 +1,7 @@
 {
-  "version": 1,
+  "version": 2,
   "id": "boss.eclipsed.crescent",
-  "windup": 1.2,
-  "recovery": 1,
-  "visual": {
-    "cast": "weapon_glow",
-    "release": "slash_arc",
-    "impact": "holy",
-    "anim": "swing_l",
-    "color": 10483199
-  },
-  "source": null,
-  "events": [
-    {
-      "key": "release-1",
-      "phase": "release",
-      "at": 0,
-      "effect": {
-        "type": "damage",
-        "shape": {
-          "kind": "cone",
-          "range": 8,
-          "arcDeg": 140
-        },
-        "amount": {
-          "power": 1.5
-        },
-        "school": "holy",
-        "canCrit": false,
-        "knockback": 3,
-        "feel": "medium"
-      }
-    }
-  ],
-  "clips": [
-    {
-      "key": "prepare",
-      "kind": "fx",
-      "asset": "charge",
-      "trigger": "start",
-      "anchor": "weapon",
-      "at": 0,
-      "duration": 1.2,
-      "trim": 0,
-      "speed": 1,
-      "yaw": 0,
-      "scale": 0.625,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    },
-    {
-      "key": "swing",
-      "kind": "fx",
-      "asset": "slash",
-      "trigger": "release",
-      "anchor": "weapon",
-      "at": 0,
-      "duration": 0.42,
-      "trim": 0,
-      "speed": 1,
-      "yaw": 0,
-      "scale": 1.16,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    },
-    {
-      "key": "contact",
-      "kind": "fx",
-      "asset": "accent/holy",
-      "trigger": "hit",
-      "anchor": "target",
-      "at": 0,
-      "duration": 0.64,
-      "trim": 0,
-      "speed": 1,
-      "yaw": 0,
-      "scale": 1.105,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    }
-  ],
-  "rules": {
-    "telegraph": "auto",
-    "tracking": true,
+  "defaults": {
     "name": "Crescent Cleave",
     "description": "A silver crescent from her blade: 150 holy in an 8 m, 140° cone, knocking back.",
     "icon": "☽",
@@ -106,22 +13,194 @@
     ],
     "feel": "medium",
     "sfx": "boss_swing",
-    "cooldown": 4.5
+    "cooldown": 4.5,
+    "targeting": "direction",
+    "range": 8,
+    "flows": [
+      {
+        "owner": "boss.eclipsed",
+        "name": "阶段 2 · 弦月劈斩",
+        "trigger": "attack",
+        "steps": [
+          "boss.eclipsed.crescent",
+          "boss.eclipsed.verdict",
+          "boss.eclipsed.wax"
+        ],
+        "window": 5,
+        "phase": 2
+      }
+    ]
   },
-  "targeting": "direction",
-  "range": 8,
-  "flows": [
+  "length": 2.2,
+  "sections": [
     {
-      "owner": "boss.eclipsed",
-      "name": "阶段 2 · 弦月劈斩",
-      "trigger": "attack",
-      "steps": [
-        "boss.eclipsed.crescent",
-        "boss.eclipsed.verdict",
-        "boss.eclipsed.wax"
-      ],
-      "window": 5,
-      "phase": 2
+      "id": "windup",
+      "name": "起手",
+      "start": 0,
+      "tag": "windup",
+      "timeScale": "haste"
+    },
+    {
+      "id": "recovery",
+      "name": "收招",
+      "start": 1.2,
+      "tag": "recovery",
+      "timeScale": "fixed",
+      "seconds": 1
     }
-  ]
+  ],
+  "slots": [],
+  "tracks": [
+    {
+      "id": "$control",
+      "name": "释放与时序"
+    },
+    {
+      "id": "battle",
+      "name": "战斗效果"
+    },
+    {
+      "id": "fx",
+      "name": "特效"
+    }
+  ],
+  "notifies": [
+    {
+      "key": "$Tracking",
+      "class": "Tracking",
+      "at": 0,
+      "duration": 1.2,
+      "track": "$control",
+      "params": {
+        "enabled": true,
+        "lock": 0.2
+      }
+    },
+    {
+      "key": "$Telegraph",
+      "class": "Telegraph",
+      "at": 0,
+      "duration": 1.2,
+      "track": "$control",
+      "section": "windup",
+      "telegraph": "auto"
+    },
+    {
+      "key": "$commit",
+      "track": "$control",
+      "class": "Commit",
+      "at": 1.2,
+      "section": "windup"
+    },
+    {
+      "key": "$release",
+      "track": "battle",
+      "class": "Effects",
+      "at": 1.2,
+      "section": "windup",
+      "payload": [
+        {
+          "key": "release-1",
+          "effect": {
+            "type": "damage",
+            "shape": {
+              "kind": "cone",
+              "range": 8,
+              "arcDeg": 140
+            },
+            "amount": {
+              "power": 1.5
+            },
+            "school": "holy",
+            "canCrit": false,
+            "knockback": 3,
+            "feel": "medium"
+          }
+        }
+      ]
+    },
+    {
+      "key": "prepare",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0,
+      "fx": {
+        "asset": "charge",
+        "anchor": "weapon",
+        "trim": 0,
+        "speed": 1,
+        "yaw": 0,
+        "scale": 0.625,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 1.2,
+      "params": {
+        "trigger": "start"
+      }
+    },
+    {
+      "key": "swing",
+      "class": "Fx",
+      "track": "fx",
+      "at": 1.2,
+      "fx": {
+        "asset": "slash",
+        "anchor": "weapon",
+        "trim": 0,
+        "speed": 1,
+        "yaw": 0,
+        "scale": 1.16,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.42,
+      "params": {
+        "trigger": "release"
+      }
+    },
+    {
+      "key": "contact",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0,
+      "on": {
+        "event": "hit"
+      },
+      "fx": {
+        "asset": "accent/holy",
+        "anchor": "target",
+        "trim": 0,
+        "speed": 1,
+        "yaw": 0,
+        "scale": 1.105,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.64,
+      "params": {
+        "trigger": "hit"
+      }
+    }
+  ],
+  "look": {
+    "cast": "weapon_glow",
+    "release": "slash_arc",
+    "impact": "holy",
+    "anim": "swing_l",
+    "color": 10483199
+  },
+  "source": null
 }

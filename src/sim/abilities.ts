@@ -271,7 +271,7 @@ function beginAction(w: World, e: Entity, st: AbilityState, plan: UsePlan): void
   const call=def.effects.find(eff=>eff.type==='callPack' || (eff.type==='custom' && eff.id==='mw.call'));
   if(call)action.calledPackMember=callCandidate(w,e,call.type==='callPack'?call.range:30)?.id??null;
   e.action = action;
-  const player = r.playback = new Playback(w, e, def, action, st.def.castTime);
+  const player = r.playback = new Playback(w, e, def, action, st.def.castTime, !!transition);
   player.prepare(transition?.section);
   const { duration: cast, telegraph } = action;
   r.fixedPlacement = !!plan.fixedPlacement;

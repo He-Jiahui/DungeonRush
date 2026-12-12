@@ -1,97 +1,7 @@
 {
-  "version": 1,
+  "version": 2,
   "id": "boss.eclipsed.add.squire.cut",
-  "windup": 0.8,
-  "recovery": 0.7,
-  "visual": {
-    "release": "slash_arc",
-    "impact": "shadow",
-    "anim": "swing_r",
-    "color": 10483199
-  },
-  "source": null,
-  "events": [
-    {
-      "key": "release-1",
-      "phase": "release",
-      "at": 0,
-      "effect": {
-        "type": "damage",
-        "shape": {
-          "kind": "cone",
-          "range": 3.2,
-          "arcDeg": 100
-        },
-        "amount": {
-          "power": 0.55
-        },
-        "school": "shadow",
-        "canCrit": false
-      }
-    }
-  ],
-  "clips": [
-    {
-      "key": "prepare",
-      "kind": "fx",
-      "asset": "charge",
-      "trigger": "start",
-      "anchor": "weapon",
-      "at": 0,
-      "duration": 0.8,
-      "trim": 0,
-      "speed": 1,
-      "yaw": 0,
-      "scale": 0.594,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    },
-    {
-      "key": "swing",
-      "kind": "fx",
-      "asset": "slash",
-      "trigger": "release",
-      "anchor": "weapon",
-      "at": 0,
-      "duration": 0.42,
-      "trim": 0,
-      "speed": 1,
-      "yaw": 0,
-      "scale": 0.92,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    },
-    {
-      "key": "contact",
-      "kind": "fx",
-      "asset": "accent/shadow",
-      "trigger": "hit",
-      "anchor": "target",
-      "at": 0,
-      "duration": 0.69,
-      "trim": 0,
-      "speed": 1,
-      "yaw": 0,
-      "scale": 1.048,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    }
-  ],
-  "rules": {
-    "telegraph": "auto",
-    "tracking": true,
+  "defaults": {
     "name": "Umbral Cut",
     "description": "A dark sword-cut: 55 shadow in a 3.2 m cone.",
     "school": "shadow",
@@ -99,19 +9,188 @@
       "melee"
     ],
     "feel": "small",
-    "cooldown": 2.2
+    "cooldown": 2.2,
+    "targeting": "direction",
+    "range": 3,
+    "flows": [
+      {
+        "owner": "boss.eclipsed.add.squire",
+        "name": "暗影斩 · 单招周期",
+        "trigger": "attack",
+        "steps": [
+          "boss.eclipsed.add.squire.cut"
+        ],
+        "window": 4
+      }
+    ]
   },
-  "targeting": "direction",
-  "range": 3,
-  "flows": [
+  "length": 1.5,
+  "sections": [
     {
-      "owner": "boss.eclipsed.add.squire",
-      "name": "暗影斩 · 单招周期",
-      "trigger": "attack",
-      "steps": [
-        "boss.eclipsed.add.squire.cut"
-      ],
-      "window": 4
+      "id": "windup",
+      "name": "起手",
+      "start": 0,
+      "tag": "windup",
+      "timeScale": "haste"
+    },
+    {
+      "id": "recovery",
+      "name": "收招",
+      "start": 0.8,
+      "tag": "recovery",
+      "timeScale": "fixed",
+      "seconds": 0.7
     }
-  ]
+  ],
+  "slots": [],
+  "tracks": [
+    {
+      "id": "$control",
+      "name": "释放与时序"
+    },
+    {
+      "id": "battle",
+      "name": "战斗效果"
+    },
+    {
+      "id": "fx",
+      "name": "特效"
+    }
+  ],
+  "notifies": [
+    {
+      "key": "$Tracking",
+      "class": "Tracking",
+      "at": 0,
+      "duration": 0.8,
+      "track": "$control",
+      "params": {
+        "enabled": true,
+        "lock": 0.2
+      }
+    },
+    {
+      "key": "$Telegraph",
+      "class": "Telegraph",
+      "at": 0,
+      "duration": 0.8,
+      "track": "$control",
+      "section": "windup",
+      "telegraph": "auto"
+    },
+    {
+      "key": "$commit",
+      "track": "$control",
+      "class": "Commit",
+      "at": 0.8,
+      "section": "windup"
+    },
+    {
+      "key": "$release",
+      "track": "battle",
+      "class": "Effects",
+      "at": 0.8,
+      "section": "windup",
+      "payload": [
+        {
+          "key": "release-1",
+          "effect": {
+            "type": "damage",
+            "shape": {
+              "kind": "cone",
+              "range": 3.2,
+              "arcDeg": 100
+            },
+            "amount": {
+              "power": 0.55
+            },
+            "school": "shadow",
+            "canCrit": false
+          }
+        }
+      ]
+    },
+    {
+      "key": "prepare",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0,
+      "fx": {
+        "asset": "charge",
+        "anchor": "weapon",
+        "trim": 0,
+        "speed": 1,
+        "yaw": 0,
+        "scale": 0.594,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.8,
+      "params": {
+        "trigger": "start"
+      }
+    },
+    {
+      "key": "swing",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0.8,
+      "fx": {
+        "asset": "slash",
+        "anchor": "weapon",
+        "trim": 0,
+        "speed": 1,
+        "yaw": 0,
+        "scale": 0.92,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.42,
+      "params": {
+        "trigger": "release"
+      }
+    },
+    {
+      "key": "contact",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0,
+      "on": {
+        "event": "hit"
+      },
+      "fx": {
+        "asset": "accent/shadow",
+        "anchor": "target",
+        "trim": 0,
+        "speed": 1,
+        "yaw": 0,
+        "scale": 1.048,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.69,
+      "params": {
+        "trigger": "hit"
+      }
+    }
+  ],
+  "look": {
+    "release": "slash_arc",
+    "impact": "shadow",
+    "anim": "swing_r",
+    "color": 10483199
+  },
+  "source": null
 }

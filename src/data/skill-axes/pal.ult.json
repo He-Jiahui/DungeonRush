@@ -1,18 +1,314 @@
 {
-  "version": 1,
+  "version": 2,
   "id": "pal.ult",
-  "windup": 0.25,
-  "recovery": 0.45,
-  "motion": {
-    "clip": "jian_h1",
-    "contact": 0.1762295081967213,
-    "windup": 15,
-    "recover": 27,
-    "link": 18,
-    "dodge": 0,
-    "buffer": 16
+  "defaults": {
+    "name": "Last Rampart",
+    "icon": "🏰",
+    "school": "holy",
+    "hudTags": [
+      "group_shield",
+      "group_taunt",
+      "aoe_damage"
+    ],
+    "description": "Plant your oath: you are untouchable for 2.5 s and heal 20% of your max health, allies within 10 m (you included) gain a shield worth 12% of your max health for 8 s, and enemies within 10 m take 80% power and are taunted for 4 s.",
+    "cooldown": 75,
+    "feel": "large",
+    "tags": [
+      "ultimate",
+      "defensive",
+      "taunt",
+      "aoe",
+      "party"
+    ],
+    "targeting": "none",
+    "range": 10
   },
-  "visual": {
+  "length": 0.7,
+  "sections": [
+    {
+      "id": "windup",
+      "name": "起手",
+      "start": 0,
+      "tag": "windup",
+      "timeScale": "haste"
+    },
+    {
+      "id": "recovery",
+      "name": "收招",
+      "start": 0.25,
+      "tag": "recovery",
+      "timeScale": "weapon",
+      "seconds": 0.45
+    }
+  ],
+  "slots": [
+    {
+      "id": "$weapon",
+      "name": "全身",
+      "slot": "full",
+      "segments": [
+        {
+          "key": "$prepare",
+          "asset": "jian_h1",
+          "at": 0,
+          "duration": 0.25,
+          "from": 0,
+          "to": 0.1762295081967213
+        },
+        {
+          "key": "$recover",
+          "asset": "jian_h1",
+          "at": 0.25,
+          "duration": 0.45,
+          "from": 0.1762295081967213,
+          "to": 1
+        }
+      ]
+    }
+  ],
+  "tracks": [
+    {
+      "id": "$control",
+      "name": "释放与时序"
+    },
+    {
+      "id": "battle",
+      "name": "战斗效果"
+    },
+    {
+      "id": "fx",
+      "name": "特效"
+    }
+  ],
+  "notifies": [
+    {
+      "key": "$Telegraph",
+      "class": "Telegraph",
+      "at": 0,
+      "duration": 0.25,
+      "track": "$control",
+      "section": "windup",
+      "telegraph": {
+        "kind": "circle",
+        "radius": 10
+      }
+    },
+    {
+      "key": "$commit",
+      "track": "$control",
+      "class": "Commit",
+      "at": 0.25,
+      "section": "windup"
+    },
+    {
+      "key": "$release",
+      "track": "battle",
+      "class": "Effects",
+      "at": 0.25,
+      "section": "windup",
+      "payload": [
+        {
+          "key": "release-1",
+          "effect": {
+            "type": "status",
+            "affects": "self",
+            "status": "st.pal.rampart"
+          }
+        },
+        {
+          "key": "release-2",
+          "effect": {
+            "type": "heal",
+            "affects": "self",
+            "shape": {
+              "kind": "target"
+            },
+            "amount": {
+              "casterMaxHpPct": 0.2
+            },
+            "feel": "large"
+          }
+        },
+        {
+          "key": "release-3",
+          "effect": {
+            "type": "shield",
+            "shape": {
+              "kind": "circle",
+              "radius": 10
+            },
+            "amount": {
+              "casterMaxHpPct": 0.12
+            },
+            "duration": 8
+          }
+        },
+        {
+          "key": "release-4",
+          "effect": {
+            "type": "taunt",
+            "shape": {
+              "kind": "circle",
+              "radius": 10
+            },
+            "duration": 4
+          }
+        },
+        {
+          "key": "release-5",
+          "effect": {
+            "type": "damage",
+            "shape": {
+              "kind": "circle",
+              "radius": 10
+            },
+            "amount": {
+              "power": 0.8
+            },
+            "school": "holy",
+            "threatMult": 2,
+            "stagger": 40,
+            "feel": "large"
+          }
+        }
+      ]
+    },
+    {
+      "key": "$CancelWindow",
+      "class": "CancelWindow",
+      "at": 0.55,
+      "duration": 0.1499999999999999,
+      "track": "$control",
+      "params": {
+        "by": "link",
+        "frames": 18
+      }
+    },
+    {
+      "key": "$CancelWindow_",
+      "class": "CancelWindow",
+      "at": 0.25,
+      "duration": 0.44999999999999996,
+      "track": "$control",
+      "params": {
+        "by": "dodge",
+        "frames": 0
+      }
+    },
+    {
+      "key": "$InputBuffer",
+      "class": "InputBuffer",
+      "at": 0.4333333333333333,
+      "duration": 0.26666666666666666,
+      "track": "$control",
+      "params": {
+        "frames": 16
+      }
+    },
+    {
+      "key": "prepare",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0,
+      "fx": {
+        "asset": "charge",
+        "anchor": "weapon",
+        "trim": 0,
+        "speed": 1,
+        "yaw": 0,
+        "scale": 0.55,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.25,
+      "params": {
+        "trigger": "start"
+      }
+    },
+    {
+      "key": "release",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0.25,
+      "fx": {
+        "asset": "charge",
+        "anchor": "caster",
+        "trim": 0,
+        "speed": 1,
+        "yaw": 0,
+        "scale": 0.65,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.38,
+      "params": {
+        "trigger": "release"
+      }
+    },
+    {
+      "key": "contact",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0,
+      "on": {
+        "event": "hit"
+      },
+      "fx": {
+        "asset": "accent/holy",
+        "anchor": "target",
+        "trim": 0,
+        "speed": 1,
+        "yaw": 0,
+        "scale": 1.088,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.672,
+      "params": {
+        "trigger": "hit"
+      }
+    },
+    {
+      "key": "afterglow",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0.1,
+      "on": {
+        "event": "hit"
+      },
+      "fx": {
+        "asset": "ring",
+        "anchor": "target",
+        "trim": 0,
+        "speed": 1,
+        "yaw": 0,
+        "scale": 1.415,
+        "offset": [
+          0,
+          -0.5,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.3,
+      "params": {
+        "trigger": "hit"
+      }
+    }
+  ],
+  "look": {
     "cast": "ground_rune",
     "release": "hallow",
     "impact": "holy",
@@ -24,185 +320,5 @@
     "key": "aurora",
     "placement": "self"
   },
-  "events": [
-    {
-      "key": "release-1",
-      "phase": "release",
-      "at": 0,
-      "effect": {
-        "type": "status",
-        "affects": "self",
-        "status": "st.pal.rampart"
-      }
-    },
-    {
-      "key": "release-2",
-      "phase": "release",
-      "at": 0,
-      "effect": {
-        "type": "heal",
-        "affects": "self",
-        "shape": {
-          "kind": "target"
-        },
-        "amount": {
-          "casterMaxHpPct": 0.2
-        },
-        "feel": "large"
-      }
-    },
-    {
-      "key": "release-3",
-      "phase": "release",
-      "at": 0,
-      "effect": {
-        "type": "shield",
-        "shape": {
-          "kind": "circle",
-          "radius": 10
-        },
-        "amount": {
-          "casterMaxHpPct": 0.12
-        },
-        "duration": 8
-      }
-    },
-    {
-      "key": "release-4",
-      "phase": "release",
-      "at": 0,
-      "effect": {
-        "type": "taunt",
-        "shape": {
-          "kind": "circle",
-          "radius": 10
-        },
-        "duration": 4
-      }
-    },
-    {
-      "key": "release-5",
-      "phase": "release",
-      "at": 0,
-      "effect": {
-        "type": "damage",
-        "shape": {
-          "kind": "circle",
-          "radius": 10
-        },
-        "amount": {
-          "power": 0.8
-        },
-        "school": "holy",
-        "threatMult": 2,
-        "stagger": 40,
-        "feel": "large"
-      }
-    }
-  ],
-  "clips": [
-    {
-      "key": "prepare",
-      "kind": "fx",
-      "asset": "charge",
-      "trigger": "start",
-      "anchor": "weapon",
-      "at": 0,
-      "duration": 0.25,
-      "trim": 0,
-      "speed": 1,
-      "yaw": 0,
-      "scale": 0.55,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    },
-    {
-      "key": "release",
-      "kind": "fx",
-      "asset": "charge",
-      "trigger": "release",
-      "anchor": "caster",
-      "at": 0,
-      "duration": 0.38,
-      "trim": 0,
-      "speed": 1,
-      "yaw": 0,
-      "scale": 0.65,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    },
-    {
-      "key": "contact",
-      "kind": "fx",
-      "asset": "accent/holy",
-      "trigger": "hit",
-      "anchor": "target",
-      "at": 0,
-      "duration": 0.672,
-      "trim": 0,
-      "speed": 1,
-      "yaw": 0,
-      "scale": 1.088,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    },
-    {
-      "key": "afterglow",
-      "kind": "fx",
-      "asset": "ring",
-      "trigger": "hit",
-      "anchor": "target",
-      "at": 0.1,
-      "duration": 0.3,
-      "trim": 0,
-      "speed": 1,
-      "yaw": 0,
-      "scale": 1.415,
-      "offset": [
-        0,
-        -0.5,
-        0
-      ],
-      "blend": 0
-    }
-  ],
-  "rules": {
-    "name": "Last Rampart",
-    "icon": "🏰",
-    "school": "holy",
-    "hudTags": [
-      "group_shield",
-      "group_taunt",
-      "aoe_damage"
-    ],
-    "description": "Plant your oath: you are untouchable for 2.5 s and heal 20% of your max health, allies within 10 m (you included) gain a shield worth 12% of your max health for 8 s, and enemies within 10 m take 80% power and are taunted for 4 s.",
-    "cooldown": 75,
-    "telegraph": {
-      "kind": "circle",
-      "radius": 10
-    },
-    "feel": "large",
-    "tags": [
-      "ultimate",
-      "defensive",
-      "taunt",
-      "aoe",
-      "party"
-    ]
-  },
-  "targeting": "none",
-  "range": 10,
   "sourceGain": 0.88
 }

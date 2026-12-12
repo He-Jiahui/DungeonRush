@@ -45,7 +45,8 @@ const fxIndex = new WeakMap<SkillMontage, ReturnType<typeof indexFx>>();
 function indexFx(m: SkillMontage) {
   const live = ordered(m), release = live.find(n => n.class === 'Commit')?.at ?? 0;
   const events: ReturnType<typeof fxClip>[] = [], ruler: Notify[] = [];
-  for (const n of live) if (n.class === 'Fx' && n.fx) {
+  // Only the host can evaluate a condition against cast-local variables and hit history.
+  for (const n of live) if (n.class === 'Fx' && n.fx && !n.when?.length) {
     if (n.on || n.params?.trigger) events.push(fxClip(n, release));
     else ruler.push(n);
   }

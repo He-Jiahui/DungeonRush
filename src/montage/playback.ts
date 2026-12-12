@@ -56,10 +56,10 @@ export class Playback {
   private readonly pressure;
 
   constructor(readonly w: World, readonly e: Entity, readonly def: AbilityDef, readonly a: ActionState,
-    readonly advertised: number) {
+    readonly advertised: number, graphStep = false) {
     this.program = programFor(def);
     this.visits = this.program.blocks.map(() => 0);
-    if(this.program.logic)this.logic=new Logic(this);
+    if(this.program.logic||graphStep)this.logic=new Logic(this);
     this.pressure = e.team === 'hostile' ? pressureHit(def)?.unavoidable : undefined;
   }
 
@@ -99,7 +99,7 @@ export class Playback {
   }
 
   prepare(start?: string) {
-    const { w, e, a, program, pressure } = this;
+    const { w, a, program, pressure } = this;
     const entry = start && program.blocks.find(b => b.id === start);
     const block = entry || program.blocks[program.entry];
     a.section = block.index;
@@ -201,9 +201,15 @@ export class Playback {
       }
       this.source=n.key;
       if (n.effects.length) runEffects(w, n.effects, this.context(), w.newSerial());
-      this.source=undefined;
       if(this.live)this.logic?.send('pulse',n.key);
     });
+    this.source=undefined;
+  }
+
+  emitFx(n:Cue,point=this.a.aimPoint) {
+    if(!n.fx)return;
+    this.w.emit({type:'objectFx',id:this.e.id,castId:this.a.castId,abilityId:this.def.id,
+      asset:n.fx.asset,point:{...point},yaw:this.a.yaw,timelineKey:'$fx:'+n.key});
   }
 
   private sample(n: Cue, state: Active) {
@@ -231,6 +237,7 @@ export class Playback {
   private start(n: Cue) {
     const { w, e, a } = this;
     if (this.active.has(n) || !this.live || n.when&&!this.logic?.when(n.when)) return;
+    if(n.class==='Fx')return this.emitFx(n);
     const state: Active = { remaining: 0 };
     if (n.duration !== undefined) this.active.set(n, state);
     this.logic?.send(n.duration===undefined?'fired':'began',n.key);
@@ -297,7 +304,10 @@ export class Playback {
       case 'Pulse': {
         state.remaining -= dt;
         const interval = this.interval(n);
+        let count=0;
         while (state.remaining <= 1e-6 && this.live) {
+          // An extreme authored rate must not stall the host on sub-tick pulses.
+          if(++count>256){w.montageDiagnostic(e,'pulses');w.endAction(e);return;}
           state.remaining += interval;
           a.tickLeft = state.remaining;
           this.pulse(n);

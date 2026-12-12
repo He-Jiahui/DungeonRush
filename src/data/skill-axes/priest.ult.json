@@ -1,159 +1,7 @@
 {
-  "version": 1,
+  "version": 2,
   "id": "priest.ult",
-  "windup": 0.6,
-  "recovery": 0.43333333333333335,
-  "channel": {
-    "duration": 4,
-    "interval": 1
-  },
-  "motion": {
-    "clip": "cast",
-    "contact": 0.54,
-    "windup": 36,
-    "recover": 26,
-    "link": 13,
-    "dodge": 3,
-    "buffer": 16
-  },
-  "visual": {
-    "cast": "prayer",
-    "release": "hallow",
-    "impact": "heal",
-    "anim": "channel",
-    "color": 16773312
-  },
-  "source": {
-    "family": "shots",
-    "key": "aurora",
-    "placement": "self"
-  },
-  "events": [
-    {
-      "key": "release-1",
-      "phase": "release",
-      "at": 0,
-      "effect": {
-        "type": "revive",
-        "shape": {
-          "kind": "circle",
-          "radius": 20
-        },
-        "hpPct": 0.4
-      }
-    },
-    {
-      "key": "release-2",
-      "phase": "release",
-      "at": 0,
-      "effect": {
-        "type": "heal",
-        "shape": {
-          "kind": "circle",
-          "radius": 20
-        },
-        "amount": {
-          "power": 1
-        },
-        "feel": "large"
-      }
-    },
-    {
-      "key": "pulse-1",
-      "phase": "pulse",
-      "at": 0,
-      "effect": {
-        "type": "heal",
-        "shape": {
-          "kind": "circle",
-          "radius": 20
-        },
-        "amount": {
-          "power": 0.45
-        },
-        "feel": "small"
-      }
-    }
-  ],
-  "clips": [
-    {
-      "key": "prepare",
-      "kind": "fx",
-      "asset": "charge",
-      "trigger": "start",
-      "anchor": "weapon",
-      "at": 0.078,
-      "duration": 0.522,
-      "trim": 0,
-      "speed": 1,
-      "yaw": 0,
-      "scale": 0.4393,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    },
-    {
-      "key": "pulse",
-      "kind": "fx",
-      "asset": "ring",
-      "trigger": "pulse",
-      "anchor": "caster",
-      "at": 0,
-      "duration": 0.16,
-      "trim": 0,
-      "speed": 1,
-      "yaw": 0,
-      "scale": 0.52,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    },
-    {
-      "key": "contact",
-      "kind": "fx",
-      "asset": "accent/mend",
-      "trigger": "hit",
-      "anchor": "target",
-      "at": 0,
-      "duration": 0.21,
-      "trim": 0,
-      "speed": 3.5714,
-      "yaw": 0,
-      "scale": 1.0037,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    },
-    {
-      "key": "afterglow",
-      "kind": "fx",
-      "asset": "ring",
-      "trigger": "hit",
-      "anchor": "target",
-      "at": 0.065,
-      "duration": 0.12,
-      "trim": 0,
-      "speed": 1,
-      "yaw": 0,
-      "scale": 1.0067,
-      "offset": [
-        0,
-        -0.5,
-        0
-      ],
-      "blend": 0
-    }
-  ],
-  "rules": {
+  "defaults": {
     "name": "Undying Canticle",
     "icon": "🎶",
     "school": "holy",
@@ -165,7 +13,6 @@
     ],
     "description": "Raise every fallen ally within 20 m with 40% health and heal all allies within 20 m for 100% power, then sing for 4 s, healing them for 45% power every second.",
     "cooldown": 90,
-    "moveMult": 0.4,
     "feel": "large",
     "tags": [
       "ultimate",
@@ -173,8 +20,310 @@
       "revive",
       "aoe",
       "channel"
-    ]
+    ],
+    "targeting": "none",
+    "range": 20
   },
-  "targeting": "none",
-  "range": 20
+  "length": 5.033333333333333,
+  "sections": [
+    {
+      "id": "windup",
+      "name": "起手",
+      "start": 0,
+      "tag": "windup",
+      "timeScale": "haste"
+    },
+    {
+      "id": "channel",
+      "name": "引导",
+      "start": 0.6,
+      "tag": "channel",
+      "timeScale": "haste",
+      "seconds": 4
+    },
+    {
+      "id": "recovery",
+      "name": "收招",
+      "start": 4.6,
+      "tag": "recovery",
+      "timeScale": "weapon",
+      "seconds": 0.43333333333333335
+    }
+  ],
+  "slots": [
+    {
+      "id": "$weapon",
+      "name": "全身",
+      "slot": "full",
+      "segments": [
+        {
+          "key": "$prepare",
+          "asset": "cast",
+          "at": 0,
+          "duration": 0.6,
+          "from": 0,
+          "to": 0.54
+        },
+        {
+          "key": "$recover",
+          "asset": "cast",
+          "at": 0.6,
+          "duration": 4.433333333333334,
+          "from": 0.54,
+          "to": 1
+        }
+      ]
+    }
+  ],
+  "tracks": [
+    {
+      "id": "$control",
+      "name": "释放与时序"
+    },
+    {
+      "id": "battle",
+      "name": "战斗效果"
+    },
+    {
+      "id": "fx",
+      "name": "特效"
+    }
+  ],
+  "notifies": [
+    {
+      "key": "$MoveScale",
+      "class": "MoveScale",
+      "at": 0,
+      "duration": 4.6,
+      "track": "$control",
+      "params": {
+        "scale": 0.4
+      }
+    },
+    {
+      "key": "$Telegraph",
+      "class": "Telegraph",
+      "at": 0,
+      "duration": 0.6,
+      "track": "$control",
+      "section": "windup"
+    },
+    {
+      "key": "$commit",
+      "track": "$control",
+      "class": "Commit",
+      "at": 0.6,
+      "section": "windup"
+    },
+    {
+      "key": "$release",
+      "track": "battle",
+      "class": "Effects",
+      "at": 0.6,
+      "section": "windup",
+      "payload": [
+        {
+          "key": "release-1",
+          "effect": {
+            "type": "revive",
+            "shape": {
+              "kind": "circle",
+              "radius": 20
+            },
+            "hpPct": 0.4
+          }
+        },
+        {
+          "key": "release-2",
+          "effect": {
+            "type": "heal",
+            "shape": {
+              "kind": "circle",
+              "radius": 20
+            },
+            "amount": {
+              "power": 1
+            },
+            "feel": "large"
+          }
+        }
+      ]
+    },
+    {
+      "key": "$pulse",
+      "track": "battle",
+      "class": "Pulse",
+      "at": 0.6,
+      "section": "channel",
+      "duration": 4,
+      "params": {
+        "interval": 1
+      },
+      "payload": [
+        {
+          "key": "pulse-1",
+          "effect": {
+            "type": "heal",
+            "shape": {
+              "kind": "circle",
+              "radius": 20
+            },
+            "amount": {
+              "power": 0.45
+            },
+            "feel": "small"
+          }
+        }
+      ]
+    },
+    {
+      "key": "$CancelWindow",
+      "class": "CancelWindow",
+      "at": 4.816666666666666,
+      "duration": 0.21666666666666679,
+      "track": "$control",
+      "params": {
+        "by": "link",
+        "frames": 13
+      }
+    },
+    {
+      "key": "$CancelWindow_",
+      "class": "CancelWindow",
+      "at": 4.6499999999999995,
+      "duration": 0.38333333333333375,
+      "track": "$control",
+      "params": {
+        "by": "dodge",
+        "frames": 3
+      }
+    },
+    {
+      "key": "$InputBuffer",
+      "class": "InputBuffer",
+      "at": 4.766666666666667,
+      "duration": 0.26666666666666666,
+      "track": "$control",
+      "params": {
+        "frames": 16
+      }
+    },
+    {
+      "key": "prepare",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0.078,
+      "fx": {
+        "asset": "charge",
+        "anchor": "weapon",
+        "trim": 0,
+        "speed": 1,
+        "yaw": 0,
+        "scale": 0.4393,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.522,
+      "params": {
+        "trigger": "start"
+      }
+    },
+    {
+      "key": "pulse",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0,
+      "on": {
+        "event": "pulse"
+      },
+      "fx": {
+        "asset": "ring",
+        "anchor": "caster",
+        "trim": 0,
+        "speed": 1,
+        "yaw": 0,
+        "scale": 0.52,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.16,
+      "params": {
+        "trigger": "pulse"
+      }
+    },
+    {
+      "key": "contact",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0,
+      "on": {
+        "event": "hit"
+      },
+      "fx": {
+        "asset": "accent/mend",
+        "anchor": "target",
+        "trim": 0,
+        "speed": 3.5714,
+        "yaw": 0,
+        "scale": 1.0037,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.21,
+      "params": {
+        "trigger": "hit"
+      }
+    },
+    {
+      "key": "afterglow",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0.065,
+      "on": {
+        "event": "hit"
+      },
+      "fx": {
+        "asset": "ring",
+        "anchor": "target",
+        "trim": 0,
+        "speed": 1,
+        "yaw": 0,
+        "scale": 1.0067,
+        "offset": [
+          0,
+          -0.5,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.12,
+      "params": {
+        "trigger": "hit"
+      }
+    }
+  ],
+  "look": {
+    "cast": "prayer",
+    "release": "hallow",
+    "impact": "heal",
+    "anim": "channel",
+    "color": 16773312
+  },
+  "source": {
+    "family": "shots",
+    "key": "aurora",
+    "placement": "self"
+  }
 }

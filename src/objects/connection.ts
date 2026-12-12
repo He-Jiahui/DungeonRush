@@ -29,13 +29,15 @@ export function serverOrigin(text: string) {
 async function call(t: Target, init: RequestInit = {}) {
   const headers = new Headers(init.headers);
   if (t.token) headers.set('Authorization', 'Bearer ' + t.token);
+  // Local reads assemble the entire native library from individual files before returning an ETag.
+  const local=['localhost','127.0.0.1','[::1]'].includes(new URL(t.origin).hostname);
   const r = await fetch(t.origin + '/api/editor/project', {
     ...init,
     headers,
     cache: 'no-store',
     credentials: 'omit',
     redirect: 'error',
-    signal: AbortSignal.timeout(init.method === 'PUT' ? 45000 : 10000),
+    signal: AbortSignal.timeout(local || init.method === 'PUT' ? 45000 : 10000),
   });
   if (!r.ok) {
     const body = await r.json().catch(() => ({}));
@@ -108,7 +110,7 @@ export async function bootConnection() {
     if (err.status !== 404) connectionMessage = '服务器未连接 · ' + err.message;
   }
 }
-export async function putProject(project: ProjectConfig) {
+export async function putProject(project: import('../editor/projectFormat').StoredProject) {
   if (!remoteRevision) throw Error('请先连接并加载服务器配置');
   const { etag } = await call(target, {
     method: 'PUT',
@@ -116,12 +118,16 @@ export async function putProject(project: ProjectConfig) {
     body: JSON.stringify(project),
   });
   remoteRevision = etag;
-  if(project.gameplay||project.worldContent||project.replacements?.length||project.statuses?.length){
-    const snapshot=await fetchProject(target);
+  const content=project.gameplay||project.worldContent||project.replacements?.length||project.statuses?.length;
+  const assets=project.models?.length||project.equipment?.length||project.equipmentReplacements?.length||project.motions?.length||project.battleAssets||project.modelAssets?.length||project.motionAssets?.length;
+  if(!project.notifyClasses&&!content&&!assets)return;
+  const snapshot=await fetchProject(target);
+  if(project.notifyClasses&&JSON.stringify(snapshot.project.notifyClasses)!==JSON.stringify(project.notifyClasses))
+    throw Error('配置服务未保存通知类');
+  if(content){
     if(JSON.stringify(snapshot.project.gameplay)!==JSON.stringify(project.gameplay)||JSON.stringify(snapshot.project.worldContent)!==JSON.stringify(project.worldContent)||JSON.stringify(snapshot.project.statuses??[])!==JSON.stringify(project.statuses??[])||JSON.stringify(snapshot.project.replacements)!==JSON.stringify(project.replacements))throw Error('配置服务没有保存资产替换记录，请更新服务后重试。');
   }
-  if(project.models?.length||project.equipment?.length||project.equipmentReplacements?.length||project.motions?.length||project.battleAssets||project.modelAssets?.length||project.motionAssets?.length){
-    const snapshot=await fetchProject(target);
+  if(assets){
     if(JSON.stringify(snapshot.project.motionAssets??[])!==JSON.stringify(project.motionAssets??[])||JSON.stringify(snapshot.project.modelAssets??[])!==JSON.stringify(project.modelAssets??[])||JSON.stringify(snapshot.project.battleAssets)!==JSON.stringify(project.battleAssets)||JSON.stringify(snapshot.project.motions??[])!==JSON.stringify(project.motions??[])||JSON.stringify(snapshot.project.models??[])!==JSON.stringify(project.models??[])||
        JSON.stringify(snapshot.project.equipmentReplacements??[])!==JSON.stringify(project.equipmentReplacements??[])||JSON.stringify(snapshot.project.equipment??[])!==JSON.stringify(project.equipment??[]))throw Error('当前配置服务没有保存全部资产字段，请重启项目开发服务后再保存。草稿仍在编辑器中。');
   }

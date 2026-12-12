@@ -1,97 +1,7 @@
 {
-  "version": 1,
+  "version": 2,
   "id": "boss.eclipsed.add.mote.sting",
-  "windup": 0.45,
-  "recovery": 0.5,
-  "visual": {
-    "release": "thrust",
-    "impact": "shadow",
-    "anim": "thrust",
-    "color": 10483199
-  },
-  "source": null,
-  "events": [
-    {
-      "key": "release-1",
-      "phase": "release",
-      "at": 0,
-      "effect": {
-        "type": "damage",
-        "shape": {
-          "kind": "cone",
-          "range": 2.2,
-          "arcDeg": 90
-        },
-        "amount": {
-          "power": 0.24
-        },
-        "school": "shadow",
-        "canCrit": false
-      }
-    }
-  ],
-  "clips": [
-    {
-      "key": "prepare",
-      "kind": "fx",
-      "asset": "charge",
-      "trigger": "start",
-      "anchor": "weapon",
-      "at": 0,
-      "duration": 0.45,
-      "trim": 0,
-      "speed": 1,
-      "yaw": 0,
-      "scale": 0.566,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    },
-    {
-      "key": "swing",
-      "kind": "fx",
-      "asset": "slash",
-      "trigger": "release",
-      "anchor": "weapon",
-      "at": 0,
-      "duration": 0.36,
-      "trim": 0,
-      "speed": 1,
-      "yaw": 0,
-      "scale": 0.8,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    },
-    {
-      "key": "contact",
-      "kind": "fx",
-      "asset": "accent/shadow",
-      "trigger": "hit",
-      "anchor": "target",
-      "at": 0,
-      "duration": 0.69,
-      "trim": 0,
-      "speed": 1,
-      "yaw": 0,
-      "scale": 1.028,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    }
-  ],
-  "rules": {
-    "telegraph": "auto",
-    "tracking": true,
+  "defaults": {
     "name": "Dusk Sting",
     "description": "A cold sting: 24 shadow.",
     "school": "shadow",
@@ -99,19 +9,188 @@
       "melee"
     ],
     "feel": "small",
-    "cooldown": 1.3
+    "cooldown": 1.3,
+    "targeting": "direction",
+    "range": 2,
+    "flows": [
+      {
+        "owner": "boss.eclipsed.add.mote",
+        "name": "暮色刺击 · 单招周期",
+        "trigger": "attack",
+        "steps": [
+          "boss.eclipsed.add.mote.sting"
+        ],
+        "window": 4
+      }
+    ]
   },
-  "targeting": "direction",
-  "range": 2,
-  "flows": [
+  "length": 0.95,
+  "sections": [
     {
-      "owner": "boss.eclipsed.add.mote",
-      "name": "暮色刺击 · 单招周期",
-      "trigger": "attack",
-      "steps": [
-        "boss.eclipsed.add.mote.sting"
-      ],
-      "window": 4
+      "id": "windup",
+      "name": "起手",
+      "start": 0,
+      "tag": "windup",
+      "timeScale": "haste"
+    },
+    {
+      "id": "recovery",
+      "name": "收招",
+      "start": 0.45,
+      "tag": "recovery",
+      "timeScale": "fixed",
+      "seconds": 0.5
     }
-  ]
+  ],
+  "slots": [],
+  "tracks": [
+    {
+      "id": "$control",
+      "name": "释放与时序"
+    },
+    {
+      "id": "battle",
+      "name": "战斗效果"
+    },
+    {
+      "id": "fx",
+      "name": "特效"
+    }
+  ],
+  "notifies": [
+    {
+      "key": "$Tracking",
+      "class": "Tracking",
+      "at": 0,
+      "duration": 0.45,
+      "track": "$control",
+      "params": {
+        "enabled": true,
+        "lock": 0.2
+      }
+    },
+    {
+      "key": "$Telegraph",
+      "class": "Telegraph",
+      "at": 0,
+      "duration": 0.45,
+      "track": "$control",
+      "section": "windup",
+      "telegraph": "auto"
+    },
+    {
+      "key": "$commit",
+      "track": "$control",
+      "class": "Commit",
+      "at": 0.45,
+      "section": "windup"
+    },
+    {
+      "key": "$release",
+      "track": "battle",
+      "class": "Effects",
+      "at": 0.45,
+      "section": "windup",
+      "payload": [
+        {
+          "key": "release-1",
+          "effect": {
+            "type": "damage",
+            "shape": {
+              "kind": "cone",
+              "range": 2.2,
+              "arcDeg": 90
+            },
+            "amount": {
+              "power": 0.24
+            },
+            "school": "shadow",
+            "canCrit": false
+          }
+        }
+      ]
+    },
+    {
+      "key": "prepare",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0,
+      "fx": {
+        "asset": "charge",
+        "anchor": "weapon",
+        "trim": 0,
+        "speed": 1,
+        "yaw": 0,
+        "scale": 0.566,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.45,
+      "params": {
+        "trigger": "start"
+      }
+    },
+    {
+      "key": "swing",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0.45,
+      "fx": {
+        "asset": "slash",
+        "anchor": "weapon",
+        "trim": 0,
+        "speed": 1,
+        "yaw": 0,
+        "scale": 0.8,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.36,
+      "params": {
+        "trigger": "release"
+      }
+    },
+    {
+      "key": "contact",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0,
+      "on": {
+        "event": "hit"
+      },
+      "fx": {
+        "asset": "accent/shadow",
+        "anchor": "target",
+        "trim": 0,
+        "speed": 1,
+        "yaw": 0,
+        "scale": 1.028,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.69,
+      "params": {
+        "trigger": "hit"
+      }
+    }
+  ],
+  "look": {
+    "release": "thrust",
+    "impact": "shadow",
+    "anim": "thrust",
+    "color": 10483199
+  },
+  "source": null
 }

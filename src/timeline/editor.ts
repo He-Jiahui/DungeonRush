@@ -4,8 +4,10 @@ import {assetTree,installModules} from '../editor/shell';
 import {fieldAssets,fieldCommand,fieldTable} from '../editor/fieldTable';
 import {nativeClasses,type NativeClass} from '../montage/model';
 import {asMontage,axisProjection,type SkillAsset} from '../montage/projection';
+import {montages} from '../montage/catalog';
 import {emptyMontage,showcaseA,showcaseB,showcaseC} from '../montage/showcases';
 import {triggerEditor} from '../editor/triggerEditor';
+import {notifyPage} from '../editor/notifyPage';
 import {classCatalog} from '../montage/logic/classes';
 import type {NotifyClass} from '../montage/model';
 import {montageDetails} from '../editor/montageDetails';
@@ -17,25 +19,21 @@ import {worldContent,sceneAsset,saveWorldAsset,nativeSceneId} from '../objects/w
 import {scenePage} from '../objects/scenePage';
 import {dungeonPage} from '../objects/dungeonPage';
 import {BLUEPRINTS} from '../run/dungeons';
-import {summonInspector} from './summonInspector';
-import {volumeEditor} from './volumeEditor';
 import {statusPage} from '../objects/statusPage';
 import {allStatuses,getStatus,hasStatusDef} from '../core/registry';
 import {statusName} from '../ui/content';
 import {statusAssets,readStatusAsset,storeStatusAsset} from '../objects/statusLibrary';
 import { installFlowPanel } from './flowPanel';
-import { editPhase, moveAxisItems, trimAxisItem, type Edge } from './timingEdits';
 import { detailsFilter, installEditorMenus, installOutline } from './editorChrome';
-import {skillProperties} from './skillProperties';
 import {installContextMenus} from './contextMenus';
 import {battles,storeBattle,eraseBattle} from '../objects/battleAssets';
 import {battlePage} from '../objects/battlePage';
 import {sourceModel,putModel,modelRecords} from '../objects/modelCatalog';
-import {editorModels,modelMotions} from '../objects/modelLibrary';
+import {editorModels} from '../objects/modelLibrary';
 import {motionRig,bakeRetarget,sourceDuration as motionLength} from '../objects/retargetMotion';
 import {nativeMotionRecords,nativeSource,nativeMotionFamily,shippedMotions,hasNativeMotion,installNativeMotion} from './assets';
 import {formationEditor,type Formation} from './formation';
-import { contentBrowser, chooseAsset, dialogPage, command, dropRef, refKey, type AssetEntry, type AssetRef } from './contentBrowser';
+import { contentBrowser, chooseAsset, dialogPage, command, refKey, type AssetEntry, type AssetRef } from './contentBrowser';
 import { assetLinks } from './assetLinks';
 import { units } from '../objects/install';
 import { iconArt, statusArtId } from '../ui/iconArt';
@@ -53,14 +51,11 @@ import {askValues} from '../objects/workbench';
 import {previewObjectDrafts} from '../objects/workbench';
 import {installEquipment,gearIconId,equipmentReplacements,getItemBase} from '../data/items';
 import {compatibleEquipment} from '../data/gear/replacements';
-import {RigLibrary} from '../view/rig';
 import {PRESETS} from '../audio/presets';
 import {readPackage,uploadModel} from '../objects/modelPackage';
-import { assetReference,configureReferences } from './assetReference';
+import {configureReferences} from './assetReference';
 import { showWorkspace } from './workspace';
 import { motionThumb } from '../objects/modelStage';
-import { trackDialog, laneColors } from './trackDialog';
-import { axisTracks, trackOf, itemKind, trackKindNames, type AxisTrack, type TrackKind } from './axis';
 import {flowAssetId,type SkillFlow} from './flows';
 import { activate, currentTarget, remoteRevision,rememberDeleted,undoDeleted } from '../objects/connection';
 import { validateProject } from '../objects/projectValidation';
@@ -74,39 +69,29 @@ import {
   setupObjects,
   openObject,
   createSkill,
-  saveSkillObject,
   menu,
-  speedValue,
-  trimValues,
   favorite,
   starred,
   fxIds,
   thumb,
-  objectFields,
-  button,
-  libraryTiming,
 } from '../objects/workbench';
-import { authored, fxObject, sourceDuration } from '../objects/catalog';
-import { recipe, selectionNames, schools, shape as makeShape } from '../objects/recipes';
-import { anchors, axes, clipTime, eventTime, type SkillAxis, type AxisClip, type BattleKey, type HitFeedback } from './axis';
-import { effectPayloads } from '../core/effectPayloads';
-import { motionAssets, parts, spells, compatibleMotion } from './assets';
+import { authored, fxObject } from '../objects/catalog';
+import { axes, clipTime, eventTime, type SkillAxis, type BattleKey, type HitFeedback } from './axis';
+import { motionAssets, parts, compatibleMotion } from './assets';
 import { validateAxis,validateSkill } from './validate';
 import { category, definition, modelForSkill, Preview, type Scenario } from './preview';
 import { createCanvasView } from '../view';
 import { abilityName } from '../ui/content';
-import { CLIPS } from '../view/anim';
-import { CORE_CASTS, CLASS_CASTS, CORE_RELEASES, CLASS_RELEASES } from '../view/presets';
 import { enemyLooks } from '../art/actorModels';
 import type { EffectDef, Settings } from '../core/types';
 import { CLASS_ROLE,type ClassKey } from '../core/types';
 const el = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 const input = (id: string) => el<HTMLInputElement>(id),
   select = (id: string) => el<HTMLSelectElement>(id);
-const baseline = new Map([...axes].map(([id, a]) => [id, structuredClone(a)]));
+const baseline = new Map([...montages].map(([id,m])=>[id,axisProjection(structuredClone(m))]));
 const drafts = new Map<string, SkillAxis>();
 const pretty = (v: unknown) => JSON.stringify(v, null, 2) + '\n';
-let axis = structuredClone(axes.get(currentAsset('skill','tank.slam'))!),
+let axis = structuredClone(baseline.get(currentAsset('skill','tank.slam'))!),
   selected = 'timing',
   asset = 'slash',
   frame = 0,
@@ -124,33 +109,13 @@ function status(s: string, error = false) {
   o.textContent = s;
   o.classList.toggle('error', error);
 }
-function opts(s: HTMLSelectElement, entries: [string, string][], value?: string) {
-  s.replaceChildren(...entries.map(([id, name]) => new Option(name, id)));
-  if (value !== undefined) s.value = value;
-}
-const entries = (v: readonly string[]): [string, string][] => v.map((x) => [x, x]);
 function report(e: unknown) {
   status(e instanceof Error ? e.message : String(e), true);
 }
-function skillList() {
-  const q = input('find').value.toLowerCase(),
-    g = select('group').value;
-  opts(
-    select('skills'),
-    [...baseline.keys()]
-      .filter(
-        (id) => currentAsset('skill',id)===id && (!g || category(id) === g) && `${id} ${abilityName(definition(id))}`.toLowerCase().includes(q),
-      )
-      .map((id) => [id, `${abilityName(definition(id))} · ${id}`]),
-    axis.id,
-  );
-}
 function changeSkill(id: string) {
   multi.clear();
-  if (axis.id !== id) skillViews.set(axis.id,{ selected,frame,undo,redo,activeLane,camera:preview.cameraPose(),zoom:input('axisZoom').value });
-  activeLane = '';
+  if (axis.id !== id) skillViews.set(axis.id,{ selected,frame,undo,redo,camera:preview.cameraPose(),zoom:input('axisZoom').value });
   if (preview) preview.unit = undefined;
-  select('skills').value = id;
   axis = structuredClone(drafts.get(id) ?? baseline.get(id)!);
   preview.formation=formations.get(id);
   const saved = skillViews.get(id);
@@ -158,7 +123,6 @@ function changeSkill(id: string) {
   undo = saved?.undo ?? [];
   redo = saved?.redo ?? [];
   frame = saved?.frame ?? 0;
-  activeLane = saved?.activeLane ?? '';
   input('axisZoom').value=saved?.zoom??'1';
   if(saved)preview.restoreCamera(saved.camera);
   load();
@@ -347,25 +311,12 @@ function clock() {
       .map((e) => `${e.frame}F ${e.type}${e.key ? ' · ' + e.key : ''}${e.contact ? ' · ' + mixLabel(e.feedback) : ''}`)
       .join('　') ?? '';
 }
-const assetsPerPage = 8;
-function choicesFor(kind: string): [string, string][] {
-  if(kind==='timing')return Object.entries(windowLabels);
-  if(kind==='presentation')return [['camera','镜头震动与推拉'],['soundCue','空间音效'],['hitPause','打击停顿'],...choicesFor('fx')];
-  if (kind === 'fx') {
-    const draftFx=projectObjects().filter(o=>o.kind==='fx');
-    return [...new Map([...fxIds().map(k=>[k,fxObject(k)?.name??parts[k as keyof typeof parts]??k] as [string,string]),...draftFx.map(o=>[o.id,o.name] as [string,string])])];
-  }
-  if (kind === 'battle') return [...battles.values()].map(e=>[e.id,e.name]);
-  return modelMotions(modelForSkill(axis.id));
-}
 function thumbnail(kind: string, id: string, refresh = false) {
   return kind === 'fx' ? thumb(id, refresh) : motionThumb(modelForSkill(axis.id), id, refresh);
 }
-let activeLane = '';
 const formations=new Map<string,Formation>();
 let multi = new Set<string>();
-const windowLabels={link:'连段取消窗口',dodge:'闪避取消窗口',buffer:'输入缓冲窗口'};
-const skillViews = new Map<string,{selected:string;frame:number;undo:SkillAxis[];redo:SkillAxis[];activeLane:string;camera:ReturnType<Preview['cameraPose']>;zoom:string}>();
+const skillViews = new Map<string,{selected:string;frame:number;undo:SkillAxis[];redo:SkillAxis[];camera:ReturnType<Preview['cameraPose']>;zoom:string}>();
 function studio():Studio{
   const parent=nativeAxes.find(a=>a.id===axis.id),value=asMontage(axis);
   return {value,parent:parent&&asMontage(parent),selected,multi,frame,end:Math.ceil(endTime()*60),entries:assetEntries,open:openAsset,error:report,
@@ -454,15 +405,13 @@ input('file').onchange = async () => {
       return;
     }
     if (a && typeof a === 'object' && 'objects' in a && Array.isArray(a.objects)) {
-      importObjects(a.objects,'battleAssets' in a?a.battleAssets as import('../objects/battleAssets').BattleLibrary:undefined);
+      importObjects(a.objects,'battleAssets' in a?a.battleAssets as import('../objects/battleAssets').BattleLibrary:undefined,
+        'notifyClasses'in a?a.notifyClasses as NotifyClass[]:undefined);
       return;
     }
     const record=a as SkillAsset;validateSkill(record);
     if(record.id!==axis.id){if(!baseline.has(record.id))throw Error('请先创建技能资产');changeSkill(record.id);}
     change(axisProjection(asMontage(record)));
-    select('group').value = '';
-    input('find').value = '';
-    skillList();
     status('已导入草稿 ' + record.id);
   } catch (e) {
     report(e);
@@ -506,9 +455,6 @@ for (const k of ['scenario','scenarioValue', 'distance', 'quality', 'shapes'])
     load();
     seek(frame);
   };
-input('find').oninput = skillList;
-select('group').onchange = skillList;
-select('skills').onchange = () => changeSkill(select('skills').value);
 el('skillPack').onclick = () => {
   try {
     packSkill(axis);
@@ -557,8 +503,7 @@ el('flowHome').onclick = () => {
   openFlow();
 };
 function refreshObjects() {
-  for (const [id, a] of axes) if (!baseline.has(id)) baseline.set(id, structuredClone(a));
-  skillList();
+  for (const [id,m] of montages) if (!baseline.has(id)) baseline.set(id,axisProjection(structuredClone(m)));
   render();
 }
 function suite(): ProjectConfig {
@@ -629,7 +574,7 @@ function assetEntries(): AssetEntry[] {
     const a=drafts.get(id)??base;
     list.push({kind:'skill',id,name:a.display?.name??(a.rules?.name!==base.rules?.name?a.rules?.name??abilityName(definition(id)):abilityName({...definition(id),display:undefined})),folder:category(id)});
     for (const [i,f] of (a.flows??[]).entries()) list.push({kind:'flow',id:flowAssetId(id,f,i),name:f.name,folder:f.owner});
-    if(a.powerEnvelope)list.push({kind:'curve',id,name:id+' · 强度',folder:'技能曲线'});
+    for(const curve of a.montage?.curves??[])list.push({kind:'curve',id:id+'/'+curve.id,name:curve.name,folder:id});
   }
   for(const [id,[name,type]] of Object.entries(nativeClasses))list.push({kind:'notify',id,name,folder:type==='state'?'状态':'即时'});
   for(const c of classCatalog().values())list.push({kind:'notify',id:c.id,name:c.name,folder:c.id.startsWith('battle.')?'战斗事件':'自定义',categories:[c.kind]});
@@ -639,7 +584,8 @@ function assetEntries(): AssetEntry[] {
     list.push({kind:'unit',id:u.id,name:u.name,folder:u.player?'主控单位 / 职业':u.npc?.category==='proxy'?'NPC / 技能马甲':u.npc?.category==='summon'?'NPC / 召唤物':'NPC / 敌人'});
   }
   for(const m of drawerModels.values())list.push({kind:'model',id:m.id,name:m.name,folder:modelRecords.get(m.id)?.source?'模型副本':importedModels.has(m.id)?'导入的模型':m.visual.archetype});
-  const fx = new Map(choicesFor('fx')); for(const o of projectObjects()) if(o.kind==='fx')fx.set(o.id,o.name);
+  const fx = new Map(fxIds().map(k=>[k,fxObject(k)?.name??parts[k as keyof typeof parts]??k]));
+  for(const o of projectObjects()) if(o.kind==='fx')fx.set(o.id,o.name);
   for(const [id,name] of fx) list.push({kind:'fx',id,name,folder:id.split('/')[0]===id?'特效':id.split('/')[0]});
   for(const id of Object.keys(motionAssets))if(hasNativeMotion(id))list.push({kind:'motion',id,name:nativeMotionRecords.get(id)?.name??id,folder:Object.hasOwn(shippedMotions,id)?'动作':'动作副本'});
   for(const m of bakedMotions.values())list.push({kind:'motion',id:m.id,name:m.name,folder:'重定向动作'});
@@ -695,7 +641,7 @@ function editClass(cls:NotifyClass){
     if(!('parameters'in next))return;
     activeProject.notifyClasses=[...(activeProject.notifyClasses??[]).filter(v=>v.id!==next.id),next];
     const entry:AssetEntry={kind:'notify',id:next.id,name:next.name};
-    dirtyTabs.add(refKey(entry));markTab(entry);drawer.refresh();load();
+    dirtyTabs.add(refKey(entry));drawer.refresh();openAsset(entry);
   });
 }
 document.addEventListener('dr-notify',e=>openAsset({kind:'notify',id:(e as CustomEvent<string>).detail}));
@@ -708,11 +654,22 @@ function openAsset(r:AssetRef, key?:string) {
   if(r.kind==='sound'){inspectGameplay({...entry,kind:'gameplay',id:'audio/'+r.id});return;}
   if(r.kind==='notify'){
     const cls=classCatalog().get(r.id);
-    if(cls)return editClass(cls.id.startsWith('battle.')?{...cls,id:'notify.custom.'+unique()}:cls);
+    if(cls){
+      if(cls.id.startsWith('battle.'))return editClass({...cls,id:'notify.custom.'+unique()});
+      stop();leaveModelPage();markTab(entry);document.body.dataset.page='notify';
+      const rename=notifyPage(assetPageHost,cls,v=>document.dispatchEvent(new CustomEvent('dr-document-dirty',{
+        detail:{kind:'notify',id:v.id,name:v.name},
+      })));
+      if(key==='rename')askValues('通知类名称',[['名称',cls.name]],([name])=>rename(name.trim()));
+      return;
+    }
     const [name,type]=nativeClasses[r.id as NativeClass];
     const d=dialogPage(name+' · '+r.id); d.append(type==='state'?'通知状态':type==='instant'?'即时通知':'即时通知 / 通知状态');return;
   }
-  if(r.kind==='curve'){openAsset({kind:'skill',id:r.id});return;}
+  if(r.kind==='curve'){
+    const split=r.id.indexOf('/');
+    openAsset({kind:'skill',id:r.id.slice(0,split)},'curve:'+r.id.slice(split+1));return;
+  }
   if(r.kind==='gameplay'){
     if(r.id.startsWith('ability/')){const skill=assetEntries().find(v=>v.kind==='skill'&&v.id===r.id.slice(8));if(skill){inspectAxis(skill);return;}}
     inspectGameplay(entry);return;
@@ -756,10 +713,10 @@ function openAsset(r:AssetRef, key?:string) {
 }
 function inspectAxis(r:AssetEntry){
   const value=drafts.get(r.id)??baseline.get(r.id)!;
-  inspectData({title:r.name+' · 完整技能轴',key:'axis/'+r.id,value:structuredClone(value) as unknown as DataValue,schema:dataRoots.axis,commit:next=>{
-    validateAxis(next);if(next.id!==r.id)throw Error('轴标识不匹配');openAsset(r);
-    edit(a=>{for(const k of Object.keys(a))Reflect.deleteProperty(a,k);Object.assign(a,structuredClone(next));});
-  }});
+  const d=dialogPage(r.name+' · 蒙太奇');
+  d.append(fieldTable('montage',r.id,asMontage(value),nativeAxes.find(a=>a.id===r.id),next=>{
+    validateSkill(next);openAsset(r);change(axisProjection(next));d.close();
+  },{open:true,locked:['id','version']}));
 }
 function inspectGameplay(r:AssetEntry){
   const group=r.id.split('/')[0],d=inspectData({title:r.name+' · '+dataGroups[group as keyof typeof dataGroups],key:r.id,schema:dataRoots[group],value:gameplayValue(r.id),commit:async value=>{
@@ -803,6 +760,7 @@ function removeAsset(r:AssetEntry) {
       if(native&&(r.kind==='skill'||r.kind==='unit'||r.kind==='fx'))(copy.replacements??=[]).push({from:{kind:r.kind,id:r.id},to:{kind:r.kind,id:replacement}});
     }
     copy.objects=copy.objects.filter(o=>o.id!==r.id||o.kind!==r.kind);
+    if(r.kind==='notify')copy.notifyClasses=copy.notifyClasses?.filter(c=>c.id!==r.id);
     if(r.kind==='gear'){
       const old=getItemBase(r.id),next=replacement&&getItemBase(replacement);
       if(!old||!next||!compatibleEquipment(old,next)){info.textContent='请选择同部位且原职业可以穿戴的替代装备';return;}
@@ -832,6 +790,7 @@ function removeAsset(r:AssetEntry) {
   };
   const runtimeMotion=r.kind==='motion'&&Object.hasOwn(shippedMotions,r.id);
   const equipment=r.kind==='gear'?getItemBase(r.id):undefined;
+  const notifyKind=r.kind==='notify'?activeProject.notifyClasses?.find(c=>c.id===r.id)?.kind:undefined;
   if(equipment)d.append('选择替代模板后，新掉落和初始装备使用该模板。已获得装备按原词条和强化档位读取。');
   if(runtimeMotion)d.append('此动作属于内置动作库。请选择同类骨架动作承接游戏中的默认播放。');
   const needsReplacement=uses.length||runtimeMotion||equipment||native||legacy.length;
@@ -839,6 +798,7 @@ function removeAsset(r:AssetEntry) {
   const roomSkill=(id:string)=>{const obj=authored.get('skill/'+id);return (obj?.kind==='skill'?obj.base:id).startsWith('beat.');};
   d.append(command(needsReplacement?'替换全部引用并删除…':'删除资产',()=>{
     if(!needsReplacement)void commit();else chooseAsset('选择替换资产',assetEntries().filter(a=>a.kind===r.kind&&a.id!==r.id&&
+      (r.kind!=='notify'||activeProject.notifyClasses?.some(c=>c.id===a.id&&c.kind===notifyKind))&&
       (!unit||drawerUnits.get(a.id)?.player===unit.player&&(!unit.player||CLASS_ROLE[unit.base as ClassKey]===CLASS_ROLE[drawerUnits.get(a.id)!.base as ClassKey]))&&
       (r.kind!=='skill'||roomSkill(r.id)===roomSkill(a.id))&&(!equipment||compatibleEquipment(equipment,getItemBase(a.id)!))&&(!runtimeMotion||
       (hasNativeMotion(a.id)&&nativeSource(a.id)!==r.id&&nativeMotionFamily(nativeSource(a.id))===nativeMotionFamily(r.id)))),a=>void commit(a.id));
@@ -912,6 +872,11 @@ const drawer=contentBrowser({entries:assetEntries,open:openAsset,starred:r=>star
       d.append(command('编辑属性',()=>{d.close();openAsset(r);}),command('查看引用',()=>{d.close();showLinks(r);}));
     }],['查看引用',()=>showLinks(r)]];
     if(r.kind==='gameplay'&&r.id.startsWith('ability/'))actions.push(['编辑继承模板',()=>inspectGameplay(r)]);
+    if(r.kind==='notify'){
+      const cls=classCatalog().get(r.id);
+      if(cls)actions.push(['克隆',()=>editClass({...structuredClone(cls),id:'notify.custom.'+unique(),name:cls.name+' 副本'})]);
+      if(cls&&!cls.id.startsWith('battle.'))actions.push(['重命名',()=>openAsset(r,'rename')],['删除',()=>removeAsset(r)]);
+    }
     if(r.kind==='skill')actions.push(['编辑完整技能轴',()=>inspectAxis(r)],['导出依赖包',()=>packSkill(drafts.get(r.id)??baseline.get(r.id)!)]);
     if(r.kind==='unit'||r.kind==='fx')actions.push(['导出依赖包',()=>{openAsset(r);el('objPack').click();}]);
     if(r.kind==='battle')actions.push(['编辑完整效果字段',()=>{const value=battles.get(r.id)!;inspectData({title:r.name,key:'battle/'+r.id,schema:dataRoots.effect,value:structuredClone(value.effect) as unknown as DataValue,commit:next=>{const effect=next as unknown as EffectDef;const sample={...structuredClone(axis),events:[{key:'inspect',phase:'release',at:0,effect}],tracks:undefined};validateAxis(sample);storeBattle({...value,effect});refresh();openAsset(r);}}); }]);
@@ -1038,11 +1003,8 @@ document.addEventListener('keydown',e=>{
   else if(['fx','unit'].includes(document.body.dataset.page!)&&e.ctrlKey&&['z','y','s'].includes(e.key.toLowerCase())){
     e.preventDefault();el(e.key.toLowerCase()==='s'?'objSave':e.key.toLowerCase()==='y'||e.shiftKey?'objRedo':'objUndo').click();
   }
-  else if(document.body.dataset.page==='gear'&&e.ctrlKey&&['z','y','s'].includes(e.key.toLowerCase())){
-    e.preventDefault();el(e.key.toLowerCase()==='s'?'save':e.key.toLowerCase()==='y'||e.shiftKey?'gearRedo':'gearUndo').click();
-  }
-  else if(document.body.dataset.page==='battle'&&e.ctrlKey&&['z','y','s'].includes(e.key.toLowerCase())){
-    e.preventDefault();el(e.key.toLowerCase()==='s'?'save':e.key.toLowerCase()==='y'||e.shiftKey?'battleRedo':'battleUndo').click();
+  else if(['gear','battle','notify','status'].includes(document.body.dataset.page!)&&e.ctrlKey&&['z','y','s'].includes(e.key.toLowerCase())){
+    e.preventDefault();el(e.key.toLowerCase()==='s'?'save':e.key.toLowerCase()==='y'||e.shiftKey?'forwardEdit':'backEdit').click();
   }
   else if(document.body.dataset.page==='skill'&&e.ctrlKey&&['s','z','y'].includes(e.key.toLowerCase())){
     e.preventDefault();el(({s:'save',z:e.shiftKey?'redo':'undo',y:'redo',d:'copy'} as Record<string,string>)[e.key.toLowerCase()]).click();
@@ -1057,9 +1019,6 @@ el('skillHome').onclick = () => {
   load();
   seek(frame);
 };
-el('newSkill').onclick = () => createSkill(axis, changeSkill);
-opts(select('group'), [['', '全部技能'], ...entries([...new Set([...axes.keys()].map(category))])]);
-skillList();
 render();
 markTab({kind:'skill',id:axis.id,name:abilityName(definition(axis.id))});
 installEditorMenus();
@@ -1068,10 +1027,11 @@ fieldAssets(assetEntries);
 locateTree=assetTree(drawer.hooks,r=>authored.has(refKey(r))||r.id.includes('.custom.')||r.id.startsWith('event.'));
 locateTree(opened.get(tabKey)!);
 el('linksHome').onclick=()=>showLinks(opened.get(tabKey)!);
-function triggers(vars=false){
+function triggers(vars=false,index=0){
   stop();const h=studio();
-  triggerEditor(h.value,v=>{if('version'in v){openAsset({kind:'skill',id:v.id});change(axisProjection(v));}},vars);
+  triggerEditor(h.value,v=>{if('version'in v){openAsset({kind:'skill',id:v.id});change(axisProjection(v));}},vars,index);
 }
+document.addEventListener('dr-trigger',e=>{const i=(e as CustomEvent<number>).detail;triggers(i<0,Math.max(0,i));});
 el('triggerHome').onclick=()=>triggers();
 document.addEventListener('keydown',e=>{if(!document.querySelector('dialog[open]')&&(e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='b'){
   e.preventDefault();triggers(true);

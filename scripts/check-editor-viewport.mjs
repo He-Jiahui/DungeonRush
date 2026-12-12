@@ -95,6 +95,8 @@ try {
   await page.waitForFunction(() => document.querySelector('#objControls output')?.textContent.startsWith('0.30'));
   await page.locator('#skillHome').click();
   await page.setViewportSize({width:900,height:648});
+  // The virtualized drawer replaces the previous column set in its ResizeObserver.
+  await page.waitForFunction(()=>document.querySelector('.drawer-grid button[data-kind=skill]')?.offsetHeight>=65);
   assert.ok(await cards.first().evaluate(c => c.offsetHeight >= 65));
   await page.locator('#flowHome').click();
   await type.selectOption('flow');

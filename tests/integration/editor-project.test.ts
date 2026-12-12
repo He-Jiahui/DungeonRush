@@ -32,7 +32,8 @@ test('project API validates the whole snapshot and rejects stale saves across a 
     assert.equal(response.status, 200);
     assert.equal(response.headers.get('Access-Control-Allow-Origin'), headers.Origin);
     const project = await response.json();
-    project.axes[0].windup += 0.125;
+    assert.equal(project.axes[0].version,2);
+    project.axes[0].defaults.cooldown += 0.125;
     const example = JSON.parse(await readFile('public/objects/examples/warden.pack.json', 'utf8'));
     project.objects.push(...example.objects);
     const invalid = structuredClone(project);

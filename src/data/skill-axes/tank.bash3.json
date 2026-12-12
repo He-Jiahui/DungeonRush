@@ -1,135 +1,7 @@
 {
-  "version": 1,
+  "version": 2,
   "id": "tank.bash3",
-  "windup": 0.2,
-  "recovery": 0.45,
-  "motion": {
-    "clip": "two_atk_xuli",
-    "contact": 0.20743775952585652,
-    "windup": 12,
-    "recover": 27,
-    "link": 10,
-    "dodge": 0,
-    "buffer": 16
-  },
-  "visual": {
-    "cast": "weapon_glow",
-    "release": "slam",
-    "impact": "burst",
-    "anim": "overhead",
-    "color": 10274047
-  },
-  "source": {
-    "family": "avatar",
-    "key": "earth",
-    "placement": "line"
-  },
-  "events": [
-    {
-      "key": "release-1",
-      "phase": "release",
-      "at": 0,
-      "effect": {
-        "type": "damage",
-        "shape": {
-          "kind": "cone",
-          "range": 3.4,
-          "arcDeg": 120
-        },
-        "amount": {
-          "power": 0.24
-        },
-        "stagger": 24,
-        "knockback": 1.2,
-        "feel": "medium",
-        "onHit": [
-          {
-            "type": "status",
-            "status": "st.sundered"
-          }
-        ]
-      }
-    }
-  ],
-  "clips": [
-    {
-      "key": "prepare",
-      "kind": "fx",
-      "asset": "charge",
-      "trigger": "start",
-      "anchor": "weapon",
-      "at": 0.03,
-      "duration": 0.103333,
-      "trim": 0,
-      "speed": 1,
-      "yaw": 0,
-      "scale": 0.475,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    },
-    {
-      "key": "approach",
-      "kind": "fx",
-      "asset": "slash",
-      "trigger": "start",
-      "anchor": "weapon",
-      "at": 0.133333,
-      "duration": 0.066667,
-      "trim": 0,
-      "speed": 0.69,
-      "yaw": 0,
-      "scale": 1.0842,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    },
-    {
-      "key": "swing",
-      "kind": "fx",
-      "asset": "slash",
-      "trigger": "release",
-      "anchor": "weapon",
-      "at": 0,
-      "duration": 0.133333,
-      "trim": 0.0919998,
-      "speed": 0.31,
-      "yaw": 0,
-      "scale": 1.0842,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    },
-    {
-      "key": "contact",
-      "kind": "fx",
-      "asset": "accent/physical",
-      "trigger": "hit",
-      "anchor": "target",
-      "at": 0,
-      "duration": 0.235,
-      "trim": 0,
-      "speed": 1.7447,
-      "yaw": 0,
-      "scale": 1.0266,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    }
-  ],
-  "rules": {
+  "defaults": {
     "name": "Anvil Drop",
     "icon": "🔨",
     "school": "physical",
@@ -146,21 +18,270 @@
       "melee",
       "finisher",
       "primer"
+    ],
+    "targeting": "direction",
+    "range": 3.4,
+    "flows": [
+      {
+        "owner": "tank.bulwark",
+        "name": "终结技窗口",
+        "trigger": "attack",
+        "steps": [
+          "tank.bash3",
+          "tank.ult"
+        ],
+        "window": 4
+      }
     ]
   },
-  "targeting": "direction",
-  "range": 3.4,
-  "flows": [
+  "length": 0.65,
+  "sections": [
     {
-      "owner": "tank.bulwark",
-      "name": "终结技窗口",
-      "trigger": "attack",
-      "steps": [
-        "tank.bash3",
-        "tank.ult"
-      ],
-      "window": 4
+      "id": "windup",
+      "name": "起手",
+      "start": 0,
+      "tag": "windup",
+      "timeScale": "haste"
+    },
+    {
+      "id": "recovery",
+      "name": "收招",
+      "start": 0.2,
+      "tag": "recovery",
+      "timeScale": "weapon",
+      "seconds": 0.45
     }
   ],
+  "slots": [
+    {
+      "id": "$weapon",
+      "name": "全身",
+      "slot": "full",
+      "segments": [
+        {
+          "key": "$prepare",
+          "asset": "two_atk_xuli",
+          "at": 0,
+          "duration": 0.2,
+          "from": 0,
+          "to": 0.20743775952585652
+        },
+        {
+          "key": "$recover",
+          "asset": "two_atk_xuli",
+          "at": 0.2,
+          "duration": 0.45,
+          "from": 0.20743775952585652,
+          "to": 1
+        }
+      ]
+    }
+  ],
+  "tracks": [
+    {
+      "id": "$control",
+      "name": "释放与时序"
+    },
+    {
+      "id": "battle",
+      "name": "战斗效果"
+    },
+    {
+      "id": "fx",
+      "name": "特效"
+    }
+  ],
+  "notifies": [
+    {
+      "key": "$Telegraph",
+      "class": "Telegraph",
+      "at": 0,
+      "duration": 0.2,
+      "track": "$control",
+      "section": "windup"
+    },
+    {
+      "key": "$commit",
+      "track": "$control",
+      "class": "Commit",
+      "at": 0.2,
+      "section": "windup"
+    },
+    {
+      "key": "$release",
+      "track": "battle",
+      "class": "Effects",
+      "at": 0.2,
+      "section": "windup",
+      "payload": [
+        {
+          "key": "release-1",
+          "effect": {
+            "type": "damage",
+            "shape": {
+              "kind": "cone",
+              "range": 3.4,
+              "arcDeg": 120
+            },
+            "amount": {
+              "power": 0.24
+            },
+            "stagger": 24,
+            "knockback": 1.2,
+            "feel": "medium",
+            "onHit": [
+              {
+                "type": "status",
+                "status": "st.sundered"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "key": "$CancelWindow",
+      "class": "CancelWindow",
+      "at": 0.3666666666666667,
+      "duration": 0.2833333333333333,
+      "track": "$control",
+      "params": {
+        "by": "link",
+        "frames": 10
+      }
+    },
+    {
+      "key": "$CancelWindow_",
+      "class": "CancelWindow",
+      "at": 0.2,
+      "duration": 0.45,
+      "track": "$control",
+      "params": {
+        "by": "dodge",
+        "frames": 0
+      }
+    },
+    {
+      "key": "$InputBuffer",
+      "class": "InputBuffer",
+      "at": 0.38333333333333336,
+      "duration": 0.26666666666666666,
+      "track": "$control",
+      "params": {
+        "frames": 16
+      }
+    },
+    {
+      "key": "prepare",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0.03,
+      "fx": {
+        "asset": "charge",
+        "anchor": "weapon",
+        "trim": 0,
+        "speed": 1,
+        "yaw": 0,
+        "scale": 0.475,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.103333,
+      "params": {
+        "trigger": "start"
+      }
+    },
+    {
+      "key": "approach",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0.133333,
+      "fx": {
+        "asset": "slash",
+        "anchor": "weapon",
+        "trim": 0,
+        "speed": 0.69,
+        "yaw": 0,
+        "scale": 1.0842,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.066667,
+      "params": {
+        "trigger": "start"
+      }
+    },
+    {
+      "key": "swing",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0.2,
+      "fx": {
+        "asset": "slash",
+        "anchor": "weapon",
+        "trim": 0.0919998,
+        "speed": 0.31,
+        "yaw": 0,
+        "scale": 1.0842,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.133333,
+      "params": {
+        "trigger": "release"
+      }
+    },
+    {
+      "key": "contact",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0,
+      "on": {
+        "event": "hit"
+      },
+      "fx": {
+        "asset": "accent/physical",
+        "anchor": "target",
+        "trim": 0,
+        "speed": 1.7447,
+        "yaw": 0,
+        "scale": 1.0266,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.235,
+      "params": {
+        "trigger": "hit"
+      }
+    }
+  ],
+  "look": {
+    "cast": "weapon_glow",
+    "release": "slam",
+    "impact": "burst",
+    "anim": "overhead",
+    "color": 10274047
+  },
+  "source": {
+    "family": "avatar",
+    "key": "earth",
+    "placement": "line"
+  },
   "primaryHitOnly": true
 }

@@ -1,133 +1,7 @@
 {
-  "version": 1,
+  "version": 2,
   "id": "priest.hush",
-  "windup": 0.13333333333333333,
-  "recovery": 0.2833333333333333,
-  "motion": {
-    "clip": "shan_martial",
-    "contact": 0.3690909090909091,
-    "windup": 8,
-    "recover": 17,
-    "link": 5,
-    "dodge": 3,
-    "buffer": 13
-  },
-  "visual": {
-    "cast": "sigil_hand",
-    "release": "bolt_cast",
-    "impact": "holy",
-    "anim": "cast_fwd",
-    "color": 13220095
-  },
-  "source": {
-    "family": "extended",
-    "key": "rend",
-    "placement": "line"
-  },
-  "events": [
-    {
-      "key": "release-1",
-      "phase": "release",
-      "at": 0,
-      "effect": {
-        "type": "projectile",
-        "speed": 48,
-        "range": 20,
-        "radius": 0.5,
-        "homing": 10,
-        "visual": "holy_bolt",
-        "onHit": [
-          {
-            "type": "interrupt",
-            "shape": {
-              "kind": "target"
-            },
-            "lockout": 3
-          },
-          {
-            "type": "damage",
-            "shape": {
-              "kind": "target"
-            },
-            "amount": {
-              "power": 0.45
-            },
-            "school": "holy",
-            "stagger": 18,
-            "feel": "medium"
-          },
-          {
-            "type": "status",
-            "status": "st.priest.stilled"
-          },
-          {
-            "type": "status",
-            "status": "st.marked"
-          }
-        ]
-      }
-    }
-  ],
-  "clips": [
-    {
-      "key": "prepare",
-      "kind": "fx",
-      "asset": "charge",
-      "trigger": "start",
-      "anchor": "weapon",
-      "at": 0.0373,
-      "duration": 0.096,
-      "trim": 0,
-      "speed": 1,
-      "yaw": 0,
-      "scale": 0.4328,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    },
-    {
-      "key": "flight",
-      "kind": "fx",
-      "asset": "charge",
-      "trigger": "projectile",
-      "anchor": "projectile",
-      "at": 0,
-      "duration": 0.45,
-      "trim": 0,
-      "speed": 1,
-      "yaw": 0,
-      "scale": 0.638,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    },
-    {
-      "key": "contact",
-      "kind": "fx",
-      "asset": "accent/holy",
-      "trigger": "hit",
-      "anchor": "target",
-      "at": 0,
-      "duration": 0.27,
-      "trim": 0,
-      "speed": 2.3704,
-      "yaw": 0,
-      "scale": 1.2916,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    }
-  ],
-  "rules": {
+  "defaults": {
     "name": "Word of Stillness",
     "icon": "🤫",
     "school": "holy",
@@ -145,20 +19,265 @@
       "ranged",
       "interrupt",
       "primer"
+    ],
+    "targeting": "direction",
+    "range": 20,
+    "flows": [
+      {
+        "owner": "priest.vigilkeeper",
+        "name": "止息圣言 · 打断",
+        "trigger": "interrupt",
+        "steps": [
+          "priest.hush",
+          "priest.psalm1"
+        ],
+        "window": 4
+      }
     ]
   },
-  "targeting": "direction",
-  "range": 20,
-  "flows": [
+  "length": 0.41666666666666663,
+  "sections": [
     {
-      "owner": "priest.vigilkeeper",
-      "name": "止息圣言 · 打断",
-      "trigger": "interrupt",
-      "steps": [
-        "priest.hush",
-        "priest.psalm1"
-      ],
-      "window": 4
+      "id": "windup",
+      "name": "起手",
+      "start": 0,
+      "tag": "windup",
+      "timeScale": "haste"
+    },
+    {
+      "id": "recovery",
+      "name": "收招",
+      "start": 0.13333333333333333,
+      "tag": "recovery",
+      "timeScale": "weapon",
+      "seconds": 0.2833333333333333
     }
-  ]
+  ],
+  "slots": [
+    {
+      "id": "$weapon",
+      "name": "全身",
+      "slot": "full",
+      "segments": [
+        {
+          "key": "$prepare",
+          "asset": "shan_martial",
+          "at": 0,
+          "duration": 0.13333333333333333,
+          "from": 0,
+          "to": 0.3690909090909091
+        },
+        {
+          "key": "$recover",
+          "asset": "shan_martial",
+          "at": 0.13333333333333333,
+          "duration": 0.2833333333333333,
+          "from": 0.3690909090909091,
+          "to": 1
+        }
+      ]
+    }
+  ],
+  "tracks": [
+    {
+      "id": "$control",
+      "name": "释放与时序"
+    },
+    {
+      "id": "battle",
+      "name": "战斗效果"
+    },
+    {
+      "id": "fx",
+      "name": "特效"
+    }
+  ],
+  "notifies": [
+    {
+      "key": "$Telegraph",
+      "class": "Telegraph",
+      "at": 0,
+      "duration": 0.13333333333333333,
+      "track": "$control",
+      "section": "windup"
+    },
+    {
+      "key": "$commit",
+      "track": "$control",
+      "class": "Commit",
+      "at": 0.13333333333333333,
+      "section": "windup"
+    },
+    {
+      "key": "$release",
+      "track": "battle",
+      "class": "Effects",
+      "at": 0.13333333333333333,
+      "section": "windup",
+      "payload": [
+        {
+          "key": "release-1",
+          "effect": {
+            "type": "projectile",
+            "speed": 48,
+            "range": 20,
+            "radius": 0.5,
+            "homing": 10,
+            "visual": "holy_bolt",
+            "onHit": [
+              {
+                "type": "interrupt",
+                "shape": {
+                  "kind": "target"
+                },
+                "lockout": 3
+              },
+              {
+                "type": "damage",
+                "shape": {
+                  "kind": "target"
+                },
+                "amount": {
+                  "power": 0.45
+                },
+                "school": "holy",
+                "stagger": 18,
+                "feel": "medium"
+              },
+              {
+                "type": "status",
+                "status": "st.priest.stilled"
+              },
+              {
+                "type": "status",
+                "status": "st.marked"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "key": "$CancelWindow",
+      "class": "CancelWindow",
+      "at": 0.21666666666666667,
+      "duration": 0.19999999999999996,
+      "track": "$control",
+      "params": {
+        "by": "link",
+        "frames": 5
+      }
+    },
+    {
+      "key": "$CancelWindow_",
+      "class": "CancelWindow",
+      "at": 0.18333333333333335,
+      "duration": 0.23333333333333328,
+      "track": "$control",
+      "params": {
+        "by": "dodge",
+        "frames": 3
+      }
+    },
+    {
+      "key": "$InputBuffer",
+      "class": "InputBuffer",
+      "at": 0.19999999999999996,
+      "duration": 0.21666666666666667,
+      "track": "$control",
+      "params": {
+        "frames": 13
+      }
+    },
+    {
+      "key": "prepare",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0.0373,
+      "fx": {
+        "asset": "charge",
+        "anchor": "weapon",
+        "trim": 0,
+        "speed": 1,
+        "yaw": 0,
+        "scale": 0.4328,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.096,
+      "params": {
+        "trigger": "start"
+      }
+    },
+    {
+      "key": "flight",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0,
+      "on": {
+        "event": "projectile"
+      },
+      "fx": {
+        "asset": "charge",
+        "anchor": "projectile",
+        "trim": 0,
+        "speed": 1,
+        "yaw": 0,
+        "scale": 0.638,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.45,
+      "params": {
+        "trigger": "projectile"
+      }
+    },
+    {
+      "key": "contact",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0,
+      "on": {
+        "event": "hit"
+      },
+      "fx": {
+        "asset": "accent/holy",
+        "anchor": "target",
+        "trim": 0,
+        "speed": 2.3704,
+        "yaw": 0,
+        "scale": 1.2916,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.27,
+      "params": {
+        "trigger": "hit"
+      }
+    }
+  ],
+  "look": {
+    "cast": "sigil_hand",
+    "release": "bolt_cast",
+    "impact": "holy",
+    "anim": "cast_fwd",
+    "color": 13220095
+  },
+  "source": {
+    "family": "extended",
+    "key": "rend",
+    "placement": "line"
+  }
 }

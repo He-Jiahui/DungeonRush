@@ -168,13 +168,12 @@ function variables(s:Scope,title:string){
   d.append(body,command('添加变量',()=>{items.push({name:'变量'+(items.length+1),type:'number',initial:0});draw();}));
   d.addEventListener('close',s.draw);draw();
 }
-export function triggerEditor(asset:SkillMontage|NotifyClass,save:(value:SkillMontage|NotifyClass)=>void,openVariables=false){
+export function triggerEditor(asset:SkillMontage|NotifyClass,save:(value:SkillMontage|NotifyClass)=>void,openVariables=false,index=0){
   const data=structuredClone(asset),m='version'in data?data:undefined,cls='parameters'in data?data:undefined;
   const d=box((m?'触发器':'通知类')+' · '+data.id),body=el('div'),tree=el('aside'),panel=el('div'),bar=el('footer'),out=el('output');
   d.classList.add('trigger-dialog');body.className='logic-body';body.append(tree,panel);d.append(body,out,bar);
   const scope:Scope={m,draw,variables:cls?cls.parameters:(m!.variables??=[])};
   const vars=()=>variables(scope,cls?'参数':'变量');
-  let index=0;
   function draw(){
     tree.replaceChildren(el('h3',data.id));panel.replaceChildren();
     if(m){

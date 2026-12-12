@@ -1,169 +1,7 @@
 {
-  "version": 1,
+  "version": 2,
   "id": "pal.stand",
-  "windup": 0.13333333333333333,
-  "recovery": 0.31666666666666665,
-  "motion": {
-    "clip": "jian_h1",
-    "contact": 0.1762295081967213,
-    "windup": 8,
-    "recover": 19,
-    "link": 13,
-    "dodge": 0,
-    "buffer": 13
-  },
-  "visual": {
-    "cast": "ground_rune",
-    "release": "hallow",
-    "impact": "holy",
-    "anim": "slam",
-    "color": 15779674
-  },
-  "source": {
-    "family": "shots",
-    "key": "aurora",
-    "placement": "self"
-  },
-  "events": [
-    {
-      "key": "release-1",
-      "phase": "release",
-      "at": 0,
-      "effect": {
-        "type": "taunt",
-        "shape": {
-          "kind": "circle",
-          "radius": 7
-        },
-        "duration": 1.2
-      }
-    },
-    {
-      "key": "release-2",
-      "phase": "release",
-      "at": 0,
-      "effect": {
-        "type": "damage",
-        "shape": {
-          "kind": "circle",
-          "radius": 7
-        },
-        "amount": {
-          "power": 0.2
-        },
-        "school": "holy",
-        "threatMult": 3,
-        "stagger": 8,
-        "feel": "medium"
-      }
-    },
-    {
-      "key": "release-3",
-      "phase": "release",
-      "at": 0,
-      "effect": {
-        "type": "zone",
-        "at": "self",
-        "shape": {
-          "kind": "circle",
-          "radius": 7
-        },
-        "duration": 6,
-        "interval": 1,
-        "visual": "hallowed",
-        "onTick": [
-          {
-            "type": "damage",
-            "shape": {
-              "kind": "target"
-            },
-            "amount": {
-              "power": 0.08
-            },
-            "school": "holy",
-            "threatMult": 3,
-            "feel": "none"
-          },
-          {
-            "type": "taunt",
-            "shape": {
-              "kind": "target"
-            },
-            "duration": 1.2
-          },
-          {
-            "type": "heal",
-            "shape": {
-              "kind": "target"
-            },
-            "amount": {
-              "power": 0.1
-            }
-          }
-        ]
-      }
-    }
-  ],
-  "clips": [
-    {
-      "key": "prepare",
-      "kind": "fx",
-      "asset": "ring",
-      "trigger": "start",
-      "anchor": "ground",
-      "at": 0,
-      "duration": 0.13333333333333333,
-      "trim": 0,
-      "speed": 1,
-      "yaw": 0,
-      "scale": 0.714,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    },
-    {
-      "key": "release",
-      "kind": "fx",
-      "asset": "ring",
-      "trigger": "release",
-      "anchor": "caster",
-      "at": 0,
-      "duration": 0.31666666666666665,
-      "trim": 0,
-      "speed": 1,
-      "yaw": 0,
-      "scale": 0.95,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    },
-    {
-      "key": "contact",
-      "kind": "fx",
-      "asset": "accent/holy",
-      "trigger": "hit",
-      "anchor": "target",
-      "at": 0,
-      "duration": 0.64,
-      "trim": 0,
-      "speed": 1,
-      "yaw": 0,
-      "scale": 1.069,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    }
-  ],
-  "rules": {
+  "defaults": {
     "name": "Sworn Ground",
     "icon": "✨",
     "school": "holy",
@@ -175,30 +13,304 @@
     "description": "Hallow the ground within 7 m of you for 6 s: taunts enemies inside for as long as they stay (the hold lapses about a second after they leave or the ground fades), burns them for 20% power at once and 8% power every second with triple threat, and heals allies inside for 10% power every second. Builds 10 Fervor.",
     "cooldown": 14,
     "gain": 10,
-    "telegraph": {
-      "kind": "circle",
-      "radius": 7
-    },
     "feel": "medium",
     "tags": [
       "taunt",
       "aoe",
       "threat",
       "zone"
+    ],
+    "targeting": "none",
+    "range": 7,
+    "flows": [
+      {
+        "owner": "paladin.bastion",
+        "name": "誓约之地 · 进攻",
+        "trigger": "attack",
+        "steps": [
+          "pal.stand",
+          "pal.censure"
+        ],
+        "window": 4
+      }
     ]
   },
-  "targeting": "none",
-  "range": 7,
-  "flows": [
+  "length": 0.44999999999999996,
+  "sections": [
     {
-      "owner": "paladin.bastion",
-      "name": "誓约之地 · 进攻",
-      "trigger": "attack",
-      "steps": [
-        "pal.stand",
-        "pal.censure"
-      ],
-      "window": 4
+      "id": "windup",
+      "name": "起手",
+      "start": 0,
+      "tag": "windup",
+      "timeScale": "haste"
+    },
+    {
+      "id": "recovery",
+      "name": "收招",
+      "start": 0.13333333333333333,
+      "tag": "recovery",
+      "timeScale": "weapon",
+      "seconds": 0.31666666666666665
     }
-  ]
+  ],
+  "slots": [
+    {
+      "id": "$weapon",
+      "name": "全身",
+      "slot": "full",
+      "segments": [
+        {
+          "key": "$prepare",
+          "asset": "jian_h1",
+          "at": 0,
+          "duration": 0.13333333333333333,
+          "from": 0,
+          "to": 0.1762295081967213
+        },
+        {
+          "key": "$recover",
+          "asset": "jian_h1",
+          "at": 0.13333333333333333,
+          "duration": 0.31666666666666665,
+          "from": 0.1762295081967213,
+          "to": 1
+        }
+      ]
+    }
+  ],
+  "tracks": [
+    {
+      "id": "$control",
+      "name": "释放与时序"
+    },
+    {
+      "id": "battle",
+      "name": "战斗效果"
+    },
+    {
+      "id": "fx",
+      "name": "特效"
+    }
+  ],
+  "notifies": [
+    {
+      "key": "$Telegraph",
+      "class": "Telegraph",
+      "at": 0,
+      "duration": 0.13333333333333333,
+      "track": "$control",
+      "section": "windup",
+      "telegraph": {
+        "kind": "circle",
+        "radius": 7
+      }
+    },
+    {
+      "key": "$commit",
+      "track": "$control",
+      "class": "Commit",
+      "at": 0.13333333333333333,
+      "section": "windup"
+    },
+    {
+      "key": "$release",
+      "track": "battle",
+      "class": "Effects",
+      "at": 0.13333333333333333,
+      "section": "windup",
+      "payload": [
+        {
+          "key": "release-1",
+          "effect": {
+            "type": "taunt",
+            "shape": {
+              "kind": "circle",
+              "radius": 7
+            },
+            "duration": 1.2
+          }
+        },
+        {
+          "key": "release-2",
+          "effect": {
+            "type": "damage",
+            "shape": {
+              "kind": "circle",
+              "radius": 7
+            },
+            "amount": {
+              "power": 0.2
+            },
+            "school": "holy",
+            "threatMult": 3,
+            "stagger": 8,
+            "feel": "medium"
+          }
+        },
+        {
+          "key": "release-3",
+          "effect": {
+            "type": "zone",
+            "at": "self",
+            "shape": {
+              "kind": "circle",
+              "radius": 7
+            },
+            "duration": 6,
+            "interval": 1,
+            "visual": "hallowed",
+            "onTick": [
+              {
+                "type": "damage",
+                "shape": {
+                  "kind": "target"
+                },
+                "amount": {
+                  "power": 0.08
+                },
+                "school": "holy",
+                "threatMult": 3,
+                "feel": "none"
+              },
+              {
+                "type": "taunt",
+                "shape": {
+                  "kind": "target"
+                },
+                "duration": 1.2
+              },
+              {
+                "type": "heal",
+                "shape": {
+                  "kind": "target"
+                },
+                "amount": {
+                  "power": 0.1
+                }
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "key": "$CancelWindow",
+      "class": "CancelWindow",
+      "at": 0.35,
+      "duration": 0.09999999999999998,
+      "track": "$control",
+      "params": {
+        "by": "link",
+        "frames": 13
+      }
+    },
+    {
+      "key": "$CancelWindow_",
+      "class": "CancelWindow",
+      "at": 0.13333333333333333,
+      "duration": 0.31666666666666665,
+      "track": "$control",
+      "params": {
+        "by": "dodge",
+        "frames": 0
+      }
+    },
+    {
+      "key": "$InputBuffer",
+      "class": "InputBuffer",
+      "at": 0.23333333333333328,
+      "duration": 0.21666666666666667,
+      "track": "$control",
+      "params": {
+        "frames": 13
+      }
+    },
+    {
+      "key": "prepare",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0,
+      "fx": {
+        "asset": "ring",
+        "anchor": "ground",
+        "trim": 0,
+        "speed": 1,
+        "yaw": 0,
+        "scale": 0.714,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.13333333333333333,
+      "params": {
+        "trigger": "start"
+      }
+    },
+    {
+      "key": "release",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0.13333333333333333,
+      "fx": {
+        "asset": "ring",
+        "anchor": "caster",
+        "trim": 0,
+        "speed": 1,
+        "yaw": 0,
+        "scale": 0.95,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.31666666666666665,
+      "params": {
+        "trigger": "release"
+      }
+    },
+    {
+      "key": "contact",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0,
+      "on": {
+        "event": "hit"
+      },
+      "fx": {
+        "asset": "accent/holy",
+        "anchor": "target",
+        "trim": 0,
+        "speed": 1,
+        "yaw": 0,
+        "scale": 1.069,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.64,
+      "params": {
+        "trigger": "hit"
+      }
+    }
+  ],
+  "look": {
+    "cast": "ground_rune",
+    "release": "hallow",
+    "impact": "holy",
+    "anim": "slam",
+    "color": 15779674
+  },
+  "source": {
+    "family": "shots",
+    "key": "aurora",
+    "placement": "self"
+  }
 }

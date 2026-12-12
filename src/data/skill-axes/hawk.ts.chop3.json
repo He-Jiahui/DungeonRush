@@ -1,165 +1,7 @@
 {
-  "version": 1,
+  "version": 2,
   "id": "hawk.ts.chop3",
-  "windup": 0.18333333333333332,
-  "recovery": 0.3333333333333333,
-  "motion": {
-    "clip": "qiang_l3",
-    "contact": 0.2881578947368421,
-    "windup": 11,
-    "recover": 20,
-    "link": 10,
-    "dodge": 2,
-    "buffer": 16
-  },
-  "visual": {
-    "release": "slash_arc",
-    "impact": "spark",
-    "color": 12416839
-  },
-  "source": {
-    "family": "hand",
-    "key": "shard",
-    "placement": "target"
-  },
-  "events": [
-    {
-      "key": "release-1",
-      "phase": "release",
-      "at": 0,
-      "effect": {
-        "type": "damage",
-        "shape": {
-          "kind": "target"
-        },
-        "amount": {
-          "power": 0.42
-        },
-        "stagger": 15,
-        "feel": "medium"
-      }
-    },
-    {
-      "key": "release-2",
-      "phase": "release",
-      "at": 0,
-      "effect": {
-        "type": "status",
-        "status": "st.hawk.bleed",
-        "shape": {
-          "kind": "target"
-        }
-      }
-    },
-    {
-      "key": "release-3",
-      "phase": "release",
-      "at": 0,
-      "effect": {
-        "type": "gauge",
-        "spec": "hawkreeve.talonstep",
-        "status": "st.hawk.open"
-      }
-    }
-  ],
-  "clips": [
-    {
-      "key": "prepare",
-      "kind": "fx",
-      "asset": "charge",
-      "trigger": "start",
-      "anchor": "weapon",
-      "at": 0.0275,
-      "duration": 0.089167,
-      "trim": 0,
-      "speed": 1,
-      "yaw": 0,
-      "scale": 0.4742,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    },
-    {
-      "key": "approach",
-      "kind": "fx",
-      "asset": "slash",
-      "trigger": "start",
-      "anchor": "weapon",
-      "at": 0.116667,
-      "duration": 0.066666,
-      "trim": 0,
-      "speed": 0.69,
-      "yaw": 0,
-      "scale": 1.2992,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    },
-    {
-      "key": "swing",
-      "kind": "fx",
-      "asset": "slash",
-      "trigger": "release",
-      "anchor": "weapon",
-      "at": 0,
-      "duration": 0.133333,
-      "trim": 0.0919998,
-      "speed": 0.31,
-      "yaw": 0,
-      "scale": 1.2992,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    },
-    {
-      "key": "contact",
-      "kind": "fx",
-      "asset": "accent/physical",
-      "trigger": "hit",
-      "anchor": "target",
-      "at": 0,
-      "duration": 0.235,
-      "trim": 0,
-      "speed": 1.7447,
-      "yaw": 0,
-      "scale": 1.2922,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    },
-    {
-      "key": "afterglow",
-      "kind": "fx",
-      "asset": "ring",
-      "trigger": "hit",
-      "anchor": "target",
-      "at": 0.0833,
-      "duration": 0.2,
-      "trim": 0,
-      "speed": 1,
-      "yaw": 0,
-      "scale": 1.0584,
-      "offset": [
-        0,
-        -0.5,
-        0
-      ],
-      "blend": 0
-    }
-  ],
-  "rules": {
+  "defaults": {
     "name": "Hooking Chop",
     "description": "Chop the enemy and prepare a far attack. Restores 10 Keen.",
     "school": "physical",
@@ -176,21 +18,306 @@
       "near",
       "melee"
     ],
-    "comboWindow": 1
+    "targeting": "enemy",
+    "range": 3,
+    "flows": [
+      {
+        "owner": "hawkreeve.talonstep",
+        "name": "终结技窗口",
+        "trigger": "attack",
+        "steps": [
+          "hawk.ts.chop3",
+          "hawk.ts.ult"
+        ],
+        "window": 4
+      }
+    ]
   },
-  "targeting": "enemy",
-  "range": 3,
-  "flows": [
+  "length": 0.5166666666666666,
+  "sections": [
     {
-      "owner": "hawkreeve.talonstep",
-      "name": "终结技窗口",
-      "trigger": "attack",
-      "steps": [
-        "hawk.ts.chop3",
-        "hawk.ts.ult"
-      ],
-      "window": 4
+      "id": "windup",
+      "name": "起手",
+      "start": 0,
+      "tag": "windup",
+      "timeScale": "haste"
+    },
+    {
+      "id": "recovery",
+      "name": "收招",
+      "start": 0.18333333333333332,
+      "tag": "recovery",
+      "timeScale": "weapon",
+      "seconds": 0.3333333333333333
     }
   ],
+  "slots": [
+    {
+      "id": "$weapon",
+      "name": "全身",
+      "slot": "full",
+      "segments": [
+        {
+          "key": "$prepare",
+          "asset": "qiang_l3",
+          "at": 0,
+          "duration": 0.18333333333333332,
+          "from": 0,
+          "to": 0.2881578947368421
+        },
+        {
+          "key": "$recover",
+          "asset": "qiang_l3",
+          "at": 0.18333333333333332,
+          "duration": 0.3333333333333333,
+          "from": 0.2881578947368421,
+          "to": 1
+        }
+      ]
+    }
+  ],
+  "tracks": [
+    {
+      "id": "$control",
+      "name": "释放与时序"
+    },
+    {
+      "id": "battle",
+      "name": "战斗效果"
+    },
+    {
+      "id": "fx",
+      "name": "特效"
+    }
+  ],
+  "notifies": [
+    {
+      "key": "$Telegraph",
+      "class": "Telegraph",
+      "at": 0,
+      "duration": 0.18333333333333332,
+      "track": "$control",
+      "section": "windup"
+    },
+    {
+      "key": "$commit",
+      "track": "$control",
+      "class": "Commit",
+      "at": 0.18333333333333332,
+      "section": "windup",
+      "params": {
+        "comboWindow": 1
+      }
+    },
+    {
+      "key": "$release",
+      "track": "battle",
+      "class": "Effects",
+      "at": 0.18333333333333332,
+      "section": "windup",
+      "payload": [
+        {
+          "key": "release-1",
+          "effect": {
+            "type": "damage",
+            "shape": {
+              "kind": "target"
+            },
+            "amount": {
+              "power": 0.42
+            },
+            "stagger": 15,
+            "feel": "medium"
+          }
+        },
+        {
+          "key": "release-2",
+          "effect": {
+            "type": "status",
+            "status": "st.hawk.bleed",
+            "shape": {
+              "kind": "target"
+            }
+          }
+        },
+        {
+          "key": "release-3",
+          "effect": {
+            "type": "gauge",
+            "spec": "hawkreeve.talonstep",
+            "status": "st.hawk.open"
+          }
+        }
+      ]
+    },
+    {
+      "key": "$CancelWindow",
+      "class": "CancelWindow",
+      "at": 0.35,
+      "duration": 0.16666666666666663,
+      "track": "$control",
+      "params": {
+        "by": "link",
+        "frames": 10
+      }
+    },
+    {
+      "key": "$CancelWindow_",
+      "class": "CancelWindow",
+      "at": 0.21666666666666665,
+      "duration": 0.29999999999999993,
+      "track": "$control",
+      "params": {
+        "by": "dodge",
+        "frames": 2
+      }
+    },
+    {
+      "key": "$InputBuffer",
+      "class": "InputBuffer",
+      "at": 0.24999999999999994,
+      "duration": 0.26666666666666666,
+      "track": "$control",
+      "params": {
+        "frames": 16
+      }
+    },
+    {
+      "key": "prepare",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0.0275,
+      "fx": {
+        "asset": "charge",
+        "anchor": "weapon",
+        "trim": 0,
+        "speed": 1,
+        "yaw": 0,
+        "scale": 0.4742,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.089167,
+      "params": {
+        "trigger": "start"
+      }
+    },
+    {
+      "key": "approach",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0.116667,
+      "fx": {
+        "asset": "slash",
+        "anchor": "weapon",
+        "trim": 0,
+        "speed": 0.69,
+        "yaw": 0,
+        "scale": 1.2992,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.066666,
+      "params": {
+        "trigger": "start"
+      }
+    },
+    {
+      "key": "swing",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0.18333333333333332,
+      "fx": {
+        "asset": "slash",
+        "anchor": "weapon",
+        "trim": 0.0919998,
+        "speed": 0.31,
+        "yaw": 0,
+        "scale": 1.2992,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.133333,
+      "params": {
+        "trigger": "release"
+      }
+    },
+    {
+      "key": "contact",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0,
+      "on": {
+        "event": "hit"
+      },
+      "fx": {
+        "asset": "accent/physical",
+        "anchor": "target",
+        "trim": 0,
+        "speed": 1.7447,
+        "yaw": 0,
+        "scale": 1.2922,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.235,
+      "params": {
+        "trigger": "hit"
+      }
+    },
+    {
+      "key": "afterglow",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0.0833,
+      "on": {
+        "event": "hit"
+      },
+      "fx": {
+        "asset": "ring",
+        "anchor": "target",
+        "trim": 0,
+        "speed": 1,
+        "yaw": 0,
+        "scale": 1.0584,
+        "offset": [
+          0,
+          -0.5,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.2,
+      "params": {
+        "trigger": "hit"
+      }
+    }
+  ],
+  "look": {
+    "release": "slash_arc",
+    "impact": "spark",
+    "color": 12416839
+  },
+  "source": {
+    "family": "hand",
+    "key": "shard",
+    "placement": "target"
+  },
   "primaryHitOnly": true
 }

@@ -80,6 +80,13 @@ export function montageDetails(panel:HTMLElement,h:Studio){
     command('预览链',()=>h.preview(m.sections[source]?.id??section?.id??m.entry)),command('预览全部',()=>h.preview(undefined,true)));
   panel.append(chain);
   panel.append(command('触发器 · '+(m.triggers?.length??0)+' / 变量 · '+(m.variables?.length??0),()=>document.getElementById('triggerHome')!.click()));
+  if(m.triggers?.length||m.variables?.length){
+    const list=document.createElement('select');list.ariaLabel='变量和触发器';list.size=4;
+    for(const [i,t] of (m.triggers??[]).entries())list.add(new Option('触发器 · '+t.name,String(i)));
+    for(const v of m.variables??[])list.add(new Option(v.name+' : '+v.type+' = '+JSON.stringify(v.initial),'-1'));
+    const open=()=>document.dispatchEvent(new CustomEvent('dr-trigger',{detail:Number(list.value)}));
+    list.ondblclick=open;list.onkeydown=e=>{if(e.key==='Enter')open();};panel.append(list);
+  }
   append(fieldTable('defaults','资产细节',m.defaults,p?.defaults,v=>edit(d=>{d.defaults=v;}),{open:!n&&!section}));
   append(fieldTable('montage','蒙太奇',m,p,v=>edit(d=>{for(const k of Object.keys(d))Reflect.deleteProperty(d,k);Object.assign(d,v);}),{locked:['id','version']}));
   for(const c of m.curves??[])append(fieldTable('curve','曲线 · '+c.name,c,p?.curves?.find(a=>a.id===c.id),v=>edit(d=>{d.curves![m.curves!.indexOf(c)]=v;}),{open:key==='curve:'+c.id}));

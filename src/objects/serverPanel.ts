@@ -11,12 +11,12 @@ import {
 import type { ProjectConfig } from './project';
 import {saveLocalProject} from './localProject';
 import {saveAsset} from '../editor/saveAsset';
-import {storedProject} from '../editor/projectFormat';
+import {storedProject,type StoredProject} from '../editor/projectFormat';
 import type {AssetRef} from '../timeline/contentBrowser';
 export function serverPanel(
   snapshot: () => ProjectConfig,
   report: (s: string, error?: boolean) => void,
-  download: (data: ProjectConfig) => void,
+  download: (data: StoredProject) => void,
   committed: (data: ProjectConfig,current?:AssetRef) => void,
 ) {
   const dialog = document.createElement('dialog');
@@ -55,8 +55,7 @@ export function serverPanel(
       if(current&&!clean)throw Error('导入的项目需要先全部保存');
       const data = structuredClone(current?saveAsset(JSON.parse(clean),snapshot(),current):snapshot());
       show(current?'正在保存 '+current.id:'正在保存整套配置…');
-      const wire=storedProject(data);
-      if(remoteRevision)await putProject(wire);else await saveLocalProject(wire);
+      if(remoteRevision)await putProject(storedProject(data));else await saveLocalProject(data);
       clean = JSON.stringify(data);
       committed(data,current);
       document.dispatchEvent(new Event('dr-project-saved'));

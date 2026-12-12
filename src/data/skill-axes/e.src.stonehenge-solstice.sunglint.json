@@ -1,127 +1,209 @@
 {
-  "version": 1,
+  "version": 2,
   "id": "e.src.stonehenge-solstice.sunglint",
-  "windup": 0.5,
-  "recovery": 0.5,
-  "visual": {
+  "defaults": {
+    "name": "Sun Glint",
+    "description": "Fires a missile that stops at the first foe it meets.",
+    "school": "holy",
+    "feel": "small",
+    "cooldown": 2,
+    "tags": [
+      "basic",
+      "ranged"
+    ],
+    "targeting": "enemy",
+    "range": 16,
+    "flows": [
+      {
+        "owner": "mob.src.stonehenge-solstice.sunseer",
+        "name": "日芒 · 衔接",
+        "trigger": "attack",
+        "steps": [
+          "e.src.stonehenge-solstice.sunglint",
+          "e.src.stonehenge-solstice.dawnmending",
+          "e.src.stonehenge-solstice.designation"
+        ],
+        "window": 5
+      }
+    ]
+  },
+  "length": 1,
+  "sections": [
+    {
+      "id": "windup",
+      "name": "起手",
+      "start": 0,
+      "tag": "windup",
+      "timeScale": "haste"
+    },
+    {
+      "id": "recovery",
+      "name": "收招",
+      "start": 0.5,
+      "tag": "recovery",
+      "timeScale": "fixed",
+      "seconds": 0.5
+    }
+  ],
+  "slots": [],
+  "tracks": [
+    {
+      "id": "$control",
+      "name": "释放与时序"
+    },
+    {
+      "id": "battle",
+      "name": "战斗效果"
+    },
+    {
+      "id": "fx",
+      "name": "特效"
+    }
+  ],
+  "notifies": [
+    {
+      "key": "$Tracking",
+      "class": "Tracking",
+      "at": 0,
+      "duration": 0.5,
+      "track": "$control",
+      "params": {
+        "enabled": true,
+        "lock": 0.2
+      }
+    },
+    {
+      "key": "$Telegraph",
+      "class": "Telegraph",
+      "at": 0,
+      "duration": 0.5,
+      "track": "$control",
+      "section": "windup",
+      "telegraph": "none"
+    },
+    {
+      "key": "$commit",
+      "track": "$control",
+      "class": "Commit",
+      "at": 0.5,
+      "section": "windup"
+    },
+    {
+      "key": "$release",
+      "track": "battle",
+      "class": "Effects",
+      "at": 0.5,
+      "section": "windup",
+      "payload": [
+        {
+          "key": "release-1",
+          "effect": {
+            "type": "projectile",
+            "speed": 20,
+            "range": 16,
+            "radius": 0.35,
+            "visual": "bolt",
+            "onHit": [
+              {
+                "type": "damage",
+                "shape": {
+                  "kind": "target"
+                },
+                "amount": {
+                  "power": 0.9
+                },
+                "school": "holy"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "key": "prepare",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0,
+      "fx": {
+        "asset": "charge",
+        "anchor": "weapon",
+        "trim": 0,
+        "speed": 1,
+        "yaw": 0,
+        "scale": 0.57,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.5,
+      "params": {
+        "trigger": "start"
+      }
+    },
+    {
+      "key": "flight",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0,
+      "on": {
+        "event": "projectile"
+      },
+      "fx": {
+        "asset": "charge",
+        "anchor": "projectile",
+        "trim": 0,
+        "speed": 1,
+        "yaw": 0,
+        "scale": 0.55,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.36,
+      "params": {
+        "trigger": "projectile"
+      }
+    },
+    {
+      "key": "contact",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0,
+      "on": {
+        "event": "hit"
+      },
+      "fx": {
+        "asset": "accent/holy",
+        "anchor": "target",
+        "trim": 0,
+        "speed": 1.12,
+        "yaw": 0,
+        "scale": 0.855,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.576,
+      "params": {
+        "trigger": "hit"
+      }
+    }
+  ],
+  "look": {
     "impact": "holy",
     "color": 16769162,
     "cast": "charge_glow",
     "release": "none",
     "anim": "shoot"
   },
-  "source": null,
-  "events": [
-    {
-      "key": "release-1",
-      "phase": "release",
-      "at": 0,
-      "effect": {
-        "type": "projectile",
-        "speed": 20,
-        "range": 16,
-        "radius": 0.35,
-        "visual": "bolt",
-        "onHit": [
-          {
-            "type": "damage",
-            "shape": {
-              "kind": "target"
-            },
-            "amount": {
-              "power": 0.9
-            },
-            "school": "holy"
-          }
-        ]
-      }
-    }
-  ],
-  "clips": [
-    {
-      "key": "prepare",
-      "kind": "fx",
-      "asset": "charge",
-      "trigger": "start",
-      "anchor": "weapon",
-      "at": 0,
-      "duration": 0.5,
-      "trim": 0,
-      "speed": 1,
-      "yaw": 0,
-      "scale": 0.57,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    },
-    {
-      "key": "flight",
-      "kind": "fx",
-      "asset": "charge",
-      "trigger": "projectile",
-      "anchor": "projectile",
-      "at": 0,
-      "duration": 0.36,
-      "trim": 0,
-      "speed": 1,
-      "yaw": 0,
-      "scale": 0.55,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    },
-    {
-      "key": "contact",
-      "kind": "fx",
-      "asset": "accent/holy",
-      "trigger": "hit",
-      "anchor": "target",
-      "at": 0,
-      "duration": 0.576,
-      "trim": 0,
-      "speed": 1.12,
-      "yaw": 0,
-      "scale": 0.855,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    }
-  ],
-  "rules": {
-    "name": "Sun Glint",
-    "description": "Fires a missile that stops at the first foe it meets.",
-    "school": "holy",
-    "feel": "small",
-    "cooldown": 2,
-    "tracking": true,
-    "telegraph": "none",
-    "tags": [
-      "basic",
-      "ranged"
-    ]
-  },
-  "targeting": "enemy",
-  "range": 16,
-  "flows": [
-    {
-      "owner": "mob.src.stonehenge-solstice.sunseer",
-      "name": "日芒 · 衔接",
-      "trigger": "attack",
-      "steps": [
-        "e.src.stonehenge-solstice.sunglint",
-        "e.src.stonehenge-solstice.dawnmending",
-        "e.src.stonehenge-solstice.designation"
-      ],
-      "window": 5
-    }
-  ]
+  "source": null
 }

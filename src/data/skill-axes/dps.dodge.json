@@ -1,83 +1,7 @@
 {
-  "version": 1,
+  "version": 2,
   "id": "dps.dodge",
-  "windup": 0,
-  "recovery": 0.15,
-  "motion": {
-    "clip": "dashF",
-    "contact": 0,
-    "windup": 0,
-    "recover": 9,
-    "link": 5,
-    "dodge": 1,
-    "buffer": 13
-  },
-  "visual": {
-    "release": "blink",
-    "anim": "spin",
-    "color": 8011007
-  },
-  "source": {
-    "family": "hand",
-    "key": "voidslash",
-    "placement": "line"
-  },
-  "events": [
-    {
-      "key": "release-1",
-      "phase": "release",
-      "at": 0,
-      "effect": {
-        "type": "dash",
-        "distance": 6,
-        "duration": 0.2,
-        "direction": "move",
-        "iframes": true,
-        "through": true
-      }
-    }
-  ],
-  "clips": [
-    {
-      "key": "release",
-      "kind": "fx",
-      "asset": "charge",
-      "trigger": "release",
-      "anchor": "caster",
-      "at": 0,
-      "duration": 0.15,
-      "trim": 0,
-      "speed": 1,
-      "yaw": 0,
-      "scale": 0.65,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    },
-    {
-      "key": "settle",
-      "kind": "fx",
-      "asset": "accent/shadow",
-      "trigger": "release",
-      "anchor": "caster",
-      "at": 0.06,
-      "duration": 0.69,
-      "trim": 0,
-      "speed": 1,
-      "yaw": 0,
-      "scale": 0.822,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    }
-  ],
-  "rules": {
+  "defaults": {
     "name": "Smoke Slip",
     "icon": "💨",
     "school": "shadow",
@@ -87,26 +11,205 @@
     "description": "Dash 6 m through enemies in your move direction, untouchable while dashing. 2 charges.",
     "cooldown": 5,
     "charges": 2,
-    "cancelsRecovery": true,
-    "cancelsWindup": true,
     "feel": "small",
     "tags": [
       "dodge",
       "mobility"
+    ],
+    "targeting": "direction",
+    "range": 6,
+    "flows": [
+      {
+        "owner": "dps.gloamedge",
+        "name": "烟遁 · 脱离",
+        "trigger": "escape",
+        "steps": [
+          "dps.dodge",
+          "dps.cut1"
+        ],
+        "window": 4
+      }
+    ],
+    "cancels": [
+      "recovery",
+      "windup"
     ]
   },
-  "targeting": "direction",
-  "range": 6,
-  "flows": [
+  "length": 0.15,
+  "sections": [
     {
-      "owner": "dps.gloamedge",
-      "name": "烟遁 · 脱离",
-      "trigger": "escape",
-      "steps": [
-        "dps.dodge",
-        "dps.cut1"
-      ],
-      "window": 4
+      "id": "windup",
+      "name": "起手",
+      "start": 0,
+      "tag": "windup",
+      "timeScale": "haste"
+    },
+    {
+      "id": "recovery",
+      "name": "收招",
+      "start": 0,
+      "tag": "recovery",
+      "timeScale": "weapon",
+      "seconds": 0.15
     }
-  ]
+  ],
+  "slots": [
+    {
+      "id": "$weapon",
+      "name": "全身",
+      "slot": "full",
+      "segments": [
+        {
+          "key": "$prepare",
+          "asset": "dashF",
+          "at": 0,
+          "duration": 0,
+          "from": 0,
+          "to": 0
+        },
+        {
+          "key": "$recover",
+          "asset": "dashF",
+          "at": 0,
+          "duration": 0.15,
+          "from": 0,
+          "to": 1
+        }
+      ]
+    }
+  ],
+  "tracks": [
+    {
+      "id": "$control",
+      "name": "释放与时序"
+    },
+    {
+      "id": "battle",
+      "name": "战斗效果"
+    },
+    {
+      "id": "fx",
+      "name": "特效"
+    }
+  ],
+  "notifies": [
+    {
+      "key": "$commit",
+      "track": "$control",
+      "class": "Commit",
+      "at": 0,
+      "section": "windup"
+    },
+    {
+      "key": "$release",
+      "track": "battle",
+      "class": "Effects",
+      "at": 0,
+      "section": "windup",
+      "payload": [
+        {
+          "key": "release-1",
+          "effect": {
+            "type": "dash",
+            "distance": 6,
+            "duration": 0.2,
+            "direction": "move",
+            "iframes": true,
+            "through": true
+          }
+        }
+      ]
+    },
+    {
+      "key": "$CancelWindow",
+      "class": "CancelWindow",
+      "at": 0.08333333333333333,
+      "duration": 0.06666666666666667,
+      "track": "$control",
+      "params": {
+        "by": "link",
+        "frames": 5
+      }
+    },
+    {
+      "key": "$CancelWindow_",
+      "class": "CancelWindow",
+      "at": 0.016666666666666666,
+      "duration": 0.13333333333333333,
+      "track": "$control",
+      "params": {
+        "by": "dodge",
+        "frames": 1
+      }
+    },
+    {
+      "key": "$InputBuffer",
+      "class": "InputBuffer",
+      "at": 0,
+      "duration": 0.15,
+      "track": "$control",
+      "params": {
+        "frames": 13
+      }
+    },
+    {
+      "key": "release",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0,
+      "fx": {
+        "asset": "charge",
+        "anchor": "caster",
+        "trim": 0,
+        "speed": 1,
+        "yaw": 0,
+        "scale": 0.65,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.15,
+      "params": {
+        "trigger": "release"
+      }
+    },
+    {
+      "key": "settle",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0.06,
+      "fx": {
+        "asset": "accent/shadow",
+        "anchor": "caster",
+        "trim": 0,
+        "speed": 1,
+        "yaw": 0,
+        "scale": 0.822,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "params": {
+        "trigger": "release",
+        "lifetime": 0.69,
+        "delay": 0
+      }
+    }
+  ],
+  "look": {
+    "release": "blink",
+    "anim": "spin",
+    "color": 8011007
+  },
+  "source": {
+    "family": "hand",
+    "key": "voidslash",
+    "placement": "line"
+  }
 }

@@ -1,124 +1,7 @@
 {
-  "version": 1,
+  "version": 2,
   "id": "gale.ridge",
-  "windup": 0,
-  "recovery": 0.25,
-  "motion": {
-    "clip": "qiang_martial",
-    "contact": 0.1356521739130435,
-    "windup": 0,
-    "recover": 15,
-    "link": 5,
-    "dodge": 3,
-    "buffer": 13
-  },
-  "visual": {
-    "release": "lightning",
-    "impact": "storm",
-    "anim": "cast_up",
-    "color": 10481919
-  },
-  "source": {
-    "family": "avatar",
-    "key": "water",
-    "placement": "line"
-  },
-  "events": [
-    {
-      "key": "release-1",
-      "phase": "release",
-      "at": 0,
-      "effect": {
-        "type": "damage",
-        "shape": {
-          "kind": "circle",
-          "radius": 3.5
-        },
-        "amount": {
-          "power": 0.6
-        },
-        "school": "storm",
-        "stagger": 15,
-        "feel": "medium",
-        "onHit": [
-          {
-            "type": "status",
-            "status": "st.shocked"
-          }
-        ]
-      }
-    },
-    {
-      "key": "release-2",
-      "phase": "release",
-      "at": 0,
-      "effect": {
-        "type": "shield",
-        "affects": "self",
-        "shape": {
-          "kind": "circle",
-          "radius": 0.5
-        },
-        "amount": {
-          "power": 0.4
-        },
-        "duration": 3
-      }
-    },
-    {
-      "key": "release-3",
-      "phase": "release",
-      "at": 0,
-      "effect": {
-        "type": "dash",
-        "distance": 8,
-        "duration": 0.2,
-        "direction": "back",
-        "through": true
-      }
-    }
-  ],
-  "clips": [
-    {
-      "key": "release",
-      "kind": "fx",
-      "asset": "charge",
-      "trigger": "release",
-      "anchor": "caster",
-      "at": 0,
-      "duration": 0.25,
-      "trim": 0,
-      "speed": 1,
-      "yaw": 0,
-      "scale": 0.65,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    },
-    {
-      "key": "contact",
-      "kind": "fx",
-      "asset": "accent/storm",
-      "trigger": "hit",
-      "anchor": "target",
-      "at": 0,
-      "duration": 0.38,
-      "trim": 0,
-      "speed": 1,
-      "yaw": 0,
-      "scale": 1.15,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    }
-  ],
-  "rules": {
+  "defaults": {
     "name": "Ridgeleap",
     "icon": "🏔️",
     "school": "storm",
@@ -136,20 +19,236 @@
       "escape",
       "aoe",
       "primer"
+    ],
+    "targeting": "direction",
+    "range": 8,
+    "flows": [
+      {
+        "owner": "galecarver.thunderhead",
+        "name": "脊跃 · 防守",
+        "trigger": "defend",
+        "steps": [
+          "gale.ridge",
+          "gale.spark1"
+        ],
+        "window": 4
+      }
     ]
   },
-  "targeting": "direction",
-  "range": 8,
-  "flows": [
+  "length": 0.25,
+  "sections": [
     {
-      "owner": "galecarver.thunderhead",
-      "name": "脊跃 · 防守",
-      "trigger": "defend",
-      "steps": [
-        "gale.ridge",
-        "gale.spark1"
-      ],
-      "window": 4
+      "id": "windup",
+      "name": "起手",
+      "start": 0,
+      "tag": "windup",
+      "timeScale": "haste"
+    },
+    {
+      "id": "recovery",
+      "name": "收招",
+      "start": 0,
+      "tag": "recovery",
+      "timeScale": "weapon",
+      "seconds": 0.25
     }
-  ]
+  ],
+  "slots": [
+    {
+      "id": "$weapon",
+      "name": "全身",
+      "slot": "full",
+      "segments": [
+        {
+          "key": "$prepare",
+          "asset": "qiang_martial",
+          "at": 0,
+          "duration": 0,
+          "from": 0,
+          "to": 0.1356521739130435
+        },
+        {
+          "key": "$recover",
+          "asset": "qiang_martial",
+          "at": 0,
+          "duration": 0.25,
+          "from": 0.1356521739130435,
+          "to": 1
+        }
+      ]
+    }
+  ],
+  "tracks": [
+    {
+      "id": "$control",
+      "name": "释放与时序"
+    },
+    {
+      "id": "battle",
+      "name": "战斗效果"
+    },
+    {
+      "id": "fx",
+      "name": "特效"
+    }
+  ],
+  "notifies": [
+    {
+      "key": "$commit",
+      "track": "$control",
+      "class": "Commit",
+      "at": 0,
+      "section": "windup"
+    },
+    {
+      "key": "$release",
+      "track": "battle",
+      "class": "Effects",
+      "at": 0,
+      "section": "windup",
+      "payload": [
+        {
+          "key": "release-1",
+          "effect": {
+            "type": "damage",
+            "shape": {
+              "kind": "circle",
+              "radius": 3.5
+            },
+            "amount": {
+              "power": 0.6
+            },
+            "school": "storm",
+            "stagger": 15,
+            "feel": "medium",
+            "onHit": [
+              {
+                "type": "status",
+                "status": "st.shocked"
+              }
+            ]
+          }
+        },
+        {
+          "key": "release-2",
+          "effect": {
+            "type": "shield",
+            "affects": "self",
+            "shape": {
+              "kind": "circle",
+              "radius": 0.5
+            },
+            "amount": {
+              "power": 0.4
+            },
+            "duration": 3
+          }
+        },
+        {
+          "key": "release-3",
+          "effect": {
+            "type": "dash",
+            "distance": 8,
+            "duration": 0.2,
+            "direction": "back",
+            "through": true
+          }
+        }
+      ]
+    },
+    {
+      "key": "$CancelWindow",
+      "class": "CancelWindow",
+      "at": 0.08333333333333333,
+      "duration": 0.16666666666666669,
+      "track": "$control",
+      "params": {
+        "by": "link",
+        "frames": 5
+      }
+    },
+    {
+      "key": "$CancelWindow_",
+      "class": "CancelWindow",
+      "at": 0.05,
+      "duration": 0.2,
+      "track": "$control",
+      "params": {
+        "by": "dodge",
+        "frames": 3
+      }
+    },
+    {
+      "key": "$InputBuffer",
+      "class": "InputBuffer",
+      "at": 0.033333333333333326,
+      "duration": 0.21666666666666667,
+      "track": "$control",
+      "params": {
+        "frames": 13
+      }
+    },
+    {
+      "key": "release",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0,
+      "fx": {
+        "asset": "charge",
+        "anchor": "caster",
+        "trim": 0,
+        "speed": 1,
+        "yaw": 0,
+        "scale": 0.65,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.25,
+      "params": {
+        "trigger": "release"
+      }
+    },
+    {
+      "key": "contact",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0,
+      "on": {
+        "event": "hit"
+      },
+      "fx": {
+        "asset": "accent/storm",
+        "anchor": "target",
+        "trim": 0,
+        "speed": 1,
+        "yaw": 0,
+        "scale": 1.15,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.38,
+      "params": {
+        "trigger": "hit"
+      }
+    }
+  ],
+  "look": {
+    "release": "lightning",
+    "impact": "storm",
+    "anim": "cast_up",
+    "color": 10481919
+  },
+  "source": {
+    "family": "avatar",
+    "key": "water",
+    "placement": "line"
+  }
 }

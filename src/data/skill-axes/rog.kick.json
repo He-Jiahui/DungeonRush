@@ -1,114 +1,7 @@
 {
-  "version": 1,
+  "version": 2,
   "id": "rog.kick",
-  "windup": 0,
-  "recovery": 0.21666666666666667,
-  "motion": {
-    "clip": "kick",
-    "contact": 0.52,
-    "windup": 0,
-    "recover": 13,
-    "link": 7,
-    "dodge": 2,
-    "buffer": 13
-  },
-  "visual": {
-    "release": "thrust",
-    "impact": "burst",
-    "anim": "thrust",
-    "color": 7040872
-  },
-  "source": {
-    "family": "avatar",
-    "key": "earth",
-    "placement": "line"
-  },
-  "events": [
-    {
-      "key": "release-1",
-      "phase": "release",
-      "at": 0,
-      "effect": {
-        "type": "interrupt",
-        "shape": {
-          "kind": "cone",
-          "range": 3,
-          "arcDeg": 70
-        },
-        "lockout": 4
-      }
-    },
-    {
-      "key": "release-2",
-      "phase": "release",
-      "at": 0,
-      "effect": {
-        "type": "damage",
-        "shape": {
-          "kind": "cone",
-          "range": 3,
-          "arcDeg": 70
-        },
-        "amount": {
-          "power": 0.35
-        },
-        "stagger": 25,
-        "knockback": 0.5,
-        "feel": "medium",
-        "onHit": [
-          {
-            "type": "status",
-            "status": "st.rog.dazed"
-          },
-          {
-            "type": "status",
-            "status": "st.sundered"
-          }
-        ]
-      }
-    }
-  ],
-  "clips": [
-    {
-      "key": "swing",
-      "kind": "fx",
-      "asset": "slash",
-      "trigger": "release",
-      "anchor": "weapon",
-      "at": 0,
-      "duration": 0.156,
-      "trim": 0,
-      "speed": 1,
-      "yaw": 0,
-      "scale": 0.92,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    },
-    {
-      "key": "contact",
-      "kind": "fx",
-      "asset": "accent/physical",
-      "trigger": "hit",
-      "anchor": "target",
-      "at": 0,
-      "duration": 0.41,
-      "trim": 0,
-      "speed": 1,
-      "yaw": 0,
-      "scale": 1.142,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    }
-  ],
-  "rules": {
+  "defaults": {
     "name": "Shinsplitter",
     "icon": "🦶",
     "school": "physical",
@@ -126,20 +19,228 @@
       "melee",
       "primer",
       "control"
+    ],
+    "targeting": "direction",
+    "range": 3,
+    "flows": [
+      {
+        "owner": "rogue.cutthroat",
+        "name": "断胫踢 · 打断",
+        "trigger": "interrupt",
+        "steps": [
+          "rog.kick",
+          "rog.jab1"
+        ],
+        "window": 4
+      }
     ]
   },
-  "targeting": "direction",
-  "range": 3,
-  "flows": [
+  "length": 0.21666666666666667,
+  "sections": [
     {
-      "owner": "rogue.cutthroat",
-      "name": "断胫踢 · 打断",
-      "trigger": "interrupt",
-      "steps": [
-        "rog.kick",
-        "rog.jab1"
-      ],
-      "window": 4
+      "id": "windup",
+      "name": "起手",
+      "start": 0,
+      "tag": "windup",
+      "timeScale": "haste"
+    },
+    {
+      "id": "recovery",
+      "name": "收招",
+      "start": 0,
+      "tag": "recovery",
+      "timeScale": "weapon",
+      "seconds": 0.21666666666666667
     }
-  ]
+  ],
+  "slots": [
+    {
+      "id": "$weapon",
+      "name": "全身",
+      "slot": "full",
+      "segments": [
+        {
+          "key": "$prepare",
+          "asset": "kick",
+          "at": 0,
+          "duration": 0,
+          "from": 0,
+          "to": 0.52
+        },
+        {
+          "key": "$recover",
+          "asset": "kick",
+          "at": 0,
+          "duration": 0.21666666666666667,
+          "from": 0.52,
+          "to": 1
+        }
+      ]
+    }
+  ],
+  "tracks": [
+    {
+      "id": "$control",
+      "name": "释放与时序"
+    },
+    {
+      "id": "battle",
+      "name": "战斗效果"
+    },
+    {
+      "id": "fx",
+      "name": "特效"
+    }
+  ],
+  "notifies": [
+    {
+      "key": "$commit",
+      "track": "$control",
+      "class": "Commit",
+      "at": 0,
+      "section": "windup"
+    },
+    {
+      "key": "$release",
+      "track": "battle",
+      "class": "Effects",
+      "at": 0,
+      "section": "windup",
+      "payload": [
+        {
+          "key": "release-1",
+          "effect": {
+            "type": "interrupt",
+            "shape": {
+              "kind": "cone",
+              "range": 3,
+              "arcDeg": 70
+            },
+            "lockout": 4
+          }
+        },
+        {
+          "key": "release-2",
+          "effect": {
+            "type": "damage",
+            "shape": {
+              "kind": "cone",
+              "range": 3,
+              "arcDeg": 70
+            },
+            "amount": {
+              "power": 0.35
+            },
+            "stagger": 25,
+            "knockback": 0.5,
+            "feel": "medium",
+            "onHit": [
+              {
+                "type": "status",
+                "status": "st.rog.dazed"
+              },
+              {
+                "type": "status",
+                "status": "st.sundered"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "key": "$CancelWindow",
+      "class": "CancelWindow",
+      "at": 0.11666666666666667,
+      "duration": 0.1,
+      "track": "$control",
+      "params": {
+        "by": "link",
+        "frames": 7
+      }
+    },
+    {
+      "key": "$CancelWindow_",
+      "class": "CancelWindow",
+      "at": 0.03333333333333333,
+      "duration": 0.18333333333333335,
+      "track": "$control",
+      "params": {
+        "by": "dodge",
+        "frames": 2
+      }
+    },
+    {
+      "key": "$InputBuffer",
+      "class": "InputBuffer",
+      "at": 0,
+      "duration": 0.21666666666666667,
+      "track": "$control",
+      "params": {
+        "frames": 13
+      }
+    },
+    {
+      "key": "swing",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0,
+      "fx": {
+        "asset": "slash",
+        "anchor": "weapon",
+        "trim": 0,
+        "speed": 1,
+        "yaw": 0,
+        "scale": 0.92,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.156,
+      "params": {
+        "trigger": "release"
+      }
+    },
+    {
+      "key": "contact",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0,
+      "on": {
+        "event": "hit"
+      },
+      "fx": {
+        "asset": "accent/physical",
+        "anchor": "target",
+        "trim": 0,
+        "speed": 1,
+        "yaw": 0,
+        "scale": 1.142,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.41,
+      "params": {
+        "trigger": "hit"
+      }
+    }
+  ],
+  "look": {
+    "release": "thrust",
+    "impact": "burst",
+    "anim": "thrust",
+    "color": 7040872
+  },
+  "source": {
+    "family": "avatar",
+    "key": "earth",
+    "placement": "line"
+  }
 }

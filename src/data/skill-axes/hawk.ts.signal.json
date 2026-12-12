@@ -1,155 +1,7 @@
 {
-  "version": 1,
+  "version": 2,
   "id": "hawk.ts.signal",
-  "windup": 0,
-  "recovery": 0.25,
-  "motion": {
-    "clip": "toss",
-    "contact": 0.56,
-    "windup": 0,
-    "recover": 15,
-    "link": 8,
-    "dodge": 2,
-    "buffer": 13
-  },
-  "visual": {
-    "release": "arrow_loose",
-    "impact": "spark",
-    "color": 12416839
-  },
-  "source": {
-    "family": "hand",
-    "key": "shard",
-    "placement": "target"
-  },
-  "events": [
-    {
-      "key": "release-1",
-      "phase": "release",
-      "at": 0,
-      "effect": {
-        "type": "damage",
-        "shape": {
-          "kind": "target"
-        },
-        "amount": {
-          "power": 0.8
-        }
-      }
-    },
-    {
-      "key": "release-2",
-      "phase": "release",
-      "at": 0,
-      "effect": {
-        "type": "status",
-        "status": "st.marked",
-        "shape": {
-          "kind": "target"
-        }
-      }
-    },
-    {
-      "key": "release-3",
-      "phase": "release",
-      "at": 0,
-      "effect": {
-        "type": "status",
-        "status": "st.hawk.signal",
-        "shape": {
-          "kind": "target"
-        }
-      }
-    },
-    {
-      "key": "release-4",
-      "phase": "release",
-      "at": 0,
-      "effect": {
-        "type": "gauge",
-        "spec": "hawkreeve.talonstep",
-        "status": "st.hawk.close"
-      }
-    },
-    {
-      "key": "release-5",
-      "phase": "release",
-      "at": 0,
-      "effect": {
-        "type": "followers",
-        "order": "attack",
-        "ifEmpty": {
-          "type": "zone",
-          "at": "self",
-          "shape": {
-            "kind": "circle",
-            "radius": 2
-          },
-          "duration": 8,
-          "interval": 1,
-          "followSpeed": 14,
-          "visual": "fiend_emberling",
-          "bound": {
-            "fiend": "emberling",
-            "hold": "heel",
-            "cap": 1
-          },
-          "onTick": [
-            {
-              "type": "damage",
-              "shape": {
-                "kind": "target"
-              },
-              "amount": {
-                "power": 0.07
-              }
-            }
-          ]
-        }
-      }
-    }
-  ],
-  "clips": [
-    {
-      "key": "release",
-      "kind": "fx",
-      "asset": "ring",
-      "trigger": "release",
-      "anchor": "ground",
-      "at": 0,
-      "duration": 0.25,
-      "trim": 0,
-      "speed": 1,
-      "yaw": 0,
-      "scale": 0.95,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    },
-    {
-      "key": "contact",
-      "kind": "fx",
-      "asset": "accent/physical",
-      "trigger": "hit",
-      "anchor": "target",
-      "at": 0,
-      "duration": 0.41,
-      "trim": 0,
-      "speed": 1,
-      "yaw": 0,
-      "scale": 1.065,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    }
-  ],
-  "rules": {
+  "defaults": {
     "name": "Glove Signal",
     "description": "Order the hawk to strike, Mark and weaken its target. Costs 15 Keen.",
     "school": "physical",
@@ -164,8 +16,251 @@
     "tags": [
       "far",
       "ranged"
-    ]
+    ],
+    "targeting": "enemy",
+    "range": 20
   },
-  "targeting": "enemy",
-  "range": 20
+  "length": 0.25,
+  "sections": [
+    {
+      "id": "windup",
+      "name": "起手",
+      "start": 0,
+      "tag": "windup",
+      "timeScale": "haste"
+    },
+    {
+      "id": "recovery",
+      "name": "收招",
+      "start": 0,
+      "tag": "recovery",
+      "timeScale": "weapon",
+      "seconds": 0.25
+    }
+  ],
+  "slots": [
+    {
+      "id": "$weapon",
+      "name": "全身",
+      "slot": "full",
+      "segments": [
+        {
+          "key": "$prepare",
+          "asset": "toss",
+          "at": 0,
+          "duration": 0,
+          "from": 0,
+          "to": 0.56
+        },
+        {
+          "key": "$recover",
+          "asset": "toss",
+          "at": 0,
+          "duration": 0.25,
+          "from": 0.56,
+          "to": 1
+        }
+      ]
+    }
+  ],
+  "tracks": [
+    {
+      "id": "$control",
+      "name": "释放与时序"
+    },
+    {
+      "id": "battle",
+      "name": "战斗效果"
+    },
+    {
+      "id": "fx",
+      "name": "特效"
+    }
+  ],
+  "notifies": [
+    {
+      "key": "$commit",
+      "track": "$control",
+      "class": "Commit",
+      "at": 0,
+      "section": "windup"
+    },
+    {
+      "key": "$release",
+      "track": "battle",
+      "class": "Effects",
+      "at": 0,
+      "section": "windup",
+      "payload": [
+        {
+          "key": "release-1",
+          "effect": {
+            "type": "damage",
+            "shape": {
+              "kind": "target"
+            },
+            "amount": {
+              "power": 0.8
+            }
+          }
+        },
+        {
+          "key": "release-2",
+          "effect": {
+            "type": "status",
+            "status": "st.marked",
+            "shape": {
+              "kind": "target"
+            }
+          }
+        },
+        {
+          "key": "release-3",
+          "effect": {
+            "type": "status",
+            "status": "st.hawk.signal",
+            "shape": {
+              "kind": "target"
+            }
+          }
+        },
+        {
+          "key": "release-4",
+          "effect": {
+            "type": "gauge",
+            "spec": "hawkreeve.talonstep",
+            "status": "st.hawk.close"
+          }
+        },
+        {
+          "key": "release-5",
+          "effect": {
+            "type": "followers",
+            "order": "attack",
+            "ifEmpty": {
+              "type": "zone",
+              "at": "self",
+              "shape": {
+                "kind": "circle",
+                "radius": 2
+              },
+              "duration": 8,
+              "interval": 1,
+              "followSpeed": 14,
+              "visual": "fiend_emberling",
+              "bound": {
+                "fiend": "emberling",
+                "hold": "heel",
+                "cap": 1
+              },
+              "onTick": [
+                {
+                  "type": "damage",
+                  "shape": {
+                    "kind": "target"
+                  },
+                  "amount": {
+                    "power": 0.07
+                  }
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "key": "$CancelWindow",
+      "class": "CancelWindow",
+      "at": 0.13333333333333333,
+      "duration": 0.11666666666666667,
+      "track": "$control",
+      "params": {
+        "by": "link",
+        "frames": 8
+      }
+    },
+    {
+      "key": "$CancelWindow_",
+      "class": "CancelWindow",
+      "at": 0.03333333333333333,
+      "duration": 0.21666666666666667,
+      "track": "$control",
+      "params": {
+        "by": "dodge",
+        "frames": 2
+      }
+    },
+    {
+      "key": "$InputBuffer",
+      "class": "InputBuffer",
+      "at": 0.033333333333333326,
+      "duration": 0.21666666666666667,
+      "track": "$control",
+      "params": {
+        "frames": 13
+      }
+    },
+    {
+      "key": "release",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0,
+      "fx": {
+        "asset": "ring",
+        "anchor": "ground",
+        "trim": 0,
+        "speed": 1,
+        "yaw": 0,
+        "scale": 0.95,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.25,
+      "params": {
+        "trigger": "release"
+      }
+    },
+    {
+      "key": "contact",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0,
+      "on": {
+        "event": "hit"
+      },
+      "fx": {
+        "asset": "accent/physical",
+        "anchor": "target",
+        "trim": 0,
+        "speed": 1,
+        "yaw": 0,
+        "scale": 1.065,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.41,
+      "params": {
+        "trigger": "hit"
+      }
+    }
+  ],
+  "look": {
+    "release": "arrow_loose",
+    "impact": "spark",
+    "color": 12416839
+  },
+  "source": {
+    "family": "hand",
+    "key": "shard",
+    "placement": "target"
+  }
 }

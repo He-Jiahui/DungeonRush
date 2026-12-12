@@ -1,106 +1,7 @@
 {
-  "version": 1,
+  "version": 2,
   "id": "dps.st.arc1",
-  "windup": 0.08333333333333333,
-  "recovery": 0.25,
-  "motion": {
-    "clip": "shuangdao_l1",
-    "contact": 0.19642857142857142,
-    "windup": 5,
-    "recover": 15,
-    "link": 5,
-    "dodge": 2,
-    "buffer": 10
-  },
-  "visual": {
-    "release": "slash_arc",
-    "impact": "spark",
-    "color": 7372287
-  },
-  "source": {
-    "family": "avatar",
-    "key": "water",
-    "placement": "line"
-  },
-  "events": [
-    {
-      "key": "release-1",
-      "phase": "release",
-      "at": 0,
-      "effect": {
-        "type": "damage",
-        "shape": {
-          "kind": "cone",
-          "range": 3.4,
-          "arcDeg": 110
-        },
-        "amount": {
-          "power": 0.18
-        },
-        "onHit": []
-      }
-    }
-  ],
-  "clips": [
-    {
-      "key": "prepare",
-      "kind": "fx",
-      "asset": "charge",
-      "trigger": "start",
-      "anchor": "weapon",
-      "at": 0.0058,
-      "duration": 0.0775,
-      "trim": 0,
-      "speed": 1,
-      "yaw": 0,
-      "scale": 0.3652,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    },
-    {
-      "key": "swing",
-      "kind": "fx",
-      "asset": "slash",
-      "trigger": "release",
-      "anchor": "weapon",
-      "at": 0,
-      "duration": 0.1,
-      "trim": 0.066,
-      "speed": 0.34,
-      "yaw": -14,
-      "scale": 0.8228,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    },
-    {
-      "key": "contact",
-      "kind": "fx",
-      "asset": "accent/storm",
-      "trigger": "hit",
-      "anchor": "target",
-      "at": 0,
-      "duration": 0.15,
-      "trim": 0,
-      "speed": 2.5333,
-      "yaw": 0,
-      "scale": 0.7489,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    }
-  ],
-  "rules": {
+  "defaults": {
     "name": "Arc Cut",
     "description": "Sweep the arc and generate Verve.",
     "school": "storm",
@@ -116,23 +17,261 @@
       "basic",
       "melee"
     ],
-    "comboWindow": 0.9,
-    "comboNext": "dps.st.arc2"
+    "targeting": "direction",
+    "range": 3.4,
+    "flows": [
+      {
+        "owner": "dps.stormtread",
+        "name": "普攻连段",
+        "trigger": "attack",
+        "steps": [
+          "dps.st.arc1",
+          "dps.st.arc2",
+          "dps.st.arc3"
+        ],
+        "window": 4
+      },
+      {
+        "id": "$repeat",
+        "owner": "dps.st.arc1",
+        "name": "连续输入",
+        "trigger": "attack",
+        "steps": [
+          "dps.st.arc1",
+          "dps.st.arc2"
+        ],
+        "window": 0.9,
+        "edges": [
+          {
+            "from": "dps.st.arc1",
+            "to": "dps.st.arc2",
+            "priority": 0,
+            "input": "repeat",
+            "start": 0,
+            "end": 0.9,
+            "minResource": 0
+          }
+        ]
+      }
+    ]
   },
-  "targeting": "direction",
-  "range": 3.4,
-  "flows": [
+  "length": 0.3333333333333333,
+  "sections": [
     {
-      "owner": "dps.stormtread",
-      "name": "普攻连段",
-      "trigger": "attack",
-      "steps": [
-        "dps.st.arc1",
-        "dps.st.arc2",
-        "dps.st.arc3"
-      ],
-      "window": 4
+      "id": "windup",
+      "name": "起手",
+      "start": 0,
+      "tag": "windup",
+      "timeScale": "haste"
+    },
+    {
+      "id": "recovery",
+      "name": "收招",
+      "start": 0.08333333333333333,
+      "tag": "recovery",
+      "timeScale": "weapon",
+      "seconds": 0.25
     }
   ],
+  "slots": [
+    {
+      "id": "$weapon",
+      "name": "全身",
+      "slot": "full",
+      "segments": [
+        {
+          "key": "$prepare",
+          "asset": "shuangdao_l1",
+          "at": 0,
+          "duration": 0.08333333333333333,
+          "from": 0,
+          "to": 0.19642857142857142
+        },
+        {
+          "key": "$recover",
+          "asset": "shuangdao_l1",
+          "at": 0.08333333333333333,
+          "duration": 0.25,
+          "from": 0.19642857142857142,
+          "to": 1
+        }
+      ]
+    }
+  ],
+  "tracks": [
+    {
+      "id": "$control",
+      "name": "释放与时序"
+    },
+    {
+      "id": "battle",
+      "name": "战斗效果"
+    },
+    {
+      "id": "fx",
+      "name": "特效"
+    }
+  ],
+  "notifies": [
+    {
+      "key": "$Telegraph",
+      "class": "Telegraph",
+      "at": 0,
+      "duration": 0.08333333333333333,
+      "track": "$control",
+      "section": "windup"
+    },
+    {
+      "key": "$commit",
+      "track": "$control",
+      "class": "Commit",
+      "at": 0.08333333333333333,
+      "section": "windup",
+      "params": {
+        "comboWindow": 0.9
+      }
+    },
+    {
+      "key": "$release",
+      "track": "battle",
+      "class": "Effects",
+      "at": 0.08333333333333333,
+      "section": "windup",
+      "payload": [
+        {
+          "key": "release-1",
+          "effect": {
+            "type": "damage",
+            "shape": {
+              "kind": "cone",
+              "range": 3.4,
+              "arcDeg": 110
+            },
+            "amount": {
+              "power": 0.18
+            },
+            "onHit": []
+          }
+        }
+      ]
+    },
+    {
+      "key": "$CancelWindow",
+      "class": "CancelWindow",
+      "at": 0.16666666666666666,
+      "duration": 0.16666666666666666,
+      "track": "$control",
+      "params": {
+        "by": "link",
+        "frames": 5
+      }
+    },
+    {
+      "key": "$CancelWindow_",
+      "class": "CancelWindow",
+      "at": 0.11666666666666667,
+      "duration": 0.21666666666666665,
+      "track": "$control",
+      "params": {
+        "by": "dodge",
+        "frames": 2
+      }
+    },
+    {
+      "key": "$InputBuffer",
+      "class": "InputBuffer",
+      "at": 0.16666666666666666,
+      "duration": 0.16666666666666666,
+      "track": "$control",
+      "params": {
+        "frames": 10
+      }
+    },
+    {
+      "key": "prepare",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0.0058,
+      "fx": {
+        "asset": "charge",
+        "anchor": "weapon",
+        "trim": 0,
+        "speed": 1,
+        "yaw": 0,
+        "scale": 0.3652,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.0775,
+      "params": {
+        "trigger": "start"
+      }
+    },
+    {
+      "key": "swing",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0.08333333333333333,
+      "fx": {
+        "asset": "slash",
+        "anchor": "weapon",
+        "trim": 0.066,
+        "speed": 0.34,
+        "yaw": -14,
+        "scale": 0.8228,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.1,
+      "params": {
+        "trigger": "release"
+      }
+    },
+    {
+      "key": "contact",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0,
+      "on": {
+        "event": "hit"
+      },
+      "fx": {
+        "asset": "accent/storm",
+        "anchor": "target",
+        "trim": 0,
+        "speed": 2.5333,
+        "yaw": 0,
+        "scale": 0.7489,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.15,
+      "params": {
+        "trigger": "hit"
+      }
+    }
+  ],
+  "look": {
+    "release": "slash_arc",
+    "impact": "spark",
+    "color": 7372287
+  },
+  "source": {
+    "family": "avatar",
+    "key": "water",
+    "placement": "line"
+  },
   "primaryHitOnly": true
 }

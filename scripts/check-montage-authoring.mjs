@@ -29,7 +29,7 @@ const accept=()=>button(form,'确定').click();
 const out='.cache/montage/authoring';await mkdir(out,{recursive:true});
 try{
   await page.goto(`http://127.0.0.1:${server.address().port}/skill-timeline.html`,{waitUntil:'domcontentloaded',timeout:90000});
-  await page.waitForSelector('.lane[data-row=sections]');
+  await page.waitForSelector('.lane[data-row=sections]',{timeout:60000});
   await page.locator('#createAsset').click();await button(page,'空白蒙太奇').click();
   await page.locator('.objPrompt input').fill('三连击');await page.locator('.objPrompt form button').click();
   const id=await page.locator('#skillId').textContent();assert.ok(id.startsWith('custom.skill.'));
@@ -85,10 +85,17 @@ try{
   await editor.getByLabel('名称',{exact:true}).fill('周期补给');await editor.locator('select').selectOption('state');
   await button(editor,'添加每帧').click();await page.locator('[data-op="resource"]').click();
   await button(editor,'应用到草稿').click();await editor.waitFor({state:'detached'});
+  const heading=page.locator('.notify-properties h2');
+  await button(page,'编辑触发动作').click();
+  await editor.getByLabel('名称',{exact:true}).fill('持续补给');
+  await button(editor,'应用到草稿').click();await editor.waitFor({state:'detached'});
+  await page.locator('#backEdit').click();assert.equal(await heading.textContent(),'周期补给');
+  await page.locator('#forwardEdit').click();assert.equal(await heading.textContent(),'持续补给');
   const [all]=await Promise.all([page.waitForResponse(r=>r.url().endsWith(apiPath)&&r.request().method()==='PUT',{timeout:60000}),page.locator('#saveAll').click()]);
   if(all.status()!==200)assert.fail(`HTTP ${all.status()}: ${await all.text()}`);
   const data=JSON.parse(await readFile(file,'utf8')),doc=data.objects.find(o=>o.id===id).axis;
   assert.deepEqual(doc.triggers[0].conditions,[{fn:'lt',args:[0,1]}]);assert.equal(doc.variables.length,1);
+  assert.equal(data.notifyClasses[0].name,'持续补给');
   assert.equal(data.notifyClasses[0].onTick[0].action,'resource');assert.deepEqual(errors,[]);
   console.log('Logic: authored trigger, parameter, variable and notify state; Save All passed');
   for(const [title,scenario,frame,expected] of [['示例 B · 蓄力重击','release',60,/30F abilityRelease.*30F damage/],['示例 C · 加速引导','hit',95,/31F damage.*61F damage.*76F damage.*91F damage/]]){

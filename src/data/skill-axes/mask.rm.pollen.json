@@ -1,100 +1,7 @@
 {
-  "version": 1,
+  "version": 2,
   "id": "mask.rm.pollen",
-  "windup": 0,
-  "recovery": 0.23333333333333334,
-  "motion": {
-    "clip": "shoujia_martial",
-    "contact": 0.10409090909090908,
-    "windup": 0,
-    "recover": 14,
-    "link": 4,
-    "dodge": 4,
-    "buffer": 10
-  },
-  "visual": {
-    "release": "slash_arc",
-    "impact": "spark",
-    "color": 4640164
-  },
-  "source": {
-    "family": "extended",
-    "key": "growth",
-    "placement": "self"
-  },
-  "events": [
-    {
-      "key": "release-1",
-      "phase": "release",
-      "at": 0,
-      "effect": {
-        "type": "heal",
-        "shape": {
-          "kind": "circle",
-          "radius": 14,
-          "at": "self"
-        },
-        "amount": {
-          "power": 0.3
-        }
-      }
-    },
-    {
-      "key": "release-2",
-      "phase": "release",
-      "at": 0,
-      "effect": {
-        "type": "status",
-        "status": "st.mask.bloom",
-        "shape": {
-          "kind": "circle",
-          "radius": 14,
-          "at": "self"
-        }
-      }
-    }
-  ],
-  "clips": [
-    {
-      "key": "release",
-      "kind": "fx",
-      "asset": "ring",
-      "trigger": "release",
-      "anchor": "caster",
-      "at": 0,
-      "duration": 0.23,
-      "trim": 0,
-      "speed": 1,
-      "yaw": 0,
-      "scale": 0.65,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    },
-    {
-      "key": "contact",
-      "kind": "fx",
-      "asset": "accent/mend",
-      "trigger": "hit",
-      "anchor": "target",
-      "at": 0,
-      "duration": 0.44,
-      "trim": 0,
-      "speed": 1.7045,
-      "yaw": 0,
-      "scale": 1.0621,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    }
-  ],
-  "rules": {
+  "defaults": {
     "name": "Pollen Drift",
     "description": "Heal nearby allies and plant Bloom on them. Costs 25 Resin.",
     "school": "nature",
@@ -108,20 +15,214 @@
     "feel": "medium",
     "tags": [
       "nature"
+    ],
+    "targeting": "none",
+    "range": 0,
+    "flows": [
+      {
+        "owner": "hollowmask.rainmother",
+        "name": "花粉飘流 · 进攻",
+        "trigger": "attack",
+        "steps": [
+          "mask.rm.pollen",
+          "mask.rm.spore"
+        ],
+        "window": 4
+      }
     ]
   },
-  "targeting": "none",
-  "range": 0,
-  "flows": [
+  "length": 0.23333333333333334,
+  "sections": [
     {
-      "owner": "hollowmask.rainmother",
-      "name": "花粉飘流 · 进攻",
-      "trigger": "attack",
-      "steps": [
-        "mask.rm.pollen",
-        "mask.rm.spore"
-      ],
-      "window": 4
+      "id": "windup",
+      "name": "起手",
+      "start": 0,
+      "tag": "windup",
+      "timeScale": "haste"
+    },
+    {
+      "id": "recovery",
+      "name": "收招",
+      "start": 0,
+      "tag": "recovery",
+      "timeScale": "weapon",
+      "seconds": 0.23333333333333334
     }
-  ]
+  ],
+  "slots": [
+    {
+      "id": "$weapon",
+      "name": "全身",
+      "slot": "full",
+      "segments": [
+        {
+          "key": "$prepare",
+          "asset": "shoujia_martial",
+          "at": 0,
+          "duration": 0,
+          "from": 0,
+          "to": 0.10409090909090908
+        },
+        {
+          "key": "$recover",
+          "asset": "shoujia_martial",
+          "at": 0,
+          "duration": 0.23333333333333334,
+          "from": 0.10409090909090908,
+          "to": 1
+        }
+      ]
+    }
+  ],
+  "tracks": [
+    {
+      "id": "$control",
+      "name": "释放与时序"
+    },
+    {
+      "id": "battle",
+      "name": "战斗效果"
+    },
+    {
+      "id": "fx",
+      "name": "特效"
+    }
+  ],
+  "notifies": [
+    {
+      "key": "$commit",
+      "track": "$control",
+      "class": "Commit",
+      "at": 0,
+      "section": "windup"
+    },
+    {
+      "key": "$release",
+      "track": "battle",
+      "class": "Effects",
+      "at": 0,
+      "section": "windup",
+      "payload": [
+        {
+          "key": "release-1",
+          "effect": {
+            "type": "heal",
+            "shape": {
+              "kind": "circle",
+              "radius": 14,
+              "at": "self"
+            },
+            "amount": {
+              "power": 0.3
+            }
+          }
+        },
+        {
+          "key": "release-2",
+          "effect": {
+            "type": "status",
+            "status": "st.mask.bloom",
+            "shape": {
+              "kind": "circle",
+              "radius": 14,
+              "at": "self"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "key": "$CancelWindow",
+      "class": "CancelWindow",
+      "at": 0.06666666666666667,
+      "duration": 0.16666666666666669,
+      "track": "$control",
+      "params": {
+        "by": "link",
+        "frames": 4
+      }
+    },
+    {
+      "key": "$CancelWindow_",
+      "class": "CancelWindow",
+      "at": 0.06666666666666667,
+      "duration": 0.16666666666666669,
+      "track": "$control",
+      "params": {
+        "by": "dodge",
+        "frames": 4
+      }
+    },
+    {
+      "key": "$InputBuffer",
+      "class": "InputBuffer",
+      "at": 0.06666666666666668,
+      "duration": 0.16666666666666666,
+      "track": "$control",
+      "params": {
+        "frames": 10
+      }
+    },
+    {
+      "key": "release",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0,
+      "fx": {
+        "asset": "ring",
+        "anchor": "caster",
+        "trim": 0,
+        "speed": 1,
+        "yaw": 0,
+        "scale": 0.65,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.23,
+      "params": {
+        "trigger": "release"
+      }
+    },
+    {
+      "key": "contact",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0,
+      "on": {
+        "event": "hit"
+      },
+      "fx": {
+        "asset": "accent/mend",
+        "anchor": "target",
+        "trim": 0,
+        "speed": 1.7045,
+        "yaw": 0,
+        "scale": 1.0621,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.44,
+      "params": {
+        "trigger": "hit"
+      }
+    }
+  ],
+  "look": {
+    "release": "slash_arc",
+    "impact": "spark",
+    "color": 4640164
+  },
+  "source": {
+    "family": "extended",
+    "key": "growth",
+    "placement": "self"
+  }
 }

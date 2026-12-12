@@ -8,7 +8,7 @@ import type {ClassKey} from '../core/types';
 import {sourceModel} from './modelCatalog';
 import {validateNativeMotion} from '../timeline/assets';
 import { validateAxis,validateSkill } from '../timeline/validate';
-import {storedSkill,asMontage} from '../montage/projection';
+import {storedSkill,asMontage,axisProjection} from '../montage/projection';
 import {classCatalog} from '../montage/logic/classes';
 import {validateClass} from '../montage/validate';
 import { checkObjects } from './check';
@@ -80,7 +80,7 @@ export function validateProject(config: ProjectConfig) {
   for(const item of library.items){
     if(!item?.name?.trim()||!item.id||eventIds.has(item.id)||library.removed.includes(item.id))throw Error('战斗事件名称或标识无效');
     eventIds.add(item.id);
-    validateAxis({...nativeRows[0],events:[{key:item.id,phase:'release',at:0,effect:item.effect}],clips:[],tracks:undefined,windows:undefined,flows:[]},known);
+    validateAxis({...axisProjection(nativeRows[0]),events:[{key:item.id,phase:'release',at:0,effect:item.effect}],clips:[],tracks:undefined,windows:undefined,flows:[]},known);
   }
   for (const axis of config.axes) {
     if (!ids.delete(axis?.id)) throw Error('重复或未知的基础技能 ' + axis?.id);

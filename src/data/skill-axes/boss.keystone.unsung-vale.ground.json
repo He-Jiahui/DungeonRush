@@ -1,169 +1,256 @@
 {
-  "version": 1,
+  "version": 2,
   "id": "boss.keystone.unsung-vale.ground",
-  "windup": 1.5,
-  "recovery": 0.55,
-  "visual": {
+  "defaults": {
+    "name": "Echo Chambers",
+    "description": "Bait the floor warnings apart, then leave them clear.",
+    "school": "storm",
+    "feel": "large",
+    "cooldown": 10,
+    "tags": [
+      "aoe",
+      "ranged"
+    ],
+    "targeting": "ground",
+    "range": 28,
+    "flows": [
+      {
+        "owner": "boss.keystone.unsung-vale",
+        "name": "阶段 2 · 谷底回音室",
+        "trigger": "attack",
+        "steps": [
+          "boss.keystone.unsung-vale.ground",
+          "boss.keystone.unsung-vale.signature",
+          "boss.keystone.unsung-vale.breaker"
+        ],
+        "window": 6,
+        "phase": 2
+      },
+      {
+        "owner": "boss.keystone.unsung-vale",
+        "name": "阶段 3 · 谷底回音室",
+        "trigger": "attack",
+        "steps": [
+          "boss.keystone.unsung-vale.ground",
+          "boss.keystone.unsung-vale.signature",
+          "boss.keystone.unsung-vale.breaker"
+        ],
+        "window": 6,
+        "phase": 3
+      }
+    ]
+  },
+  "length": 2.05,
+  "sections": [
+    {
+      "id": "windup",
+      "name": "起手",
+      "start": 0,
+      "tag": "windup",
+      "timeScale": "haste"
+    },
+    {
+      "id": "recovery",
+      "name": "收招",
+      "start": 1.5,
+      "tag": "recovery",
+      "timeScale": "fixed",
+      "seconds": 0.55
+    }
+  ],
+  "slots": [],
+  "tracks": [
+    {
+      "id": "$control",
+      "name": "释放与时序"
+    },
+    {
+      "id": "battle",
+      "name": "战斗效果"
+    },
+    {
+      "id": "fx",
+      "name": "特效"
+    }
+  ],
+  "notifies": [
+    {
+      "key": "$Tracking",
+      "class": "Tracking",
+      "at": 0,
+      "duration": 1.5,
+      "track": "$control",
+      "params": {
+        "enabled": false,
+        "lock": 0.2
+      }
+    },
+    {
+      "key": "$Telegraph",
+      "class": "Telegraph",
+      "at": 0,
+      "duration": 1.5,
+      "track": "$control",
+      "section": "windup",
+      "telegraph": "none"
+    },
+    {
+      "key": "$commit",
+      "track": "$control",
+      "class": "Commit",
+      "at": 1.5,
+      "section": "windup"
+    },
+    {
+      "key": "$release",
+      "track": "battle",
+      "class": "Effects",
+      "at": 1.5,
+      "section": "windup",
+      "payload": [
+        {
+          "key": "release-1",
+          "effect": {
+            "type": "partyZones",
+            "scatter": 0,
+            "zone": {
+              "type": "zone",
+              "at": "aim",
+              "shape": {
+                "kind": "ring",
+                "inner": 1.8,
+                "outer": 4.2
+              },
+              "delay": 1.5,
+              "duration": 3,
+              "interval": 1,
+              "visual": "storm",
+              "onTick": [
+                {
+                  "type": "damage",
+                  "shape": {
+                    "kind": "target"
+                  },
+                  "amount": {
+                    "power": 0.72
+                  },
+                  "school": "storm",
+                  "canCrit": false
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "key": "prepare",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0,
+      "fx": {
+        "asset": "ring",
+        "anchor": "ground",
+        "trim": 0,
+        "speed": 1,
+        "yaw": 0,
+        "scale": 0.858,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 1.5,
+      "params": {
+        "trigger": "start"
+      }
+    },
+    {
+      "key": "release",
+      "class": "Fx",
+      "track": "fx",
+      "at": 1.5,
+      "fx": {
+        "asset": "ring",
+        "anchor": "ground",
+        "trim": 0,
+        "speed": 1,
+        "yaw": 0,
+        "scale": 0.95,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.38,
+      "params": {
+        "trigger": "release"
+      }
+    },
+    {
+      "key": "contact",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0,
+      "on": {
+        "event": "hit"
+      },
+      "fx": {
+        "asset": "accent/storm",
+        "anchor": "target",
+        "trim": 0,
+        "speed": 1,
+        "yaw": 0,
+        "scale": 1.245,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.399,
+      "params": {
+        "trigger": "hit"
+      }
+    },
+    {
+      "key": "afterglow",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0.1,
+      "on": {
+        "event": "hit"
+      },
+      "fx": {
+        "asset": "ring",
+        "anchor": "target",
+        "trim": 0,
+        "speed": 1,
+        "yaw": 0,
+        "scale": 1.522,
+        "offset": [
+          0,
+          -0.5,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.3,
+      "params": {
+        "trigger": "hit"
+      }
+    }
+  ],
+  "look": {
     "cast": "ground_rune",
     "release": "shockwave",
     "anim": "cast_up",
     "color": 7372287
   },
-  "source": null,
-  "events": [
-    {
-      "key": "release-1",
-      "phase": "release",
-      "at": 0,
-      "effect": {
-        "type": "partyZones",
-        "scatter": 0,
-        "zone": {
-          "type": "zone",
-          "at": "aim",
-          "shape": {
-            "kind": "ring",
-            "inner": 1.8,
-            "outer": 4.2
-          },
-          "delay": 1.5,
-          "duration": 3,
-          "interval": 1,
-          "visual": "storm",
-          "onTick": [
-            {
-              "type": "damage",
-              "shape": {
-                "kind": "target"
-              },
-              "amount": {
-                "power": 0.72
-              },
-              "school": "storm",
-              "canCrit": false
-            }
-          ]
-        }
-      }
-    }
-  ],
-  "clips": [
-    {
-      "key": "prepare",
-      "kind": "fx",
-      "asset": "ring",
-      "trigger": "start",
-      "anchor": "ground",
-      "at": 0,
-      "duration": 1.5,
-      "trim": 0,
-      "speed": 1,
-      "yaw": 0,
-      "scale": 0.858,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    },
-    {
-      "key": "release",
-      "kind": "fx",
-      "asset": "ring",
-      "trigger": "release",
-      "anchor": "ground",
-      "at": 0,
-      "duration": 0.38,
-      "trim": 0,
-      "speed": 1,
-      "yaw": 0,
-      "scale": 0.95,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    },
-    {
-      "key": "contact",
-      "kind": "fx",
-      "asset": "accent/storm",
-      "trigger": "hit",
-      "anchor": "target",
-      "at": 0,
-      "duration": 0.399,
-      "trim": 0,
-      "speed": 1,
-      "yaw": 0,
-      "scale": 1.245,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    },
-    {
-      "key": "afterglow",
-      "kind": "fx",
-      "asset": "ring",
-      "trigger": "hit",
-      "anchor": "target",
-      "at": 0.1,
-      "duration": 0.3,
-      "trim": 0,
-      "speed": 1,
-      "yaw": 0,
-      "scale": 1.522,
-      "offset": [
-        0,
-        -0.5,
-        0
-      ],
-      "blend": 0
-    }
-  ],
-  "rules": {
-    "name": "Echo Chambers",
-    "description": "Bait the floor warnings apart, then leave them clear.",
-    "school": "storm",
-    "feel": "large",
-    "tracking": false,
-    "cooldown": 10,
-    "telegraph": "none",
-    "tags": [
-      "aoe",
-      "ranged"
-    ]
-  },
-  "targeting": "ground",
-  "range": 28,
-  "flows": [
-    {
-      "owner": "boss.keystone.unsung-vale",
-      "name": "阶段 2 · 谷底回音室",
-      "trigger": "attack",
-      "steps": [
-        "boss.keystone.unsung-vale.ground",
-        "boss.keystone.unsung-vale.signature",
-        "boss.keystone.unsung-vale.breaker"
-      ],
-      "window": 6,
-      "phase": 2
-    },
-    {
-      "owner": "boss.keystone.unsung-vale",
-      "name": "阶段 3 · 谷底回音室",
-      "trigger": "attack",
-      "steps": [
-        "boss.keystone.unsung-vale.ground",
-        "boss.keystone.unsung-vale.signature",
-        "boss.keystone.unsung-vale.breaker"
-      ],
-      "window": 6,
-      "phase": 3
-    }
-  ]
+  "source": null
 }

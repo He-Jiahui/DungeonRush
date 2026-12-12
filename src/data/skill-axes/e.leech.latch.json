@@ -1,130 +1,209 @@
 {
-  "version": 1,
+  "version": 2,
   "id": "e.leech.latch",
-  "windup": 0.3,
-  "recovery": 0.4,
-  "visual": {
+  "defaults": {
+    "name": "Latch",
+    "description": "Bites and drinks; the leech mends itself by what it takes.",
+    "school": "shadow",
+    "cooldown": 0,
+    "tags": [
+      "basic",
+      "melee"
+    ],
+    "sfx": "enemy_bite",
+    "targeting": "enemy",
+    "range": 1.8,
+    "flows": [
+      {
+        "owner": "mob.tide.leech",
+        "name": "吸附 · 单招周期",
+        "trigger": "attack",
+        "steps": [
+          "e.leech.latch"
+        ],
+        "window": 4
+      }
+    ]
+  },
+  "length": 0.7,
+  "sections": [
+    {
+      "id": "windup",
+      "name": "起手",
+      "start": 0,
+      "tag": "windup",
+      "timeScale": "haste"
+    },
+    {
+      "id": "recovery",
+      "name": "收招",
+      "start": 0.3,
+      "tag": "recovery",
+      "timeScale": "fixed",
+      "seconds": 0.4
+    }
+  ],
+  "slots": [],
+  "tracks": [
+    {
+      "id": "$control",
+      "name": "释放与时序"
+    },
+    {
+      "id": "battle",
+      "name": "战斗效果"
+    },
+    {
+      "id": "fx",
+      "name": "特效"
+    }
+  ],
+  "notifies": [
+    {
+      "key": "$Tracking",
+      "class": "Tracking",
+      "at": 0,
+      "duration": 0.3,
+      "track": "$control",
+      "params": {
+        "enabled": true,
+        "lock": 0.2
+      }
+    },
+    {
+      "key": "$Telegraph",
+      "class": "Telegraph",
+      "at": 0,
+      "duration": 0.3,
+      "track": "$control",
+      "section": "windup"
+    },
+    {
+      "key": "$commit",
+      "track": "$control",
+      "class": "Commit",
+      "at": 0.3,
+      "section": "windup"
+    },
+    {
+      "key": "$release",
+      "track": "battle",
+      "class": "Effects",
+      "at": 0.3,
+      "section": "windup",
+      "payload": [
+        {
+          "key": "release-1",
+          "effect": {
+            "type": "damage",
+            "shape": {
+              "kind": "cone",
+              "range": 2.1,
+              "arcDeg": 90
+            },
+            "amount": {
+              "power": 1
+            },
+            "school": "shadow",
+            "feel": "small",
+            "onHit": [
+              {
+                "type": "heal",
+                "shape": {
+                  "kind": "circle",
+                  "radius": 0.5
+                },
+                "affects": "self",
+                "amount": {
+                  "power": 1
+                }
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "key": "prepare",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0,
+      "fx": {
+        "asset": "charge",
+        "anchor": "weapon",
+        "trim": 0,
+        "speed": 1,
+        "yaw": 0,
+        "scale": 0.554,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.3,
+      "params": {
+        "trigger": "start"
+      }
+    },
+    {
+      "key": "swing",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0.3,
+      "fx": {
+        "asset": "slash",
+        "anchor": "weapon",
+        "trim": 0,
+        "speed": 1,
+        "yaw": 0,
+        "scale": 0.776,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.288,
+      "params": {
+        "trigger": "release"
+      }
+    },
+    {
+      "key": "contact",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0,
+      "on": {
+        "event": "hit"
+      },
+      "fx": {
+        "asset": "accent/shadow",
+        "anchor": "target",
+        "trim": 0,
+        "speed": 1.12,
+        "yaw": 0,
+        "scale": 0.86,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.621,
+      "params": {
+        "trigger": "hit"
+      }
+    }
+  ],
+  "look": {
     "release": "thrust",
     "impact": "shadow",
     "anim": "thrust",
     "color": 8741051
   },
-  "source": null,
-  "events": [
-    {
-      "key": "release-1",
-      "phase": "release",
-      "at": 0,
-      "effect": {
-        "type": "damage",
-        "shape": {
-          "kind": "cone",
-          "range": 2.1,
-          "arcDeg": 90
-        },
-        "amount": {
-          "power": 1
-        },
-        "school": "shadow",
-        "feel": "small",
-        "onHit": [
-          {
-            "type": "heal",
-            "shape": {
-              "kind": "circle",
-              "radius": 0.5
-            },
-            "affects": "self",
-            "amount": {
-              "power": 1
-            }
-          }
-        ]
-      }
-    }
-  ],
-  "clips": [
-    {
-      "key": "prepare",
-      "kind": "fx",
-      "asset": "charge",
-      "trigger": "start",
-      "anchor": "weapon",
-      "at": 0,
-      "duration": 0.3,
-      "trim": 0,
-      "speed": 1,
-      "yaw": 0,
-      "scale": 0.554,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    },
-    {
-      "key": "swing",
-      "kind": "fx",
-      "asset": "slash",
-      "trigger": "release",
-      "anchor": "weapon",
-      "at": 0,
-      "duration": 0.288,
-      "trim": 0,
-      "speed": 1,
-      "yaw": 0,
-      "scale": 0.776,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    },
-    {
-      "key": "contact",
-      "kind": "fx",
-      "asset": "accent/shadow",
-      "trigger": "hit",
-      "anchor": "target",
-      "at": 0,
-      "duration": 0.621,
-      "trim": 0,
-      "speed": 1.12,
-      "yaw": 0,
-      "scale": 0.86,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    }
-  ],
-  "rules": {
-    "name": "Latch",
-    "description": "Bites and drinks; the leech mends itself by what it takes.",
-    "school": "shadow",
-    "cooldown": 0,
-    "tracking": true,
-    "tags": [
-      "basic",
-      "melee"
-    ],
-    "sfx": "enemy_bite"
-  },
-  "targeting": "enemy",
-  "range": 1.8,
-  "flows": [
-    {
-      "owner": "mob.tide.leech",
-      "name": "吸附 · 单招周期",
-      "trigger": "attack",
-      "steps": [
-        "e.leech.latch"
-      ],
-      "window": 4
-    }
-  ]
+  "source": null
 }

@@ -24,7 +24,9 @@ export function installSkill(asset: SkillAsset) {
   asset=storedSkill(asset);
   if (asset.version === 2) {
     montages.set(asset.id, asset);
-    const projection = axisProjection(asset);
+    // A clone of the public v1 read model is an independent v1 import. It must not carry a
+    // second (stale) authority when existing tools change its timings, effects or clips.
+    const {montage,...projection} = axisProjection(asset);
     axes.set(asset.id, projection);
     projections.set(projection, asset);
     return asset;
@@ -47,5 +49,5 @@ export function registeredSkill(def: AbilityDef) {
 /** Import boundary for v1 backups and existing tools, never a simulation path. */
 export function applyAxis(def: AbilityDef, asset?: SkillAsset) {
   if (!asset) return registeredSkill(def);
-  return applyMontage(def, asset.version === 2 ? asset : asset.montage ?? upgradeAxis(asset, def));
+  return applyMontage(def, asset.version === 2 ? asset : asset.montage ?? projections.get(asset) ?? upgradeAxis(asset, def));
 }

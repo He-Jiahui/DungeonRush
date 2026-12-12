@@ -1,166 +1,7 @@
 {
-  "version": 1,
+  "version": 2,
   "id": "priest.psalm3",
-  "windup": 0.26666666666666666,
-  "recovery": 0.35,
-  "motion": {
-    "clip": "cast",
-    "contact": 0.54,
-    "windup": 16,
-    "recover": 21,
-    "link": 11,
-    "dodge": 3,
-    "buffer": 13
-  },
-  "visual": {
-    "cast": "prayer",
-    "release": "smite",
-    "impact": "holy",
-    "anim": "cast_fwd",
-    "color": 16773312
-  },
-  "source": {
-    "family": "extended",
-    "key": "rend",
-    "placement": "line"
-  },
-  "events": [
-    {
-      "key": "release-1",
-      "phase": "release",
-      "at": 0,
-      "effect": {
-        "type": "projectile",
-        "speed": 38,
-        "range": 22,
-        "radius": 0.45,
-        "visual": "holy_bolt",
-        "onHit": [
-          {
-            "type": "damage",
-            "shape": {
-              "kind": "target"
-            },
-            "amount": {
-              "power": 0.3
-            },
-            "school": "holy",
-            "stagger": 12,
-            "feel": "medium"
-          },
-          {
-            "type": "detonate",
-            "shape": {
-              "kind": "target"
-            },
-            "refund": 4,
-            "bonus": [
-              {
-                "type": "damage",
-                "shape": {
-                  "kind": "target"
-                },
-                "amount": {
-                  "power": 0.45
-                },
-                "school": "holy",
-                "stagger": 15,
-                "feel": "large"
-              }
-            ]
-          }
-        ]
-      }
-    },
-    {
-      "key": "release-2",
-      "phase": "release",
-      "at": 0,
-      "effect": {
-        "type": "selectParty",
-        "select": {
-          "kind": "lowestHealth",
-          "range": 12,
-          "injuredOnly": true,
-          "includeRadius": true,
-          "extraTargetTag": "priest.twofold",
-          "from": "origin"
-        },
-        "effects": [
-          {
-            "type": "heal",
-            "shape": {
-              "kind": "target"
-            },
-            "amount": {
-              "basePower": 0.3
-            }
-          }
-        ],
-        "candidates": "allies"
-      }
-    }
-  ],
-  "clips": [
-    {
-      "key": "prepare",
-      "kind": "fx",
-      "asset": "charge",
-      "trigger": "start",
-      "anchor": "weapon",
-      "at": 0.04,
-      "duration": 0.2267,
-      "trim": 0,
-      "speed": 1,
-      "yaw": 0,
-      "scale": 0.4794,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    },
-    {
-      "key": "flight",
-      "kind": "fx",
-      "asset": "charge",
-      "trigger": "projectile",
-      "anchor": "projectile",
-      "at": 0,
-      "duration": 0.6123,
-      "trim": 0,
-      "speed": 1,
-      "yaw": 0,
-      "scale": 0.605,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    },
-    {
-      "key": "contact",
-      "kind": "fx",
-      "asset": "accent/holy",
-      "trigger": "hit",
-      "anchor": "target",
-      "at": 0,
-      "duration": 0.26,
-      "trim": 0,
-      "speed": 2.4615,
-      "yaw": 0,
-      "scale": 1.0243,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    }
-  ],
-  "rules": {
+  "defaults": {
     "name": "Hymnal Flare",
     "icon": "🔥",
     "school": "holy",
@@ -178,21 +19,297 @@
       "finisher",
       "detonator",
       "heal"
+    ],
+    "targeting": "direction",
+    "range": 22,
+    "flows": [
+      {
+        "owner": "priest.vigilkeeper",
+        "name": "终结技窗口",
+        "trigger": "wounded",
+        "steps": [
+          "priest.psalm3",
+          "priest.ult"
+        ],
+        "window": 8
+      }
     ]
   },
-  "targeting": "direction",
-  "range": 22,
-  "flows": [
+  "length": 0.6166666666666667,
+  "sections": [
     {
-      "owner": "priest.vigilkeeper",
-      "name": "终结技窗口",
-      "trigger": "wounded",
-      "steps": [
-        "priest.psalm3",
-        "priest.ult"
-      ],
-      "window": 8
+      "id": "windup",
+      "name": "起手",
+      "start": 0,
+      "tag": "windup",
+      "timeScale": "haste"
+    },
+    {
+      "id": "recovery",
+      "name": "收招",
+      "start": 0.26666666666666666,
+      "tag": "recovery",
+      "timeScale": "weapon",
+      "seconds": 0.35
     }
   ],
+  "slots": [
+    {
+      "id": "$weapon",
+      "name": "全身",
+      "slot": "full",
+      "segments": [
+        {
+          "key": "$prepare",
+          "asset": "cast",
+          "at": 0,
+          "duration": 0.26666666666666666,
+          "from": 0,
+          "to": 0.54
+        },
+        {
+          "key": "$recover",
+          "asset": "cast",
+          "at": 0.26666666666666666,
+          "duration": 0.35,
+          "from": 0.54,
+          "to": 1
+        }
+      ]
+    }
+  ],
+  "tracks": [
+    {
+      "id": "$control",
+      "name": "释放与时序"
+    },
+    {
+      "id": "battle",
+      "name": "战斗效果"
+    },
+    {
+      "id": "fx",
+      "name": "特效"
+    }
+  ],
+  "notifies": [
+    {
+      "key": "$Telegraph",
+      "class": "Telegraph",
+      "at": 0,
+      "duration": 0.26666666666666666,
+      "track": "$control",
+      "section": "windup"
+    },
+    {
+      "key": "$commit",
+      "track": "$control",
+      "class": "Commit",
+      "at": 0.26666666666666666,
+      "section": "windup"
+    },
+    {
+      "key": "$release",
+      "track": "battle",
+      "class": "Effects",
+      "at": 0.26666666666666666,
+      "section": "windup",
+      "payload": [
+        {
+          "key": "release-1",
+          "effect": {
+            "type": "projectile",
+            "speed": 38,
+            "range": 22,
+            "radius": 0.45,
+            "visual": "holy_bolt",
+            "onHit": [
+              {
+                "type": "damage",
+                "shape": {
+                  "kind": "target"
+                },
+                "amount": {
+                  "power": 0.3
+                },
+                "school": "holy",
+                "stagger": 12,
+                "feel": "medium"
+              },
+              {
+                "type": "detonate",
+                "shape": {
+                  "kind": "target"
+                },
+                "refund": 4,
+                "bonus": [
+                  {
+                    "type": "damage",
+                    "shape": {
+                      "kind": "target"
+                    },
+                    "amount": {
+                      "power": 0.45
+                    },
+                    "school": "holy",
+                    "stagger": 15,
+                    "feel": "large"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "key": "release-2",
+          "effect": {
+            "type": "selectParty",
+            "select": {
+              "kind": "lowestHealth",
+              "range": 12,
+              "injuredOnly": true,
+              "includeRadius": true,
+              "extraTargetTag": "priest.twofold",
+              "from": "origin"
+            },
+            "effects": [
+              {
+                "type": "heal",
+                "shape": {
+                  "kind": "target"
+                },
+                "amount": {
+                  "basePower": 0.3
+                }
+              }
+            ],
+            "candidates": "allies"
+          }
+        }
+      ]
+    },
+    {
+      "key": "$CancelWindow",
+      "class": "CancelWindow",
+      "at": 0.44999999999999996,
+      "duration": 0.16666666666666674,
+      "track": "$control",
+      "params": {
+        "by": "link",
+        "frames": 11
+      }
+    },
+    {
+      "key": "$CancelWindow_",
+      "class": "CancelWindow",
+      "at": 0.31666666666666665,
+      "duration": 0.30000000000000004,
+      "track": "$control",
+      "params": {
+        "by": "dodge",
+        "frames": 3
+      }
+    },
+    {
+      "key": "$InputBuffer",
+      "class": "InputBuffer",
+      "at": 0.4,
+      "duration": 0.21666666666666667,
+      "track": "$control",
+      "params": {
+        "frames": 13
+      }
+    },
+    {
+      "key": "prepare",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0.04,
+      "fx": {
+        "asset": "charge",
+        "anchor": "weapon",
+        "trim": 0,
+        "speed": 1,
+        "yaw": 0,
+        "scale": 0.4794,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.2267,
+      "params": {
+        "trigger": "start"
+      }
+    },
+    {
+      "key": "flight",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0,
+      "on": {
+        "event": "projectile"
+      },
+      "fx": {
+        "asset": "charge",
+        "anchor": "projectile",
+        "trim": 0,
+        "speed": 1,
+        "yaw": 0,
+        "scale": 0.605,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.6123,
+      "params": {
+        "trigger": "projectile"
+      }
+    },
+    {
+      "key": "contact",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0,
+      "on": {
+        "event": "hit"
+      },
+      "fx": {
+        "asset": "accent/holy",
+        "anchor": "target",
+        "trim": 0,
+        "speed": 2.4615,
+        "yaw": 0,
+        "scale": 1.0243,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.26,
+      "params": {
+        "trigger": "hit"
+      }
+    }
+  ],
+  "look": {
+    "cast": "prayer",
+    "release": "smite",
+    "impact": "holy",
+    "anim": "cast_fwd",
+    "color": 16773312
+  },
+  "source": {
+    "family": "extended",
+    "key": "rend",
+    "placement": "line"
+  },
   "primaryHitOnly": true
 }

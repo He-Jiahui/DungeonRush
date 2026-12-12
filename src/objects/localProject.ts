@@ -1,5 +1,6 @@
 import embedded from './server-project.json';
 import nativeAxes from '../data/skill-axes';
+import {storedProject} from '../editor/projectFormat';
 import { validateProject } from './projectValidation';
 import {portableBaseline,type ProjectConfig} from './project';
 import { modelBytes } from './modelFiles';
@@ -17,7 +18,7 @@ async function write(file: FileSystemFileHandle, data: string | ArrayBuffer) {
     throw e;
   }
 }
-export async function saveLocalProject(snapshot: ProjectConfig) {
+export async function saveLocalProject(draft: ProjectConfig) {
   const pick = (
     window as Window & { showDirectoryPicker?: (options: object) => Promise<FileSystemDirectoryHandle> }
   ).showDirectoryPicker;
@@ -33,7 +34,8 @@ export async function saveLocalProject(snapshot: ProjectConfig) {
       root = undefined;
       throw Error(portableBaseline?'请选择包含 project.json 的还原包目录':'请选择包含 src 和 public 的 DungeonRush 项目目录');
     });
-  validateProject(snapshot);
+  validateProject(draft);
+  const snapshot=storedProject(draft);
   const byId = new Map(nativeAxes.map((a) => [a.id, JSON.stringify(a)]));
   const overlay = { ...snapshot, axes: snapshot.axes.filter((a) => JSON.stringify(a) !== byId.get(a.id)) };
   const next = JSON.stringify(portableBaseline?snapshot:overlay),

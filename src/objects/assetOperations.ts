@@ -2,6 +2,7 @@ import {behaviorSkills} from './npcBehavior';
 import type { ProjectConfig } from './project';
 import type { AssetRef } from '../timeline/contentBrowser';
 import type { SkillAxis } from '../timeline/axis';
+import type { Action } from '../montage/model';
 import {sourceModel} from './modelCatalog';
 import {nativeSource,spells} from '../timeline/assets';
 import {captured,accents,partTimes,sourceDuration} from './catalog';
@@ -35,6 +36,16 @@ export function replaceReferences(p: ProjectConfig, from: AssetRef, to: string) 
       else if(k==='enemyId'&&typeof child==='string')value[k]=swap('unit',child);else event(child);
     }
   }
+  function actions(list?:Action[]){
+    for(const a of list??[]){
+      if(a.battle)a.battle=swap('battle',a.battle);
+      if(a.action==='sound'&&typeof a.args?.[0]==='string')a.args[0]=swap('sound',a.args[0]);
+      if(a.action==='fx'&&typeof a.args?.[1]==='string')a.args[1]=swap('fx',a.args[1]);
+      if((a.action==='apply'||a.action==='remove')&&typeof a.args?.[1]==='string')a.args[1]=swap('status',a.args[1]);
+      event(a.effects);actions(a.then);actions(a.else);
+    }
+  }
+  for(const c of p.notifyClasses??[])for(const list of [c.onBegin,c.onTick,c.onEnd])actions(list);
   function axis(a: SkillAxis) {
     for (const c of a.clips) c.asset = swap(c.kind, c.asset);
     if (a.motion) a.motion.clip = swap('motion', a.motion.clip) as typeof a.motion.clip;
@@ -70,8 +81,14 @@ export function replaceReferences(p: ProjectConfig, from: AssetRef, to: string) 
     event(a.events);
     if(a.montage){
       const m=a.montage;m.source=a.source;
+      for(const trigger of m.triggers??[]){
+        for(const ref of trigger.events)if(ref.key&&['pressed','released','cancelled'].includes(ref.event))ref.key=swap('skill',ref.key);
+        actions(trigger.actions);
+      }
       for(const slot of m.slots)for(const s of slot.segments)s.asset=swap('motion',s.asset);
       for(const n of m.notifies){
+        n.class=swap('notify',n.class);
+        if(n.class.startsWith('battle.'))n.class='battle.'+swap('battle',n.class.slice(7));
         if(n.fx)n.fx.asset=swap('fx',n.fx.asset);
         for(const p of n.payload??[])if(p.eventAsset)p.eventAsset.id=swap('battle',p.eventAsset.id);
       }

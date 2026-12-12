@@ -1,119 +1,7 @@
 {
-  "version": 1,
+  "version": 2,
   "id": "priest.dc.note3",
-  "windup": 0.13333333333333333,
-  "recovery": 0.3333333333333333,
-  "motion": {
-    "clip": "shan_l3",
-    "contact": 0.15586206896551724,
-    "windup": 8,
-    "recover": 20,
-    "link": 9,
-    "dodge": 4,
-    "buffer": 13
-  },
-  "visual": {
-    "release": "hallow",
-    "impact": "spark",
-    "color": 8741051
-  },
-  "source": {
-    "family": "hand",
-    "key": "shard",
-    "placement": "target"
-  },
-  "events": [
-    {
-      "key": "release-1",
-      "phase": "release",
-      "at": 0,
-      "effect": {
-        "type": "damage",
-        "shape": {
-          "kind": "target"
-        },
-        "amount": {
-          "power": 0.42
-        },
-        "feel": "medium"
-      }
-    },
-    {
-      "key": "release-2",
-      "phase": "release",
-      "at": 0,
-      "effect": {
-        "type": "extendStatus",
-        "statuses": [
-          "st.priest.censersmoke",
-          "st.priest.toll",
-          "st.priest.cense"
-        ],
-        "seconds": 2,
-        "byCaster": true
-      }
-    }
-  ],
-  "clips": [
-    {
-      "key": "prepare",
-      "kind": "fx",
-      "asset": "charge",
-      "trigger": "start",
-      "anchor": "weapon",
-      "at": 0.02,
-      "duration": 0.1133,
-      "trim": 0,
-      "speed": 1,
-      "yaw": 0,
-      "scale": 0.4707,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    },
-    {
-      "key": "release",
-      "kind": "fx",
-      "asset": "charge",
-      "trigger": "release",
-      "anchor": "weapon",
-      "at": 0,
-      "duration": 0.116667,
-      "trim": 0,
-      "speed": 1,
-      "yaw": 0,
-      "scale": 0.546,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    },
-    {
-      "key": "contact",
-      "kind": "fx",
-      "asset": "accent/shadow",
-      "trigger": "hit",
-      "anchor": "target",
-      "at": 0,
-      "duration": 0.26,
-      "trim": 0,
-      "speed": 2.6538,
-      "yaw": 0,
-      "scale": 1.0046,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    }
-  ],
-  "rules": {
+  "defaults": {
     "name": "Falling Cadence",
     "description": "Strike and extend your lingering effects on this foe.",
     "school": "shadow",
@@ -128,21 +16,247 @@
     "tags": [
       "basic",
       "ranged"
+    ],
+    "targeting": "enemy",
+    "range": 20,
+    "flows": [
+      {
+        "owner": "priest.dirgecaller",
+        "name": "终结技窗口",
+        "trigger": "attack",
+        "steps": [
+          "priest.dc.note3",
+          "priest.dc.ult"
+        ],
+        "window": 4
+      }
     ]
   },
-  "targeting": "enemy",
-  "range": 20,
-  "flows": [
+  "length": 0.4666666666666667,
+  "sections": [
     {
-      "owner": "priest.dirgecaller",
-      "name": "终结技窗口",
-      "trigger": "attack",
-      "steps": [
-        "priest.dc.note3",
-        "priest.dc.ult"
-      ],
-      "window": 4
+      "id": "windup",
+      "name": "起手",
+      "start": 0,
+      "tag": "windup",
+      "timeScale": "haste"
+    },
+    {
+      "id": "recovery",
+      "name": "收招",
+      "start": 0.13333333333333333,
+      "tag": "recovery",
+      "timeScale": "weapon",
+      "seconds": 0.3333333333333333
     }
   ],
+  "slots": [
+    {
+      "id": "$weapon",
+      "name": "全身",
+      "slot": "full",
+      "segments": [
+        {
+          "key": "$prepare",
+          "asset": "shan_l3",
+          "at": 0,
+          "duration": 0.13333333333333333,
+          "from": 0,
+          "to": 0.15586206896551724
+        },
+        {
+          "key": "$recover",
+          "asset": "shan_l3",
+          "at": 0.13333333333333333,
+          "duration": 0.3333333333333333,
+          "from": 0.15586206896551724,
+          "to": 1
+        }
+      ]
+    }
+  ],
+  "tracks": [
+    {
+      "id": "$control",
+      "name": "释放与时序"
+    },
+    {
+      "id": "battle",
+      "name": "战斗效果"
+    },
+    {
+      "id": "fx",
+      "name": "特效"
+    }
+  ],
+  "notifies": [
+    {
+      "key": "$Telegraph",
+      "class": "Telegraph",
+      "at": 0,
+      "duration": 0.13333333333333333,
+      "track": "$control",
+      "section": "windup"
+    },
+    {
+      "key": "$commit",
+      "track": "$control",
+      "class": "Commit",
+      "at": 0.13333333333333333,
+      "section": "windup"
+    },
+    {
+      "key": "$release",
+      "track": "battle",
+      "class": "Effects",
+      "at": 0.13333333333333333,
+      "section": "windup",
+      "payload": [
+        {
+          "key": "release-1",
+          "effect": {
+            "type": "damage",
+            "shape": {
+              "kind": "target"
+            },
+            "amount": {
+              "power": 0.42
+            },
+            "feel": "medium"
+          }
+        },
+        {
+          "key": "release-2",
+          "effect": {
+            "type": "extendStatus",
+            "statuses": [
+              "st.priest.censersmoke",
+              "st.priest.toll",
+              "st.priest.cense"
+            ],
+            "seconds": 2,
+            "byCaster": true
+          }
+        }
+      ]
+    },
+    {
+      "key": "$CancelWindow",
+      "class": "CancelWindow",
+      "at": 0.2833333333333333,
+      "duration": 0.18333333333333335,
+      "track": "$control",
+      "params": {
+        "by": "link",
+        "frames": 9
+      }
+    },
+    {
+      "key": "$CancelWindow_",
+      "class": "CancelWindow",
+      "at": 0.2,
+      "duration": 0.26666666666666666,
+      "track": "$control",
+      "params": {
+        "by": "dodge",
+        "frames": 4
+      }
+    },
+    {
+      "key": "$InputBuffer",
+      "class": "InputBuffer",
+      "at": 0.25,
+      "duration": 0.21666666666666667,
+      "track": "$control",
+      "params": {
+        "frames": 13
+      }
+    },
+    {
+      "key": "prepare",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0.02,
+      "fx": {
+        "asset": "charge",
+        "anchor": "weapon",
+        "trim": 0,
+        "speed": 1,
+        "yaw": 0,
+        "scale": 0.4707,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.1133,
+      "params": {
+        "trigger": "start"
+      }
+    },
+    {
+      "key": "release",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0.13333333333333333,
+      "fx": {
+        "asset": "charge",
+        "anchor": "weapon",
+        "trim": 0,
+        "speed": 1,
+        "yaw": 0,
+        "scale": 0.546,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.116667,
+      "params": {
+        "trigger": "release"
+      }
+    },
+    {
+      "key": "contact",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0,
+      "on": {
+        "event": "hit"
+      },
+      "fx": {
+        "asset": "accent/shadow",
+        "anchor": "target",
+        "trim": 0,
+        "speed": 2.6538,
+        "yaw": 0,
+        "scale": 1.0046,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.26,
+      "params": {
+        "trigger": "hit"
+      }
+    }
+  ],
+  "look": {
+    "release": "hallow",
+    "impact": "spark",
+    "color": 8741051
+  },
+  "source": {
+    "family": "hand",
+    "key": "shard",
+    "placement": "target"
+  },
   "primaryHitOnly": true
 }

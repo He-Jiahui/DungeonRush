@@ -1,102 +1,7 @@
 {
-  "version": 1,
+  "version": 2,
   "id": "mask.rm.spore",
-  "windup": 0,
-  "recovery": 0.23333333333333334,
-  "motion": {
-    "clip": "shoujia_martial",
-    "contact": 0.10409090909090908,
-    "windup": 0,
-    "recover": 14,
-    "link": 4,
-    "dodge": 4,
-    "buffer": 10
-  },
-  "visual": {
-    "release": "slash_arc",
-    "impact": "spark",
-    "color": 8699218
-  },
-  "source": {
-    "family": "shots",
-    "key": "spore",
-    "placement": "ground"
-  },
-  "events": [
-    {
-      "key": "release-1",
-      "phase": "release",
-      "at": 0,
-      "effect": {
-        "type": "damage",
-        "shape": {
-          "kind": "circle",
-          "radius": 6,
-          "at": "target"
-        },
-        "amount": {
-          "power": 0.5
-        },
-        "onHit": [
-          {
-            "type": "interrupt",
-            "shape": {
-              "kind": "target"
-            },
-            "lockout": 3
-          },
-          {
-            "type": "status",
-            "status": "st.mask.slow",
-            "shape": {
-              "kind": "target"
-            }
-          }
-        ]
-      }
-    }
-  ],
-  "clips": [
-    {
-      "key": "release",
-      "kind": "fx",
-      "asset": "charge",
-      "trigger": "release",
-      "anchor": "caster",
-      "at": 0,
-      "duration": 0.17,
-      "trim": 0,
-      "speed": 1,
-      "yaw": 0,
-      "scale": 0.65,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    },
-    {
-      "key": "contact",
-      "kind": "fx",
-      "asset": "accent/nature",
-      "trigger": "hit",
-      "anchor": "target",
-      "at": 0,
-      "duration": 0.27,
-      "trim": 0,
-      "speed": 2.7407,
-      "yaw": 0,
-      "scale": 1.2837,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    }
-  ],
-  "rules": {
+  "defaults": {
     "name": "Sporeburst",
     "description": "Burst spores around an enemy to interrupt and slow the pack. Restores 10 Resin.",
     "school": "nature",
@@ -113,8 +18,206 @@
     "tags": [
       "heavy",
       "interrupt"
-    ]
+    ],
+    "targeting": "enemy",
+    "range": 20
   },
-  "targeting": "enemy",
-  "range": 20
+  "length": 0.23333333333333334,
+  "sections": [
+    {
+      "id": "windup",
+      "name": "起手",
+      "start": 0,
+      "tag": "windup",
+      "timeScale": "haste"
+    },
+    {
+      "id": "recovery",
+      "name": "收招",
+      "start": 0,
+      "tag": "recovery",
+      "timeScale": "weapon",
+      "seconds": 0.23333333333333334
+    }
+  ],
+  "slots": [
+    {
+      "id": "$weapon",
+      "name": "全身",
+      "slot": "full",
+      "segments": [
+        {
+          "key": "$prepare",
+          "asset": "shoujia_martial",
+          "at": 0,
+          "duration": 0,
+          "from": 0,
+          "to": 0.10409090909090908
+        },
+        {
+          "key": "$recover",
+          "asset": "shoujia_martial",
+          "at": 0,
+          "duration": 0.23333333333333334,
+          "from": 0.10409090909090908,
+          "to": 1
+        }
+      ]
+    }
+  ],
+  "tracks": [
+    {
+      "id": "$control",
+      "name": "释放与时序"
+    },
+    {
+      "id": "battle",
+      "name": "战斗效果"
+    },
+    {
+      "id": "fx",
+      "name": "特效"
+    }
+  ],
+  "notifies": [
+    {
+      "key": "$commit",
+      "track": "$control",
+      "class": "Commit",
+      "at": 0,
+      "section": "windup"
+    },
+    {
+      "key": "$release",
+      "track": "battle",
+      "class": "Effects",
+      "at": 0,
+      "section": "windup",
+      "payload": [
+        {
+          "key": "release-1",
+          "effect": {
+            "type": "damage",
+            "shape": {
+              "kind": "circle",
+              "radius": 6,
+              "at": "target"
+            },
+            "amount": {
+              "power": 0.5
+            },
+            "onHit": [
+              {
+                "type": "interrupt",
+                "shape": {
+                  "kind": "target"
+                },
+                "lockout": 3
+              },
+              {
+                "type": "status",
+                "status": "st.mask.slow",
+                "shape": {
+                  "kind": "target"
+                }
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "key": "$CancelWindow",
+      "class": "CancelWindow",
+      "at": 0.06666666666666667,
+      "duration": 0.16666666666666669,
+      "track": "$control",
+      "params": {
+        "by": "link",
+        "frames": 4
+      }
+    },
+    {
+      "key": "$CancelWindow_",
+      "class": "CancelWindow",
+      "at": 0.06666666666666667,
+      "duration": 0.16666666666666669,
+      "track": "$control",
+      "params": {
+        "by": "dodge",
+        "frames": 4
+      }
+    },
+    {
+      "key": "$InputBuffer",
+      "class": "InputBuffer",
+      "at": 0.06666666666666668,
+      "duration": 0.16666666666666666,
+      "track": "$control",
+      "params": {
+        "frames": 10
+      }
+    },
+    {
+      "key": "release",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0,
+      "fx": {
+        "asset": "charge",
+        "anchor": "caster",
+        "trim": 0,
+        "speed": 1,
+        "yaw": 0,
+        "scale": 0.65,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.17,
+      "params": {
+        "trigger": "release"
+      }
+    },
+    {
+      "key": "contact",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0,
+      "on": {
+        "event": "hit"
+      },
+      "fx": {
+        "asset": "accent/nature",
+        "anchor": "target",
+        "trim": 0,
+        "speed": 2.7407,
+        "yaw": 0,
+        "scale": 1.2837,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.27,
+      "params": {
+        "trigger": "hit"
+      }
+    }
+  ],
+  "look": {
+    "release": "slash_arc",
+    "impact": "spark",
+    "color": 8699218
+  },
+  "source": {
+    "family": "shots",
+    "key": "spore",
+    "placement": "ground"
+  }
 }

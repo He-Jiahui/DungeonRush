@@ -1,130 +1,225 @@
 {
-  "version": 1,
+  "version": 2,
   "id": "e.outrider.doubledpass",
-  "windup": 1.2,
-  "recovery": 0.65,
-  "visual": {
-    "release": "slam",
-    "color": 12416839
-  },
-  "source": null,
-  "events": [
-    {
-      "key": "release-1",
-      "phase": "release",
-      "at": 0,
-      "effect": {
-        "type": "damage",
-        "shape": {
-          "kind": "line",
-          "length": 12,
-          "width": 3
-        },
-        "amount": {
-          "power": 2.45
-        },
-        "school": "physical",
-        "canCrit": false
-      }
-    },
-    {
-      "key": "release-2",
-      "phase": "release",
-      "at": 0,
-      "effect": {
-        "type": "dash",
-        "direction": "aim",
-        "distance": 12,
-        "duration": 0.45,
-        "through": true
-      }
-    }
-  ],
-  "clips": [
-    {
-      "key": "prepare",
-      "kind": "fx",
-      "asset": "charge",
-      "trigger": "start",
-      "anchor": "weapon",
-      "at": 0,
-      "duration": 1.2,
-      "trim": 0,
-      "speed": 1,
-      "yaw": 0,
-      "scale": 0.625,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    },
-    {
-      "key": "swing",
-      "kind": "fx",
-      "asset": "slash",
-      "trigger": "release",
-      "anchor": "weapon",
-      "at": 0,
-      "duration": 0.42,
-      "trim": 0,
-      "speed": 1,
-      "yaw": 0,
-      "scale": 1.16,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    },
-    {
-      "key": "contact",
-      "kind": "fx",
-      "asset": "accent/physical",
-      "trigger": "hit",
-      "anchor": "target",
-      "at": 0,
-      "duration": 0.41,
-      "trim": 0,
-      "speed": 1,
-      "yaw": 0,
-      "scale": 1.346,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    }
-  ],
-  "rules": {
+  "defaults": {
     "name": "Doubled Pass",
     "description": "Charges down the marked lane.",
     "pattern": "MP-021",
     "feel": "medium",
     "cooldown": 2.8,
-    "telegraph": "auto",
-    "tracking": false,
-    "interruptible": false,
-    "moveMult": 0,
     "tags": [
       "melee"
+    ],
+    "targeting": "direction",
+    "range": 12,
+    "flows": [
+      {
+        "owner": "mob.steppe.cindershod.outrider",
+        "name": "折返冲锋 · 衔接",
+        "trigger": "attack",
+        "steps": [
+          "e.outrider.doubledpass",
+          "e.road.haftjab"
+        ],
+        "window": 4
+      }
     ]
   },
-  "targeting": "direction",
-  "range": 12,
-  "flows": [
+  "length": 1.85,
+  "sections": [
     {
-      "owner": "mob.steppe.cindershod.outrider",
-      "name": "折返冲锋 · 衔接",
-      "trigger": "attack",
-      "steps": [
-        "e.outrider.doubledpass",
-        "e.road.haftjab"
-      ],
-      "window": 4
+      "id": "windup",
+      "name": "起手",
+      "start": 0,
+      "tag": "windup",
+      "timeScale": "haste"
+    },
+    {
+      "id": "recovery",
+      "name": "收招",
+      "start": 1.2,
+      "tag": "recovery",
+      "timeScale": "fixed",
+      "seconds": 0.65
     }
-  ]
+  ],
+  "slots": [],
+  "tracks": [
+    {
+      "id": "$control",
+      "name": "释放与时序"
+    },
+    {
+      "id": "battle",
+      "name": "战斗效果"
+    },
+    {
+      "id": "fx",
+      "name": "特效"
+    }
+  ],
+  "notifies": [
+    {
+      "key": "$MoveScale",
+      "class": "MoveScale",
+      "at": 0,
+      "duration": 1.2,
+      "track": "$control",
+      "params": {
+        "scale": 0
+      }
+    },
+    {
+      "key": "$Tracking",
+      "class": "Tracking",
+      "at": 0,
+      "duration": 1.2,
+      "track": "$control",
+      "params": {
+        "enabled": false,
+        "lock": 0.2
+      }
+    },
+    {
+      "key": "$Interruptible",
+      "class": "Interruptible",
+      "at": 0,
+      "duration": 1.2,
+      "track": "$control",
+      "params": {
+        "enabled": false
+      }
+    },
+    {
+      "key": "$Telegraph",
+      "class": "Telegraph",
+      "at": 0,
+      "duration": 1.2,
+      "track": "$control",
+      "section": "windup",
+      "telegraph": "auto"
+    },
+    {
+      "key": "$commit",
+      "track": "$control",
+      "class": "Commit",
+      "at": 1.2,
+      "section": "windup"
+    },
+    {
+      "key": "$release",
+      "track": "battle",
+      "class": "Effects",
+      "at": 1.2,
+      "section": "windup",
+      "payload": [
+        {
+          "key": "release-1",
+          "effect": {
+            "type": "damage",
+            "shape": {
+              "kind": "line",
+              "length": 12,
+              "width": 3
+            },
+            "amount": {
+              "power": 2.45
+            },
+            "school": "physical",
+            "canCrit": false
+          }
+        },
+        {
+          "key": "release-2",
+          "effect": {
+            "type": "dash",
+            "direction": "aim",
+            "distance": 12,
+            "duration": 0.45,
+            "through": true
+          }
+        }
+      ]
+    },
+    {
+      "key": "prepare",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0,
+      "fx": {
+        "asset": "charge",
+        "anchor": "weapon",
+        "trim": 0,
+        "speed": 1,
+        "yaw": 0,
+        "scale": 0.625,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 1.2,
+      "params": {
+        "trigger": "start"
+      }
+    },
+    {
+      "key": "swing",
+      "class": "Fx",
+      "track": "fx",
+      "at": 1.2,
+      "fx": {
+        "asset": "slash",
+        "anchor": "weapon",
+        "trim": 0,
+        "speed": 1,
+        "yaw": 0,
+        "scale": 1.16,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.42,
+      "params": {
+        "trigger": "release"
+      }
+    },
+    {
+      "key": "contact",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0,
+      "on": {
+        "event": "hit"
+      },
+      "fx": {
+        "asset": "accent/physical",
+        "anchor": "target",
+        "trim": 0,
+        "speed": 1,
+        "yaw": 0,
+        "scale": 1.346,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.41,
+      "params": {
+        "trigger": "hit"
+      }
+    }
+  ],
+  "look": {
+    "release": "slam",
+    "color": 12416839
+  },
+  "source": null
 }

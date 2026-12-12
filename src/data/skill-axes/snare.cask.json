@@ -1,172 +1,7 @@
 {
-  "version": 1,
+  "version": 2,
   "id": "snare.cask",
-  "windup": 0.31666666666666665,
-  "recovery": 0.31666666666666665,
-  "motion": {
-    "clip": "toss",
-    "contact": 0.56,
-    "windup": 19,
-    "recover": 19,
-    "link": 10,
-    "dodge": 2,
-    "buffer": 16
-  },
-  "visual": {
-    "cast": "bow_draw",
-    "release": "trap_toss",
-    "impact": "fire",
-    "anim": "cast_fwd",
-    "color": 16751162
-  },
-  "source": {
-    "family": "linear",
-    "key": "meteor",
-    "placement": "ground"
-  },
-  "events": [
-    {
-      "key": "release-1",
-      "phase": "release",
-      "at": 0,
-      "effect": {
-        "type": "zone",
-        "at": "aim",
-        "shape": {
-          "kind": "circle",
-          "radius": 4
-        },
-        "delay": 0.6,
-        "duration": 20,
-        "trap": true,
-        "visual": "snare_cask",
-        "onTick": [
-          {
-            "type": "detonate",
-            "shape": {
-              "kind": "target"
-            },
-            "primers": [
-              "mark"
-            ],
-            "bonus": [
-              {
-                "type": "damage",
-                "shape": {
-                  "kind": "target"
-                },
-                "amount": {
-                  "power": 0.9
-                },
-                "school": "fire",
-                "stagger": 15,
-                "feel": "large"
-              }
-            ]
-          },
-          {
-            "type": "damage",
-            "shape": {
-              "kind": "target"
-            },
-            "amount": {
-              "power": 1.3
-            },
-            "school": "fire",
-            "stagger": 30,
-            "knockback": 1.5,
-            "feel": "large"
-          },
-          {
-            "type": "status",
-            "shape": {
-              "kind": "target"
-            },
-            "status": "st.ignited"
-          }
-        ]
-      }
-    }
-  ],
-  "clips": [
-    {
-      "key": "prepare",
-      "kind": "fx",
-      "asset": "ring",
-      "trigger": "start",
-      "anchor": "ground",
-      "at": 0,
-      "duration": 0.31666666666666665,
-      "trim": 0,
-      "speed": 1,
-      "yaw": 0,
-      "scale": 0.733,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    },
-    {
-      "key": "release",
-      "kind": "fx",
-      "asset": "ring",
-      "trigger": "release",
-      "anchor": "ground",
-      "at": 0,
-      "duration": 0.31666666666666665,
-      "trim": 0,
-      "speed": 1,
-      "yaw": 0,
-      "scale": 0.95,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    },
-    {
-      "key": "contact",
-      "kind": "fx",
-      "asset": "accent/fire",
-      "trigger": "hit",
-      "anchor": "target",
-      "at": 0,
-      "duration": 0.714,
-      "trim": 0,
-      "speed": 1,
-      "yaw": 0,
-      "scale": 1.167,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    },
-    {
-      "key": "afterglow",
-      "kind": "fx",
-      "asset": "ring",
-      "trigger": "hit",
-      "anchor": "target",
-      "at": 0.1,
-      "duration": 0.3,
-      "trim": 0,
-      "speed": 1,
-      "yaw": 0,
-      "scale": 1.517,
-      "offset": [
-        0,
-        -0.5,
-        0
-      ],
-      "blend": 0
-    }
-  ],
-  "rules": {
+  "defaults": {
     "name": "Blastcask Snare",
     "icon": "🛢️",
     "school": "fire",
@@ -177,11 +12,6 @@
     "description": "Roll a powder cask up to 24 m. It arms after 0.6 s and waits up to 20 s; the first enemy to step within 4 m sets it off: Marked enemies inside are detonated for 90% power, then everything inside takes 130% power, is knocked back and Ignited (primed). Costs 30 Tension.",
     "cooldown": 14,
     "cost": 30,
-    "telegraph": {
-      "kind": "circle",
-      "radius": 4,
-      "at": "aim"
-    },
     "feel": "large",
     "tags": [
       "trap",
@@ -190,20 +20,314 @@
       "detonator",
       "primer",
       "ranged"
+    ],
+    "targeting": "ground",
+    "range": 24,
+    "flows": [
+      {
+        "owner": "snarewright.gripline",
+        "name": "爆桶陷阱 · 进攻",
+        "trigger": "attack",
+        "steps": [
+          "snare.cask",
+          "snare.longdraw"
+        ],
+        "window": 4
+      }
     ]
   },
-  "targeting": "ground",
-  "range": 24,
-  "flows": [
+  "length": 0.6333333333333333,
+  "sections": [
     {
-      "owner": "snarewright.gripline",
-      "name": "爆桶陷阱 · 进攻",
-      "trigger": "attack",
-      "steps": [
-        "snare.cask",
-        "snare.longdraw"
-      ],
-      "window": 4
+      "id": "windup",
+      "name": "起手",
+      "start": 0,
+      "tag": "windup",
+      "timeScale": "haste"
+    },
+    {
+      "id": "recovery",
+      "name": "收招",
+      "start": 0.31666666666666665,
+      "tag": "recovery",
+      "timeScale": "weapon",
+      "seconds": 0.31666666666666665
     }
-  ]
+  ],
+  "slots": [
+    {
+      "id": "$weapon",
+      "name": "全身",
+      "slot": "full",
+      "segments": [
+        {
+          "key": "$prepare",
+          "asset": "toss",
+          "at": 0,
+          "duration": 0.31666666666666665,
+          "from": 0,
+          "to": 0.56
+        },
+        {
+          "key": "$recover",
+          "asset": "toss",
+          "at": 0.31666666666666665,
+          "duration": 0.31666666666666665,
+          "from": 0.56,
+          "to": 1
+        }
+      ]
+    }
+  ],
+  "tracks": [
+    {
+      "id": "$control",
+      "name": "释放与时序"
+    },
+    {
+      "id": "battle",
+      "name": "战斗效果"
+    },
+    {
+      "id": "fx",
+      "name": "特效"
+    }
+  ],
+  "notifies": [
+    {
+      "key": "$Telegraph",
+      "class": "Telegraph",
+      "at": 0,
+      "duration": 0.31666666666666665,
+      "track": "$control",
+      "section": "windup",
+      "telegraph": {
+        "kind": "circle",
+        "radius": 4,
+        "at": "aim"
+      }
+    },
+    {
+      "key": "$commit",
+      "track": "$control",
+      "class": "Commit",
+      "at": 0.31666666666666665,
+      "section": "windup"
+    },
+    {
+      "key": "$release",
+      "track": "battle",
+      "class": "Effects",
+      "at": 0.31666666666666665,
+      "section": "windup",
+      "payload": [
+        {
+          "key": "release-1",
+          "effect": {
+            "type": "zone",
+            "at": "aim",
+            "shape": {
+              "kind": "circle",
+              "radius": 4
+            },
+            "delay": 0.6,
+            "duration": 20,
+            "trap": true,
+            "visual": "snare_cask",
+            "onTick": [
+              {
+                "type": "detonate",
+                "shape": {
+                  "kind": "target"
+                },
+                "primers": [
+                  "mark"
+                ],
+                "bonus": [
+                  {
+                    "type": "damage",
+                    "shape": {
+                      "kind": "target"
+                    },
+                    "amount": {
+                      "power": 0.9
+                    },
+                    "school": "fire",
+                    "stagger": 15,
+                    "feel": "large"
+                  }
+                ]
+              },
+              {
+                "type": "damage",
+                "shape": {
+                  "kind": "target"
+                },
+                "amount": {
+                  "power": 1.3
+                },
+                "school": "fire",
+                "stagger": 30,
+                "knockback": 1.5,
+                "feel": "large"
+              },
+              {
+                "type": "status",
+                "shape": {
+                  "kind": "target"
+                },
+                "status": "st.ignited"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "key": "$CancelWindow",
+      "class": "CancelWindow",
+      "at": 0.4833333333333333,
+      "duration": 0.15000000000000002,
+      "track": "$control",
+      "params": {
+        "by": "link",
+        "frames": 10
+      }
+    },
+    {
+      "key": "$CancelWindow_",
+      "class": "CancelWindow",
+      "at": 0.35,
+      "duration": 0.2833333333333333,
+      "track": "$control",
+      "params": {
+        "by": "dodge",
+        "frames": 2
+      }
+    },
+    {
+      "key": "$InputBuffer",
+      "class": "InputBuffer",
+      "at": 0.36666666666666664,
+      "duration": 0.26666666666666666,
+      "track": "$control",
+      "params": {
+        "frames": 16
+      }
+    },
+    {
+      "key": "prepare",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0,
+      "fx": {
+        "asset": "ring",
+        "anchor": "ground",
+        "trim": 0,
+        "speed": 1,
+        "yaw": 0,
+        "scale": 0.733,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.31666666666666665,
+      "params": {
+        "trigger": "start"
+      }
+    },
+    {
+      "key": "release",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0.31666666666666665,
+      "fx": {
+        "asset": "ring",
+        "anchor": "ground",
+        "trim": 0,
+        "speed": 1,
+        "yaw": 0,
+        "scale": 0.95,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.31666666666666665,
+      "params": {
+        "trigger": "release"
+      }
+    },
+    {
+      "key": "contact",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0,
+      "on": {
+        "event": "hit"
+      },
+      "fx": {
+        "asset": "accent/fire",
+        "anchor": "target",
+        "trim": 0,
+        "speed": 1,
+        "yaw": 0,
+        "scale": 1.167,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.714,
+      "params": {
+        "trigger": "hit"
+      }
+    },
+    {
+      "key": "afterglow",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0.1,
+      "on": {
+        "event": "hit"
+      },
+      "fx": {
+        "asset": "ring",
+        "anchor": "target",
+        "trim": 0,
+        "speed": 1,
+        "yaw": 0,
+        "scale": 1.517,
+        "offset": [
+          0,
+          -0.5,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.3,
+      "params": {
+        "trigger": "hit"
+      }
+    }
+  ],
+  "look": {
+    "cast": "bow_draw",
+    "release": "trap_toss",
+    "impact": "fire",
+    "anim": "cast_fwd",
+    "color": 16751162
+  },
+  "source": {
+    "family": "linear",
+    "key": "meteor",
+    "placement": "ground"
+  }
 }

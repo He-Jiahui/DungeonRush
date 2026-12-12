@@ -1,93 +1,7 @@
 {
-  "version": 1,
+  "version": 2,
   "id": "boss.bellwarden.toll",
-  "windup": 0.9,
-  "recovery": 0.8,
-  "visual": {
-    "cast": "ground_rune",
-    "release": "shockwave",
-    "anim": "slam",
-    "color": 8384736
-  },
-  "source": null,
-  "events": [
-    {
-      "key": "release-1",
-      "phase": "release",
-      "at": 0,
-      "effect": {
-        "type": "hazardPattern",
-        "pattern": {
-          "kind": "alternatingRings",
-          "hazard": "boss.bellwarden.toll.ring",
-          "bands": 6,
-          "counter": "tolls",
-          "repeatFromPhase": 2
-        }
-      }
-    }
-  ],
-  "clips": [
-    {
-      "key": "prepare",
-      "kind": "fx",
-      "asset": "charge",
-      "trigger": "start",
-      "anchor": "weapon",
-      "at": 0,
-      "duration": 0.9,
-      "trim": 0,
-      "speed": 1,
-      "yaw": 0,
-      "scale": 0.602,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    },
-    {
-      "key": "release",
-      "kind": "fx",
-      "asset": "charge",
-      "trigger": "release",
-      "anchor": "caster",
-      "at": 0,
-      "duration": 0.38,
-      "trim": 0,
-      "speed": 1,
-      "yaw": 0,
-      "scale": 0.65,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    },
-    {
-      "key": "settle",
-      "kind": "fx",
-      "asset": "accent/arcane",
-      "trigger": "release",
-      "anchor": "caster",
-      "at": 0.06,
-      "duration": 0.58,
-      "trim": 0,
-      "speed": 1,
-      "yaw": 0,
-      "scale": 0.969,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    }
-  ],
-  "rules": {
-    "telegraph": "none",
+  "defaults": {
     "name": "Tolling Rings",
     "description": "The toll rolls outward in 3 m rings with silent rings between them: 120 arcane in each rung ring after 1.4 s. Once cracked, a second toll rings the silent rings as the first fades: step through into the ring that just rang.",
     "icon": "◎",
@@ -98,22 +12,174 @@
     ],
     "feel": "medium",
     "sfx": "boss_ripple",
-    "cooldown": 13
+    "cooldown": 13,
+    "targeting": "none",
+    "range": 40,
+    "flows": [
+      {
+        "owner": "boss.bellwarden",
+        "name": "阶段 2 · 震鸣环",
+        "trigger": "attack",
+        "steps": [
+          "boss.bellwarden.toll",
+          "boss.bellwarden.knell",
+          "mech.005"
+        ],
+        "window": 7,
+        "phase": 2
+      }
+    ]
   },
-  "targeting": "none",
-  "range": 40,
-  "flows": [
+  "length": 1.7000000000000002,
+  "sections": [
     {
-      "owner": "boss.bellwarden",
-      "name": "阶段 2 · 震鸣环",
-      "trigger": "attack",
-      "steps": [
-        "boss.bellwarden.toll",
-        "boss.bellwarden.knell",
-        "mech.005"
-      ],
-      "window": 7,
-      "phase": 2
+      "id": "windup",
+      "name": "起手",
+      "start": 0,
+      "tag": "windup",
+      "timeScale": "haste"
+    },
+    {
+      "id": "recovery",
+      "name": "收招",
+      "start": 0.9,
+      "tag": "recovery",
+      "timeScale": "fixed",
+      "seconds": 0.8
     }
-  ]
+  ],
+  "slots": [],
+  "tracks": [
+    {
+      "id": "$control",
+      "name": "释放与时序"
+    },
+    {
+      "id": "battle",
+      "name": "战斗效果"
+    },
+    {
+      "id": "fx",
+      "name": "特效"
+    }
+  ],
+  "notifies": [
+    {
+      "key": "$Telegraph",
+      "class": "Telegraph",
+      "at": 0,
+      "duration": 0.9,
+      "track": "$control",
+      "section": "windup",
+      "telegraph": "none"
+    },
+    {
+      "key": "$commit",
+      "track": "$control",
+      "class": "Commit",
+      "at": 0.9,
+      "section": "windup"
+    },
+    {
+      "key": "$release",
+      "track": "battle",
+      "class": "Effects",
+      "at": 0.9,
+      "section": "windup",
+      "payload": [
+        {
+          "key": "release-1",
+          "effect": {
+            "type": "hazardPattern",
+            "pattern": {
+              "kind": "alternatingRings",
+              "hazard": "boss.bellwarden.toll.ring",
+              "bands": 6,
+              "counter": "tolls",
+              "repeatFromPhase": 2
+            }
+          }
+        }
+      ]
+    },
+    {
+      "key": "prepare",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0,
+      "fx": {
+        "asset": "charge",
+        "anchor": "weapon",
+        "trim": 0,
+        "speed": 1,
+        "yaw": 0,
+        "scale": 0.602,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.9,
+      "params": {
+        "trigger": "start"
+      }
+    },
+    {
+      "key": "release",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0.9,
+      "fx": {
+        "asset": "charge",
+        "anchor": "caster",
+        "trim": 0,
+        "speed": 1,
+        "yaw": 0,
+        "scale": 0.65,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.38,
+      "params": {
+        "trigger": "release"
+      }
+    },
+    {
+      "key": "settle",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0.96,
+      "fx": {
+        "asset": "accent/arcane",
+        "anchor": "caster",
+        "trim": 0,
+        "speed": 1,
+        "yaw": 0,
+        "scale": 0.969,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.58,
+      "params": {
+        "trigger": "release"
+      }
+    }
+  ],
+  "look": {
+    "cast": "ground_rune",
+    "release": "shockwave",
+    "anim": "slam",
+    "color": 8384736
+  },
+  "source": null
 }

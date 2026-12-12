@@ -1,103 +1,7 @@
 {
-  "version": 1,
+  "version": 2,
   "id": "mage.hf.quill1",
-  "windup": 0.16666666666666666,
-  "recovery": 0.31666666666666665,
-  "motion": {
-    "clip": "shan_l1",
-    "contact": 0.2885057471264368,
-    "windup": 10,
-    "recover": 19,
-    "link": 6,
-    "dodge": 2,
-    "buffer": 13
-  },
-  "visual": {
-    "release": "bolt_cast",
-    "impact": "spark",
-    "color": 5881577
-  },
-  "source": {
-    "family": "hand",
-    "key": "frost",
-    "placement": "target"
-  },
-  "events": [
-    {
-      "key": "release-1",
-      "phase": "release",
-      "at": 0,
-      "effect": {
-        "type": "damage",
-        "shape": {
-          "kind": "target"
-        },
-        "amount": {
-          "power": 0.22
-        }
-      }
-    }
-  ],
-  "clips": [
-    {
-      "key": "prepare",
-      "kind": "fx",
-      "asset": "charge",
-      "trigger": "start",
-      "anchor": "weapon",
-      "at": 0.0117,
-      "duration": 0.155,
-      "trim": 0,
-      "speed": 1,
-      "yaw": 0,
-      "scale": 0.3692,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    },
-    {
-      "key": "release",
-      "kind": "fx",
-      "asset": "charge",
-      "trigger": "release",
-      "anchor": "weapon",
-      "at": 0,
-      "duration": 0.083333,
-      "trim": 0,
-      "speed": 1,
-      "yaw": 0,
-      "scale": 0.546,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    },
-    {
-      "key": "contact",
-      "kind": "fx",
-      "asset": "accent/frost",
-      "trigger": "hit",
-      "anchor": "target",
-      "at": 0,
-      "duration": 0.18,
-      "trim": 0,
-      "speed": 3.5,
-      "yaw": 0,
-      "scale": 0.5967,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    }
-  ],
-  "rules": {
+  "defaults": {
     "name": "Rime Quill",
     "description": "Send a frozen quill into the target. Restores 3 Ink.",
     "school": "frost",
@@ -113,35 +17,268 @@
       "basic",
       "ranged"
     ],
-    "comboNext": "mage.hf.quill2"
+    "targeting": "enemy",
+    "range": 24,
+    "flows": [
+      {
+        "owner": "mage.hoarfrost",
+        "name": "霜印 · 冰牢 · 碎霜",
+        "trigger": "attack",
+        "steps": [
+          "mage.hf.quill1",
+          "mage.hf.quill2",
+          "mage.hf.quill3",
+          "mage.hf.freeze",
+          "mage.hf.break"
+        ],
+        "window": 4
+      },
+      {
+        "owner": "mage.hoarfrost",
+        "name": "普攻连段",
+        "trigger": "attack",
+        "steps": [
+          "mage.hf.quill1",
+          "mage.hf.quill2",
+          "mage.hf.quill3"
+        ],
+        "window": 4
+      },
+      {
+        "id": "$repeat",
+        "owner": "mage.hf.quill1",
+        "name": "连续输入",
+        "trigger": "attack",
+        "steps": [
+          "mage.hf.quill1",
+          "mage.hf.quill2"
+        ],
+        "window": 1,
+        "edges": [
+          {
+            "from": "mage.hf.quill1",
+            "to": "mage.hf.quill2",
+            "priority": 0,
+            "input": "repeat",
+            "start": 0,
+            "end": 1,
+            "minResource": 0
+          }
+        ]
+      }
+    ]
   },
-  "targeting": "enemy",
-  "range": 24,
-  "flows": [
+  "length": 0.4833333333333333,
+  "sections": [
     {
-      "owner": "mage.hoarfrost",
-      "name": "霜印 · 冰牢 · 碎霜",
-      "trigger": "attack",
-      "steps": [
-        "mage.hf.quill1",
-        "mage.hf.quill2",
-        "mage.hf.quill3",
-        "mage.hf.freeze",
-        "mage.hf.break"
-      ],
-      "window": 4
+      "id": "windup",
+      "name": "起手",
+      "start": 0,
+      "tag": "windup",
+      "timeScale": "haste"
     },
     {
-      "owner": "mage.hoarfrost",
-      "name": "普攻连段",
-      "trigger": "attack",
-      "steps": [
-        "mage.hf.quill1",
-        "mage.hf.quill2",
-        "mage.hf.quill3"
-      ],
-      "window": 4
+      "id": "recovery",
+      "name": "收招",
+      "start": 0.16666666666666666,
+      "tag": "recovery",
+      "timeScale": "weapon",
+      "seconds": 0.31666666666666665
     }
   ],
+  "slots": [
+    {
+      "id": "$weapon",
+      "name": "全身",
+      "slot": "full",
+      "segments": [
+        {
+          "key": "$prepare",
+          "asset": "shan_l1",
+          "at": 0,
+          "duration": 0.16666666666666666,
+          "from": 0,
+          "to": 0.2885057471264368
+        },
+        {
+          "key": "$recover",
+          "asset": "shan_l1",
+          "at": 0.16666666666666666,
+          "duration": 0.31666666666666665,
+          "from": 0.2885057471264368,
+          "to": 1
+        }
+      ]
+    }
+  ],
+  "tracks": [
+    {
+      "id": "$control",
+      "name": "释放与时序"
+    },
+    {
+      "id": "battle",
+      "name": "战斗效果"
+    },
+    {
+      "id": "fx",
+      "name": "特效"
+    }
+  ],
+  "notifies": [
+    {
+      "key": "$Telegraph",
+      "class": "Telegraph",
+      "at": 0,
+      "duration": 0.16666666666666666,
+      "track": "$control",
+      "section": "windup"
+    },
+    {
+      "key": "$commit",
+      "track": "$control",
+      "class": "Commit",
+      "at": 0.16666666666666666,
+      "section": "windup"
+    },
+    {
+      "key": "$release",
+      "track": "battle",
+      "class": "Effects",
+      "at": 0.16666666666666666,
+      "section": "windup",
+      "payload": [
+        {
+          "key": "release-1",
+          "effect": {
+            "type": "damage",
+            "shape": {
+              "kind": "target"
+            },
+            "amount": {
+              "power": 0.22
+            }
+          }
+        }
+      ]
+    },
+    {
+      "key": "$CancelWindow",
+      "class": "CancelWindow",
+      "at": 0.26666666666666666,
+      "duration": 0.21666666666666662,
+      "track": "$control",
+      "params": {
+        "by": "link",
+        "frames": 6
+      }
+    },
+    {
+      "key": "$CancelWindow_",
+      "class": "CancelWindow",
+      "at": 0.19999999999999998,
+      "duration": 0.2833333333333333,
+      "track": "$control",
+      "params": {
+        "by": "dodge",
+        "frames": 2
+      }
+    },
+    {
+      "key": "$InputBuffer",
+      "class": "InputBuffer",
+      "at": 0.2666666666666666,
+      "duration": 0.21666666666666667,
+      "track": "$control",
+      "params": {
+        "frames": 13
+      }
+    },
+    {
+      "key": "prepare",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0.0117,
+      "fx": {
+        "asset": "charge",
+        "anchor": "weapon",
+        "trim": 0,
+        "speed": 1,
+        "yaw": 0,
+        "scale": 0.3692,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.155,
+      "params": {
+        "trigger": "start"
+      }
+    },
+    {
+      "key": "release",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0.16666666666666666,
+      "fx": {
+        "asset": "charge",
+        "anchor": "weapon",
+        "trim": 0,
+        "speed": 1,
+        "yaw": 0,
+        "scale": 0.546,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.083333,
+      "params": {
+        "trigger": "release"
+      }
+    },
+    {
+      "key": "contact",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0,
+      "on": {
+        "event": "hit"
+      },
+      "fx": {
+        "asset": "accent/frost",
+        "anchor": "target",
+        "trim": 0,
+        "speed": 3.5,
+        "yaw": 0,
+        "scale": 0.5967,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.18,
+      "params": {
+        "trigger": "hit"
+      }
+    }
+  ],
+  "look": {
+    "release": "bolt_cast",
+    "impact": "spark",
+    "color": 5881577
+  },
+  "source": {
+    "family": "hand",
+    "key": "frost",
+    "placement": "target"
+  },
   "primaryHitOnly": true
 }

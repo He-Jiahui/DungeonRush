@@ -1,18 +1,280 @@
 {
-  "version": 1,
+  "version": 2,
   "id": "priest.psalm1",
-  "windup": 0.15,
-  "recovery": 0.2833333333333333,
-  "motion": {
-    "clip": "shan_l1",
-    "contact": 0.2885057471264368,
-    "windup": 9,
-    "recover": 17,
-    "link": 6,
-    "dodge": 2,
-    "buffer": 13
+  "defaults": {
+    "name": "Psalm Spark",
+    "icon": "✴️",
+    "school": "holy",
+    "hudTags": [
+      "single_damage"
+    ],
+    "description": "Loose a spark of holy light for 15% power. Restores 2 Piety.",
+    "cooldown": 0,
+    "gain": 2,
+    "feel": "small",
+    "tags": [
+      "basic",
+      "ranged"
+    ],
+    "targeting": "direction",
+    "range": 22,
+    "flows": [
+      {
+        "owner": "priest.vigilkeeper",
+        "name": "普攻连段",
+        "trigger": "attack",
+        "steps": [
+          "priest.psalm1",
+          "priest.psalm2",
+          "priest.psalm3"
+        ],
+        "window": 4
+      },
+      {
+        "id": "$repeat",
+        "owner": "priest.psalm1",
+        "name": "连续输入",
+        "trigger": "attack",
+        "steps": [
+          "priest.psalm1",
+          "priest.psalm2"
+        ],
+        "window": 0.9,
+        "edges": [
+          {
+            "from": "priest.psalm1",
+            "to": "priest.psalm2",
+            "priority": 0,
+            "input": "repeat",
+            "start": 0,
+            "end": 0.9,
+            "minResource": 0
+          }
+        ]
+      }
+    ]
   },
-  "visual": {
+  "length": 0.43333333333333335,
+  "sections": [
+    {
+      "id": "windup",
+      "name": "起手",
+      "start": 0,
+      "tag": "windup",
+      "timeScale": "haste"
+    },
+    {
+      "id": "recovery",
+      "name": "收招",
+      "start": 0.15,
+      "tag": "recovery",
+      "timeScale": "weapon",
+      "seconds": 0.2833333333333333
+    }
+  ],
+  "slots": [
+    {
+      "id": "$weapon",
+      "name": "全身",
+      "slot": "full",
+      "segments": [
+        {
+          "key": "$prepare",
+          "asset": "shan_l1",
+          "at": 0,
+          "duration": 0.15,
+          "from": 0,
+          "to": 0.2885057471264368
+        },
+        {
+          "key": "$recover",
+          "asset": "shan_l1",
+          "at": 0.15,
+          "duration": 0.2833333333333333,
+          "from": 0.2885057471264368,
+          "to": 1
+        }
+      ]
+    }
+  ],
+  "tracks": [
+    {
+      "id": "$control",
+      "name": "释放与时序"
+    },
+    {
+      "id": "battle",
+      "name": "战斗效果"
+    },
+    {
+      "id": "fx",
+      "name": "特效"
+    }
+  ],
+  "notifies": [
+    {
+      "key": "$Telegraph",
+      "class": "Telegraph",
+      "at": 0,
+      "duration": 0.15,
+      "track": "$control",
+      "section": "windup"
+    },
+    {
+      "key": "$commit",
+      "track": "$control",
+      "class": "Commit",
+      "at": 0.15,
+      "section": "windup",
+      "params": {
+        "comboWindow": 0.9
+      }
+    },
+    {
+      "key": "$release",
+      "track": "battle",
+      "class": "Effects",
+      "at": 0.15,
+      "section": "windup",
+      "payload": [
+        {
+          "key": "release-1",
+          "effect": {
+            "type": "projectile",
+            "speed": 34,
+            "range": 22,
+            "radius": 0.35,
+            "visual": "holy_bolt",
+            "onHit": [
+              {
+                "type": "damage",
+                "shape": {
+                  "kind": "target"
+                },
+                "amount": {
+                  "power": 0.15
+                },
+                "school": "holy",
+                "stagger": 3,
+                "feel": "small"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "key": "$CancelWindow",
+      "class": "CancelWindow",
+      "at": 0.25,
+      "duration": 0.18333333333333335,
+      "track": "$control",
+      "params": {
+        "by": "link",
+        "frames": 6
+      }
+    },
+    {
+      "key": "$CancelWindow_",
+      "class": "CancelWindow",
+      "at": 0.18333333333333332,
+      "duration": 0.25,
+      "track": "$control",
+      "params": {
+        "by": "dodge",
+        "frames": 2
+      }
+    },
+    {
+      "key": "$InputBuffer",
+      "class": "InputBuffer",
+      "at": 0.21666666666666667,
+      "duration": 0.21666666666666667,
+      "track": "$control",
+      "params": {
+        "frames": 13
+      }
+    },
+    {
+      "key": "prepare",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0.0105,
+      "fx": {
+        "asset": "charge",
+        "anchor": "weapon",
+        "trim": 0,
+        "speed": 1,
+        "yaw": 0,
+        "scale": 0.3686,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.1395,
+      "params": {
+        "trigger": "start"
+      }
+    },
+    {
+      "key": "flight",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0,
+      "on": {
+        "event": "projectile"
+      },
+      "fx": {
+        "asset": "charge",
+        "anchor": "projectile",
+        "trim": 0,
+        "speed": 1,
+        "yaw": 0,
+        "scale": 0.484,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.6804,
+      "params": {
+        "trigger": "projectile"
+      }
+    },
+    {
+      "key": "contact",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0,
+      "on": {
+        "event": "hit"
+      },
+      "fx": {
+        "asset": "accent/holy",
+        "anchor": "target",
+        "trim": 0,
+        "speed": 3.5556,
+        "yaw": 0,
+        "scale": 0.7522,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.18,
+      "params": {
+        "trigger": "hit"
+      }
+    }
+  ],
+  "look": {
     "release": "bolt_cast",
     "impact": "holy",
     "anim": "cast_fwd",
@@ -23,125 +285,5 @@
     "key": "rend",
     "placement": "line"
   },
-  "events": [
-    {
-      "key": "release-1",
-      "phase": "release",
-      "at": 0,
-      "effect": {
-        "type": "projectile",
-        "speed": 34,
-        "range": 22,
-        "radius": 0.35,
-        "visual": "holy_bolt",
-        "onHit": [
-          {
-            "type": "damage",
-            "shape": {
-              "kind": "target"
-            },
-            "amount": {
-              "power": 0.15
-            },
-            "school": "holy",
-            "stagger": 3,
-            "feel": "small"
-          }
-        ]
-      }
-    }
-  ],
-  "clips": [
-    {
-      "key": "prepare",
-      "kind": "fx",
-      "asset": "charge",
-      "trigger": "start",
-      "anchor": "weapon",
-      "at": 0.0105,
-      "duration": 0.1395,
-      "trim": 0,
-      "speed": 1,
-      "yaw": 0,
-      "scale": 0.3686,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    },
-    {
-      "key": "flight",
-      "kind": "fx",
-      "asset": "charge",
-      "trigger": "projectile",
-      "anchor": "projectile",
-      "at": 0,
-      "duration": 0.6804,
-      "trim": 0,
-      "speed": 1,
-      "yaw": 0,
-      "scale": 0.484,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    },
-    {
-      "key": "contact",
-      "kind": "fx",
-      "asset": "accent/holy",
-      "trigger": "hit",
-      "anchor": "target",
-      "at": 0,
-      "duration": 0.18,
-      "trim": 0,
-      "speed": 3.5556,
-      "yaw": 0,
-      "scale": 0.7522,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    }
-  ],
-  "rules": {
-    "name": "Psalm Spark",
-    "icon": "✴️",
-    "school": "holy",
-    "hudTags": [
-      "single_damage"
-    ],
-    "description": "Loose a spark of holy light for 15% power. Restores 2 Piety.",
-    "cooldown": 0,
-    "gain": 2,
-    "comboWindow": 0.9,
-    "comboNext": "priest.psalm2",
-    "feel": "small",
-    "tags": [
-      "basic",
-      "ranged"
-    ]
-  },
-  "targeting": "direction",
-  "range": 22,
-  "flows": [
-    {
-      "owner": "priest.vigilkeeper",
-      "name": "普攻连段",
-      "trigger": "attack",
-      "steps": [
-        "priest.psalm1",
-        "priest.psalm2",
-        "priest.psalm3"
-      ],
-      "window": 4
-    }
-  ],
   "primaryHitOnly": true
 }

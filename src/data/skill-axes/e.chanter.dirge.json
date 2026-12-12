@@ -1,125 +1,222 @@
 {
-  "version": 1,
+  "version": 2,
   "id": "e.chanter.dirge",
-  "windup": 1,
-  "recovery": 0.6,
-  "channel": {
-    "duration": 3,
-    "interval": 0.5
-  },
-  "visual": {
-    "cast": "ground_rune",
-    "release": "nova",
-    "impact": "shadow",
-    "anim": "channel",
-    "color": 12120831
-  },
-  "source": null,
-  "events": [
-    {
-      "key": "pulse-1",
-      "phase": "pulse",
-      "at": 0,
-      "effect": {
-        "type": "damage",
-        "shape": {
-          "kind": "circle",
-          "radius": 22
-        },
-        "amount": {
-          "power": 0.9
-        },
-        "school": "shadow"
-      }
-    }
-  ],
-  "clips": [
-    {
-      "key": "prepare",
-      "kind": "fx",
-      "asset": "charge",
-      "trigger": "start",
-      "anchor": "weapon",
-      "at": 0,
-      "duration": 1,
-      "trim": 0,
-      "speed": 1,
-      "yaw": 0,
-      "scale": 0.609,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    },
-    {
-      "key": "pulse",
-      "kind": "fx",
-      "asset": "burst",
-      "trigger": "pulse",
-      "anchor": "target",
-      "at": 0,
-      "duration": 0.23,
-      "trim": 0,
-      "speed": 1,
-      "yaw": 0,
-      "scale": 0.52,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    },
-    {
-      "key": "contact",
-      "kind": "fx",
-      "asset": "accent/shadow",
-      "trigger": "hit",
-      "anchor": "target",
-      "at": 0,
-      "duration": 0.69,
-      "trim": 0,
-      "speed": 1,
-      "yaw": 0,
-      "scale": 1.102,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    }
-  ],
-  "rules": {
+  "defaults": {
     "name": "Drowning Dirge",
     "description": "An interruptible lament: every few heartbeats a pulse of cold dread washes over the whole party.",
     "school": "shadow",
     "cooldown": 14,
-    "interruptible": true,
-    "telegraph": "none",
     "tags": [
       "signature",
       "aoe",
       "channel"
     ],
     "sfx": "enemy_chant",
-    "pattern": "MP-006"
+    "pattern": "MP-006",
+    "targeting": "none",
+    "range": 22,
+    "flows": [
+      {
+        "owner": "mob.tide.chanter",
+        "name": "溺亡挽歌 · 衔接",
+        "trigger": "attack",
+        "steps": [
+          "e.chanter.dirge",
+          "e.chanter.veil",
+          "e.chanter.hex"
+        ],
+        "window": 7
+      }
+    ]
   },
-  "targeting": "none",
-  "range": 22,
-  "flows": [
+  "length": 4.6,
+  "sections": [
     {
-      "owner": "mob.tide.chanter",
-      "name": "溺亡挽歌 · 衔接",
-      "trigger": "attack",
-      "steps": [
-        "e.chanter.dirge",
-        "e.chanter.veil",
-        "e.chanter.hex"
-      ],
-      "window": 7
+      "id": "windup",
+      "name": "起手",
+      "start": 0,
+      "tag": "windup",
+      "timeScale": "haste"
+    },
+    {
+      "id": "channel",
+      "name": "引导",
+      "start": 1,
+      "tag": "channel",
+      "timeScale": "haste",
+      "seconds": 3
+    },
+    {
+      "id": "recovery",
+      "name": "收招",
+      "start": 4,
+      "tag": "recovery",
+      "timeScale": "fixed",
+      "seconds": 0.6
     }
-  ]
+  ],
+  "slots": [],
+  "tracks": [
+    {
+      "id": "$control",
+      "name": "释放与时序"
+    },
+    {
+      "id": "battle",
+      "name": "战斗效果"
+    },
+    {
+      "id": "fx",
+      "name": "特效"
+    }
+  ],
+  "notifies": [
+    {
+      "key": "$Interruptible",
+      "class": "Interruptible",
+      "at": 0,
+      "duration": 4,
+      "track": "$control",
+      "params": {
+        "enabled": true
+      }
+    },
+    {
+      "key": "$Telegraph",
+      "class": "Telegraph",
+      "at": 0,
+      "duration": 1,
+      "track": "$control",
+      "section": "windup",
+      "telegraph": "none"
+    },
+    {
+      "key": "$commit",
+      "track": "$control",
+      "class": "Commit",
+      "at": 1,
+      "section": "windup"
+    },
+    {
+      "key": "$release",
+      "track": "battle",
+      "class": "Effects",
+      "at": 1,
+      "section": "windup",
+      "payload": []
+    },
+    {
+      "key": "$pulse",
+      "track": "battle",
+      "class": "Pulse",
+      "at": 1,
+      "section": "channel",
+      "duration": 3,
+      "params": {
+        "interval": 0.5
+      },
+      "payload": [
+        {
+          "key": "pulse-1",
+          "effect": {
+            "type": "damage",
+            "shape": {
+              "kind": "circle",
+              "radius": 22
+            },
+            "amount": {
+              "power": 0.9
+            },
+            "school": "shadow"
+          }
+        }
+      ]
+    },
+    {
+      "key": "prepare",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0,
+      "fx": {
+        "asset": "charge",
+        "anchor": "weapon",
+        "trim": 0,
+        "speed": 1,
+        "yaw": 0,
+        "scale": 0.609,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 1,
+      "params": {
+        "trigger": "start"
+      }
+    },
+    {
+      "key": "pulse",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0,
+      "on": {
+        "event": "pulse"
+      },
+      "fx": {
+        "asset": "burst",
+        "anchor": "target",
+        "trim": 0,
+        "speed": 1,
+        "yaw": 0,
+        "scale": 0.52,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.23,
+      "params": {
+        "trigger": "pulse"
+      }
+    },
+    {
+      "key": "contact",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0,
+      "on": {
+        "event": "hit"
+      },
+      "fx": {
+        "asset": "accent/shadow",
+        "anchor": "target",
+        "trim": 0,
+        "speed": 1,
+        "yaw": 0,
+        "scale": 1.102,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.69,
+      "params": {
+        "trigger": "hit"
+      }
+    }
+  ],
+  "look": {
+    "cast": "ground_rune",
+    "release": "nova",
+    "impact": "shadow",
+    "anim": "channel",
+    "color": 12120831
+  },
+  "source": null
 }

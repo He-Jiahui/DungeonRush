@@ -1,106 +1,7 @@
 {
-  "version": 1,
+  "version": 2,
   "id": "tank.br.arc1",
-  "windup": 0.11666666666666667,
-  "recovery": 0.3333333333333333,
-  "motion": {
-    "clip": "jian_l1",
-    "contact": 0.20422535211267606,
-    "windup": 7,
-    "recover": 20,
-    "link": 8,
-    "dodge": 0,
-    "buffer": 16
-  },
-  "visual": {
-    "release": "slash_arc",
-    "impact": "spark",
-    "anim": "swing_r",
-    "color": 12416839
-  },
-  "source": {
-    "family": "avatar",
-    "key": "earth",
-    "placement": "line"
-  },
-  "events": [
-    {
-      "key": "release-1",
-      "phase": "release",
-      "at": 0,
-      "effect": {
-        "type": "damage",
-        "shape": {
-          "kind": "cone",
-          "range": 3.4,
-          "arcDeg": 110
-        },
-        "amount": {
-          "power": 0.22
-        }
-      }
-    }
-  ],
-  "clips": [
-    {
-      "key": "prepare",
-      "kind": "fx",
-      "asset": "charge",
-      "trigger": "start",
-      "anchor": "weapon",
-      "at": 0.0082,
-      "duration": 0.1085,
-      "trim": 0,
-      "speed": 1,
-      "yaw": 0,
-      "scale": 0.3665,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    },
-    {
-      "key": "swing",
-      "kind": "fx",
-      "asset": "slash",
-      "trigger": "release",
-      "anchor": "weapon",
-      "at": 0,
-      "duration": 0.1,
-      "trim": 0.066,
-      "speed": 0.34,
-      "yaw": -14,
-      "scale": 0.8228,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    },
-    {
-      "key": "contact",
-      "kind": "fx",
-      "asset": "accent/physical",
-      "trigger": "hit",
-      "anchor": "target",
-      "at": 0,
-      "duration": 0.15,
-      "trim": 0,
-      "speed": 2.7333,
-      "yaw": 0,
-      "scale": 0.7505,
-      "offset": [
-        0,
-        0,
-        0
-      ],
-      "blend": 0
-    }
-  ],
-  "rules": {
+  "defaults": {
     "name": "Maul Arc",
     "description": "Strike a cone for 22% power and gain 8 Grit.",
     "hudTags": [
@@ -116,23 +17,261 @@
     ],
     "feel": "small",
     "icon": "⚒",
-    "comboNext": "tank.br.arc2",
-    "comboWindow": 0.9
+    "targeting": "direction",
+    "range": 3.4,
+    "flows": [
+      {
+        "owner": "tank.breaker",
+        "name": "普攻连段",
+        "trigger": "attack",
+        "steps": [
+          "tank.br.arc1",
+          "tank.br.arc2",
+          "tank.br.arc3"
+        ],
+        "window": 4
+      },
+      {
+        "id": "$repeat",
+        "owner": "tank.br.arc1",
+        "name": "连续输入",
+        "trigger": "attack",
+        "steps": [
+          "tank.br.arc1",
+          "tank.br.arc2"
+        ],
+        "window": 0.9,
+        "edges": [
+          {
+            "from": "tank.br.arc1",
+            "to": "tank.br.arc2",
+            "priority": 0,
+            "input": "repeat",
+            "start": 0,
+            "end": 0.9,
+            "minResource": 0
+          }
+        ]
+      }
+    ]
   },
-  "targeting": "direction",
-  "range": 3.4,
-  "flows": [
+  "length": 0.44999999999999996,
+  "sections": [
     {
-      "owner": "tank.breaker",
-      "name": "普攻连段",
-      "trigger": "attack",
-      "steps": [
-        "tank.br.arc1",
-        "tank.br.arc2",
-        "tank.br.arc3"
-      ],
-      "window": 4
+      "id": "windup",
+      "name": "起手",
+      "start": 0,
+      "tag": "windup",
+      "timeScale": "haste"
+    },
+    {
+      "id": "recovery",
+      "name": "收招",
+      "start": 0.11666666666666667,
+      "tag": "recovery",
+      "timeScale": "weapon",
+      "seconds": 0.3333333333333333
     }
   ],
+  "slots": [
+    {
+      "id": "$weapon",
+      "name": "全身",
+      "slot": "full",
+      "segments": [
+        {
+          "key": "$prepare",
+          "asset": "jian_l1",
+          "at": 0,
+          "duration": 0.11666666666666667,
+          "from": 0,
+          "to": 0.20422535211267606
+        },
+        {
+          "key": "$recover",
+          "asset": "jian_l1",
+          "at": 0.11666666666666667,
+          "duration": 0.3333333333333333,
+          "from": 0.20422535211267606,
+          "to": 1
+        }
+      ]
+    }
+  ],
+  "tracks": [
+    {
+      "id": "$control",
+      "name": "释放与时序"
+    },
+    {
+      "id": "battle",
+      "name": "战斗效果"
+    },
+    {
+      "id": "fx",
+      "name": "特效"
+    }
+  ],
+  "notifies": [
+    {
+      "key": "$Telegraph",
+      "class": "Telegraph",
+      "at": 0,
+      "duration": 0.11666666666666667,
+      "track": "$control",
+      "section": "windup"
+    },
+    {
+      "key": "$commit",
+      "track": "$control",
+      "class": "Commit",
+      "at": 0.11666666666666667,
+      "section": "windup",
+      "params": {
+        "comboWindow": 0.9
+      }
+    },
+    {
+      "key": "$release",
+      "track": "battle",
+      "class": "Effects",
+      "at": 0.11666666666666667,
+      "section": "windup",
+      "payload": [
+        {
+          "key": "release-1",
+          "effect": {
+            "type": "damage",
+            "shape": {
+              "kind": "cone",
+              "range": 3.4,
+              "arcDeg": 110
+            },
+            "amount": {
+              "power": 0.22
+            }
+          }
+        }
+      ]
+    },
+    {
+      "key": "$CancelWindow",
+      "class": "CancelWindow",
+      "at": 0.25,
+      "duration": 0.19999999999999996,
+      "track": "$control",
+      "params": {
+        "by": "link",
+        "frames": 8
+      }
+    },
+    {
+      "key": "$CancelWindow_",
+      "class": "CancelWindow",
+      "at": 0.11666666666666667,
+      "duration": 0.33333333333333326,
+      "track": "$control",
+      "params": {
+        "by": "dodge",
+        "frames": 0
+      }
+    },
+    {
+      "key": "$InputBuffer",
+      "class": "InputBuffer",
+      "at": 0.1833333333333333,
+      "duration": 0.26666666666666666,
+      "track": "$control",
+      "params": {
+        "frames": 16
+      }
+    },
+    {
+      "key": "prepare",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0.0082,
+      "fx": {
+        "asset": "charge",
+        "anchor": "weapon",
+        "trim": 0,
+        "speed": 1,
+        "yaw": 0,
+        "scale": 0.3665,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.1085,
+      "params": {
+        "trigger": "start"
+      }
+    },
+    {
+      "key": "swing",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0.11666666666666667,
+      "fx": {
+        "asset": "slash",
+        "anchor": "weapon",
+        "trim": 0.066,
+        "speed": 0.34,
+        "yaw": -14,
+        "scale": 0.8228,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.1,
+      "params": {
+        "trigger": "release"
+      }
+    },
+    {
+      "key": "contact",
+      "class": "Fx",
+      "track": "fx",
+      "at": 0,
+      "on": {
+        "event": "hit"
+      },
+      "fx": {
+        "asset": "accent/physical",
+        "anchor": "target",
+        "trim": 0,
+        "speed": 2.7333,
+        "yaw": 0,
+        "scale": 0.7505,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "blend": 0
+      },
+      "duration": 0.15,
+      "params": {
+        "trigger": "hit"
+      }
+    }
+  ],
+  "look": {
+    "release": "slash_arc",
+    "impact": "spark",
+    "anim": "swing_r",
+    "color": 12416839
+  },
+  "source": {
+    "family": "avatar",
+    "key": "earth",
+    "placement": "line"
+  },
   "primaryHitOnly": true
 }
