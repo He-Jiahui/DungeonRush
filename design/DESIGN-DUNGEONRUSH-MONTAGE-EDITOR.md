@@ -563,3 +563,8 @@ None of these can be expressed in v1. Each needs a sim test asserting its event 
   recompile. Pulse and displacement integrate the final tick before state cleanup. A held-slot mask
   occupies spare input flag bits in the same protocol change as the replicated section. A bounded
   back edge exhausted without a jump continues to the next physical section.
+- Phase 3: the upgraded `$weapon` track is consumed inside the locomotion mixer so a moving
+  character keeps stepping, a batched release presents contact once, and the channel gesture
+  still overlays the strike. Applying it again as a raw full-body pose broke all three. Other
+  authored tracks layer in full, upper, additive order. Imported FX keep their start/release
+  anchors for delayed tails and reconnect; new ruler FX use the replicated section clock.

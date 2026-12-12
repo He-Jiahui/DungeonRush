@@ -6,6 +6,7 @@ import { CLIPS } from './anim';
 import { hashStr } from './util';
 import { roomCastById } from '../run/beats/casts';
 import { resolveSkillTimeline } from './vfx/skillTimeline';
+import { viewMontage } from '../montage/catalog';
 
 /** everything the view needs to present one ability, derived once from its def (with safe fallbacks) */
 export interface AbilityLook {
@@ -78,7 +79,9 @@ export function deriveLook(id: string, def: AbilityDef | null): AbilityLook {
   }
   if (!shape) for (const e of fx) if ((shape = areaShape(e))) break;
   const tags = def.tags ?? [];
-  const v = def.vfx ?? {};
+  const montage = viewMontage(id);
+  const v: NonNullable<AbilityDef['vfx']> = montage && !montage.look
+    ? { cast:'none', release:'none', impact:'none' } : (def.vfx ?? {});
 
   let release = v.release;
   if (!release) {

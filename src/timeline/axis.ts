@@ -2,7 +2,7 @@ import { axes } from '../montage/catalog';
 export { axes, applyAxis } from '../montage/catalog';
 export { effectKeys } from '../montage/upgrade';
 import {battles} from '../objects/battleAssets';
-import type { AbilityDef, ActionState, EffectDef, SimEvent, VfxSpec } from '../core/types';
+import type { AbilityDef, EffectDef, SimEvent, VfxSpec } from '../core/types';
 import type { WeaponAction } from '../core/weaponAction';
 
 export type Phase = 'windup' | 'release' | 'channel' | 'recovery' | 'pulse';
@@ -194,20 +194,6 @@ export function feedbackFor(hit: { abilityId?: string; timelineKey?: string }): 
     feedbackIndex.set(axis, index);
   }
   return index.get(hit.timelineKey);
-}
-export function phaseTime(action: ActionState, axis: SkillAxis): number {
-  const duration =
-    action.phase === 'windup'
-      ? axis.windup
-      : action.phase === 'channel'
-        ? (axis.channel?.duration ?? 0)
-        : axis.recovery;
-  const elapsed = action.duration > 0 ? Math.min(1, action.t / action.duration) * duration : duration;
-  return (
-    elapsed +
-    (action.phase === 'windup' ? 0 : axis.windup) +
-    (action.phase === 'recovery' ? (axis.channel?.duration ?? 0) : 0)
-  );
 }
 export function eventTime(axis: SkillAxis, key: BattleKey): number {
   return (

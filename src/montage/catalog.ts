@@ -9,17 +9,30 @@ import { montageFromDef, upgradeAxis } from './upgrade';
 
 export const montages = new Map<string, SkillMontage>();
 export const axes = new Map<string, SkillAxis>();
+const projections = new WeakMap<SkillAxis, SkillMontage>();
+
+/** The legacy editor and v1 pack tools can temporarily publish a draft by replacing its projection. */
+export function viewMontage(id: string) {
+  const axis = axes.get(id);
+  if (!axis) return montages.get(id);
+  let m = projections.get(axis);
+  if (!m) projections.set(axis, m = upgradeAxis(axis));
+  return m;
+}
 
 export function installSkill(asset: SkillAsset) {
   if (asset.version === 2) {
     montages.set(asset.id, asset);
-    axes.set(asset.id, axisProjection(asset));
+    const projection = axisProjection(asset);
+    axes.set(asset.id, projection);
+    projections.set(projection, asset);
     return asset;
   }
   const parent = axes.get(asset.id);
   const a = parent ? { ...asset, rules: asset.rules ?? parent.rules, flows: asset.flows ?? parent.flows } : asset;
   axes.set(a.id, a);
   const m = upgradeAxis(a);
+  projections.set(a, m);
   montages.set(a.id, m);
   return m;
 }

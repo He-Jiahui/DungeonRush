@@ -4,7 +4,8 @@ import {importedModels,instantiateModel} from '../objects/importedModel';
 import {bakedMotions} from '../objects/motionData';
 import {sourceModel} from '../objects/modelCatalog';
 import {poseBaked} from '../objects/retargetMotion';
-import {axes as importedAxes,liveClips as activeClips,clipTime as startTime,phaseTime as actionTime} from '../timeline/axis';
+import {viewMontage} from '../montage/catalog';
+import {sampleSlots,sourcePhase} from '../montage/sampling';
 import { applyPaintedSurface } from '../art/paintedSurface';
 import { characterRelief, floorBounce } from './characterRelief';
 import { addFootContacts, FootPlacement } from './footContact';
@@ -27,6 +28,47 @@ import { HB, type RigLibrary, type RigTemplate } from './rig';
 import type { HealthBars } from './billboards';
 import type { GroundFn } from './ground';
 import { clamp01, damp, easeOutBack, easeOutCubic, finiteOr, lerpAngle, makeRadialTexture, smoothstep, wrapPi } from './util';
+
+const jointPose = new WeakMap<THREE.Bone, { rotation: THREE.Quaternion; position: THREE.Vector3 }>();
+const delta = new THREE.Quaternion();
+function sampleRig(e: ReplicatedEntity, bones: THREE.Bone[], source: string,
+  model?: Awaited<ReturnType<typeof instantiateModel>>) {
+  const a = e.action, m = a && viewMontage(a.abilityId);
+  if (!a || !m || !e.alive) return;
+  for (const sample of sampleSlots(a, m)) {
+    const { segment, track, weight } = sample;
+    const baked = bakedMotions.get(segment.asset);
+    const clip = model && importedModels.get(source)?.motions.find(s => s.id === segment.asset);
+    if (baked ? sourceModel(baked.target) !== source : !clip) continue;
+    for (const bone of bones) {
+      let prior = jointPose.get(bone);
+      if (!prior) jointPose.set(bone, prior = { rotation: new THREE.Quaternion(), position: new THREE.Vector3() });
+      prior.rotation.copy(bone.quaternion);
+      prior.position.copy(bone.position);
+    }
+    if (baked) poseBaked(baked, bones, sourcePhase(sample, baked.duration), false);
+    else if (model && clip) {
+      const action = model.action(clip.id, 0);
+      if (!action) continue;
+      action.time = sourcePhase(sample, clip.duration) * Math.max(0, clip.duration - 1e-8);
+      model.mixer.update(0);
+    }
+    for (const b of bones) {
+      const prior = jointPose.get(b)!;
+      const masked = track.bones ? !track.bones.includes(b.name) : track.slot === 'upper' &&
+        /hips|root|pelvis|leg|thigh|calf|foot|toe/i.test(b.name);
+      const w = masked ? 0 : weight;
+      if (track.slot === 'additive') {
+        delta.identity().slerp(b.quaternion, w);
+        b.quaternion.copy(prior.rotation).multiply(delta);
+        b.position.copy(prior.position);
+      } else {
+        b.quaternion.slerp(prior.rotation, 1-w);
+        b.position.lerp(prior.position, 1-w);
+      }
+    }
+  }
+}
 
 const nativeJointNames=['hips','spine','chest','head','armR','forearmR','handR','armL','forearmL','handL','thighR','shinR','thighL','shinL'];
 const TAU = Math.PI * 2;
@@ -628,10 +670,10 @@ export class ActorView {
       axisPose(this.bones,this.tpl,e);
       if(!this.imported&&bakedMotions.size){
         const unit=unitObject(this.definitionId),state=e.action?'attack':this.flinch>.1?'hit':this.speed>2?'run':this.speed>.1?'walk':'idle';
-        const axis=e.action&&importedAxes.get(e.action.abilityId),t=axis&&e.action?actionTime(e.action,axis):0;
-        const layer=axis&&activeClips(axis).find(c=>c.kind==='motion'&&bakedMotions.has(c.asset)&&t>=startTime(axis,c)&&t<startTime(axis,c)+c.duration);
-        const motion=bakedMotions.get(layer?.asset??unit?.motions[state]??'');
-        if(motion&&sourceModel(motion.target)===sourceModel(unit?.model??this.definitionId))poseBaked(motion,this.bones,layer&&axis?(layer.trim+(t-startTime(axis,layer))*layer.speed)/motion.duration:(this.animT%motion.duration)/motion.duration,false);
+        const motion=bakedMotions.get(unit?.motions[state]??'');
+        const source=sourceModel(unit?.model??this.definitionId);
+        if(motion&&sourceModel(motion.target)===source)poseBaked(motion,this.bones,(this.animT%motion.duration)/motion.duration,false);
+        sampleRig(e,this.bones,source);
       }
     }
 
@@ -684,13 +726,10 @@ export class ActorView {
       const unit=unitObject(this.definitionId),state=e.action?'attack':this.flinch>.1?'hit':this.speed>2?'run':this.speed>.1?'walk':'idle';
       const source=sourceModel(unit!.model);
       const clip=unit?.motions[state]??unit?.motions.idle??importedModels.get(source)?.motions[0]?.id;
-      const axis=e.action&&importedAxes.get(e.action.abilityId);
-      const t=axis&&e.action?actionTime(e.action,axis):0;
-      const layer=axis&&activeClips(axis).filter(c=>c.kind==='motion'&&(c.asset.startsWith(source+'/')||sourceModel(bakedMotions.get(c.asset)?.target??'')===source)&&t>=startTime(axis,c)&&t<startTime(axis,c)+c.duration).at(-1);
-      const baked=bakedMotions.get(layer?.asset??clip??'');
-      if(baked){this.imported.mixer.stopAllAction();poseBaked(baked,this.imported.bones,layer&&axis?(layer.trim+(t-startTime(axis,layer))*layer.speed)/baked.duration:(this.animT%baked.duration)/baked.duration,false);}
-      else if(layer&&axis){const a=this.imported.action(layer.asset,e.action?.blendSeconds);if(a)a.time=layer.trim+(t-startTime(axis,layer))*layer.speed;this.imported.mixer.update(0);}
+      const baked=bakedMotions.get(clip??'');
+      if(baked){this.imported.mixer.stopAllAction();poseBaked(baked,this.imported.bones,(this.animT%baked.duration)/baked.duration,false);}
       else {if(clip)this.imported.action(clip,e.action?.blendSeconds);this.imported.mixer.update(simDt);}
+      sampleRig(e,this.imported.bones,source,this.imported);
     }
 
     // materials

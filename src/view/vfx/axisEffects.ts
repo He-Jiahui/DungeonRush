@@ -11,7 +11,11 @@ import { AuthoredParticles, authoredSourceClip, emitterPoints, expandFx, impactC
 import { fxObject } from '../../objects/catalog';
 import {envelopeGain} from '../../objects/render';
 import * as THREE from 'three';
-import { axes, clipTrigger, fxInstances, liveClips, windupClipRate, type AxisClip } from '../../timeline/axis';
+import { axes, clipTrigger, fxInstances, windupClipRate, type AxisClip } from '../../timeline/axis';
+import { viewMontage } from '../../montage/catalog';
+import { viewFx } from '../../montage/sampling';
+import { fxClip } from '../../montage/projection';
+import { rulerFrame, type RulerCursor } from './skillTimeline';
 import { parts, spells } from '../../timeline/assets';
 import { beamPool, pillarPool, shellPool, type MeshPool } from '../fxpools';
 import type { FxDeps } from '../fx';
@@ -19,6 +23,7 @@ import type { SimEvent, WorldView, Vec2 } from '../../core/types';
 import type { ReferenceCasts } from './referenceCasts';
 
 interface Cue {
+  ruler?: number;
   leaf: Leaf;
   particles?: AuthoredParticles;
   tint: THREE.Color;
@@ -41,6 +46,7 @@ interface Cue {
   speed?:number;
 }
 export class AxisEffects {
+  private readonly cursors = new Map<number, RulerCursor>();
   private readonly masks=new EffectMasks();
   private readonly bounce=new THREE.Color();
   private readonly groundTint=new THREE.Color();
@@ -117,7 +123,8 @@ export class AxisEffects {
     const trigger = clipTrigger(e);
     if (!trigger) return;
     const axis = axes.get(id);
-    let clips = preview ?? (axis && liveClips(axis));
+    const m = viewMontage(id);
+    let clips = preview ?? (m && viewFx(m).events);
     if (!preview && axis && e.type === 'abilityRelease') {
       const source = authoredSourceClip(axis);
       if (source) clips = [...(clips ?? []), source];
@@ -134,7 +141,7 @@ export class AxisEffects {
       // their assets and compiling their curves for unrelated combat events.
       if (entry.kind !== 'fx' || entry.trigger !== trigger ||
           (entry.event && entry.event !== e.timelineKey) || (only && entry.key !== only)) continue;
-      const rate = windupClipRate(entry, axis, e);
+      const rate = preview ? 1 : windupClipRate(entry, axis, e);
       if (!rate || entry.gain === 0) continue;
       for (const instance of fxInstances(entry)) for (const leaf of expandFx(instance, resolve)) {
         const clip = leaf.clip;
@@ -158,7 +165,7 @@ export class AxisEffects {
           rate,
           clip,
           launched: false,
-          color: axis?.visual.color ?? this.d.looks.ability(id).color,
+          color: m?.look?.color ?? this.d.looks.ability(id).color,
           seed:hashStr(id+':'+clip.key)+(e.castId??actor),
           signatureShot:shot?.team==='party' && !!playerSignature(id),
           wake:shot && clip.anchor==='projectile' && clip.asset==='charge'?new FlightWake():undefined,
@@ -190,10 +197,30 @@ export class AxisEffects {
     this.propagation.update(dt);
     this.paintedFlights.clear();
     if (w.restoredCasts && this.restored !== w.restoredCasts) {
+      this.cursors.clear();
       this.filterCues(() => false);
       this.source.clearAuthoredLayers();
       this.restored = w.restoredCasts;
       for (const r of this.restored) if (r.clipKey) this.handle(r.event, w, r.age, r.clipKey);
+    }
+    for (const id of this.cursors.keys()) if (!w.getEntity(id)?.action) this.cursors.delete(id);
+    for (const actor of w.entities ?? []) {
+      const a = actor.action, m = a && viewMontage(a.abilityId);
+      if (!a || !m || !viewFx(m).ruler.length) continue;
+      const { cursor, cues } = rulerFrame(a, m, this.cursors.get(actor.id));
+      this.cursors.set(actor.id, cursor);
+      for (const n of cues) {
+        this.filterCues(q => q.ruler === undefined || q.actor !== actor.id || q.clip.key !== n.key);
+        const start = this.cues.length;
+        this.handle({ type:'abilityStart', id:actor.id, abilityId:a.abilityId, castId:a.castId,
+          castTime:a.duration, yaw:a.yaw, telegraph:a.telegraph, interruptible:false }, w, cursor.at,
+          undefined, [fxClip(n,0)]);
+        if (n.duration !== undefined) for (let i=start; i<this.cues.length; i++) {
+          const q=this.cues[i];
+          q.ruler=cursor.at-q.age;
+          q.rate=0;
+        }
+      }
     }
     for (const pool of Object.values(this.pools ?? {})) pool.begin();
     const settings=this.d.settings(),quota=settings.fxDensity==='essential'?8:settings.quality==='low'?14:30;
@@ -206,6 +233,10 @@ export class AxisEffects {
     let emitted=0;
     for (const q of this.cues) {
       const { clip } = q;
+      if (q.ruler !== undefined) {
+        const c = this.cursors.get(q.actor);
+        q.age = c && c.cast === q.cast ? c.at - q.ruler : clip.duration;
+      }
       if (q.shot !== undefined && !w.projectiles.some((p) => p.id === q.shot)) {
         q.age = clip.duration;
         continue;
@@ -324,6 +355,7 @@ export class AxisEffects {
     });
   }
   reset() {
+    this.cursors.clear();
     this.propagation.reset();
     this.paintedFlights.clear();this.surfaces.clear();this.dust?.clear();
     this.filterCues(() => false);

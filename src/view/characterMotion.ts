@@ -1,5 +1,7 @@
 import {unitObject} from '../objects/catalog';
-import {axes,phaseTime,clipTime,liveClips} from '../timeline/axis';
+import {viewMontage} from '../montage/catalog';
+import {sampleSlots,sourcePhase} from '../montage/sampling';
+import {weaponSlot} from '../montage/upgrade';
 import {compatibleMotion,hasNativeMotion,motionAssets,nativeSource} from '../timeline/assets';
 import { Quaternion, type Bone } from 'three';
 import { rotationSamples } from './motionSamples';
@@ -205,6 +207,8 @@ export class CharacterMotion {
       blend(this.target,hit,Math.min(library[hit].contact??.62,this.elapsed/library[hit].duration),1);
     }
     const a=disabled?null:e.action;
+    const montage=a&&viewMontage(a.abilityId);
+    const weapon=a&&montage&&sampleSlots(a,montage).find(s=>s.track.id===weaponSlot);
     const timing=(look??this.releasedLook)?.motion;
     if(a&&active)this.action=selectMotion(active,e.visual.weapon??'none',this.style,look);
     const strike=namedMotion(custom?.attack,this.action);
@@ -215,7 +219,8 @@ export class CharacterMotion {
     if(a?.phase==='windup'&&active){
       this.released=false;this.gesture='windup';
       const progress=clamp(a.t/Math.max(.001,a.duration));
-      upper=strike==='bow'?'aim':strike;phase=strike==='bow'?progress:progress*impact;
+      upper=strike==='bow'?'aim':strike;
+      phase=strike==='bow'?progress:weapon?sourcePhase(weapon,library[strike].duration):progress*impact;
     }else if(a?.phase==='channel'){
       this.released=false;
       this.gesture='channel';upper=channelMotion(strike);phase=(a.t/library[upper].duration)%1;
@@ -225,12 +230,12 @@ export class CharacterMotion {
         a?.phase==='recovery'?clamp(a.t/Math.max(.001,a.duration)):clamp(this.releaseTime/this.swingDuration);
       this.recoverySeen=a?.phase==='recovery';
       this.gesture=progress<.30?'release':'recovery';upper=strike;
-      phase=impact+(1-impact)*progress;
+      phase=weapon && progress>0 ? sourcePhase(weapon,library[strike].duration) : impact+(1-impact)*progress;
       this.releaseTime+=dt;if(this.releaseTime>=this.swingDuration)this.released=false;
     }
     if(!disabled&&upper&&upper!=='dashF'){
       const full=!this.rider&&fullBodyStrikes.has(upper)&&air===0&&(base==='idle'||upper==='bruteLeap');
-      blend(this.target,upper,phase,base==='dash'&&!full?.35:1,!full,false,undefined,!full);
+      blend(this.target,upper,phase,(base==='dash'&&!full?.35:1)*(weapon?.weight??1),!full,false,undefined,!full);
       if(full){
         hip=hipOffset(upper,phase);
         if(upper==='bruteLeap')hip=Math.min(.18,hip);
@@ -349,24 +354,19 @@ export class BeastMotion {
 export function axisPose(bones:Bone[],rig:RigTemplate,e:ReplicatedEntity){
   const action=e.action;
   if(!action || !e.alive)return;
-  const axis=axes.get(action.abilityId);
-  const clips=axis?liveClips(axis):[];
-  if(!axis||!clips.length)return;
-  const time=phaseTime(action,axis);
-  for(const clip of clips){
-    if(clip.kind!=='motion'||!compatibleMotion(clip.asset,rig.archetype,rig.look))continue;
-    const t=time-clipTime(axis,clip);
-    if(t<0||t>=clip.duration)continue;
-    const key=clip.asset as keyof typeof library;
+  const m=viewMontage(action.abilityId);
+  if(!m?.slots.length)return;
+  for(const sample of sampleSlots(action,m)){
+    const {segment,track,weight}=sample;
+    // Imported strike timing is sampled by the locomotion mixer, including the one-frame contact hold.
+    if(track.id===weaponSlot)continue;
+    if(!compatibleMotion(segment.asset,rig.archetype,rig.look))continue;
+    const key=segment.asset as keyof typeof library;
     const animal=Object.hasOwn(animalClips,nativeSource(String(key)));
     const count=animal?16:JOINTS,offset=!animal && rig.look==='mounted'?17:0;
     const target=bones.slice(offset+1,offset+1+count).map(b=>b.quaternion);
     if(target.length!==count)continue;
-    let w=clip.blend>0?clamp(Math.min(t,clip.duration-t)/clip.blend):1;
-    const previous=clips.filter(other=>other!==clip&&other.kind==='motion'&&clipTime(axis,other)<clipTime(axis,clip)&&compatibleMotion(other.asset,rig.archetype,rig.look));
-    const overlap=Math.max(0,...previous.map(other=>clipTime(axis,other)+other.duration-clipTime(axis,clip)));
-    if(overlap>0&&t<overlap)w=Math.min(w,t/overlap);if(clip.transition==='smooth')w=w*w*(3-2*w);
-    const mask=clip.bones?rig.bones.slice(offset+1,offset+1+count).map(b=>clip.bones!.includes(b.name)):undefined;
-    blend(target,key,(clip.trim+t*clip.speed)/library[key].duration,w,clip.poseLayer==='upper',clip.poseLayer==='additive',mask);
+    const mask=track.bones?rig.bones.slice(offset+1,offset+1+count).map(b=>track.bones!.includes(b.name)):undefined;
+    blend(target,key,sourcePhase(sample,library[key].duration),weight,track.slot==='upper',track.slot==='additive',mask);
   }
 }
