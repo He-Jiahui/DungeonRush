@@ -82,7 +82,15 @@ export class AxisEffects {
     this.pigmentSample.material.blending=THREE.NormalBlending;
     this.emitterSample.add(this.pigmentSample);
   }
-  prepareEmitters(ids: readonly string[]) {
+  prepareEmitters(ids: readonly string[], spawn?: Vec2) {
+    // Prime the dormant spot over the party, not the world origin. The first
+    // shadow draw then binds the local actor meshes before a contact frame.
+    const light=this.radiance?.light;
+    if (spawn && light && !light.intensity) {
+      const y=this.floor(spawn.x,spawn.z);
+      light.position.set(spawn.x,y+3.5,spawn.z);
+      light.target.position.set(spawn.x,y,spawn.z);
+    }
     // Reserve one frame's existing quota, prioritizing the player's area contacts.
     // Do not preallocate arbitrary user textures or large editor emitters.
     const assets = new Map<string, NonNullable<Leaf['emitter']>>();

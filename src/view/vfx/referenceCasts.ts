@@ -93,6 +93,8 @@ interface LiveCast {
   id:string; actor:number; castId?:number; channel:boolean; placement:string; group:THREE.Group;
   owner:'self'|'ally'|'hostile';
   stage?:SourceSpell; elapsed:number; stopped:boolean; released:boolean; duration:number;
+  launch?:()=>void;
+  retain?:boolean;
   recalled?:boolean; layer?:SpellLayer;
 }
 export interface SpellLayer {tint?:THREE.Color;gain?:number;source:Source; duration:number; speed:number; age:number; scale:number; place:(group:THREE.Group)=>void}
@@ -319,16 +321,21 @@ export class ReferenceCasts {
     const stage=cast.stage;
     if(stage) {
       stage.root.removeFromParent();
-      const key=cast.group.userData.source as string;
+      const key=this.cacheKey(cast);
       if(reuse && !this.idle.has(key) && this.idle.size < 5) {
         stage.manager.clear();
         stage.particles.reset();stage.decals.clear();stage.fissures?.clear();stage.bursts.clear();stage.lights.reset();
-        this.idle.set(key,{stage,until:this.clock+2});
+        this.idle.set(key,{stage,until:this.clock+(cast.retain ? 8 : 2)});
       } else stage.dispose();
     }
     cast.group.removeFromParent();
     this.casts.delete(cast);
     if (!this.casts.size) this.surface.removeFromParent();
+  }
+  private cacheKey(cast:LiveCast):string {
+    const source=cast.group.userData.source as string;
+    // One spare per visible lane, still subject to the global five-stage cap.
+    return cast.retain && cast.owner==='ally' ? `ally:${source}` : source;
   }
   handle(ev:SimEvent, world:WorldView, player:number, settings:Settings, age=0, layer?:SpellLayer) {
     this.playerId=player;
@@ -409,12 +416,13 @@ export class ReferenceCasts {
     group.rotation.y = ev.yaw;
     group.userData.source = `${source.family}/${source.key}`;
     const cast:LiveCast = {id:ev.abilityId, actor:ev.id, castId:ev.castId, group, owner, channel:!!ability.channel,
+      retain:!!this.native && settings.quality==='high' && !ability.channel,
       layer,elapsed:age, stopped:false, released, placement:source.placement, duration:layer?.duration??(released?referenceLifetime(ev.abilityId):ev.castTime)};
     this.parent.add(group);
     this.casts.add(cast);
     if (!this.native && !this.surface.parent) this.parent.add(this.surface);
     if (typeof document === 'undefined') return;
-    void loadSourceSpell(source.family,source.key).then(async lib => {
+    const launch=()=>loadSourceSpell(source.family,source.key).then(async lib => {
       // The base cast and warning are already live. Add the HD stage once its
       // shaders have linked, provided the cast is still on screen.
       if (cast.stopped) return;
@@ -430,7 +438,7 @@ export class ReferenceCasts {
         await this.programs.request(this.host, lib, distance);
       }
       if (cast.stopped) return;
-      const key=cast.group.userData.source as string;
+      const key=this.cacheKey(cast);
       const cached=this.idle.get(key);
       this.idle.delete(key);
       const root = cached?.stage.root ?? new THREE.Group();
@@ -445,6 +453,10 @@ export class ReferenceCasts {
       cast.stage.start(source.placement === 'line' ? Math.max(ability.range,1.5) : 0);
       this.seek(cast);
     }).catch(error => { this.remove(cast,false); console.error(`Start spell ${cast.id}`, error); });
+    // Admission runs synchronously before the import promise resolves. Preserve
+    // the original clock and seek if an occluded ally becomes visible later.
+    if(this.native && owner==='ally' && released && !cast.channel && settings.fxDensity!=='full')cast.launch=launch;
+    else void launch();
   }
   private seek(cast:LiveCast) {
     const stage=cast.stage!;
@@ -492,6 +504,11 @@ export class ReferenceCasts {
     for (const cast of this.casts) {
       cast.elapsed += dt;
       if (cast.released && cast.elapsed >= cast.duration) { this.remove(cast); continue; }
+      if(cast.group.visible && cast.launch){
+        const launch=cast.launch;
+        cast.launch=undefined;
+        launch();
+      }
       if(cast.layer)cast.layer.place(cast.group);
       else if (!cast.released || cast.placement === 'self') {
         const p = world.getEntity(cast.actor)?.pos;

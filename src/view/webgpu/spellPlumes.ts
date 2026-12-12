@@ -198,19 +198,23 @@ export class SpellPlumes {
     return this.data;
   }
   draw(frame:NativeFrame,camera:PerspectiveCamera,root:Object3D){
-    if(!this.count || !this.step || !this.drawPass || !frame.world.depthTexture)return;
+    // The entry draw already owns the final HDR target. Reserve refraction
+    // scratch there, but never copy or dispatch for an empty pool.
+    if(!this.count && (this.behind || frame.shaftFrame.quality!=='high' || !contactGain(frame.shaftFrame)))return;
+    if(!this.step || !this.drawPass || !frame.world.depthTexture)return;
     const d=this.gpu.device,values=this.data;
     const depth=this.gpu.get(frame.world.depthTexture).texture,color=this.gpu.get(frame.world.texture).texture;
     if(!color || !depth || depth.sampleCount!==1 || !(color.usage&GPUTextureUsage.COPY_SRC))return;
-    const sun=root.getObjectByName('sun') as DirectionalLight|undefined;
-    const map=sun?.castShadow && sun.shadow.map?.depthTexture;
-    const shadow=map?this.gpu.get(map).texture:undefined;
     const {width,height}=color;
     if(!this.behind || this.behind.width!==width || this.behind.height!==height){
       this.behind?.destroy();
       this.behind=d.createTexture({label:'Release refraction',size:[width,height],format:'rgba16float',
         usage:GPUTextureUsage.COPY_DST|GPUTextureUsage.TEXTURE_BINDING});
     }
+    if(!this.count)return;
+    const sun=root.getObjectByName('sun') as DirectionalLight|undefined;
+    const map=sun?.castShadow && sun.shadow.map?.depthTexture;
+    const shadow=map?this.gpu.get(map).texture:undefined;
     const m=camera.projectionMatrix;
     values.set(this.vp.multiplyMatrices(m,camera.matrixWorldInverse).elements);
     values.set(camera.matrixWorld.elements,16);

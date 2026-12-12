@@ -315,7 +315,7 @@ export class FxSystem {
 
   async prewarmLoadout(ids:readonly string[], companionIds:readonly string[] = []) {
     if (this.d.native && this.d.settings().quality==='high' && this.d.settings().fxDensity!=='essential')
-      this.axisEffects.prepareEmitters(ids);
+      this.axisEffects.prepareEmitters(ids,this.world?.getEntity(this.playerId)?.pos);
     await Promise.all([this.fragments.setDetail(this.d.settings()),this.referenceCasts.prepareLoadout(ids,this.d.renderer,this.d.native,companionIds)]);
   }
   prewarmPreview(ids:readonly string[]) { return this.referenceCasts.preparePreview(ids); }
@@ -2995,6 +2995,7 @@ export class FxSystem {
     ];
     if (!this.d.add.mesh.visible) samples.push(this.d.add.mesh);
     if (this.d.native) samples.push(this.d.norm.mesh, this.contacts.mesh, ...this.d.numbers.shaderSamples());
+    if (this.d.native && this.d.settings().quality==='high') samples.push(...this.shells.meshes.slice(1));
     if (!this.d.native) samples.push(...this.referenceCasts.shaderSamples());
     const projectile = this.projFree.at(-1);
     if (projectile) samples.push(projectile.group);

@@ -306,6 +306,7 @@ export class NativeFrame {
     if(!scenePass)this.resizeTarget(target);
     const previous = this.renderer.getRenderTarget();
     const warm=new Group();
+    const hiddenSamples:Mesh[]=[];
     for(const root of samples)root.traverse(object=>{
       const mesh=object as Mesh;
       const points='isPoints' in object && (mesh.material as ShaderMaterial)?.vertexShader?.includes('gl_PointSize');
@@ -314,6 +315,13 @@ export class NativeFrame {
       // Detached timeline surfaces already use native materials. Their first
       // cast still needs a pipeline even when there is no shader conversion.
       if(material===this.hidden)return;
+      // Bind detached timeline surfaces themselves: cloning primes the pipeline
+      // but leaves the object-specific uniform buffers cold until contact.
+      if(mesh.isMesh && !mesh.parent && !mesh.frustumCulled && !mesh.children.length && mesh.layers.test(camera.layers)){
+        if(!mesh.visible){hiddenSamples.push(mesh);mesh.visible=true;}
+        warm.add(mesh);
+        return;
+      }
       const proxy=points ? pointSpriteMesh(object,material) : mesh.clone(false);
       proxy.material=material;
       proxy.visible=true;
@@ -360,6 +368,8 @@ export class NativeFrame {
     } finally {
       for(const mesh of offscreenSurfaces)mesh.frustumCulled=true;
       warm.removeFromParent();
+      for(const mesh of hiddenSamples)if(mesh.parent===warm)mesh.visible=false;
+      warm.clear();
       this.renderer.setRenderTarget(previous);
     }
     await ready;

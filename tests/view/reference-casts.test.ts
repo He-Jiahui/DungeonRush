@@ -161,6 +161,31 @@ test('a full LAN snapshot catches up a cast once and a matching release continue
   layer.dispose();
 });
 
+test('native focus admits the newest allied stage and seeks an older one when revealed',t=>{
+  const world={getEntity:(id:number)=>({id,pos:{x:0,z:0},team:'party'})} as unknown as WorldView;
+  const root=new THREE.Group(), layer=new ReferenceCasts(root,()=>0,new ClarityGovernor());
+  const settings={...defaultSettings(),fxDensity:'focus' as const};
+  const doc=Object.getOwnPropertyDescriptor(globalThis,'document');
+  Object.defineProperty(globalThis,'document',{value:{},configurable:true});
+  t.after(()=>{
+    if(doc)Object.defineProperty(globalThis,'document',doc);else Reflect.deleteProperty(globalThis,'document');
+    layer.dispose();
+  });
+  Reflect.set(layer,'native',{});
+  for(const id of [2,3])layer.handle({type:'abilityRelease',id,abilityId:'mage.ss.well',castId:id,
+    yaw:0,pos:{x:0,z:0},aimPoint:{x:2,z:1},feel:'medium'},world,1,settings);
+  const started:number[][]=[];
+  for(const cast of Reflect.get(layer,'casts')){
+    assert.ok(cast.launch);
+    cast.launch=()=>started.push([cast.actor,cast.elapsed]);
+  }
+  layer.update(.04,world,settings);
+  assert.deepEqual(started,[[3,.04]]);
+  layer.update(.04,world,{...settings,fxDensity:'full'});
+  layer.update(.04,world,{...settings,fxDensity:'full'});
+  assert.deepEqual(started,[[3,.04],[2,.08]]);
+});
+
 test('a burst of releases caps resident stages while an active player channel survives',()=>{
   const world={getEntity:(id:number)=>({id,pos:{x:0,z:0},team:'party'})} as unknown as WorldView;
   const settings={...defaultSettings(),quality:'low' as const};
