@@ -2,15 +2,17 @@
 import {BLUEPRINTS} from '../run/dungeons';
 import {section,numberControl,textControl,command} from '../timeline/authorControls';
 import {assetReference} from '../timeline/assetReference';
-import {nativeSceneId,worldContent,saveWorldAsset} from './worldContent';
+import {nativeSceneId,worldContent} from './worldContent';
+import {worldHistory} from './worldHistory';
 
 export function dungeonPage(host:HTMLElement,id:string,dirty:(name:string)=>void){
   function render(){
     const data=worldContent(),draft=structuredClone(data.dungeons.find(d=>d.id===id)!);
     const scenes:[string,string][]=[...new Map([...BLUEPRINTS.map(b=>[nativeSceneId(b.info.id),b.info.name] as const),...data.scenes.map(s=>[s.id,s.name] as const)])];
-    const statuses:[string,string][]=allStatuses().filter(s=>s.kind==='debuff').map(s=>[s.id,s.name]);const save=()=>{saveWorldAsset(draft);dirty(draft.name);render();};
+    const statuses:[string,string][]=allStatuses().filter(s=>s.kind==='debuff').map(s=>[s.id,s.name]);
     host.innerHTML='<section class="world-editor"><header><h2></h2></header><div class="world-columns"><section class="stage-list"></section><section class="dungeon-settings"></section></div></section>';
     host.querySelector('h2')!.textContent=draft.name;const flow=host.querySelector<HTMLElement>('.stage-list')!,fields=host.querySelector<HTMLElement>('.dungeon-settings')!;
+    const save=worldHistory(host.querySelector('header')!,draft,dirty,render);
     const basic=section(fields,'地下城属性');textControl(basic,'地下城名称',draft.name,n=>{draft.name=n;save();});textControl(basic,'地下城说明',draft.description,n=>{draft.description=n;save();});numberControl(basic,'限时（秒）',draft.timeLimit,n=>{draft.timeLimit=n;save();},1);
     draft.stages.forEach((id,i)=>{const row=section(flow,'场景 '+(i+1));assetReference(row,{kind:'scene',label:'流程场景',id,choices:scenes,compact:true,replace:v=>{draft.stages[i]=v;save();}});if(i)row.append(command('上移场景',()=>{[draft.stages[i],draft.stages[i-1]]=[draft.stages[i-1],id];save();}));if(draft.stages.length>1)row.append(command('移除场景',()=>{draft.stages.splice(i,1);save();}));});
     assetReference(flow,{kind:'scene',label:'追加场景',id:'',choices:scenes,compact:true,replace:v=>{draft.stages.push(v);save();}});

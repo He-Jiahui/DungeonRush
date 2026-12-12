@@ -87,6 +87,8 @@ export function assetLinks(axes: SkillAxis[], units: UnitObject[], effects: FxOb
     if(u.base!==u.id)link(owner,'unit',u.base,'继承模板');
     for(const [i,spec] of Object.entries(u.profession?.specs??{}))for(const id of [...spec.pool??[],...Object.values(spec.kit??{})])link(owner,'skill',id,'专精 '+i+' · 技能');
     behaviorSkills(u.npc?.tree,n=>link(owner,'skill',n.skill,'行为树施法','行为树'));
+    for(const s of u.lifecycle?.states??[])if(s.skill)link(owner,'skill',s.skill.id,'阶段 · '+s.name,s.id);
+    for(const s of u.animation?.states??[])if(s.motion)link(owner,'motion',s.motion.id,'动画 · '+s.name,s.id);
     link(owner, 'model', u.model, '单位模型','模型');
     for (const [slot, id] of Object.entries(u.motions)) link(owner, 'motion', id, slot,slot);
     for (const id of u.abilities) link(owner, 'skill', id, '单位技能','skill/'+id);
@@ -117,7 +119,12 @@ export function assetLinks(axes: SkillAxis[], units: UnitObject[], effects: FxOb
     link({kind:'motion',id:m.id},'motion',m.source,'源动作');
   }
   for(const s of project?.statuses??[])for(const m of s.authoredModifiers??[])if(m.mode==='periodic'&&(m.action==='skill'||m.action==='status'))link({kind:'status',id:s.id},m.action,m[m.action],'周期触发');
-  for(const s of project?.worldContent?.scenes??[]){const owner={kind:'scene' as const,id:s.id};for(const w of s.waves)for(const m of w.members)link(owner,'unit',m.unit,'波次 · '+w.name);for(const r of s.rules)for(const a of r.actions)if(a.kind==='status')link(owner,'status',a.status,'触发器 · '+r.name);}
+  for(const s of project?.worldContent?.scenes??[]){
+    const owner={kind:'scene' as const,id:s.id};
+    for(const p of s.placements??[])link(owner,'unit',p.unit.id,'场景单位 · '+p.name,p.id);
+    for(const w of s.waves)for(const m of w.members)link(owner,'unit',m.unit,'波次 · '+w.name,w.id);
+    for(const r of s.rules)for(const a of r.actions)if(a.kind==='status')link(owner,'status',a.status,'触发器 · '+r.name,r.id);
+  }
   for(const d of project?.worldContent?.dungeons??[]){const owner={kind:'dungeon' as const,id:d.id};for(const [i,s] of d.stages.entries())link(owner,'scene',s,'场景 '+(i+1));for(const p of d.penalties)link(owner,'status',p.status,'难度 '+p.depth+' · 全局效果');}
   return links;
 }

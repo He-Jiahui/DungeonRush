@@ -1,0 +1,82 @@
+{
+  "lowStrings": {
+    "file": "SoundPack/Trance/WAProd_Psytrance_Tantra/WAV MIDI Presets FLPs/Orchestral Sounds/WAPT_Fiddle_Root_C.wav",
+    "sha256": "673848818aacb83c321a4bfa7243e1d86f68842dcb974958416d4c3e84d8df69"
+  },
+  "strings": {
+    "file": "SoundPack/Trance/WAProd_Psytrance_Tantra/WAV MIDI Presets FLPs/Orchestral Sounds/WAPT_Fiddle_Root_C.wav",
+    "sha256": "673848818aacb83c321a4bfa7243e1d86f68842dcb974958416d4c3e84d8df69"
+  },
+  "choir": {
+    "file": "KSHMR/Splice Sounds - Sounds of KSHMR Vol.3/KSHMR_Vocals/KSHMR_Vocals_Adlibs_and_Tones/KSHMR_Choirs/KSHMR_Choir_07_Sustain_C.wav",
+    "sha256": "c1d0b22dbc039b15a8c3e68e297da60535847377cccb8339dfbe820e27f1cfbc"
+  },
+  "choirHigh": {
+    "file": "KSHMR/Splice Sounds - Sounds of KSHMR Vol.3/KSHMR_Vocals/KSHMR_Vocals_Adlibs_and_Tones/KSHMR_Choirs/KSHMR_Choir_07_Sustain_C.wav",
+    "sha256": "c1d0b22dbc039b15a8c3e68e297da60535847377cccb8339dfbe820e27f1cfbc"
+  },
+  "glassPad": {
+    "file": "SoundPack/Dubstep&Trap&Future Bass/Ghosthack - Free Trap and Dubstep Samples 2018/10 Pads/Ghosthack Pad E Bells.wav",
+    "sha256": "94cc08ace46b2076bd390140430962aa9c75f8b5bafe8d2a64058abfef5727ad"
+  },
+  "airPad": {
+    "file": "SoundPack/Dubstep&Trap&Future Bass/Ghosthack - Free Trap and Dubstep Samples 2018/10 Pads/Ghosthack Pad F# Space Voice.wav",
+    "sha256": "b49f462882e11f450f8ac18279dec8f3e88804389590fa853335b1fb69a50258"
+  },
+  "whistle": {
+    "file": "KSHMR/Sounds of KSHMR Vol 4 Complete Edition/Instruments/All Instruments - Single Notes/KSHMR Flute Single Note 05 - Long (G) - Burak.wav",
+    "sha256": "ee04e59435926fe45690f880137852022da9550203c9bc3648fd61a003954250"
+  },
+  "flute": {
+    "file": "KSHMR/Sounds of KSHMR Vol 4 Complete Edition/Instruments/All Instruments - Single Notes/KSHMR Flute Single Note 04 - Long (F) - Neelamjit.wav",
+    "sha256": "ae9d868e0fa00a53619ed4dcbbb49434bb6f4fb2f98519de819873d31a586885"
+  },
+  "horn": {
+    "file": "KSHMR/Sounds of KSHMR Vol 4 Complete Edition/Instruments/All Instruments - Single Notes/KSHMR Trumpet Single Note 03 - Long (C).wav",
+    "sha256": "719623426f937cdd27957d951d178f60a4d028ca320a996999dee71718d7bc80"
+  },
+  "clean": {
+    "file": "KSHMR/Sounds of KSHMR Vol 4 Complete Edition/Instruments/All Instruments - Single Notes/KSHMR Acoustic Guitar Single Note 04 - Long (C).wav",
+    "sha256": "21b53dd4a151762a5009c9662592287ee3f15a8ecc0f780b3640132c0583d0dd"
+  },
+  "drive": {
+    "file": "KSHMR/Sounds of KSHMR Vol 4 Complete Edition/Instruments/All Instruments - Single Notes/KSHMR Electric Guitar Single Note 03 - Medium (A#).wav",
+    "sha256": "b893b00cf5429aee420f891491c9dc0c5fdc4ea2d2c3ba7e88a026bf30654a99"
+  },
+  "keys": {
+    "file": "SoundPack/Midi/Cymatics Dreams/Cymatics Dreams Sample Library/Synths/Yamaha DX7/Notes/Cymatics - Dreams DX7 E Piano 1 - C.wav",
+    "sha256": "42bc202338618fc372cb5ccace8f2f5c93a529538494187e833baf853ca60d03"
+  },
+  "pipa": {
+    "file": "SoundPack/Chinese/Sound Of China/One Shots/Strings/Pipa/D_D4Pipa_01_541.wav",
+    "sha256": "dbccedb2ac151aa680da90ea335fad1663677b63bcd18060e01fab8b0f9ce28a"
+  },
+  "sitar": {
+    "file": "KSHMR/Sounds of KSHMR Vol 4 Complete Edition/Instruments/All Instruments - Single Notes/KSHMR Sitar Single Note 03 (E).wav",
+    "sha256": "8f3946fbb505cb994ff905ce3ef927e605c0b79bda50cb6a9b150786e3d7f939"
+  },
+  "tabla": {
+    "file": "KSHMR/Sounds of KSHMR Vol 4 Complete Edition/Drums/Percussion/Tabla/KSHMR Tabla 01 - Single (C).wav",
+    "sha256": "64a0dde3d4f1fc8bc94eeadacc73e1d1826b2ed4661e9890437b050b8a17d8e3"
+  },
+  "kick": {
+    "file": "KSHMR/Sounds of KSHMR Vol 4 Complete Edition/Drums/Acoustic Drums/Acoustic Kicks/KSHMR Acoustic Kick 10 - Hard.wav",
+    "sha256": "c22f1e09e14a58d85bfad84521125f2952c0354f049257ab5d5c7c4e57196fe8"
+  },
+  "snare": {
+    "file": "KSHMR/Sounds of KSHMR Vol 4 Complete Edition/Drums/Acoustic Drums/Acoustic Snares/KSHMR Acoustic Snare 07 (E).wav",
+    "sha256": "88288c71a5720cf9608b4214896ded74da95cc069ad6b7d5fb56742dfea51834"
+  },
+  "hat": {
+    "file": "KSHMR/Sounds of KSHMR Vol 4 Complete Edition/Beatmaker/Presets/From Splice/2ce63283-d895-4628-a429-8460a82d876e/KSHMR_cymbal_hihat_closed_tight.wav",
+    "sha256": "0dd5c996fb40906274d1e62e65fbe1890384ce87274316ff063772db1fc3b3a4"
+  },
+  "metal": {
+    "file": "KSHMR/Sounds of KSHMR Vol 4 Complete Edition/Drums/Percussion/Main Percussion High/KSHMR Percussion High - Metal 02.wav",
+    "sha256": "e7f418632c7ff6b685c314f66f40450cbf44d88c8a454279d77d666608dab131"
+  },
+  "taiko": {
+    "file": "KSHMR/Sounds of KSHMR Vol 4 Complete Edition/Drums/Orchestral/Main Drums - Low/KSHMR Orchestral Drum Low 26 - Taiko 01 - A.wav",
+    "sha256": "7b81021345474ee2d8637dc3641ea8ea9b7f94dea46637cce0b06a62e12fd37d"
+  }
+}

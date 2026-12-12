@@ -342,7 +342,8 @@ export class Playback {
         if (this.active.has(n)) return true;
       }
     }
-    return found ? false : implicit;
+    if (found || this.def.motion?.disabledWindows?.some(action => action === kind)) return false;
+    return implicit;
   }
   movement() {
     for (const [n] of this.active) if (n.class === 'MoveScale') {

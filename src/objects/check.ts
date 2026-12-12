@@ -1,4 +1,5 @@
 import {checkPlayerSettings} from './playerSettings';
+import {checkMachine} from './stateMachine';
 import {checkNpc} from './npcBehavior';
 import { authored, objectKey, fxObject, partTimes, captured, type GameObject, type FxObject } from './catalog';
 import { hasEnemy, hasAbility, hasClass, hasBrain } from '../core/registry';
@@ -73,9 +74,17 @@ export function checkObjects(rows: GameObject[], models:ImportedModel[]=activePr
       if (l.asset === 'particles') {
         const e = l.emitter;
         if (!e || !e.curve.length) throw Error('发射器需要生命周期曲线');
-        for(const curve of Object.values(e.envelopes??{}))checkCurve(curve);
+        for(const [key,curve] of Object.entries(e.envelopes??{})){
+          checkCurve(curve);
+          if(!['alpha','size','speed'].includes(key)||curve[0].x<0||curve.at(-1)!.x>1)
+            throw Error('粒子包络时间应为 0 到 1 之间的生命进度');
+        }
+        if(!Array.isArray(e.velocity)||e.velocity.length!==3||!e.velocity.every(Number.isFinite))
+          throw Error('初始速度需要三个有限分量');
+        for(const [id,type] of [[l.enabledParameter,'boolean'],[l.velocityParameter,'vector'],[l.colorParameter,'color']])
+          if(id&&!o.attributes?.some(a=>a.id===id&&a.type===type))throw Error('粒子绑定参数类型不匹配 '+id);
         for(const id of Object.values(e.modules??{}))if(!o.modules?.some(m=>m.id===id))throw Error('找不到粒子模块');
-        for(const id of Object.values(e.bindings??{}))if(!params.has(id))throw Error('发射器引用了未知参数 '+id);
+        for(const id of Object.values(e.bindings??{}))if(!o.parameters?.some(p=>p.id===id))throw Error('发射器引用了未知数值参数 '+id);
         num(e.rate, '发射率', 0);
         num(e.life, '粒子寿命', 0.001);
         num(e.burst, '喷发数量', 0);
@@ -118,7 +127,12 @@ export function checkObjects(rows: GameObject[], models:ImportedModel[]=activePr
         if (!hasAbility(id) && !map.has('skill/' + id)) throw Error('未知技能 ' + id);
       for (const [k, v] of Object.entries(o.stats)) num(v, k);
       num(o.radius, '半径', 0.01);
-      for (const id of Object.values(o.motions)) {
+      if(o.lifecycle){
+        if(o.player)throw Error('主控单位不能配置敌人生命周期');
+        checkMachine(o.lifecycle,'lifecycle',o.abilities);
+      }
+      if(o.animation)checkMachine(o.animation,'animation',o.abilities);
+      for (const id of [...Object.values(o.motions),...o.animation?.states.flatMap(s=>s.motion?[s.motion.id]:[])??[]]) {
         const native = !imported && compatibleMotion(id,o.visual.archetype,enemyLooks.get(source),nativeMotions);
         const embedded = imported?.motions.some(m=>m.id===id);
         const baked = motions.some(m=>sourceModel(m.target,modelDefs)===source&&m.id===id);

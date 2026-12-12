@@ -1,27 +1,67 @@
 import {authoredWaves} from '../run/encounterSites';
 import {allStatuses} from '../core/registry';
 import {buildLayout} from '../run/layout';
+import {Grid} from '../sim/geometry';
 import {getBlueprint} from '../run/dungeons';
 import {units} from './install';
 import {command,section,textControl,numberControl,checkControl,selectControl} from '../timeline/authorControls';
 import {assetReference} from '../timeline/assetReference';
 import {regionMap} from './regionMap';
-import {sceneAsset,saveWorldAsset,type SceneRule,type SceneAction,type SceneCondition,type SceneEvent} from './worldContent';
-const views=new Map<string,{tab:string;region:string;rule:string;wave:string}>();
+import {sceneAsset,type SceneRule,type SceneAction,type SceneCondition} from './worldContent';
+import {worldHistory} from './worldHistory';
+const views=new Map<string,{tab:string;region:string;rule:string;wave:string;point?:string}>();
 const uid=()=>globalThis.crypto?.randomUUID?.()??Math.random().toString(36).slice(2);
-export function scenePage(host:HTMLElement,id:string,dirty:(name:string)=>void){
+export function scenePage(host:HTMLElement,id:string,dirty:(name:string)=>void,focus?:string){
   const view=views.get(id)??{tab:'区域',region:'',rule:'',wave:''};views.set(id,view);
   const initial=sceneAsset(id),layout=buildLayout(initial.source,242),base=getBlueprint(initial.source);
+  const grid=new Grid(layout);
+  if(focus){
+    if(initial.placements?.some(p=>p.id===focus)){view.tab='放置单位';view.point=focus;}
+    else if(initial.waves.some(p=>p.id===focus)){view.tab='怪物波次';view.wave=focus;}
+    else if(initial.rules.some(p=>p.id===focus)){view.tab='触发器';view.rule=focus;}
+  }
   function render(){
     const draft=structuredClone(sceneAsset(id));
-    const save=()=>{saveWorldAsset(draft);dirty(draft.name);render();};
     host.innerHTML='<section class="world-editor"><header><h2></h2><nav></nav></header><div class="world-columns"><section class="scene-map"><div></div><small>金色标记为队伍出生点</small></section><section class="world-fields"></section></div></section>';
     host.querySelector('h2')!.textContent=draft.name;const tabs=host.querySelector('nav')!,fields=host.querySelector<HTMLElement>('.world-fields')!;
-    for(const name of ['区域','怪物波次','触发器','原生竞技场']){const btn=command(name,()=>{view.tab=name;render();});btn.ariaPressed=String(view.tab===name);tabs.append(btn);}
-    regionMap(host.querySelector('.scene-map div')!,layout,draft.regions,view.region,id=>{view.region=id;view.tab='区域';render();},save);
+    for(const name of ['区域','放置单位','怪物波次','触发器','原生竞技场']){const btn=command(name,()=>{view.tab=name;render();});btn.ariaPressed=String(view.tab===name);tabs.append(btn);}
+    const commit=worldHistory(tabs,draft,dirty,render);
+    const save=()=>{
+      const point=draft.placements?.find(p=>p.id===view.point);
+      if(point&&view.tab==='放置单位')Object.assign(point,grid.nearestWalkable({x:point.x,z:point.z},.6));
+      commit();
+    };
     const regions=draft.regions.map(r=>[r.id,r.name] as const),waves=draft.waves.map(w=>[w.id,w.name] as const);
     const enemyChoices:[string,string][]=[...units().values()].filter(u=>!u.player).map(u=>[u.id,u.name]);const statuses:[string,string][]=allStatuses().map(s=>[s.id,s.name]);
-    if(view.tab==='区域'){
+    const points=draft.placements??[];
+    const place=(id:string,x:number,z:number)=>{
+      const p={id:uid(),name:enemyChoices.find(c=>c[0]===id)![1]+' '+(points.length+1),
+        x,z,yaw:0,unit:{kind:'unit' as const,id},onStart:true,inCombat:false};
+      (draft.placements??=[]).push(p);view.point=p.id;view.tab='放置单位';save();
+    };
+    regionMap(host.querySelector('.scene-map div')!,layout,draft.regions,view.region,k=>{view.region=k;view.tab='区域';render();},save,{
+      items:points,active:view.point,accepts:k=>enemyChoices.some(c=>c[0]===k),add:place,
+      pick:(key,moved)=>{view.point=key;view.tab='放置单位';if(moved)save();else render();},
+    });
+    host.querySelector('small')!.textContent='金色方块是出生点 · 从抽屉拖入单位，拖动圆点调整位置';
+    if(view.tab==='放置单位'){
+      assetReference(fields,{kind:'unit',label:'放置到出生点',id:'',choices:enemyChoices,compact:true,
+        replace:k=>place(k,layout.spawn.x,layout.spawn.z)});
+      const p=points.find(q=>q.id===view.point)??points[0];if(!p)return;
+      view.point=p.id;
+      selectControl(fields,'选中单位',points.map(q=>[q.id,q.name]),p.id,k=>{view.point=k;render();});
+      textControl(fields,'实例名称',p.name,v=>{p.name=v;save();});
+      assetReference(fields,{kind:'unit',label:'单位模板',id:p.unit.id,choices:enemyChoices,compact:true,replace:v=>{p.unit.id=v;save();}});
+      for(const [k,name] of [['x','位置 X'],['z','位置 Z'],['yaw','朝向 / 度']] as const)
+        numberControl(fields,name,+p[k].toFixed(3),v=>{p[k]=v;save();});
+      checkControl(fields,'场景开始时生成',p.onStart,v=>{p.onStart=v;save();});
+      checkControl(fields,'立即参战',p.inCombat,v=>{p.inCombat=v;save();});
+      const del=command('删除放置',()=>{draft.placements=points.filter(q=>q!==p);save();});
+      del.disabled=draft.rules.some(r=>[r.event,...r.conditions,...r.actions].some(a=>'wave'in a&&a.wave===p.id));
+      if(del.disabled)del.title='请先解除触发器引用';
+      fields.append(command('复制放置',()=>{const copy=structuredClone(p);copy.id=uid();copy.name+=' 副本';copy.z+=2;points.push(copy);view.point=copy.id;save();}),del);
+      fields.append(' 位置会吸附到可通行地面。触发器的波次列表可选中该单位。');
+    }else if(view.tab==='区域'){
       textControl(fields,'场景名称',draft.name,n=>{draft.name=n;save();});const r=draft.regions.find(r=>r.id===view.region)??draft.regions[0];
       if(r){selectControl(fields,'当前区域',regions,r.id,v=>{view.region=v;render();});textControl(fields,'区域名称',r.name,n=>{r.name=n;save();});
         for(const [k,name] of [['x','中心 X'],['z','中心 Z'],['width','宽度'],['length','长度']] as const)numberControl(fields,name,Math.round(r[k]*100)/100,v=>{r[k]=v;save();},k==='width'||k==='length'?.1:-Infinity);
@@ -41,6 +81,7 @@ export function scenePage(host:HTMLElement,id:string,dirty:(name:string)=>void){
       for(const arena of base.arenas){const box=section(fields,arena.room);const rows=(draft.arenas??={})[arena.room]??=structuredClone(authoredWaves(base.info.id,base.rooms.findIndex(r=>r.id===arena.room),arena).waves);
         rows.forEach((w,i)=>{const row=section(box,'第 '+(i+1)+' 波');numberControl(row,'怪物预算',w.budget,n=>{w.budget=n;save();},1);selectControl(row,'生成表',Object.keys(base.tables).map(k=>[k,k]),w.table??arena.table,v=>{w.table=v;save();});if(rows.length>1)row.append(command('移除波次',()=>{rows.splice(i,1);save();}));});box.append(command('＋ 原生波次',()=>{rows.push(structuredClone(rows.at(-1)!));save();}));}
     }else{
+      for(const p of points)waves.push([p.id,'单位 · '+p.name]);
       const rule=draft.rules.find(r=>r.id===view.rule)??draft.rules[0];
       const add=command('＋ 触发器',()=>{const r:SceneRule={id:uid(),name:'触发器 '+(draft.rules.length+1),once:true,event:{kind:'start'},conditions:[],actions:[]};draft.rules.push(r);view.rule=r.id;save();});fields.append(add);if(!rule)return;
       selectControl(fields,'当前触发器',draft.rules.map(r=>[r.id,r.name]),rule.id,v=>{view.rule=v;render();});textControl(fields,'触发器名称',rule.name,n=>{rule.name=n;save();});checkControl(fields,'仅触发一次',rule.once,v=>{rule.once=v;save();});

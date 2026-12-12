@@ -37,7 +37,8 @@ async function call(t: Target, init: RequestInit = {}) {
     cache: 'no-store',
     credentials: 'omit',
     redirect: 'error',
-    signal: AbortSignal.timeout(local || init.method === 'PUT' ? 45000 : 10000),
+    // Local reads assemble the library before returning; writes wait for the server's 90 s validation deadline.
+    signal: AbortSignal.timeout(init.method === 'PUT' ? 110000 : local ? 45000 : 10000),
   });
   if (!r.ok) {
     const body = await r.json().catch(() => ({}));

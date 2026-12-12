@@ -33,6 +33,13 @@ const browser = await chromium.launch({
 try {
   const p = await browser.newPage({ viewport: { width: 1366, height: 768 } });
   p.setDefaultTimeout(90000);
+  const waitForProjectSaved=async (selector='#status')=>{
+    await p.waitForFunction(sel=>{
+      const output=document.querySelector(sel);
+      return output?.textContent.includes('已保存')||output?.classList.contains('error');
+    },selector,{timeout:120000});
+    assert.match(await p.locator(selector).textContent(),/已保存/);
+  };
   const errors = [];
   p.on('pageerror', (e) => errors.push(String(e)));
   p.on('response',async r=>{if(r.url().endsWith(apiPath)&&!r.ok())console.error(r.status(),await r.text());});
@@ -40,12 +47,28 @@ try {
   await p.goto(url, { waitUntil: 'domcontentloaded' });
   await p.locator('#outlineRows summary').first().waitFor();
   assert.equal(await p.locator('#editorMenus summary').count(),7);
-  assert.equal(await p.locator('#editorToolbar nav button').count(),7);
+  for(const title of ['对象','蒙太奇','触发器','特效','连招图','导入管理器','对象管理器','Buff','场景','关卡','装备','模型','JSON']){
+    assert.equal(await p.locator('#editorToolbar nav').getByRole('button',{name:title,exact:true}).count(),1,title);
+  }
   await p.locator('#contentTree [data-ref="skill/tank.slam"]').dblclick();
+  for(const [key,title] of [['$InputBuffer','输入缓冲窗口'],['$CancelWindow','连段取消窗口'],['$CancelWindow_','闪避取消窗口']]){
+    const marker=p.locator('.block[data-key="'+key+'"]');
+    await marker.click();
+    await p.getByRole('button',{name:'删除'+title,exact:true}).click();
+    assert.equal(await marker.count(),0);
+    await p.getByRole('button',{name:'恢复'+title,exact:true}).click();
+    assert.equal(await marker.count(),1);
+    await p.locator('#undo').click();
+    assert.equal(await marker.count(),0);
+    await p.locator('#undo').click();
+    assert.equal(await marker.count(),1);
+  }
   await p.keyboard.press('Control+d');
   assert.ok(await p.locator('body.raw-fields').count());
   await p.keyboard.press('Control+d');
   async function cooldown(seconds) {
+    const skillSettings=p.locator('#fields').getByRole('button',{name:'技能属性',exact:true});
+    if(await skillSettings.isVisible())await skillSettings.click();
     const row=p.locator('#fields .field-row[data-field-key=cooldown]').first();
     if(!await row.isVisible())await row.locator('..').locator('summary').first().click();
     await row.dblclick();
@@ -88,6 +111,37 @@ try {
   const id = await p.locator('#skillId').textContent();
   assert.ok(id.startsWith('custom.skill.'));
   console.log('cloned', id);
+  const spell = p.locator('.block[data-key="source"]');
+  const parameter = name => p.locator('#fields').getByLabel(name, {exact:true});
+  await spell.click();
+  assert.equal(await parameter('冷却 / 秒').count(), 0);
+  for (const [name,value] of [['时长 / 秒','0.65'], ['播放数量','3'], ['起始间隔 / 秒','0.2']]) {
+    await parameter(name).fill(value);
+    await parameter(name).press('Enter');
+  }
+  const seekFrame=async n=>{
+    await p.locator('#scrub').evaluate((el,v)=>{el.value=String(v);el.dispatchEvent(new Event('input'));},n);
+    await p.waitForFunction(v=>document.querySelector('#time').textContent.startsWith(v+' F'),n);
+  };
+  const scaleKey=parameter('关键帧 · 大小');
+  await seekFrame(12);await scaleKey.click();
+  await seekFrame(20);await parameter('大小').fill('3');await parameter('大小').press('Enter');
+  await scaleKey.click();assert.ok(await parameter('大小').isDisabled());
+  await seekFrame(16);assert.equal(Number(await parameter('大小').inputValue()),2);
+  assert.ok(await p.locator('.curve-lane:not([hidden]) .automation-plot').isVisible());
+  await seekFrame(0);
+  console.log('Recorded scale, interpolated at the playhead and locked the animated value after recording');
+  await spell.click({ button:'right' });
+  await p.locator('#objectMenu').getByText('删除所选片段').click();
+  assert.equal(await spell.count(), 0);
+  await p.locator('#undo').click();
+  assert.equal(await spell.count(), 1);
+  const recovery = p.locator('.block[data-key="recovery-span"]');
+  await recovery.click();
+  p.once('dialog', d => d.accept());
+  await p.keyboard.press('Delete');
+  assert.equal(await recovery.count(), 0);
+  await p.locator('#undo').click();
   await filter.selectOption('motion');
   await search.fill('idle');
   const motion = p.locator('.drawer-grid [data-asset="motion/idle"]');
@@ -176,8 +230,7 @@ try {
   await dragBlock(windowBlock, 'body', 0, destination);
   assert.equal(await windowBlock.evaluate((b) => b.closest('.lane').dataset.row), destinationId);
   await p.locator('#saveAll').click();
-  await p.waitForFunction(() => document.querySelector('#status').textContent.includes('已保存')||document.querySelector('#status.error'));
-  assert.match(await p.locator('#status').textContent(),/已保存/);
+  await waitForProjectSaved();
   const data = JSON.parse(await readFile(file));
   const a = data.objects.find((o) => o.id === id).axis;
   assert.equal(a.version,2);
@@ -198,6 +251,10 @@ try {
   await p.locator('#outlineRows summary').first().waitFor();
   await p.locator('#drawerToggle').click();
   await open('skill', id);
+  await spell.click();
+  assert.equal(await parameter('时长 / 秒').inputValue(), '0.65');
+  assert.equal(await parameter('播放数量').inputValue(), '3');
+  assert.equal(await parameter('起始间隔 / 秒').inputValue(), '0.2');
   await p.locator('#scrub').fill('48');
   await p.waitForFunction(() => document.querySelector('#log').textContent.includes('damage'));
   console.log(
@@ -274,7 +331,7 @@ try {
   ]);
   if (savedEvent.status() !== 200)
     assert.fail(`保存事件返回 HTTP ${savedEvent.status()} · ${await savedEvent.text()}`);
-  await p.waitForFunction(() => document.querySelector('#status').textContent.includes('已保存'));
+  await waitForProjectSaved();
   await p.reload({ waitUntil: 'domcontentloaded' });
   await p.locator('#outlineRows summary').first().waitFor();
   await p.locator('#drawerToggle').click();
@@ -355,7 +412,7 @@ try {
       p.locator('#saveAll').click(),
     ]);
     if (!saved.ok()) assert.fail(await saved.text());
-    await p.waitForFunction(() => document.querySelector('#status').textContent.includes('已保存'));
+    await waitForProjectSaved();
     await p.reload({ waitUntil: 'domcontentloaded' });
     await p.locator('#outlineRows summary').first().waitFor();
     await p.locator('#drawerToggle').click();
@@ -387,7 +444,7 @@ try {
   await p.locator('#gearRedo').click();
   assert.equal(await displayedIcon(), 'gear.arm.bulwarkplate');
   await p.locator('#saveAll').click();
-  await p.waitForFunction(() => document.querySelector('#status').textContent.includes('已保存'));
+  await waitForProjectSaved();
   await p.reload({ waitUntil: 'domcontentloaded' });
   await p.locator('#outlineRows summary').first().waitFor();
   await p.locator('#drawerToggle').click();
@@ -420,7 +477,7 @@ try {
   await gearMenu(gearCopy,'查看引用');
   await p.locator('dialog[open]').getByRole('button',{name:'初始装备 · weapon · tank',exact:true}).click();
   assert.equal(await starterSlot.textContent(),gearCopy);
-  await p.locator('#saveAll').click();await p.waitForFunction(()=>document.querySelector('#status').textContent.includes('已保存'));
+  await p.locator('#saveAll').click();await waitForProjectSaved();
   const retired=JSON.parse(await readFile(file)).equipmentReplacements;
   assert.equal(retired.find(r=>r.previous.id===initialWeapon).to.id,gearCopy);
   console.log('Native gear deletion redirected the real starter slot and persisted its legacy roll definition');
@@ -438,7 +495,7 @@ try {
     await filter.selectOption(kind);await search.fill(oldId);
     assert.equal(await p.locator(`.drawer-grid [data-asset="${kind}/${oldId}"]`).count(),0);
     await p.locator('#saveAll').click();
-    await p.waitForFunction(()=>document.querySelector('#status').textContent.includes('已保存'));
+    await waitForProjectSaved();
     const record=JSON.parse(await readFile(file)).replacements.find(r=>r.from.kind===kind&&r.from.id===oldId);
     assert.deepEqual(record.to,{kind,id:nextId});
     console.log('Saved native asset replacement',kind,oldId,nextId);

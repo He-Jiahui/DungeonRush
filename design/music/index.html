@@ -1,0 +1,143 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>归途 · DungeonRush 乐谱与音源</title>
+<style>
+*{box-sizing:border-box}html{background:#121c21;color-scheme:dark;--gold:#edc58b;--sage:#91c7be;--line:#354549;--mute:#a5b8be}body{max-width:1620px;margin:auto;font:15px/1.65 'Microsoft YaHei UI',sans-serif;color:#eaede9;padding:0 4vw 154px}button,a,select,input{font:inherit;color:inherit}button,a{cursor:pointer}a{color:var(--sage);text-underline-offset:4px}button,input,select{background:#1b292e;border:1px solid #405155;border-radius:6px;padding:7px 12px;max-width:100%}button:hover,select:hover{border-color:var(--gold)}button.on,.primary{background:#efcf9b;color:#162227;border-color:transparent;font-weight:600}small,.muted{color:var(--mute);font-size:13px}header,.row,.tools,footer{display:flex;align-items:center;gap:12px;flex-wrap:wrap}header{border-bottom:1px solid var(--line);padding:20px 0;margin-bottom:26px}header strong{letter-spacing:.14em;color:var(--gold)}.push{margin-left:auto}h1,h2{font-family:'Songti SC','SimSun',serif;color:#f8e9ce;margin:0}h1{font-size:clamp(28px,3vw,46px);letter-spacing:.04em}h2{font-size:24px;margin:26px 0 12px}p{margin:8px 0 16px}b,.gold{color:var(--gold)}.teal{color:var(--sage)}.box{padding:18px 22px;background:#1a2a30;border-radius:9px;border:1px solid #304248}#about{display:grid;grid-template-columns:1.04fr 1fr;gap:3vw;align-items:center;margin-top:18px}#about svg{width:100%;display:block}.tag{font:12px/1.7 Consolas,monospace;letter-spacing:.13em;color:var(--sage)}.filters{display:flex;gap:8px;flex-wrap:wrap}.filters select{max-width:208px}.filters input[type=number]{width:104px}#q{width:310px;flex-grow:1}.tabs{display:grid;grid-template-columns:repeat(8,1fr);gap:5px;margin:15px 0}.tabs button{text-align:left;padding:9px;border-top:3px solid #54837f}.tabs b{display:block;color:inherit}.tabs small{color:inherit;font:13px Consolas}.wrap{overflow:auto;max-width:100%;margin:12px 0 18px}table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;padding:10px 12px;border-bottom:1px solid #2c3c42;vertical-align:middle}th{white-space:nowrap;letter-spacing:.05em;color:var(--sage);font-weight:500;background:#1b2b30}tr:hover td{background:#1e3036}td:first-child{color:var(--gold);font-variant-numeric:tabular-nums}td button{white-space:nowrap;font-size:13px;padding:4px 9px}td{min-width:76px}td:first-child{min-width:56px}.long{overflow-wrap:anywhere;min-width:180px}.note{font:14px/1.8 Consolas,monospace;min-width:170px;color:#ffdfa9}.tools{margin:16px 0}#library{margin-top:20px}footer{position:fixed;bottom:0;left:0;right:0;z-index:10;background:#23363d;border-top:1px solid #4f696e;padding:12px 4vw;box-shadow:0 -4px 20px #0003}audio{height:38px;max-width:100%;width:320px}#playing{flex:1;min-width:140px;overflow:hidden}#playing div,#playing small{white-space:nowrap;text-overflow:ellipsis;overflow:hidden;display:block}details{margin-top:20px}summary{cursor:pointer;color:var(--gold);font-size:17px}hr{border:none;border-top:1px solid var(--line)}.off,[hidden]{display:none!important}.sub{color:#c5d6d5;font-size:14px}.tagline{font-size:16px;color:#c5d6d5}#sample tr.active td,#results tr.active td{background:#2c4749}#results td small{display:block}#bars th,#bars td{padding:10px 8px}#barHelp{max-width:95ch}.stack{display:flex;flex-direction:column;gap:6px}.links{display:flex;flex-wrap:wrap;gap:18px}.summary{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:15px 0}.summary span{border-left:2px solid #527d76;padding:0 15px}
+@media(max-width:850px){#about{grid-template-columns:1fr}.tabs{grid-template-columns:repeat(4,1fr)}body{padding:0 14px 190px}.box{padding:13px}header{gap:7px}header strong{width:100%}.push{margin-left:0}footer{gap:6px;padding:8px 14px}audio{width:100%}#playing{flex-basis:60%}footer button{padding:4px 7px}.tabs button{padding:7px}#scene{max-width:100%}}
+</style>
+<header><strong>♬　DUNGEONRUSH</strong><a href="README.md">设计手册</a><a href="shortlist.csv" download>精选 CSV</a><span class="push tag">PAD　/　持续和弦</span></header>
+<main id="score">
+<div class="row"><select id="scene" aria-label="地图"></select><span id="card" class="muted"></span><button class="push" id="toPick">查看本图音源 ↓</button><a id="sheet">中文谱表</a></div>
+<div id="about"><div><div class="tag" id="number"></div><h1 id="title"></h1><div id="subtitle" class="tagline"></div><p id="origin"></p><div class="row"><button id="localTheme" class="primary">▶ 连续试听 32 小节</button><button id="stop">■ 停止</button></div><small>仅合成 Pad · 共享音保持，内声缓慢交叠</small></div>
+<div class="box" id="graph"></div></div>
+<h2>四种状态</h2><div class="row" id="stages"></div><div id="status" class="summary"></div>
+<div id="sections" class="tabs"></div><div class="row box" style="margin:12px 0"><button class="primary" id="playSection">▶ 试听这四小节</button><button id="stopSection">■ 停止</button><button id="ping">测试提示音</button><label class="row">配乐音量 <input style="width:105px;padding:0;accent-color:var(--gold)" type="range" id="bgLevel" min="-28" max="0" step="1" value="-10"><output id="db">−10 dB</output></label><small>单独测试 · 提示音响起时，配乐短暂降低 4 dB</small></div><div class="row"><b id="caption"></b><span id="tone" class="muted"></span></div>
+<div class="wrap" id="bars"></div><div class="wrap" id="drums"></div>
+<div class="sub" id="barHelp">每行是该小节的持续和弦。相同的音保持延音，低频与内声一同缓缓变化。BPM 只标记时间，不播放节拍。</div>
+<h2>编配与空间</h2><div class="box"><p id="direction"></p><div id="room" class="teal"></div><div class="links" id="refs"></div></div>
+<details><summary>十二条变速过门与循环落点</summary><div id="changes" class="wrap"></div></details>
+<h2 id="pickTitle">本图精选</h2><div class="row"><span class="muted">停用项仅作选型记录，离线试听由浏览器合成。</span></div><div id="sample" class="wrap"></div>
+</main>
+<footer><div id="playing"><div id="now">请选择试听段落</div><small id="path">合成 Pad</small></div></footer>
+<script src="music.js"></script><script>
+const $=id=>document.getElementById(id),set=(id,x)=>$(id).textContent=x,html=(id,x)=>$(id).innerHTML=x
+const esc=x=>String(x??'—').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
+const td=(v,c='')=>'<td class="'+c+'">'+esc(v)+'</td>',btn=(label,action)=>'<button onclick="'+action+'">'+esc(label)+'</button>'
+function tbl(id,h,rows){html(id,'<table><thead><tr>'+h.map(s=>'<th>'+s+'</th>').join('')+'</tr></thead><tbody>'+rows.map(v=>'<tr>'+v+'</tr>').join('')+'</tbody></table>')}
+function opts(id,list,h){html(id,(h?'<option value="">'+h+'</option>':'')+list.map((v,i)=>'<option value="'+esc(Array.isArray(v)?v[0]:v)+'">'+esc(Array.isArray(v)?v[1]:v)+'</option>').join(''));$(id).ariaLabel=h||'场景'}
+let ix=0,mode=0,section=0,ctx,nodes=[]
+const pad=x=>String(x).padStart(2,'0'),st=['探索','遭遇','战斗','Boss'],maps=music.map((m,i)=>[i,pad(i+1)+'　'+m.place])
+$('scene').value='';opts('scene',maps);
+function graph(m){
+ const rows=m.vars[mode], pitches=[...new Set(rows.flatMap(r=>r[1]))].sort((a,b)=>b-a)
+ let svg='',step=11
+ for(let [j,n] of pitches.entries()){
+  let y=18+j*18,p='C C♯ D E♭ E F F♯ G A♭ A B♭ B'.split(' ')[n%12]+(Math.floor(n/12)-1)
+  svg+='<text x="1" y="'+(y+3)+'" font-size="10" fill="#b5c8ca">'+p+'</text><path d="M32 '+y+'h352" stroke="#33494c"/>'
+  let on=-1
+  for(let i=0;i<=32;i++){
+   let active=rows[i]?.[1].includes(n)
+   if(active&&on<0)on=i
+   if(!active&&on>=0){svg+='<rect x="'+(32+step*on)+'" y="'+(y-3.5)+'" width="'+(step*(i-on))+'" height="7" rx="3" fill="'+(j==pitches.length-1?'#8dc6c0':'#e7c186')+'"/>';on=-1}
+  }
+ }
+ let low=18*pitches.length+22
+ for(let i=0;i<8;i++)svg+='<text x="'+(32+44*i)+'" y="'+low+'" fill="#acc0c0" font-size="10">'+pad(i*4+1)+'</text>'
+ html('graph','<div class="tag">PAD　/　32 小节声部图</div><svg viewBox="0 0 392 '+(low+8)+'" style="margin:12px 0"><rect x="'+(32+44*section)+'" y="1" width="44" height="'+(low-12)+'" rx="4" fill="#dae9db" opacity=".08"/>'+svg+'<path id="cursor" visibility="hidden" stroke="white" stroke-width="1.5" d="M0 0V'+(low-12)+'"/></svg><small>长条越长，延音越久。浅色区是所选的四小节。</small>')
+}
+function draw(){
+ if(ctx&&nodes.length)stop()
+ let m=music[ix];set('card',m.card);set('title',m.title);set('number','CUE '+pad(ix+1)+'　/　'+m.place);set('subtitle',m.name);set('origin',m.origin);$('sheet').href='scores/'+m.id+'.md';graph(m)
+ html('stages',st.map((x,i)=>'<button class="'+(mode==i?'on':'')+'" onclick="mode='+i+';draw()">'+x+'　'+m.bpm[i]+' BPM</button>').join(''))
+ let t=m.timed[mode];html('status','<span>'+t[4]+'</span><span>'+t[5]+'</span><span>单节 '+t[2]+' 秒</span><span>32 小节 '+t[3]+' 秒</span>')
+ html('sections',['铺底','融入','悬停','回落','变色','舒展','消融','回环'].map((s,i)=>'<button class="'+(section==i?'on':'')+'" onclick="section='+i+';draw()"><small>'+pad(4*i+1)+'–'+pad(4*i+4)+'</small><b>'+s+'</b></button>').join(''))
+ set('caption',m.cap[section]);set('tone', '所选段落 '+(4*m.grid*15/m.bpm[mode]).toFixed(1)+' 秒　·　仅 Pad')
+ let rows=m.vars[mode].slice(section*4,section*4+4)
+ tbl('bars',['节','和声','Pad 实音','持续','渐入','渐出','处理'],rows.map(v=>m.rows[v[0]-1].map((x,i)=>td(i?x:pad(x),i==2?'note':'')).join('')))
+ $('drums').hidden=true
+ set('direction',m.direction);set('room','衰减 / 预延迟 / 回送低通　'+m.room);html('refs',m.refs.map(([a,b])=>'<a target="_blank" rel="noreferrer" href="'+b+'">'+a+' ↗</a>').join(''))
+ tbl('changes',['出','入','小节','各节边界 BPM','保持','过门','落点'],m.tr.map(r=>r.map(x=>td(x)).join('')))
+ set('pickTitle',m.place+'　·　'+m.samples.length+' 个音源 · 前两项为 Pad 参考')
+ tbl('sample',['编号','位置','文件','建议截取 / 秒','用法','状态'],m.samples.map(([i,role,name,a,b,p,how,s])=>td(i)+td(role)+td(name,'long')+td(a+' – '+b)+td(how,'long')+td(s)))
+}
+$('scene').onchange=()=>{ix=+$('scene').value;section=0;draw()}
+$('toPick').onclick=()=>$('pickTitle').scrollIntoView()
+let bus=null,duck=null,endTimer,moving
+function stop(){
+ clearTimeout(endTimer);clearInterval(moving);$('cursor')?.setAttribute('visibility','hidden')
+ if(bus){let t=ctx.currentTime;bus.gain.cancelScheduledValues(t);bus.gain.setTargetAtTime(0,t,.024)
+  for(let n of nodes){try{n.stop(t+.13)}catch{}}
+  const old=bus;setTimeout(()=>old.disconnect(),180)
+  set('now','已停止配乐试听')
+ }
+ nodes=[];bus=duck=null
+}
+$('stop').onclick=$('stopSection').onclick=stop
+function gainValue(){return 10**(Number($('bgLevel').value)/20)}
+$('bgLevel').oninput=()=>{set('db',$('bgLevel').value+' dB');if(bus)bus.gain.setTargetAtTime(gainValue(),ctx.currentTime,.035)}
+function mixer(context,out,level){
+ const vol=context.createGain(),atten=context.createGain()
+ vol.gain.value=level;atten.connect(vol).connect(out)
+ return [vol,atten]
+}
+function startCue(){
+ stop();ctx??=new AudioContext();ctx.resume()
+ ;[bus,duck]=mixer(ctx,ctx.destination,gainValue())
+ return ctx.currentTime+.06
+}
+// Each pitch keeps its phase across all adjacent bars. Only a change of
+// harmony moves a gain envelope. Smooth curves overlap, with no beat clock.
+function padRender(m,k,first,count,out,list,start){
+ const c=out.context,rows=m.vars[k].slice(first,first+count),bar=m.grid*15/m.bpm[k],end=start+count*bar
+ const pitches=[...new Set(rows.flatMap(r=>r[1]))],filter=c.createBiquadFilter()
+ filter.type='lowpass';filter.Q.value=-3;filter.frequency.value=rows[0][3];filter.connect(out)
+ const rise=Float32Array.from({length:96},(_,i)=>Math.sin(Math.PI*.5*i/95))
+ const bright=.095+(rows[0][3]-270)/1700
+ const wave=c.createPeriodicWave(new Float32Array(6),Float32Array.from([0,1,bright,.055,.017,.004]))
+ for(let n of pitches){
+  const env=c.createGain(),p=c.createStereoPanner()
+  p.pan.value=Math.sin(n*2.71)*m.spread/140;env.gain.value=0;env.connect(p).connect(filter)
+  for(let i=0;i<count;){
+   const j=rows[i][1].indexOf(n)
+   if(j===-1){i++;continue}
+   let last=i+1;while(last<count&&rows[last][1].includes(n))last++
+   let from=start+i*bar,until=start+last*bar
+   let fade=rows[i][4],on=i===0?from:from-fade*.48,off=last===count?until:until+fade*.52
+   let release=last===count?Math.min(2.6,bar*.64):fade,attack=i===0?Math.min(bar*.65,2.4):fade
+   const level=rows[i][2][j]*.00036
+   env.gain.setValueCurveAtTime(rise.map(v=>level*v),on,attack)
+   env.gain.setValueCurveAtTime(rise.map(v=>level*v).reverse(),off-release,release)
+   i=last
+  }
+  for(const side of [-1,1]){
+   const o=c.createOscillator(),move=c.createOscillator(),drift=c.createGain(),pan=c.createStereoPanner()
+   o.setPeriodicWave(wave);o.frequency.value=440*2**((n-69)/12)
+   o.detune.value=side*(.45+((n*7)%11)*.045)
+   move.frequency.value=.017+((n*3+side+2)%7)*.0042;drift.gain.value=side*.53
+   move.connect(drift).connect(o.detune)
+   const weight=c.createGain();weight.gain.value=(n%2?side:-side)>0?1.38:.62;pan.pan.value=side*(m.spread/49);o.connect(weight).connect(pan).connect(env)
+   for(let source of [o,move]){source.start(start);source.stop(end+.03);list.push(source)}
+  }
+ }
+ return count*bar
+}
+function sectionAudio(m,k,part,out,list,start){return padRender(m,k,4*part,4,out,list,start)}
+function audition(full){
+ const start=startCue(),m=music[ix],first=full?0:4*section,count=full?32:4,bar=m.grid*15/m.bpm[mode]
+ const dur=padRender(m,mode,first,count,duck,nodes,start)
+ const cursor=$('cursor');cursor.setAttribute('visibility','visible')
+ function show(){
+  let time=Math.max(0,Math.min(dur,ctx.currentTime-start)),b=first+time/bar
+  cursor.setAttribute('transform','translate('+(32+b*11)+' 0)')
+  let r=m.rows[Math.min(first+count-1,Math.floor(b))]
+  set('now','《'+m.title+'》 · '+st[mode]+' · 第 '+r[0]+' 小节　'+r[1])
+  set('path','Pad 延音　'+r[2]+'　　'+Math.round(time)+' / '+Math.round(dur)+' 秒')
+ }
+ show();moving=setInterval(show,140);endTimer=setTimeout(stop,(dur+.25)*1000)
+}
+function notifyTone(c,out,at,atten){
+ if(atten){atten.gain.cancelScheduledValues(at);atten.gain.setTargetAtTime(.631,at,.016);atten.gain.setTargetAtTime(1,at+.29,.14)}
+ let o=c.createOscillator(),v=c.createGain();o.frequency.value=784;v.gain.setValueAtTime(0,at);v.gain.linearRampToValueAtTime(.056,at+.018);v.gain.exponentialRampToValueAtTime(.0001,at+.44);o.connect(v).connect(out);o.start(at);o.stop(at+.46)
+}
+$('ping').onclick=()=>{ctx??=new AudioContext();ctx.resume();notifyTone(ctx,ctx.destination,ctx.currentTime+.02,duck)}
+$('localTheme').onclick=()=>audition(true);$('playSection').onclick=()=>audition(false)
+draw()
+</script></html>

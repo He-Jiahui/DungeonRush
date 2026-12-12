@@ -13,6 +13,8 @@ export interface WeaponAction {
   link: number;
   dodge: number;
   buffer: number;
+  /** Deleted default windows retain their original frame for restoration. Explicit timeline windows take priority. */
+  disabledWindows?: ('link' | 'dodge' | 'buffer')[];
 }
 
 const weaponFamilies = {

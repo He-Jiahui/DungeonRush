@@ -76,12 +76,12 @@ function loadoutSources(ids:readonly string[]) {
   }
   return variants;
 }
-/** Fill the native family's shared promise cache during the playable entry frame. */
+/** Begin fetching party spell programs while the scene is being built. */
 export function prefetchSpellPrograms(frame:NativeFrame, world:WorldView) {
   const ids = world.party(true).flatMap(member=>Object.values(member.loadout));
   const families = new Set(Array.from(loadoutSources(ids).values(), v=>v.source.family));
   for (const family of families) {
-    // Failed loads are evicted by the native loader. The detailed scene will retry.
+    // The native loader evicts failures so a subsequent request can retry.
     void frame.loadSourcePrograms(family, decodePrograms).catch(()=>{});
   }
 }
@@ -260,7 +260,7 @@ export class ReferenceCasts {
       const distance=source.placement==='line'?Math.max(1.5,(hasAbility(id)?getAbility(id):roomCastById.get(id)!).range):0;
       if(native)return this.warmNative(native,lib,distance,converted);
       return (lib.nodeRenderer ? this.nodePrograms : this.programs).request(host,lib,distance);
-    }));
+    }), !after);
   }
   preparePreview(ids:readonly string[]) {
     const jobs:Promise<void>[]=[];

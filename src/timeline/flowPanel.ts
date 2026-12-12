@@ -6,6 +6,8 @@ import { definition } from './preview';
 import { showWorkspace } from './workspace';
 import { iconArt } from '../ui/iconArt';
 import {flowGraph} from './flowGraph';
+import {command} from './contentBrowser';
+import {jsonSheet} from './jsonSheet';
 import {asMontage} from '../montage/projection';
 import {upgradeEdge} from './flows';
 interface Entry {
@@ -18,6 +20,7 @@ export function installFlowPanel(
   edit: (root: string, index: number, flow: SkillFlow) => void,
   preview: (entry: Entry, play: boolean) => void,
   clear: () => void,
+  download:(name:string,v:unknown)=>void,
 ) {
   const dialog = document.createElement('section');
   dialog.id = 'flowLibrary';
@@ -41,6 +44,45 @@ export function installFlowPanel(
   let items: Entry[] = [],
     entry: Entry | undefined;
   let graphDraft:SkillFlow|undefined;
+  const documents=new Map<string,{current:SkillFlow;source:string;undo:SkillFlow[];redo:SkillFlow[]}>();
+  const idOf=(e:Entry)=>flowAssetId(e.root,e.flow,e.index);
+  const undo=command('撤销',()=>history(false)),redo=command('重做',()=>history(true));
+  undo.id='flowUndo';redo.id='flowRedo';
+  const json=command('连招 JSON',()=>{
+    if(!entry||!graphDraft)return;
+    const current=entry,id=idOf(entry);
+    jsonSheet({kind:'flow',id},{...read(),id},v=>{
+      const next=v as SkillFlow;
+      edit(current.root,current.index,next);
+      remember(next);refresh(id);
+    },download);
+  });
+  json.id='flowJson';
+  find('.transport').append(undo,redo,json);
+  function read():SkillFlow {
+    return {...graphDraft!,name:find<HTMLInputElement>('[data-name]').value.trim(),
+      window:Number(find<HTMLInputElement>('[data-window]').value),trigger:when.value as SkillFlow['trigger']};
+  }
+  function remember(next=read()) {
+    if(!entry)return;
+    const doc=documents.get(idOf(entry))!;
+    if(JSON.stringify(doc.current)===JSON.stringify(next))return;
+    doc.undo.push(doc.current);if(doc.undo.length>60)doc.undo.shift();
+    doc.current=structuredClone(next);doc.redo=[];
+    undo.disabled=false;redo.disabled=true;
+    find('output').textContent='转移已修改，应用后可试放';
+  }
+  function history(forward:boolean){
+    if(!entry)return;
+    const doc=documents.get(idOf(entry))!,from=forward?doc.redo:doc.undo,to=forward?doc.undo:doc.redo;
+    const next=from.at(-1);if(!next)return;
+    try{
+      edit(entry.root,entry.index,next);
+      from.pop();to.push(doc.current);doc.current=next;doc.source=JSON.stringify(next);
+      refresh(idOf(entry));
+    }catch(e){find('output').textContent=String(e);}
+  }
+  for(const s of ['[data-name]','[data-trigger]','[data-window]'])find(s).onchange=()=>remember();
   const skill = (id: string) => abilityName(definition(id));
   function detail() {
     entry = items[list.selectedIndex];
@@ -55,10 +97,16 @@ export function installFlowPanel(
       find('output').textContent = '没有匹配的连招';
       return;
     }
-    const f = entry.flow;
+    const id=idOf(entry),source=JSON.stringify(entry.flow);
+    let doc=documents.get(id);
+    if(!doc||doc.source!==source&&JSON.stringify(doc.current)!==source){
+      doc={source,current:structuredClone(entry.flow),undo:[],redo:[]};documents.set(id,doc);
+    }
+    doc.source=source;undo.disabled=!doc.undo.length;redo.disabled=!doc.redo.length;
+    const f = doc.current;
     graphDraft=structuredClone(f);
     if(graphDraft.edges)graphDraft.edges=graphDraft.edges.map(upgradeEdge);
-    flowGraph(find('[data-graph]'),graphDraft,all().map(a=>({kind:'skill',id:a.id,name:skill(a.id)})),()=>{find('output').textContent='转移已修改，应用后可试放';},
+    flowGraph(find('[data-graph]'),graphDraft,all().map(a=>({kind:'skill',id:a.id,name:skill(a.id)})),()=>{remember();find('output').textContent='转移已修改，应用后可试放';},
       id=>{const a=all().find(s=>s.id===id);return a&&asMontage(a);});
     find('h3').textContent = f.name;
     find('[data-owner]').textContent =
@@ -102,14 +150,10 @@ export function installFlowPanel(
   find('[data-apply]').onclick = () => {
     if (!entry) return;
     try {
-      const f = {
-        ...graphDraft!,
-        name: find<HTMLInputElement>('[data-name]').value.trim(),
-        window: Number(find<HTMLInputElement>('[data-window]').value),
-        trigger: when.value as SkillFlow['trigger'],
-      };
+      const f = read();
+      remember(f);
       edit(entry.root, entry.index, f);
-      refresh(f.name);
+      refresh(idOf(entry));
       find('output').textContent = '已更新，保存整套配置后生效';
     } catch (e) {
       find('output').textContent = (e as Error).message;

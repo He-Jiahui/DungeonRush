@@ -11,9 +11,7 @@ import { cp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { existsSync, realpathSync } from 'node:fs';
 import { basename, dirname, relative, resolve, sep } from 'node:path';
 
-// DR_DIST lets parallel jobs build into their own directory (default dist/). The directory is deleted first, so it must
-// be dist itself or a directory under .cache/ — never the project, its sources or public/. Links are resolved first, so
-// a link inside .cache/ cannot point the delete somewhere else.
+// External jobs may only create a fresh physical build directory. Never recursively clear an external path.
 const pages = process.argv.includes('--pages');
 const portable=process.argv.includes('--portable');
 const out = process.env.DR_DIST || 'dist';
@@ -21,11 +19,13 @@ const abs = resolve(out);
 let existing = abs;
 while (!existsSync(existing)) existing = dirname(existing);
 const rel = relative(realpathSync(process.cwd()), realpathSync(existing) + abs.slice(existing.length));
-if (rel !== 'dist' && !(rel.startsWith('.cache' + sep) && rel.length > 7)) {
+const external = /^[DEF]:\\cargo-targets\\DungeonRush\\build\\[\w-]+\\production$/i.test(abs) &&
+  !existsSync(abs) && realpathSync.native(existing).toLowerCase() === existing.toLowerCase();
+if (!external && rel !== 'dist' && !(rel.startsWith('.cache' + sep) && rel.length > 7)) {
   console.error('DR_DIST must be "dist" or a directory under .cache/ (got "' + out + '")');
   process.exit(1);
 }
-await rm(out, { recursive: true, force: true });
+if (!external) await rm(out, { recursive: true, force: true });
 await mkdir(out, { recursive: true });
 const excluded = new Set(['build', 'assets/icons', 'hd/index.json']);
 if (pages) {

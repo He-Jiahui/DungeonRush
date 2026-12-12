@@ -13,7 +13,7 @@ export interface Magnitude {
   levelCurve:CurveKey[];
 }
 export type StatusModifier=
-  | {mode:'continuous';stat:StatKey;operation:'add'|'multiply';amount:Magnitude}
+  | {mode:'continuous';stat:StatKey;operation:'add'|'multiply'|'divide'|'override';amount:Magnitude}
   | {mode:'periodic';interval:number;action:'damage'|'heal'|'resource'|'skill'|'status';amount:Magnitude;
       target:'holder'|'allies'|'enemies';radius:number;skill?:string;status?:string};
 export type StatusAsset=Pick<StatusDef,'id'|'name'|'description'|'kind'|'maxStacks'|'refresh'|'mods'|'dot'|'hot'|'authoredModifiers'> & {
@@ -24,6 +24,13 @@ export function modifierAmount(m:Magnitude,holder:Entity,instance:StatusInstance
   const time=Number.isFinite(instance.timeLeft)?Math.max(0,instance.timeLeft):0;
   return (m.flat+(holder.baseStats[m.stat]??0)*m.coefficient+(instance.stacks-1)*m.perStack+time*m.perSecond)
     *sampleCurve(m.levelCurve,holder.level??1);
+}
+export function continuousMod(op:Extract<StatusModifier,{mode:'continuous'}>,holder:Entity,status:StatusInstance){
+  const value=modifierAmount(op.amount,holder,status),stat=op.stat;
+  if(op.operation==='override')return {stat,override:value};
+  if(op.operation==='add')return {stat,add:value};
+  // A dynamic curve may cross zero. Treat that divisor as neutral for this evaluation.
+  return {stat,mul:op.operation==='divide'?(Math.abs(value)<1e-8?1:1/value):value};
 }
 export function checkStatusAssets(rows:StatusAsset[],knownStatus:(id:string)=>boolean,knownSkill:(id:string)=>boolean){
   const ids=new Set(rows.map(r=>r.id));
@@ -41,7 +48,8 @@ export function checkStatusAssets(rows:StatusAsset[],knownStatus:(id:string)=>bo
       if(!m||!modifierStats.includes(m.stat)||![m.flat,m.coefficient,m.perStack,m.perSecond].every(Number.isFinite))throw Error('状态修改器数值无效');
       checkCurve(m.levelCurve);
       if(op.mode==='continuous'){
-        if(!modifierStats.includes(op.stat)||!['add','multiply'].includes(op.operation))throw Error('持续修改器属性无效');
+        if(!modifierStats.includes(op.stat)||!['add','multiply','divide','override'].includes(op.operation))throw Error('持续修改器属性无效');
+        if(op.operation==='divide'&&![m.flat,m.coefficient,m.perStack,m.perSecond].some(Boolean))throw Error('除数不能恒为零');
       }else if(op.mode!=='periodic'||!Number.isFinite(op.interval)||op.interval<1/60||!Number.isFinite(op.radius)||op.radius<0||
         !['holder','allies','enemies'].includes(op.target)||!['damage','heal','resource','skill','status'].includes(op.action)||
         op.action==='skill'&&!knownSkill(op.skill??'')||op.action==='status'&&!(ids.has(op.status??'')||knownStatus(op.status??'')))throw Error('间歇修改器的目标、间隔或资产引用无效');

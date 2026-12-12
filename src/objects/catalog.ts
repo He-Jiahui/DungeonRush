@@ -57,6 +57,8 @@ export interface FxObject {
   layers: FxLayer[];
 }
 export interface UnitObject {
+  animation?:import('./stateMachine').Machine;
+  lifecycle?:import('./stateMachine').Machine;
   profession?:import('./playerSettings').PlayerSettings;
   npc?:import('./npcBehavior').NpcSettings;
   socketBones?: Partial<Record<'weapon'|'handR'|'handL'|'head',string>>;

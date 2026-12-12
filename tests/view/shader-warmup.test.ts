@@ -1,8 +1,35 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { DirectionalLight, InstancedMesh, Mesh, MeshBasicMaterial, NoBlending, PerspectiveCamera, Scene, ShaderMaterial, type WebGLRenderer } from 'three';
-import { linkNativeBatch, NativeShaderCache, PostShaderCache, warmShaderPasses } from '../../src/view/shaderWarmup';
+import { linkNativeBatch, NativeShaderCache, PostShaderCache, prepareShadowTargets, warmShaderPasses } from '../../src/view/shaderWarmup';
 import { GreyWolfScene } from '../../src/view/scenes/greywolf';
+
+test('shadow depth is allocated as an attachment before binding, including a late first spell cast', () => {
+  const calls: string[] = [];
+  const targets = new Set<object>();
+  const textures = {
+    has: (target: object) => targets.has(target),
+    updateTexture(texture: {name: string}, options?: {sampleCount: number}) {
+      assert.equal(this, textures);
+      calls.push(texture.name + ':' + (options?.sampleCount ?? 'sample'));
+    },
+    updateRenderTarget(target: {depthTexture: {name: string}}) {
+      targets.add(target);
+      this.updateTexture(target.depthTexture, {sampleCount: 1});
+    },
+  };
+  prepareShadowTargets({_textures: textures});
+  textures.updateTexture({name: 'regular'}, {sampleCount: 4});
+  for (const name of ['sun', 'spell']) {
+    const target = {name};
+    const texture = {name: 'ShadowDepthTexture', isDepthTexture: true, renderTarget: target};
+    Object.assign(target, {depthTexture: texture});
+    textures.updateTexture(texture);
+    textures.updateTexture(texture);
+  }
+  assert.deepEqual(calls, ['regular:4', 'ShadowDepthTexture:1', 'ShadowDepthTexture:sample',
+    'ShadowDepthTexture:1', 'ShadowDepthTexture:sample']);
+});
 
 test('native links drain in bounded batches and restore the backend on failure', async () => {
   const done: number[] = [];
@@ -16,6 +43,7 @@ test('native links drain in bounded batches and restore the backend on failure',
   }
   const backend = new Backend();
   const waits: number[] = [];
+  const linked: number[] = [];
   await linkNativeBatch({backend}, async () => {
     backend.createRenderPipeline(-1, null);
     assert.deepEqual(done, [-1]);
@@ -24,9 +52,10 @@ test('native links drain in bounded batches and restore the backend on failure',
       backend.createRenderPipeline(i, links);
       if (links.length) { waits.push(links.length); await Promise.all(links); }
     }
-  });
+  }, count => linked.push(count));
   assert.deepEqual(waits, [8, 8]);
   assert.equal(done.length, 20);
+  assert.deepEqual(linked, Array.from({length: 19}, (_, i) => i + 1));
   assert.equal(Object.hasOwn(backend, 'createRenderPipeline'), false);
   await assert.rejects(linkNativeBatch({backend}, async () => {
     backend.createRenderPipeline(20, []);
@@ -34,6 +63,30 @@ test('native links drain in bounded batches and restore the backend on failure',
   }), /compile failed/);
   assert.equal(done.at(-1), 20);
   assert.equal(backend.createRenderPipeline, Backend.prototype.createRenderPipeline);
+});
+
+test('a live quality change waits for world compilation and only applies the latest settings', async () => {
+  let finish!: () => void;
+  const active = new Promise<void>(resolve => { finish = resolve; });
+  const scene: GreyWolfScene = Object.assign(Object.create(GreyWolfScene.prototype), {
+    generation: 0, gfx: {}, materials: {ready: () => Promise.resolve()},
+    native: {
+      prepare: () => active,
+      enqueueWarm: (work: () => Promise<void>) => work(),
+    },
+  });
+  const applied: string[] = [];
+  const ready = scene.prepare();
+  assert.equal(scene.deferSettings(() => applied.push('medium')), true);
+  assert.equal(scene.deferSettings(() => applied.push('low')), true);
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(applied.length, 0);
+  finish();
+  await ready;
+  assert.deepEqual(applied, ['low']);
+  assert.equal(scene.deferSettings(() => applied.push('high')), false);
+  await scene.prepare();
+  assert.deepEqual(applied, ['low']);
 });
 
 test('native dungeon queues behind active spells when textures arrive and waits for the loadout before drawing', async () => {

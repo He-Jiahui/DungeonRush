@@ -13,7 +13,7 @@ export function defaultStats(over: Partial<Stats> = {}): Stats {
   };
 }
 
-/** final = (base + Σ add) × Π mul, with armor/crit/haste clamped to sane ranges. Never mutates base. */
+/** Add, multiply, then apply final overrides in application order, before gameplay caps. */
 export function applyStatMods(base: Stats, mods: readonly StatMod[]): Stats {
   const out: Stats = { ...base };
   for (const m of mods) if (m.add) {
@@ -24,7 +24,9 @@ export function applyStatMods(base: Stats, mods: readonly StatMod[]): Stats {
     const key=base.attrCoef>0&&m.stat==='power'?'weaponHit':m.stat; out[key]=(out[key]??0)*m.mul;
     if(m.stat==='power')for(const split of ['physAtk','magAtk','healAtk'] as const)if(out[split])out[split]!*=m.mul;
   }
+  for(const m of mods)if(m.override!==undefined&&m.stat!=='power')out[m.stat]=m.override;
   if (base.attrCoef > 0) out.power = out.weaponHit * aptitude(out.mainAttr, base.attrCoef);
+  for(const m of mods)if(m.override!==undefined&&m.stat==='power')out.power=m.override;
   out.armor = Math.min(ARMOR_CAP, Math.max(-1, out.armor));
   out.crit = Math.min(1, Math.max(0, out.crit));
   out.haste = Math.max(-0.75, out.haste);

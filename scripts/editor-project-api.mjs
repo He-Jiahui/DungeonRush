@@ -62,9 +62,13 @@ function validate(data) {
     });
     worker.once('error', fail);
     worker.stdin.on('error', () => {});
-    const timeout = setTimeout(() => worker.kill(), 30000);
+    // A cold validator loads the entire catalogue, including imported animations.
+    // Keep its time budget separate from content errors so the author can retry.
+    let timedOut=false;
+    const timeout = setTimeout(() => {timedOut=true;worker.kill();}, 90000);
     worker.once('close', (code) => {
       clearTimeout(timeout);
+      if(timedOut)return fail(error(503,'项目校验超时，草稿已保留，请稍后重试'));
       code === 0 ? ok() : fail(error(422, msg.slice(0, 700) || '项目校验失败'));
     });
     worker.stdin.end(JSON.stringify(data));

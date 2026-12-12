@@ -2,6 +2,9 @@ import type { ScoreLayer } from '../../../assets/greywolf/audio.js';
 import { midiToHz } from './theory';
 import type { Cue, Note, Score } from './scores';
 import { playTimbre } from './timbres';
+import { playSample } from './sampler';
+import { playSynth } from './modern';
+import { mixedNote } from './mix';
 
 // Harmonic amplitudes, in order above the fundamental. Each section has its own attack,
 // release, stereo seat and upper partials. Inharmonic strikes are added separately.
@@ -112,16 +115,29 @@ function solo(out: AudioNode, voice: Color, t: number, { midi, duration, gain }:
 
 /** New colors share the original string bodies, room, ducking and music volume. */
 export function playBar(layer: ScoreLayer, score: Score, cue: Cue, start: number, notes: Note[]) {
-  for (const note of notes) {
+  for (const raw of notes) {
+    const note = mixedNote(raw);
     const { voice, midi, gain, duration } = note;
     const t = start + note.at;
+    if (playSample(layer.output, t, note)) continue;
     switch (voice) {
+      case 'hardKick': case 'bass808': case 'reese': case 'acid': case 'chop': case 'sawLead':
+        playSynth(layer.output, t, note); break;
+      case 'snare': case 'tabla': layer.hit('mus_tek', t, gain, 1.18); break;
+      case 'kick': layer.hit('mus_drum', t, gain, .84); break;
+      case 'crash': case 'noiseRise':
+        swell(layer.output, t, { ...note, at: voice === 'crash' ? 0 : 1 }); break;
+      case 'hat': playTimbre(layer.output, t, { ...note, voice: 'shaker' }); break;
+      case 'drive': case 'clean': case 'oud': case 'koto': case 'sitar':
+        playTimbre(layer.output, t, { ...note, voice: 'pick' }); break;
+      case 'glassPad': case 'airPad': case 'trumpet': case 'whistle':
+        solo(layer.output, voice === 'trumpet' ? 'horn' : voice === 'whistle' ? 'flute' : 'choir', t, note); break;
       case 'cello':
       case 'viola': {
         const short = duration < .42 && cue !== 'explore';
         layer.bow(voice, midi, t, duration, gain, short
           ? { atk: .014, rel: .1, bright: 7, sus: .48 }
-          : { atk: cue === 'explore' ? .29 : .12, rel: cue === 'explore' ? .96 : .34, bright: 4.3,
+          : { atk: cue === 'explore' ? .19 : .1, rel: cue === 'explore' ? .76 : .34, bright: 8,
             vib: voice === 'viola' ? 13 : 6, trem: cue === 'encounter' && voice === 'viola' ? 9 : 0 });
         break;
       }

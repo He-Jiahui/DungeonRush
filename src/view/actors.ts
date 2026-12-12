@@ -9,7 +9,9 @@ import {sampleSlots,sourcePhase} from '../montage/sampling';
 import { applyPaintedSurface } from '../art/paintedSurface';
 import { characterRelief, floorBounce } from './characterRelief';
 import { addFootContacts, FootPlacement } from './footContact';
-import { axisPose, BeastMotion, CharacterMotion } from './characterMotion';
+import { axisPose, BeastMotion, CharacterMotion,previewMotion } from './characterMotion';
+import {motionAssets} from '../timeline/assets';
+import {stepMachine,animationPhase,type Cursor} from '../objects/stateMachine';
 import { ClothMotion } from './cloth';
 import { ActorContour, contourBudget, contourPigment, type ContourMode } from './actorContour';
 import { artMap, type ArtMap } from './astraTexture';
@@ -146,6 +148,18 @@ export class ActorView {
   /** floor height under the actor (written by the manager each frame; 0 on flat layouts) */
   gy = 0;
   speed = 0;
+  private animation?:Cursor;
+  private fadePose?:{q:THREE.Quaternion;p:THREE.Vector3}[];
+  private blendAnimation(bones:THREE.Bone[],cursor:Cursor){
+    if(!this.fadePose)return;
+    const w=Math.min(1,cursor.age/(cursor.edge?.blend||1));
+    for(let i=0;i<bones.length;i++){
+      const old=this.fadePose[i];
+      bones[i].quaternion.slerp(old.q,1-w);
+      bones[i].position.lerp(old.p,1-w);
+    }
+    if(w>=1)this.fadePose=undefined;
+  }
   gait = 0;
   amp = 0;
   fwd = 0;
@@ -344,6 +358,7 @@ export class ActorView {
     this.newFlash = false;
     this.flashGuard = 0;
     this.gait = this.speed = this.amp = this.alt = this.animT = this.chargeTime = 0;
+    this.animation=this.fadePose=undefined;
     this.poseIn.swarmYaw = undefined;
     this.poseIn.charge = 0;
     this.cloth?.reset();
@@ -655,6 +670,15 @@ export class ActorView {
     if (!held) P.charge += (this.charge - P.charge) * damp(24, simDt);
     P.armed = this.weapon !== 'none';
     P.bladeRun = e.classKey === 'dps' ? clamp01((this.speed - 2) / 4) : 0;
+    const machine=unitObject(this.definitionId)?.animation;
+    if(machine&&!held&&!contactHeld){
+      this.animation=stepMachine(machine,this.animation,{hp:e.hp/Math.max(1,e.stats.maxHp),speed:this.speed,
+        casting:!!e.action,hit:this.flinch>.1,dead:!e.alive},simDt);
+      if(this.animation.entered)this.fadePose=this.animation.edge?.blend?(this.imported?.bones??this.bones)
+        .map(b=>({q:b.quaternion.clone(),p:b.position.clone()})):undefined;
+    }
+    const stateNode=machine?.states.find(s=>s.id===this.animation?.id),motionId=stateNode?.motion?.id;
+    const phase=(duration:number)=>animationPhase(stateNode!,this.animation!.age,duration);
     const detailed=ground && !this.imported && this.tpl.archetype==='humanoid' && !low;
     if (!held && !contactHeld) {
       animate(this.bones,this.tpl,P);
@@ -669,10 +693,16 @@ export class ActorView {
         this.motion.update(this.bones,e,P,this.speed,simDt,clip,atContact,this.castLook??undefined,
           detailed?yawError:undefined,detailed?wrapPi(lookYaw-this.yaw):0);
       }
+      if(!this.imported&&motionId&&motionAssets[motionId])previewMotion(this.bones,this.tpl,motionId,phase(motionAssets[motionId].duration));
+      if(!this.imported&&motionId&&bakedMotions.has(motionId)){
+        const motion=bakedMotions.get(motionId)!;
+        poseBaked(motion,this.bones,phase(motion.duration),false);
+      }
+      if(!this.imported&&this.animation)this.blendAnimation(this.bones,this.animation);
       axisPose(this.bones,this.tpl,e);
       if(!this.imported&&bakedMotions.size){
         const unit=unitObject(this.definitionId),state=e.action?'attack':this.flinch>.1?'hit':this.speed>2?'run':this.speed>.1?'walk':'idle';
-        const motion=bakedMotions.get(unit?.motions[state]??'');
+        const motion=bakedMotions.get(motionId?'':unit?.motions[state]??'');
         const source=sourceModel(unit?.model??this.definitionId);
         if(motion&&sourceModel(motion.target)===source)poseBaked(motion,this.bones,(this.animT%motion.duration)/motion.duration,false);
         sampleRig(e,this.bones,source);
@@ -727,10 +757,15 @@ export class ActorView {
     if(this.imported && !contactHeld){
       const unit=unitObject(this.definitionId),state=e.action?'attack':this.flinch>.1?'hit':this.speed>2?'run':this.speed>.1?'walk':'idle';
       const source=sourceModel(unit!.model);
-      const clip=unit?.motions[state]??unit?.motions.idle??importedModels.get(source)?.motions[0]?.id;
+      const clip=motionId??unit?.motions[state]??unit?.motions.idle??importedModels.get(source)?.motions[0]?.id;
       const baked=bakedMotions.get(clip??'');
-      if(baked){this.imported.mixer.stopAllAction();poseBaked(baked,this.imported.bones,(this.animT%baked.duration)/baked.duration,false);}
-      else {if(clip)this.imported.action(clip,e.action?.blendSeconds);this.imported.mixer.update(simDt);}
+      if(baked){this.imported.mixer.stopAllAction();poseBaked(baked,this.imported.bones,motionId?phase(baked.duration):(this.animT%baked.duration)/baked.duration,false);}
+      else if(motionId){
+        const a=this.imported.action(motionId,0);
+        if(a){if(!a.isRunning())a.play();const d=a.getClip().duration;a.time=Math.min(d-.000001,d*phase(d));}
+        this.imported.mixer.update(0);
+      }else {if(clip)this.imported.action(clip,e.action?.blendSeconds);this.imported.mixer.update(simDt);}
+      if(this.animation)this.blendAnimation(this.imported.bones,this.animation);
       sampleRig(e,this.imported.bones,source,this.imported);
     }
 

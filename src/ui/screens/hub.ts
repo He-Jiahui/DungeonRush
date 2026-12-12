@@ -202,7 +202,7 @@ export class HubScreen {
       case 'howto': content = buildHowTo(ctx); break;
     }
     const scroll = this.body.scrollTop;
-    const panelScroll = [...this.body.querySelectorAll<HTMLElement>('.dr-sortie [data-scroll]')]
+    const panelScroll = [...this.body.querySelectorAll<HTMLElement>('.dr-sortie [data-scroll], .dr-gear [data-scroll]')]
       .map(el => [el.dataset.scroll!, el.scrollTop] as const);
     this.body.replaceChildren(content);
     this.body.dataset.tab = state.tab;

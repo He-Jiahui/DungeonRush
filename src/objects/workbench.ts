@@ -1,10 +1,11 @@
+import {statePage} from './statePage';
+import {retimeEffect} from './effectTiming';
 import {
   captured,accents,
   partTimes,
   authored,
   objectKey,
   fxObject,
-  transformAt,
   frame,
   emitter,
   makeFx,
@@ -75,9 +76,11 @@ export async function thumb(id: string, regenerate = false) {
   return job;
 }
 const favorites = new Set<string>(JSON.parse(localStorage.getItem('dr.object.favorites') ?? '[]'));
-export const starred = (id: string) => favorites.has(id);
+// Before the unified drawer, legacy material cards only stored the unqualified ID.
+const legacyKey = (id:string) => id.replace(/^(fx|motion|battle)\//,'');
+export const starred = (id: string) => favorites.has(id) || favorites.has(legacyKey(id));
 export function favorite(id: string) {
-  if (starred(id)) favorites.delete(id);
+  if (starred(id)) { favorites.delete(id); favorites.delete(legacyKey(id)); }
   else favorites.add(id);
   localStorage.setItem('dr.object.favorites', JSON.stringify([...favorites]));
 }
@@ -116,7 +119,8 @@ export function menu(e: MouseEvent, actions: [string, () => void][]) {
     }
   };
 }
-export function askValues(title: string, fields: [string, string][], done: (values: string[]) => void) {
+export function askValues(title: string, fields: [string, string][], done: (values: string[]) => void,
+  controls?: (form:HTMLFormElement, inputs:HTMLInputElement[])=>void) {
   const d = document.createElement('dialog');
   d.className = 'objPrompt';
   const h = document.createElement('h3');
@@ -133,6 +137,7 @@ export function askValues(title: string, fields: [string, string][], done: (valu
     form.append(l);
     return i;
   });
+  controls?.(form,inputs);
   const ok = document.createElement('button');
   ok.textContent = '应用';
   form.append(ok);
@@ -158,6 +163,7 @@ export function trimValues(
   duration: number,
   speed: number,
   done: (start: number, duration: number) => void,
+  preview?: (sourceSeconds:number)=>void,
 ) {
   askValues(
     '裁剪素材（秒）',
@@ -166,8 +172,40 @@ export function trimValues(
       ['出点', String(start + duration * speed)],
     ],
     ([a, b]) => {
-      if (!(Number(a) >= 0 && Number(b) > Number(a))) throw Error('出点须大于入点');
+      if (![+a,+b].every(Number.isFinite)||!(Number(a) >= 0 && Number(b) > Number(a))) throw Error('出点须大于入点');
       done(+a, (+b - +a) / speed);
+    },
+    (_form,inputs)=>{
+      const limit=start+duration*speed;
+      inputs.forEach((input,i)=>{
+        const row=document.createElement('div'),range=document.createElement('input');
+        row.className='material-timing';
+        const label=i?'出点':'入点';
+        range.type='range';range.min='0';range.max=String(limit);range.step='any';
+        range.value=input.value;range.ariaLabel='拖动'+label;
+        const seek=(value:number)=>{
+          const lo=i?Number(inputs[0].value)+1/60:0;
+          const hi=i?limit:Number(inputs[1].value)-1/60;
+          const at=Math.min(limit,Math.max(0,Math.max(lo,Math.min(hi,value))));
+          if(!Number.isFinite(at))return;
+          input.value=String(+at.toFixed(9));range.value=input.value;
+          preview?.(at);
+        };
+        range.oninput=()=>seek(Math.round(Number(range.value)*60)/60);
+        input.oninput=()=>{
+          const n=Number(input.value);
+          if(Number.isFinite(n)&&n>=0&&n<=limit){range.value=input.value;preview?.(n);}
+        };
+        const step=(dir:number)=>{
+          const b=document.createElement('button');
+          b.type='button';b.textContent=dir<0?'−1F':'+1F';
+          b.ariaLabel=label+(dir<0?'上一帧':'下一帧');
+          b.onclick=()=>seek((Math.round(Number(range.value)*60)+dir)/60);
+          return b;
+        };
+        row.append(step(-1),range,step(1));
+        input.closest('label')!.after(row);
+      });
     },
   );
 }
@@ -175,6 +213,13 @@ export function speedValue(old: number, done: (v: number) => void) {
   askValues('播放倍率', [['倍率', String(old === 1 ? 2 : old)]], ([v]) => {
     if (!(Number(v) > 0 && Number(v) <= 32)) throw Error('倍率应在 0 到 32 之间');
     done(+v);
+  },(form,[value])=>{
+    const row=document.createElement('div');row.className='material-timing';
+    for(const rate of [.25,.5,1,1.5,2,3,4]){
+      const b=document.createElement('button');b.type='button';b.textContent=rate+'×';
+      b.onclick=()=>{value.value=String(rate);value.focus();};row.append(b);
+    }
+    form.append(row);
   });
 }
 export function fileDownload(name: string, value: unknown) {
@@ -381,6 +426,10 @@ function restoreObject(redo:boolean){
   const old=(redo?state.redo:state.undo).pop();if(!old)return;
   (redo?state.undo:state.redo).push(state.current);state.current=structuredClone(old);
   draft=structuredClone(old);drafts.set(objectKey(old),draft);draw();message('草稿已修改');
+  if(draft.kind==='fx'){
+    try { previewObjectDrafts(); } catch(e) { message(String(e)); }
+  }
+  document.dispatchEvent(new CustomEvent('dr-document-dirty',{detail:{kind:old.kind,id:old.id,name:old.name}}));
 }
 export function projectObjects() {
   const objects = new Map(authored);
@@ -428,6 +477,14 @@ export function openObject(type: 'unit' | 'fx', id?: string) {
   showWorkspace(type);
   openItem(id ?? lastObject.get(kind) ?? all[0]);
 }
+export function editObjectJSON(value: GameObject) {
+  if (!draft || value.kind !== draft.kind || value.id !== draft.id) throw Error('保留当前对象类型和 ID');
+  checkObjects([value]);
+  draft = structuredClone(value);
+  changed();
+  draw();
+}
+export const currentObject = () => draft;
 function changed() {
   if (draft){
     const key=objectKey(draft),state=objectHistory.get(key);
@@ -541,14 +598,21 @@ function draw() {
   const pane = $('objectProperties');
   pane.replaceChildren();
   if (o.kind === 'unit' || o.kind === 'fx') void viewport.show(o);
-  objectFields(pane, o, () => {
+  const basics = o.kind==='fx'?document.createElement('details'):pane;
+  if(basics!==pane) {
+    const summary=document.createElement('summary');
+    summary.textContent='系统属性与变换';
+    basics.append(summary);
+    pane.append(basics);
+  }
+  objectFields(basics, o, () => {
     changed();
     $('objTitle').textContent = o.name;
     if (o.kind === 'unit' || o.kind === 'fx') {
       try { checkObjects([o]); drawStrip(o); void viewport.show(o); } catch (e) { message(String(e)); }
     }
   }, {
-    skip: ['version', 'id', 'kind', 'player', 'base', 'axis','layers','parameters','attributes','modules','model','motions','abilities','loadout','growth','contributions','stats','socketBones','npc','profession'],
+    skip: ['version', 'id', 'kind', 'player', 'base', 'axis','layers','parameters','attributes','modules','envelopes','model','motions','abilities','loadout','growth','contributions','stats','socketBones','npc','profession','animation','lifecycle'],
     choices: (k) =>
       k === 'model'
         ? [...units().values()].filter((u) => u.player === (o as UnitObject).player).map((u) => u.id)
@@ -577,29 +641,16 @@ function draw() {
       changed();
       draw();
     });
-    button(pane, '添加变换帧', () => {
+    button(basics, '添加变换帧', () => {
       o.frames.push({ ...structuredClone(o.frames.at(-1) ?? frame()), t: (o.frames.at(-1)?.t ?? 0) + 0.25 });
       changed();
       draw();
     });
-    for (const [i, l] of o.layers.entries()) {
-      if (l.emitter)
-        button(pane, `第 ${i + 1} 层添加曲线点`, () => {
-          const cr = l.emitter!.curve;
-          cr.splice(Math.max(0, cr.length - 1), 0, { ...cr[0], t: (cr.at(-2)?.t ?? 0) / 2 + 0.5 });
-          changed();
-          draw();
-        });
-      if (o.layers.length > 1)
-        button(pane, `移除第 ${i + 1} 层`, () => {
-          o.layers.splice(i, 1);
-          changed();
-          draw();
-        });
-    }
   } else if (o.kind === 'unit') {
     (o.player?playerInspector:npcInspector)(pane,o,()=>{changed();draw();});
     button(pane,'属性与成长曲线',()=>unitStatsPage(o,changed));
+    button(pane,'动作动画状态机',()=>statePage(o,'animation',modelMotions(o),()=>{changed();draw();}));
+    if(!o.player)button(pane,'敌人生命周期',()=>statePage(o,'lifecycle',skills,()=>{changed();draw();}));
     const slot=(label:string,kind:'skill'|'model'|'motion',id:string,choices:[string,string][],assign:(id:string)=>void)=>{
       const set=(value:string)=>{assign(value);changed();draw();};
       assetReference(pane,{label,kind,id,choices,replace:set,compact:true,incompatible:kind==='motion'?'动作骨架与当前单位模型不兼容':`当前单位不能引用该${label}`});
@@ -790,42 +841,19 @@ export async function saveSkillObject(axis: SkillAxis) {
   return true;
 }
 export function libraryTiming(id: string, what: 'trim' | 'speed', refresh: () => void) {
-  const o = fxDraft(id);
-  if (!fxObject(id) && o.layers[0].asset.startsWith('native:')) {
-    o.duration = captured[id]?.duration ?? partTimes[id] ?? 1;
-    o.layers[0].duration = o.duration;
-  }
-  const change = (s: number, t: number, d: number) => {
-    o.layers = o.layers.flatMap((layer) => {
-      const left = Math.max(t, layer.at),
-        right = Math.min(t + d * s, layer.at + layer.duration);
-      return right > left
-        ? [
-            {
-              ...layer,
-              at: (left - t) / s,
-              trim: layer.trim + (left - layer.at) * layer.speed,
-              duration: (right - left) / s,
-              speed: layer.speed * s,
-            },
-          ]
-        : [];
-    });
-    const start = transformAt(o.frames, t),
-      end = transformAt(o.frames, t + d * s);
-    o.frames = [
-      { ...start, t: 0 },
-      ...o.frames.filter((f) => f.t > t && f.t < t + d * s).map((f) => ({ ...f, t: (f.t - t) / s })),
-      { ...end, t: d },
-    ];
-    o.duration = d;
-    checkObjects([o]);
-    authored.set(objectKey(o), o);
-    drafts.set(objectKey(o), o);
+  if (draft?.kind!=='fx'||draft.id!==id||document.body.dataset.page!=='fx') openObject('fx',id);
+  if (draft?.kind!=='fx'||draft.id!==id) return;
+  const source=draft;
+  const change = (rate:number,start:number,end:number) => {
+    editObjectJSON(retimeEffect(source,start,end,rate));
+    previewObjectDrafts();
     refresh();
   };
-  if (what === 'speed') speedValue(1, (v) => change(v, 0, o.duration / v));
-  else trimValues(0, o.duration, 1, (t, d) => change(1, t, d));
+  if (what === 'speed') speedValue(1, (v) => change(v,0,source.duration));
+  else trimValues(0,source.duration,1,(t,d)=>change(1,t,t+d),time=>{
+    const range=$('objControls').querySelector<HTMLInputElement>('input[aria-label="特效预览时间"]');
+    if(range){range.value=String(time);range.dispatchEvent(new Event('input'));}
+  });
 }
 
 export function importObjects(rows: GameObject[],library?:BattleLibrary,classes:NotifyClass[]=[]) {

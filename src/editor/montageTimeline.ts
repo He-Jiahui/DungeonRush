@@ -1,9 +1,14 @@
-import {nativeClasses,sectionEnd,type NativeClass,type Notify,type Segment} from '../montage/model';
+import {nativeClasses,removedWindow,sectionEnd,type NativeClass,type Notify,type Segment} from '../montage/model';
 import {chooseAsset,command,dropRef,type AssetRef} from '../timeline/contentBrowser';
 import {menu,askValues} from '../objects/workbench';
 import {laneColors} from '../timeline/trackDialog';
 import {addSection,chooseCue,copy,insertAsset,paste,remove,track,type Studio} from './montageCommands';
 import {frame,moveBoundary,moveItems,removeSection,snapDelta,type Handle} from './montageEdits';
+import {clipSpan} from '../timeline/axis';
+import {effectClip,effectStart} from './clipTiming';
+import {effectActions} from './clipDetails';
+
+let priorClick:{asset:string;time:number}|undefined;
 
 export function montageTimeline(root:HTMLElement,h:Studio){
   const m=h.value,zoom=document.querySelector<HTMLInputElement>('#axisZoom')!,total=h.end;
@@ -85,9 +90,24 @@ export function montageTimeline(root:HTMLElement,h:Studio){
   function clip(rail:HTMLElement,n:Notify|Segment,at=n.at){
     const instant='class'in n,cls=instant?nativeClasses[n.class as NativeClass]?.[0]??n.class:n.asset;
     const title=instant?(n.on?`响应 ${n.on.event} · `:'')+(n.fx?.asset??cls):`${cls}  ${n.from.toFixed(2)} → ${n.to.toFixed(2)}`;
-    const b=block(rail,n.key,title,at,n.duration);b.dataset.edit='';b.dataset.class=instant?n.class:'Segment';
+    const fx=instant&&n.fx?effectClip(m,n):undefined;
+    const span=fx?clipSpan(fx):n.duration;
+    if(fx&&instant)at=effectStart(m,n);
+    const b=block(rail,n.key,fx?`${(fx.count??1)>1?'×'+fx.count+' ':''}${title} · ${+span!.toFixed(3)} s`:title,at,span);
+    b.dataset.edit='';b.dataset.class=instant?n.class:'Segment';
     byKey.set(n.key,b);
-    if(n.duration!==undefined)b.classList.add('resizable');
+    if(span!==undefined)b.classList.add('resizable');
+    if(fx&&span)for(let i=1;i<(fx.count??1);i++){
+      const tick=document.createElement('i');tick.className='repeat-start';
+      tick.style.left=100*i*(fx.interval??fx.duration)/span+'%';b.append(tick);
+    }
+    if(fx||!instant)b.onclick=e=>{
+      const now=performance.now(),asset=m.id+'/'+n.key;
+      const open=priorClick?.asset===asset&&now-priorClick.time<400&&!e.ctrlKey&&!e.shiftKey;
+      priorClick=open?undefined:{asset,time:now};
+      h.select(n.key,e.shiftKey||e.ctrlKey||e.metaKey);
+      if(open)h.open(fx?{kind:'fx',id:fx.asset}:{kind:'motion',id:(n as Segment).asset});
+    };
     if(instant&&n.on){b.classList.add('response');b.dataset.source=n.on.source??'';}
     if(!instant)for(const side of ['blendIn','blendOut'] as const){
       const handle=document.createElement('i');handle.dataset.handle=side;handle.title=side==='blendIn'?'淡入':'淡出';
@@ -95,14 +115,15 @@ export function montageTimeline(root:HTMLElement,h:Studio){
     }
     b.oncontextmenu=e=>{
       const focus={...h,selected:n.key,multi:h.multi.has(n.key)?h.multi:new Set<string>()};
-      context(e,[['编辑',()=>h.select(n.key)],['复制',()=>copy(focus)],['粘贴',()=>paste(h,pos(rail,e))],['删除',()=>remove(focus)]]);
+      context(e,[['编辑',()=>h.select(n.key)],...(instant&&n.fx?effectActions(focus,n):[]),
+        ['复制',()=>copy(focus)],['粘贴',()=>paste(h,pos(rail,e))],[fx?'删除所选片段':'删除',()=>remove(focus)]]);
     };
     b.onpointerdown=e=>{
       if(e.button!==0)return;
       const bounds=b.getBoundingClientRect(),x=e.clientX,y=e.clientY,edge=Math.min(bounds.width/3,6);
-      const handle:Handle=(e.target as HTMLElement).dataset.handle as Handle||(!instant&&e.altKey?'slip':n.duration===undefined?'move':x<bounds.left+edge?'start':x>bounds.right-edge?'end':'move');
+      const handle:Handle=(e.target as HTMLElement).dataset.handle as Handle||(!instant&&e.altKey?'slip':span===undefined?'move':x<bounds.left+edge?'start':x>bounds.right-edge?'end':'move');
       b.setPointerCapture(e.pointerId);
-      const reset=()=>{b.onpointermove=null;b.style.transform='';b.style.width=n.duration===undefined?'':pct(n.duration);};
+      const reset=()=>{b.onpointermove=null;b.style.transform='';b.style.width=span===undefined?'':pct(span);};
       b.onpointercancel=reset;
       b.onpointermove=v=>{
         const dx=v.clientX-x;if(handle!=='end')b.style.transform=`translateX(${dx}px)`;
@@ -113,7 +134,7 @@ export function montageTimeline(root:HTMLElement,h:Studio){
         const dest=document.elementFromPoint(v.clientX,v.clientY)?.closest<HTMLElement>('.lane')?.dataset.row;
         const keys=handle==='move'&&h.multi.has(n.key)?h.multi:new Set([n.key]);
         const perPixel=total/60/rail.clientWidth;
-        const delta=snapDelta(m,n,keys,(v.clientX-x)*perPixel,handle,v.shiftKey||handle==='slip'||handle.startsWith('blend')?0:3*perPixel);
+        const delta=snapDelta(m,fx&&instant?{...n,at,duration:span}:n,keys,(v.clientX-x)*perPixel,handle,v.shiftKey||handle==='slip'||handle.startsWith('blend')?0:3*perPixel);
         h.edit(d=>moveItems(d,keys,handle,delta,dest),n.key);
       };
     };
@@ -127,7 +148,7 @@ export function montageTimeline(root:HTMLElement,h:Studio){
   }
   const events=m.notifies.filter(n=>n.on);
   for(const t of m.tracks){
-    const cues=m.notifies.filter(n=>n.track===t.id&&!n.on);
+    const cues=m.notifies.filter(n=>n.track===t.id&&!n.on&&!removedWindow(n));
     const kind=t.id==='fx'||t.color===laneColors.fx||cues.some(n=>n.fx)?'fx':t.color===laneColors.timing?'timing':'battle';
     const rail=row(t.id,t.name,t.id==='$control'?'control':kind,t.color??laneColors[kind],()=>kind==='fx'?pick('fx',t.id):chooseCue(h,t.id,h.frame,kind==='timing'));
     rail.parentElement!.classList.toggle('muted',!!t.muted);drop(rail,t.id,false);
@@ -149,8 +170,15 @@ export function montageTimeline(root:HTMLElement,h:Studio){
     responses.append(line);
   }
   const timing=row('derived','时序','derived','#74838a');
-  m.sections.forEach((s,i)=>block(timing,'section:'+s.id,s.tag??s.name,s.start,sectionEnd(m,i)-s.start));
-  for(const n of m.notifies)if(['CancelWindow','InputBuffer','HitWindow','Commit'].includes(n.class)){
+  m.sections.forEach((s,i)=>{
+    const length=sectionEnd(m,i)-s.start;
+    if(length<=1e-9)return;
+    const names={windup:'前摇',channel:'引导',recovery:'后摇'};
+    const label=s.tag&&names[s.tag]||s.name;
+    const b=block(timing,s.tag&&s.id===s.tag?s.tag+'-span':'section:'+s.id,label,s.start,length);
+    if(s.tag)b.oncontextmenu=e=>context(e,[['编辑',()=>b.click()],['删除阶段',()=>{b.click();document.getElementById('del')!.click();}]]);
+  });
+  for(const n of m.notifies)if(!removedWindow(n)&&['CancelWindow','InputBuffer','HitWindow','Commit'].includes(n.class)){
     const b=block(timing,'derived:'+n.key,n.class,n.at,n.duration);b.onclick=()=>h.select(n.key);
     if(n.class==='Commit')timing.style.setProperty('--commit',pct(n.at));
   }

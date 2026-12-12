@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>地下城乐谱厅 · DungeonRush</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--line:#343946;--dim:#a1a8bc;--mint:#7aebcd;--rail:210px;--row:43px}
+body{margin:0;background:#11131a;color:#e4e8f0;font:14px system-ui,"Microsoft YaHei",sans-serif}
+header,main{max-width:1740px;margin:auto;padding:0 26px}
+header,nav,.tools,.controls,.rack,footer,.label{display:flex;align-items:center;gap:12px}
+header{height:62px;justify-content:space-between;border-bottom:1px solid var(--line)}
+header strong{font:600 17px Georgia;letter-spacing:3px;color:#e9c694}header span{color:#b6becc;font-size:13px;margin-left:14px}
+a{color:var(--mint);text-decoration:none;font-size:13px}a:hover{text-decoration:underline}
+button,select{border:1px solid #3d4352;font:inherit;color:inherit;background:#202431;border-radius:6px;padding:8px 13px;cursor:pointer}
+button:hover,select:hover{background:#393f51}
+button[aria-pressed=true],#play{background:var(--mint);border-color:var(--mint);color:#0b2925}
+button:focus-visible{outline:2px solid #e7bc7a}button:disabled{opacity:.42;cursor:default}
+.tools{margin:18px 0 12px;flex-wrap:wrap}.tools select{font-size:16px;min-width:176px}
+.title{min-width:220px;flex:1}.title strong{font-size:18px;font-weight:550}.title small{display:block;margin-top:4px}
+small,footer,#readout{color:var(--dim);font-size:12px}
+#play{font-weight:700;width:91px}#clock{font:18px monospace;color:var(--mint);white-space:pre}
+#tempo{font:15px monospace;color:#ffc881;min-width:85px}
+input[type=range]{accent-color:#79dfc9;cursor:pointer;width:92px}
+.controls{padding:11px;background:#181c26;border:1px solid var(--line);border-radius:10px 10px 0 0;flex-wrap:wrap;gap:9px}
+#cues, #levels{display:flex;gap:4px}#levels[hidden]{display:none}
+.controls button,.controls select{padding:6px 12px;font-size:13px}
+#queue{flex:1;color:#edbf79;min-width:62px;font-size:12px}
+#panel{display:grid;grid-template-columns:var(--rail) minmax(0,1fr);border:1px solid var(--line);border-top:0}
+#rail{background:#1a1e29;box-shadow:1px 0 #414657;z-index:1}
+#upper{height:112px;padding:13px 14px;line-height:1.65;border-bottom:1px solid var(--line)}
+#upper button{margin:5px 4px 0 0;padding:4px 7px;font-size:12px}
+#scroll{overflow-x:auto;position:relative;scrollbar-color:#656d7d #161922}
+#sheet{position:relative;min-width:100%;width:100%;background:#12151e}
+#sections{display:grid;grid-template-columns:repeat(8,1fr);height:34px}
+#sections button{border-radius:0;background:#262b37;border:0;border-right:1px solid #11141c;font-size:12px;padding:3px;color:#c9cedc}
+#sections button:nth-child(2n){background:#303644}
+#sections button.live{box-shadow:inset 0 -2px var(--mint);color:var(--mint)}
+#sections button.next{box-shadow:inset 0 -3px #fbc176;color:#fbc176}
+#timeline{display:block;width:100%;cursor:crosshair}
+#cursor{position:absolute;top:34px;bottom:0;left:0;width:1.5px;background:#fff7d7;pointer-events:none;filter:drop-shadow(0 0 2px #000)}
+#cursor:before{content:'';position:absolute;left:-5px;top:0;border-top:9px solid #fff7d7;border-left:6px solid transparent;border-right:6px solid transparent}
+.label{height:var(--row);padding:0 10px;gap:5px;border-bottom:1px solid #303544;box-shadow:inset 4px 0 var(--c)}
+.label b{font-size:13px;font-weight:500;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.label sub{font-size:10px;color:#8792a8}
+.label button{font:600 11px monospace;padding:4px 6px;background:#282d3c;border-radius:4px}
+.label .mute[aria-pressed=true]{background:#ff947d;border-color:#ff947d}
+.label .solo[aria-pressed=true]{background:#fbd479;border-color:#fbd479}
+.label input{width:43px;height:14px;margin:0;accent-color:var(--c)}
+.label.silent b{opacity:.42}
+.label.hot b{color:var(--c)}
+footer{padding:14px 0 26px;flex-wrap:wrap;justify-content:space-between;line-height:1.7}
+#readout{font:13px system-ui;color:#d0d7e6;min-height:18px}
+@media(max-width:850px){:root{--rail:155px;--row:40px}header,main{padding:0 9px}header strong{font-size:14px;letter-spacing:1px}header span,.label sub,.label input{display:none}header a{font-size:12px}nav{gap:8px}.tools,.controls{gap:7px}.tools select{min-width:118px}.title{min-width:148px}.title strong{font-size:15px}.controls button,.controls select{padding:6px 8px}#upper{padding:10px 8px}.label{padding:0 7px}#vol{width:59px}}
+</style>
+<header><div><strong>DUNGEONRUSH</strong><span>乐谱厅　/　多轨编排</span></div>
+<nav><a href="sample-catalog.html">音源库</a><a id="guide" href="arrangement-guide.html">编排手册</a><a id="audio">听整曲 ↗</a></nav></header>
+<main>
+<div class="tools">
+<select id="maps" aria-label="地图"></select>
+<div class="title"><strong id="title"></strong><small id="genre"></small></div>
+<div class="rack"><button id="home" title="回到第一小节">Ⅰ◀</button><button id="play">▶　播放</button></div>
+<span id="clock">01.01</span><span id="tempo"></span><input type="range" id="vol" value="68" aria-label="总音量">
+</div>
+<div class="controls">
+<div id="cues"><button>自动演进</button><button>平静</button><button>遭遇</button><button>战斗</button><button>Boss</button></div>
+<div id="levels" hidden><button>一阶</button><button>二阶</button><button>三阶</button></div>
+<span id="queue"></span>
+<select id="loop" aria-label="循环范围"><option value="32">整曲循环</option><option value="8">8 小节循环</option><option value="4">4 小节循环</option><option value="1">单小节循环</option></select>
+<select id="zoom" aria-label="缩放"><option value="1">全景</option><option value="2">2 倍</option><option value="4">4 倍</option></select>
+</div>
+<div id="panel"><div id="rail"><div id="upper">段落　/　小节　/　速度<br><small>和弦根音与性质</small><br><button id="reset">重置混音</button><button id="follow" aria-pressed="true">跟随</button></div><div id="tracks"></div></div>
+<div id="scroll"><div id="sheet"><div id="sections"></div><canvas id="timeline" aria-label="32 小节音符、鼓点和变速曲线"></canvas><div id="cursor"></div></div></div></div>
+<footer><span id="readout"></span><span>点段落排队切换，点小节定位　·　M 静音　S 独奏　空格播放</span></footer>
+</main>
+<script>/* MUSIC_APP */</script></html>

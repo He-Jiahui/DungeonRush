@@ -8,7 +8,8 @@ export type SceneEvent={kind:'start'}|{kind:'enter'|'exit';region:string}|{kind:
 export type SceneCondition={kind:'depth';min:number}|{kind:'flag';name:string;value:boolean}|{kind:'cleared';wave:string};
 export type SceneAction={kind:'spawn';wave:string}|{kind:'status';status:string}|{kind:'flag';name:string;value:boolean}|{kind:'door';door:string;open:boolean}|{kind:'advance'};
 export interface SceneRule {id:string;name:string;once:boolean;event:SceneEvent;conditions:SceneCondition[];actions:SceneAction[]}
-export interface SceneAsset {id:string;name:string;source:string;regions:SceneRegion[];waves:SceneWave[];rules:SceneRule[];arenas?:Record<string,WaveSpec[]>}
+export interface ScenePlacement extends Vec2 {id:string;name:string;unit:{kind:'unit';id:string};yaw:number;onStart:boolean;inCombat:boolean}
+export interface SceneAsset {id:string;name:string;source:string;regions:SceneRegion[];placements?:ScenePlacement[];waves:SceneWave[];rules:SceneRule[];arenas?:Record<string,WaveSpec[]>}
 export interface DungeonAsset {id:string;name:string;description:string;stages:string[];timeLimit:number;difficulty:{depth:number;hp:number;damage:number}[];penalties:{depth:number;status:string}[]}
 export interface WorldContent {scenes:SceneAsset[];dungeons:DungeonAsset[]}
 export const nativeSceneId=(id:string)=>'scene:'+id;
@@ -30,7 +31,12 @@ export function validateWorldContent(data:WorldContent,unit:(id:string)=>boolean
   unique(data.scenes);unique(data.dungeons);
   for(const s of data.scenes){const source=BLUEPRINTS.find(b=>b.info.id===s.source);if(!source||!s.name.trim())throw Error('场景名称或来源无效');
     unique(s.regions);unique(s.waves);unique(s.rules);
-    const region=(id:string)=>s.regions.some(r=>r.id===id),wave=(id:string)=>s.waves.some(w=>w.id===id);
+    const spawns=[...s.waves,...s.placements??[]];
+    unique(spawns);
+    const region=(id:string)=>s.regions.some(r=>r.id===id),wave=(id:string)=>spawns.some(w=>w.id===id);
+    for(const p of s.placements??[])if(p.unit?.kind!=='unit'||!unit(p.unit.id)||!p.name.trim()||
+      ![p.x,p.z,p.yaw].every(Number.isFinite)||typeof p.onStart!=='boolean'||typeof p.inCombat!=='boolean')
+      throw Error('场景放置单位无效 '+p.name);
     for(const r of s.regions)if(!r.name.trim()||![r.x,r.z].every(Number.isFinite)||!finite(r.width,.01)||!finite(r.length,.01))throw Error('场景区域尺寸无效');
     for(const w of s.waves)if(!w.name.trim()||!region(w.region)||!w.members.length||w.members.some(m=>!unit(m.unit)||!Number.isInteger(m.count)||m.count<1))throw Error('波次引用或数量无效 '+w.name);
     for(const rule of s.rules){const e=rule.event;

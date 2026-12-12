@@ -13,7 +13,7 @@ import type {NotifyClass} from '../montage/model';
 import {montageDetails} from '../editor/montageDetails';
 import {montageTimeline} from '../editor/montageTimeline';
 import {addSection,chooseCue,copy,paste,remove,track,insertAsset,type Studio} from '../editor/montageCommands';
-import {item} from '../editor/montageEdits';
+import {collapsePhase,deleteLane,item} from '../editor/montageEdits';
 import {inspectData} from '../objects/dataInspector';
 import {worldContent,sceneAsset,saveWorldAsset,nativeSceneId} from '../objects/worldContent';
 import {scenePage} from '../objects/scenePage';
@@ -22,9 +22,14 @@ import {BLUEPRINTS} from '../run/dungeons';
 import {statusPage} from '../objects/statusPage';
 import {allStatuses,getStatus,hasStatusDef} from '../core/registry';
 import {statusName} from '../ui/content';
-import {statusAssets,readStatusAsset,storeStatusAsset} from '../objects/statusLibrary';
+import {statusAssets,readStatusAsset,storeStatusAsset,nativeStatus} from '../objects/statusLibrary';
 import { installFlowPanel } from './flowPanel';
+import { editTracks } from './trackEdits';
 import { detailsFilter, installEditorMenus, installOutline } from './editorChrome';
+import { jsonSheet } from './jsonSheet';
+import {clipDetails,clipEnvelope,syncClipFields} from '../editor/clipDetails';
+import {studioMontage,effectEnd} from '../editor/clipTiming';
+import { currentObject, editObjectJSON } from '../objects/workbench';
 import {installContextMenus} from './contextMenus';
 import {battles,storeBattle,eraseBattle} from '../objects/battleAssets';
 import {battlePage} from '../objects/battlePage';
@@ -74,9 +79,10 @@ import {
   starred,
   fxIds,
   thumb,
+  libraryTiming,
 } from '../objects/workbench';
-import { authored, fxObject } from '../objects/catalog';
-import { axes, clipTime, eventTime, type SkillAxis, type BattleKey, type HitFeedback } from './axis';
+import { authored, fxObject, sourceDuration } from '../objects/catalog';
+import { axes, clipSpan, clipTime, eventTime, type SkillAxis, type BattleKey, type HitFeedback } from './axis';
 import { motionAssets, parts, compatibleMotion } from './assets';
 import { validateAxis,validateSkill } from './validate';
 import { category, definition, modelForSkill, Preview, type Scenario } from './preview';
@@ -119,7 +125,7 @@ function changeSkill(id: string) {
   axis = structuredClone(drafts.get(id) ?? baseline.get(id)!);
   preview.formation=formations.get(id);
   const saved = skillViews.get(id);
-  selected = saved?.selected ?? 'timing';
+  selected = saved?.selected ?? 'skill';
   undo = saved?.undo ?? [];
   redo = saved?.redo ?? [];
   frame = saved?.frame ?? 0;
@@ -144,22 +150,24 @@ function load() {
     if (previewAxis === axis && !playing) seek(frame);
   }, 180);
 }
-function edit(fn: (a: SkillAxis) => void) {
-  const next = structuredClone(axis);
+function edit(fn: (a: SkillAxis) => void, replace = false) {
+  let next = structuredClone(axis);
   const linked=new Map<string,{id:string;payload:string}>();
   for(const e of next.events){
     const asset=e.eventAsset&&battles.get(e.eventAsset.id);
     if(asset){e.effect=structuredClone(asset.effect);linked.set(e.key,{id:asset.id,payload:JSON.stringify(asset.effect)});}
   }
-  fn(next);
+  if (replace) fn(next);
+  else next = editTracks(next, fn);
   for(const e of next.events){
     const before=linked.get(e.key);
     if(before&&e.eventAsset?.id===before.id&&JSON.stringify(e.effect)!==before.payload)delete e.eventAsset;
   }
   if (next.motion) {
     if (next.recovery !== axis.recovery) {
-      next.motion.link = Math.min(next.motion.link, Math.round(next.recovery * 60));
-      next.motion.dodge = Math.min(next.motion.dodge, Math.round(next.recovery * 60));
+      const last = Math.floor(next.recovery * 60 + 1e-8);
+      next.motion.link = Math.min(next.motion.link, last);
+      next.motion.dodge = Math.min(next.motion.dodge, last);
     }
     next.motion.windup = next.windup * 60;
     next.motion.recover = next.recovery * 60;
@@ -185,6 +193,7 @@ function change(next:SkillAxis){
 function history(from: SkillAxis[], to: SkillAxis[]) {
   const a = from.pop();
   if (a) {
+    multi.clear();
     to.push(axis);
     axis = a;
     drafts.set(a.id, a);
@@ -223,7 +232,7 @@ function endTime() {
     current.windup + (current.channel?.interval ?? 0) + .2,
     (current.motion?.buffer ?? 0) / 60 + .2,
     ...current.events.map(e=>eventTime(current,e)+(eventSpan(e)??0)+.2),
-    ...current.clips.map((c) => clipTime(current, c) + c.duration + 0.2),
+    ...current.clips.map((c) => clipTime(current, c) + clipSpan(c) + 0.2),
   );
 }
 function stop() {
@@ -287,6 +296,7 @@ function tick(now: number) {
   if (playing) playbackRequest = requestAnimationFrame(tick);
 }
 function clock() {
+  syncClipFields(frame);
   if(activeFlow?.edges){
     const debug=preview.graphFrame;
     for(const b of document.querySelectorAll<HTMLElement>('.flow-graph [data-state]'))b.classList.toggle('running',b.dataset.state===debug?.state);
@@ -318,11 +328,11 @@ const formations=new Map<string,Formation>();
 let multi = new Set<string>();
 const skillViews = new Map<string,{selected:string;frame:number;undo:SkillAxis[];redo:SkillAxis[];camera:ReturnType<Preview['cameraPose']>;zoom:string}>();
 function studio():Studio{
-  const parent=nativeAxes.find(a=>a.id===axis.id),value=asMontage(axis);
-  return {value,parent:parent&&asMontage(parent),selected,multi,frame,end:Math.ceil(endTime()*60),entries:assetEntries,open:openAsset,error:report,
+  const parent=nativeAxes.find(a=>a.id===axis.id),{value,finish}=studioMontage(axis);
+  return {value,parent:parent&&asMontage(parent),selected,multi,frame,end:Math.ceil(Math.max(endTime(),effectEnd(value)+.2)*60),entries:assetEntries,open:openAsset,error:report,
     edit(op,key){
       try{
-        const m=structuredClone(value);op(m);
+        const m=structuredClone(value);op(m);finish(m);
         const next=axisProjection(m);
         if(key){selected=key;multi.clear();}
         change(next);
@@ -339,24 +349,49 @@ function studio():Studio{
       stop();previewAxis=axisProjection(m);currentPreview().load(previewAxis);seek(0);play();
     }};
 }
+function selectionInfo(h:Studio){
+  const lane=[...h.value.tracks,...h.value.slots].find(t=>h.selected==='lane:'+t.id);
+  const phase=h.value.sections.find(s=>s.tag&&s.id===s.tag&&h.selected===s.tag+'-span');
+  return {lane,phase};
+}
 function fields(){
-  const h=studio();montageDetails(el('fields'),h);
+  const h=studio(),{lane,phase}=selectionInfo(h);
+  montageDetails(el('fields'),phase?{...h,selected:'section:'+phase.id}:h);
+  clipDetails(el('fields'),h);
   el<HTMLButtonElement>('copy').disabled=!item(h.value,selected);
-  el<HTMLButtonElement>('del').disabled=!item(h.value,selected)&&!selected.startsWith('section:');
+  const del=el<HTMLButtonElement>('del');
+  del.disabled=!lane&&!phase&&!item(h.value,selected)&&!selected.startsWith('section:');
+  del.textContent=lane?'删除轨道':phase?'删除阶段':'删除片段';
+  if(lane){
+    const nav=el('fields').querySelector('nav')!;
+    nav.prepend(command(lane.muted?'启用轨道':'静音轨道',()=>h.edit(m=>{
+      const row=[...m.tracks,...m.slots].find(t=>t.id===lane.id)!;row.muted=!row.muted;
+    })),command('删除轨道',()=>del.click()));
+  }
 }
 function lanes(){
-  const h=studio();input('scrub').max=String(h.end);montageTimeline(el('lanes'),h);clock();
+  const h=studio();input('scrub').max=String(h.end);montageTimeline(el('lanes'),h);clipEnvelope(el('lanes'),h);clock();
 }
 function render() {
   el('skillId').textContent = axis.id;
   el('name').textContent = axis.display?.name??abilityName({...definition(axis.id),display:undefined});
   fields();
   lanes();
+  el('lanes').querySelector<HTMLElement>('.block.sel')?.scrollIntoView({block:'nearest',inline:'nearest'});
   el<HTMLButtonElement>('undo').disabled = !undo.length;
   el<HTMLButtonElement>('redo').disabled = !redo.length;
 }
 el('copy').onclick=()=>{const h=studio();copy(h);paste(h);};
-el('del').onclick=()=>remove(studio());
+el('del').onclick=()=>{
+  const h=studio(),{lane,phase}=selectionInfo(h);
+  if(lane){
+    const count='segments'in lane?lane.segments.length:h.value.notifies.filter(n=>n.track===lane.id).length;
+    if(count&&!confirm(`删除「${lane.name}」及其 ${count} 个片段？`))return;
+    h.edit(m=>deleteLane(m,lane.id),'skill');
+  }else if(phase){
+    if(confirm('移除阶段时长并把后续片段前移？阶段内的事件将移动到边界。'))h.edit(m=>collapsePhase(m,phase.id),'skill');
+  }else remove(h);
+};
 el('addTrack').onclick=()=>track(studio());
 el('addSection').onclick=()=>addSection(studio());
 for(const k of ['addNotify','addState'])el(k).onclick=()=>{
@@ -496,6 +531,7 @@ const openFlow = installFlowPanel(
     stop(); activeFlow = undefined; preview.flow = undefined;
     el('name').textContent = '连招预览'; el('skillId').textContent = ''; el('flowNow').textContent = '';
   },
+  fileDownload,
 );
 el('flowHome').onclick = () => {
   stop();
@@ -586,7 +622,13 @@ function assetEntries(): AssetEntry[] {
   for(const m of drawerModels.values())list.push({kind:'model',id:m.id,name:m.name,folder:modelRecords.get(m.id)?.source?'模型副本':importedModels.has(m.id)?'导入的模型':m.visual.archetype});
   const fx = new Map(fxIds().map(k=>[k,fxObject(k)?.name??parts[k as keyof typeof parts]??k]));
   for(const o of projectObjects()) if(o.kind==='fx')fx.set(o.id,o.name);
-  for(const [id,name] of fx) list.push({kind:'fx',id,name,folder:id.split('/')[0]===id?'特效':id.split('/')[0]});
+  const effectDrafts = new Map(projectObjects().filter(o => o.kind === 'fx').map(o => [o.id,o]));
+  for(const [id,name] of fx) {
+    const o = effectDrafts.get(id) ?? fxObject(id);
+    const period = o?.duration ?? sourceDuration(id), tail = o?.tail ?? 0;
+    const info = o?.loop ? `循环 ${+period.toFixed(3)}s + ${+tail.toFixed(3)}s 拖尾` : `特效 · ${+(period+tail).toFixed(3)} s`;
+    list.push({kind:'fx',id,name,info,folder:id.split('/')[0]===id?'特效':id.split('/')[0]});
+  }
   for(const id of Object.keys(motionAssets))if(hasNativeMotion(id))list.push({kind:'motion',id,name:nativeMotionRecords.get(id)?.name??id,folder:Object.hasOwn(shippedMotions,id)?'动作':'动作副本'});
   for(const m of bakedMotions.values())list.push({kind:'motion',id:m.id,name:m.name,folder:'重定向动作'});
   for(const m of importedModels.values()){
@@ -677,11 +719,19 @@ function openAsset(r:AssetRef, key?:string) {
   stop(); leaveModelPage();markTab(entry); assetPageHost.replaceChildren();
   if (r.kind==='skill') {
     showWorkspace('skill'); if(axis.id!==r.id)changeSkill(r.id); else {load();render();}
-    if(key){selected=key;fields();lanes();} seek(frame);
+    if(key)studio().select(key); seek(frame);
   } else if(r.kind==='unit'||r.kind==='fx'){
     openObject(r.kind,r.id);
     if(key&&r.kind==='fx'){const layer=el('objectProperties').querySelector<HTMLSelectElement>('[aria-label="选择发射器"]');if(layer){layer.selectedIndex=Number(key);layer.dispatchEvent(new Event('change'));layer.focus();}}
     if(key&&r.kind==='unit'){
+      const state=[...el('objectProperties').querySelectorAll('button')];
+      const obj=currentObject();
+      if(obj?.kind==='unit'&&(obj.lifecycle?.states.some(s=>s.id===key)||obj.animation?.states.some(s=>s.id===key))){
+        const title=obj.lifecycle?.states.some(s=>s.id===key)?'敌人生命周期':'动作动画状态机';
+        state.find(b=>b.textContent===title)?.click();
+        document.querySelector<HTMLButtonElement>('.machine-map [data-state="'+CSS.escape(key)+'"] button')?.click();
+        return;
+      }
       if(key.startsWith('starter/')){
         [...el('objectProperties').querySelectorAll('button')].find(b=>b.textContent==='属性与成长曲线')?.click();
         assetPageHost.querySelector('.stat-workspace')?.dispatchEvent(new CustomEvent('dr-starter-slot',{detail:key.slice(8)}));
@@ -692,7 +742,12 @@ function openAsset(r:AssetRef, key?:string) {
     }
   }
   else if(r.kind==='flow'){openFlow('',entry.id);if(key)[...document.querySelectorAll<HTMLButtonElement>('.flow-graph [data-state]')].find(n=>n.dataset.state===key)?.click();}
-  else if(r.kind==='scene'||r.kind==='dungeon'){document.body.dataset.page=r.kind;(r.kind==='scene'?scenePage:dungeonPage)(assetPageHost,r.id,name=>document.dispatchEvent(new CustomEvent('dr-document-dirty',{detail:{kind:r.kind,id:r.id,name}})));}
+  else if(r.kind==='scene'||r.kind==='dungeon'){
+    document.body.dataset.page=r.kind;
+    const changed=(name:string)=>document.dispatchEvent(new CustomEvent('dr-document-dirty',{detail:{kind:r.kind,id:r.id,name}}));
+    if(r.kind==='scene')scenePage(assetPageHost,r.id,changed,key);
+    else dungeonPage(assetPageHost,r.id,changed);
+  }
   else if(r.kind==='status'){
     document.body.dataset.page='status';statusPage(assetPageHost,r.id,name=>document.dispatchEvent(new CustomEvent('dr-document-dirty',{detail:{kind:'status',id:r.id,name}})));
   }
@@ -761,6 +816,11 @@ function removeAsset(r:AssetEntry) {
     }
     copy.objects=copy.objects.filter(o=>o.id!==r.id||o.kind!==r.kind);
     if(r.kind==='notify')copy.notifyClasses=copy.notifyClasses?.filter(c=>c.id!==r.id);
+    if(r.kind==='status')copy.statuses=copy.statuses?.filter(s=>s.id!==r.id);
+    if(copy.worldContent){
+      if(r.kind==='scene')copy.worldContent.scenes=copy.worldContent.scenes.filter(s=>s.id!==r.id);
+      if(r.kind==='dungeon')copy.worldContent.dungeons=copy.worldContent.dungeons.filter(s=>s.id!==r.id);
+    }
     if(r.kind==='gear'){
       const old=getItemBase(r.id),next=replacement&&getItemBase(replacement);
       if(!old||!next||!compatibleEquipment(old,next)){info.textContent='请选择同部位且原职业可以穿戴的替代装备';return;}
@@ -918,18 +978,33 @@ const drawer=contentBrowser({entries:assetEntries,open:openAsset,starred:r=>star
     }
     if(r.kind==='skill') actions.push(['克隆',()=>createSkill(drafts.get(r.id)??baseline.get(r.id)!,id=>openAsset({kind:'skill',id}))]);
     if(r.kind==='unit'||r.kind==='fx')actions.push(['克隆',()=>{openAsset(r);el('objClone').click();}]);
+    if(r.kind==='fx'){
+      const timing=(what:'speed'|'trim')=>{
+        openAsset(r);
+        if(currentObject()?.id===r.id && document.body.dataset.page==='fx')
+          libraryTiming(r.id,what,refresh);
+      };
+      actions.push(['加速',()=>timing('speed')],['裁剪',()=>timing('trim')]);
+    }
     if(r.kind==='gear')actions.push(['克隆',()=>{openAsset(r);[...assetPageHost.querySelectorAll('button')].find(b=>b.textContent==='克隆装备')?.click();}]);
-    if(['skill','unit','fx','gear','model'].includes(r.kind))actions.push(['重命名',()=>{
+    if(['skill','unit','fx','gear','model','status','scene','dungeon'].includes(r.kind))actions.push(['重命名',()=>{
       askValues('资产显示名称',[['名称',r.name]],([name])=>{
         if(!name.trim())throw Error('名称不能为空');
         if(r.kind==='skill'){openAsset(r);edit(a=>{(a.display??={}).name=name;if(a.rules)a.rules.name=name;});const o=authored.get('skill/'+r.id);if(o)o.name=name;}
         else if(r.kind==='gear'){const g=ITEM_BASES.find(g=>g.id===r.id)!;installEquipment({...g,...equipmentTemplates.get(r.id),name,drop:equipmentTemplates.get(r.id)?.drop??{minDepth:1,maxDepth:50,weight:1,source:'any'}});}
         else if(r.kind==='model'){const m=importedModels.get(r.id);if(m)m.name=name;else putModel({...modelRecords.get(r.id),id:r.id,name});}
+        else if(r.kind==='status'||r.kind==='scene'||r.kind==='dungeon'){
+          if(r.kind==='status')storeStatusAsset({...readStatusAsset(r.id),name});
+          else saveWorldAsset({...(r.kind==='scene'?sceneAsset(r.id):worldContent().dungeons.find(d=>d.id===r.id)!),name});
+          dirtyTabs.add(refKey(r));openAsset({...r,name} as AssetEntry);paintTabs();
+        }
         else {openAsset(r);const n=el('objectProperties').querySelector<HTMLInputElement>('input');if(n){n.value=name;n.dispatchEvent(new Event('change'));}}
         refresh();
       });
     }]);
-    if((r.kind==='motion'&&(editableMotion||hasNativeMotion(r.id)))||['model','gear','skill','unit','fx'].includes(r.kind))actions.push(['删除',()=>removeAsset(r)]);
+    if((r.kind==='motion'&&(editableMotion||hasNativeMotion(r.id)))||['model','gear','skill','unit','fx','dungeon'].includes(r.kind)||
+       r.kind==='scene'&&!BLUEPRINTS.some(b=>nativeSceneId(b.info.id)===r.id)||
+       r.kind==='status'&&statusAssets.has(r.id)&&!nativeStatus(r.id))actions.push(['删除',()=>removeAsset(r)]);
     actions.push([starred(refKey(r))?'取消收藏':'收藏',()=>{favorite(refKey(r));refresh();document.dispatchEvent(new Event('dr-project-saved'));}]);menu(ev,actions);
   }});
 configureReferences({open:openAsset,locate:drawer.locate,icon:studioIcon,name:referenceName});
@@ -942,6 +1017,7 @@ document.addEventListener('dr-model-source',e=>{
   catch(error){report(error);}
 });
 installContextMenus(drawer.locate,openAsset);
+document.addEventListener('dr-favorite-change',()=>{drawer.refresh();document.dispatchEvent(new Event('dr-project-saved'));});
 document.addEventListener('dr-asset-created',e=>{activeProject.motions=[...bakedMotions.values()];const r=(e as CustomEvent<AssetRef>).detail;if(r)dirtyTabs.add(refKey(r));drawer.refresh();paintTabs();status('重定向动作草稿已更新');});
 el('drawerToggle').onclick=()=>drawer.show(!document.body.classList.contains('drawer-open'));
 el('formation').onclick=()=>formationEditor(formations.get(axis.id),preview.distance,assetEntries().filter(r=>r.kind==='unit'),f=>{
@@ -997,13 +1073,101 @@ contentDock.ondragover=e=>{if(e.dataTransfer?.types.includes('Files'))e.preventD
 contentDock.ondrop=e=>{const f=e.dataTransfer?.files[0];if(f){e.preventDefault();void loadModel(f);}};
 el('unitHome').onclick = () => {drawer.filter('unit');openAsset({kind:'unit',id:unitCatalog().keys().next().value!});};
 el('fxHome').onclick = () => {drawer.filter('fx');openAsset({kind:'fx',id:fxIds().includes(asset)?asset:fxIds()[0]});};
+for (const [kind,label] of [['status','Buff'],['scene','场景'],['dungeon','关卡'],['gear','装备'],['model','模型']] as const) {
+  const btn = command(label, () => drawer.filter(kind));
+  btn.title = '筛选' + label + '资产';
+  el('flowHome').parentElement!.append(btn);
+}
+el('drawerToggle').title = 'Ctrl + K 全局搜索 · Ctrl + Space 显示或收起';
+function editCurrentJSON() {
+  const page = document.body.dataset.page;
+  if(page==='flow')return el('flowJson').click();
+  const r = opened.get(tabKey);
+  if (page === 'skill') return jsonSheet({kind:'skill',id:axis.id}, asMontage(axis), v => {
+    const source=v as SkillAsset;
+    if(source.version!==1&&source.version!==2)throw Error('未知技能版本');
+    validateSkill(source);
+    multi.clear();
+    selected='skill';
+    change(axisProjection(asMontage(source)));
+  }, fileDownload);
+  const obj = currentObject();
+  if (obj && (page === 'unit' || page === 'fx' || page === 'stats'))
+    return jsonSheet(obj, obj, v => editObjectJSON(v as typeof obj), fileDownload);
+  if (!r) return;
+  const data = suite();
+  const notify = (name:string) => {
+    document.dispatchEvent(new CustomEvent('dr-document-dirty',{detail:{...r,name}}));
+    openAsset({...r,name} as AssetEntry);
+  };
+  if(r.kind==='gear'){
+    type Gear=import('../data/items').EquipmentTemplate;
+    assetPageHost.querySelector('aside')?.dispatchEvent(new CustomEvent('dr-gear-json',{detail:{
+      show:(value:Gear,apply:(t:Gear)=>void)=>jsonSheet(r,value,v=>{
+        const next=v as Gear;
+        data.equipment=[...(data.equipment??[]).filter(g=>g.id!==r.id),next];
+        validateProject(data);
+        apply(next);
+      },fileDownload),
+    }}));
+    return;
+  }
+  if (r.kind === 'status') return jsonSheet(r, readStatusAsset(r.id), v => {
+    const next = v as ReturnType<typeof readStatusAsset>;
+    data.statuses = [...(data.statuses??[]).filter(s=>s.id!==r.id),next];
+    validateProject(data);
+    storeStatusAsset(next);
+    notify(next.name);
+  }, fileDownload);
+  if (r.kind === 'scene' || r.kind === 'dungeon') {
+    const world = data.worldContent = structuredClone(worldContent());
+    const entry = r.kind === 'scene' ? sceneAsset(r.id) : world.dungeons.find(d=>d.id===r.id)!;
+    return jsonSheet(r, entry, v => {
+      const next = v as typeof entry;
+      if ('stages' in next && r.kind === 'dungeon') world.dungeons = [...world.dungeons.filter(d=>d.id!==r.id),next];
+      else if ('regions' in next && r.kind === 'scene') world.scenes = [...world.scenes.filter(s=>s.id!==r.id),next];
+      else throw Error('场景或关卡结构不匹配');
+      validateProject(data);
+      saveWorldAsset(next);
+      notify(next.name);
+    }, fileDownload);
+  }
+  if (r.kind === 'battle') return jsonSheet(r, battles.get(r.id), v => {
+    const next = v as import('../objects/battleAssets').BattleAsset;
+    const library = data.battleAssets ??= {items:[],removed:[]};
+    library.items = [...library.items.filter(b=>b.id!==r.id),next];
+    validateProject(data);
+    storeBattle(next);
+    notify(next.name);
+  }, fileDownload);
+  status('此页可通过「项目服务器」导出整套配置');
+}
+el('flowHome').parentElement!.append(command('JSON',editCurrentJSON));
 document.addEventListener('keydown',e=>{
   if(document.querySelector('dialog[open]')|| (e.target instanceof HTMLElement && e.target.matches('input,textarea,select,[contenteditable]')))return;
   if(e.ctrlKey&&e.code==='Space'){e.preventDefault();el('drawerToggle').click();}
+  else if (document.body.dataset.page === 'skill' && (e.key === 'Delete' || e.key === 'Backspace') &&
+      !e.repeat && !e.ctrlKey && !e.altKey && !e.metaKey &&
+      !(e.target instanceof Element && e.target.closest('#contentDrawer, #assetTabs, #objectMenu'))) {
+    e.preventDefault();
+    el('del').click();
+  }
   else if(['fx','unit'].includes(document.body.dataset.page!)&&e.ctrlKey&&['z','y','s'].includes(e.key.toLowerCase())){
     e.preventDefault();el(e.key.toLowerCase()==='s'?'objSave':e.key.toLowerCase()==='y'||e.shiftKey?'objRedo':'objUndo').click();
   }
-  else if(['gear','battle','notify','status'].includes(document.body.dataset.page!)&&e.ctrlKey&&['z','y','s'].includes(e.key.toLowerCase())){
+  else if(document.body.dataset.page==='gear'&&e.ctrlKey&&['z','y','s'].includes(e.key.toLowerCase())){
+    e.preventDefault();el(e.key.toLowerCase()==='s'?'save':e.key.toLowerCase()==='y'||e.shiftKey?'gearRedo':'gearUndo').click();
+  }
+  else if(['scene','dungeon'].includes(document.body.dataset.page!)&&e.ctrlKey&&['z','y','s'].includes(e.key.toLowerCase())){
+    e.preventDefault();el(e.key.toLowerCase()==='s'?'save':e.key.toLowerCase()==='y'||e.shiftKey?'worldRedo':'worldUndo').click();
+  }
+  else if(document.body.dataset.page==='flow'&&e.ctrlKey&&['z','y','s'].includes(e.key.toLowerCase())){
+    e.preventDefault();el(e.key.toLowerCase()==='s'?'save':e.key.toLowerCase()==='y'||e.shiftKey?'flowRedo':'flowUndo').click();
+  }
+  else if(document.body.dataset.page==='battle'&&e.ctrlKey&&['z','y','s'].includes(e.key.toLowerCase())){
+    e.preventDefault();el(e.key.toLowerCase()==='s'?'save':e.key.toLowerCase()==='y'||e.shiftKey?'battleRedo':'battleUndo').click();
+  }
+  else if(['notify','status'].includes(document.body.dataset.page!)&&e.ctrlKey&&['z','y','s'].includes(e.key.toLowerCase())){
     e.preventDefault();el(e.key.toLowerCase()==='s'?'save':e.key.toLowerCase()==='y'||e.shiftKey?'forwardEdit':'backEdit').click();
   }
   else if(document.body.dataset.page==='skill'&&e.ctrlKey&&['s','z','y'].includes(e.key.toLowerCase())){

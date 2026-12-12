@@ -4,6 +4,7 @@ import { axes, maxFxCount, trackOf, type SkillAxis } from './axis';
 import { motionAssets, parts, spells } from './assets';
 import {activeProject,type ImportedModel} from '../objects/project';
 import {checkCurve} from '../objects/curve';
+import { checkAutomation } from './automation';
 import {battles,type BattleAsset} from '../objects/battleAssets';
 import {hasNativeMotion,type NativeMotionRecord} from './assets';
 type Node =
@@ -206,6 +207,7 @@ export function validateAxis(
       throw Error(`${k.key} 的弹体速度、射程和半径须大于零`);
   }
   for (const c of a.clips) {
+    try { checkAutomation(c); } catch (err) { throw Error(`${a.id} / ${c.track ?? c.kind} / ${c.key} · ${err}`); }
     if (
       c.kind === 'motion'
         ? !hasNativeMotion(c.asset,others?.nativeMotions) && !(others?.models??activeProject.models)?.some(m=>m.motions.some(v=>v.id===c.asset))&&!(others?.motions??activeProject.motions)?.some(m=>m.id===c.asset)

@@ -29,7 +29,8 @@ interface Pack {
 }
 export async function packModels(value: Pack) {
   const files: Record<string, Uint8Array> = {};
-  const used=new Set(value.objects.flatMap(o=>o.kind==='skill'?o.axis.clips.filter(c=>c.kind==='motion').map(c=>c.asset):o.kind==='unit'?Object.values(o.motions):[]));
+  const used=new Set(value.objects.flatMap(o=>o.kind==='skill'?o.axis.clips.filter(c=>c.kind==='motion').map(c=>c.asset):
+    o.kind==='unit'?[...Object.values(o.motions),...o.animation?.states.flatMap(s=>s.motion?[s.motion.id]:[])??[]]:[]));
   const motions=value.motions??[...bakedMotions.values()].filter(m=>used.has(m.id));
   for(const m of motions)used.add(m.source);
   const motionAssets=value.motionAssets??[...nativeMotionRecords.values()].filter(m=>used.has(m.id));

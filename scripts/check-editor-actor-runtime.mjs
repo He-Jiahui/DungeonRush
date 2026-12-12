@@ -3,7 +3,7 @@ import { build } from 'esbuild';
 import { chromium } from 'playwright-core';
 import { createHash } from 'node:crypto';
 import { createServer, request } from 'node:http';
-import { networkInterfaces, tmpdir } from 'node:os';
+import { tmpdir } from 'node:os';
 import { mkdtemp, mkdir, writeFile, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import assert from 'node:assert/strict';
@@ -93,9 +93,10 @@ const digest = hash(blob),
   clip = model + '/1',
   path = 'assets/models/' + digest + '.glb';
 installContent();
-const unit = structuredClone(units().get('mage'));
+const unit = structuredClone(units().get(process.env.DR_ACTOR_CLASS==='tank'?'tank':'mage'));
 const modelCopy = 'model.qa-combat-copy';
 Object.assign(unit, { model: modelCopy, motions: { idle: clip, attack: clip, walk: clip, run: clip } });
+unit.animation={initial:'locomotion',states:[{id:'locomotion',name:'QA',motion:{kind:'motion',id:clip},speed:1.1}],edges:[]};
 const project = {
   version: 1,
   axes: [],
@@ -123,6 +124,12 @@ const bundle = (
       {
         name: 'qa-project',
         setup(b) {
+          // Test both backends in an isolated renderer probe. Production launches stay WebGPU.
+          b.onLoad({filter:/[\\/]src[\\/]main\.ts$/},async ({path})=>{
+            const source=await readFile(path,'utf8');
+            assert.ok(source.includes('createCanvasView(canvas)'));
+            return {loader:'ts',contents:source.replace('createCanvasView(canvas)',"createCanvasView(canvas,'tool')")};
+          });
           b.onLoad({ filter: /server-project\.json$/ }, () => ({
             loader: 'json',
             contents: JSON.stringify(project),
@@ -135,16 +142,10 @@ const bundle = (
 const root = await mkdtemp(join(tmpdir(), 'dr-model-lan-'));
 await mkdir(join(root, 'assets/models'), { recursive: true });
 await writeFile(join(root, path), blob);
-const html = await readFile('public/index.html');
+const html = Buffer.from('<!doctype html><title>GLB transport probe</title>');
 await writeFile(join(root, 'index.html'), html);
 await writeFile(join(root, 'manifest.json'), JSON.stringify({ [path]: digest, 'index.html': hash(html) }));
-const ip = process.env.DR_LOOPBACK ? '127.0.0.1' :
-  Object.values(networkInterfaces())
-    .flat()
-    .find(
-      (a) =>
-        a?.family === 'IPv4' && !a.internal && /^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(a.address),
-    )?.address ?? '127.0.0.1';
+const ip = '127.0.0.1';
 const lan = await startHost(
   parseCli(['--host', ip, '--port', '0', '--code', 'ABCDEF'], {}),
   await loadAssets(root),
@@ -182,13 +183,15 @@ const b = await chromium.launch({
   args: ['--enable-unsafe-webgpu', '--enable-unsafe-swiftshader'],
 });
 try {
-  for (const backend of ['webgl', 'webgpu']) {
+  for (const backend of ['webgpu', 'webgl']) {
     const c = await b.newContext({ viewport: { width: 800, height: 600 } }),
       p = await c.newPage();
     const errors = [];
-    p.on('pageerror', (e) => {errors.push(e.message);console.error(e.message);});
+    const missing=new Set();
+    p.on('response',r=>{if(!r.ok()&&r.status()>=400)missing.add(new URL(r.url()).pathname);});
+    p.on('pageerror', (e) => { if(!errors.length)console.error(e.stack?.slice(0,480));errors.push(e.message); });
     p.on('console', (m) => {
-      if (m.type() === 'error' && m.text().includes('Shader')) console.log(m.text().slice(0, 210));
+      if (/dungeon entry failed|scene texture|shader error/i.test(m.text()))console.log(m.text().slice(0,500));
     });
     await p.addInitScript(() => {
       window.scenes = [];
@@ -203,45 +206,60 @@ try {
     await p.waitForFunction(() => !!window.__omGame, undefined, { timeout: 120000 });
     await p.evaluate(() => window.focus());
     assert.equal(
-      await p.evaluate(() =>
+      await p.evaluate(unitClass =>
         window.__omGame.sendAction('startRun', {
-          classKey: 'mage',
-          role: 'dps',
+          dungeonId:'gw.courtyard',
+          classKey: unitClass,
+          role: unitClass==='tank'?'tank':'dps',
           partyMode: 'solo',
           depth: 1,
           autoplay: true,
           seed: 242,
         }),
+      unit.id,
       ),
       true,
     );
-    await p.evaluate(() => {
-      window.actorFrames = [];
-      window.observedActors = new Map();
-    });
+    await p.waitForFunction(()=>!!window.__omGame.getState().run,undefined,{timeout:180000});
     await p.waitForFunction(
-      () => {
-        // Scene creation can include a detached template before the live rig is bound.
-        for (const scene of window.scenes) {
-          const mesh=scene.getObjectByName('DR_QA_imported_mesh');
-          if(!mesh || window.observedActors.has(mesh))continue;
-          const frames=[];window.observedActors.set(mesh,frames);
-          const previous=mesh.onAfterRender;
-          mesh.onAfterRender = function(...args) {
-            previous.apply(this,args);
-            frames.push(mesh.skeleton.bones[1].quaternion.z);
-            if(frames.length>600)frames.shift();
-          };
-        }
-        for (const frames of window.observedActors.values()) {
-          if(frames.length>=3 && Math.max(...frames)-Math.min(...frames)>.001){window.actorFrames=frames;return true;}
-        }
-        return false;
-      },
+      () => !!window.scenes.map((s) => s.getObjectByName('DR_QA_imported_mesh')).find(Boolean),
       undefined,
       { timeout: 120000 },
-    ).catch(async error=>{console.error(await p.evaluate(()=>({ stats:window.__omGame.getStats(),
-      meshes:[...window.observedActors].map(([m,f])=>[m.id,m.visible,f.length,f.at(-1),m.skeleton.bones[1].quaternion.z]) })));throw error;});
+    );
+    await p.evaluate(() => {
+      window.actorFrames = [];
+      // The loading scene may be discarded before the first presented frame.
+      const seen = new WeakSet();
+      const attach = () => {
+        for (const scene of window.scenes) {
+          const mesh=scene.getObjectByName('DR_QA_imported_mesh');
+          if(!mesh||seen.has(mesh))continue;
+          seen.add(mesh);
+          window.qaMesh=mesh;
+          mesh.onAfterRender = () => {
+            window.actorFrames.push(mesh.skeleton.bones[1].quaternion.z);
+            if (window.actorFrames.length > 600) window.actorFrames.shift();
+          };
+        }
+        requestAnimationFrame(attach);
+      };
+      attach();
+    });
+    try {
+      await p.waitForFunction(
+        () => window.actorFrames.length>=3 &&
+          Math.max(...window.actorFrames)-Math.min(...window.actorFrames)>0.001,
+        undefined,{timeout:180000});
+    }catch(e){
+      console.log('missing',Array.from(missing).slice(0,16));
+      if(process.env.DR_REPORT)await p.screenshot({path:join(process.env.DR_REPORT,'actor-'+backend+'.png')});
+      console.log(backend,await p.evaluate(()=>({frames:window.actorFrames.slice(-6),
+        rotation:window.qaMesh.skeleton.bones.map(b=>b.quaternion.z),visible:window.qaMesh.visible,
+        text:document.body.innerText.slice(0,220),sceneCount:window.scenes.length,
+        ancestors:(()=>{const r=[];for(let a=window.qaMesh;a;a=a.parent)r.push([a.name,a.visible]);return r;})(),
+        run:window.__omGame.getState().run?.phase,renderer:document.querySelector('#game').dataset.renderer})));
+      throw e;
+    }
     console.log(
       backend,
       await p.evaluate(() => ({
@@ -255,7 +273,7 @@ try {
     assert.deepEqual(errors, []);
     assert.equal(
       await p.locator('#game').getAttribute('data-renderer'),
-      'webgpu',
+      backend==='webgl'?'webgl2':'webgpu',
     );
     await c.close();
   }

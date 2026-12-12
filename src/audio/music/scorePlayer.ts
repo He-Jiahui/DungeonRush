@@ -2,6 +2,7 @@ import type { ScoreLayer, SourceAudio } from '../../../assets/greywolf/audio.js'
 import type { Level } from './arrange';
 import { inRoom } from './acoustics';
 import { playBar } from './orchestra';
+import { prepareEnsemble } from './sampler';
 import { LOOP_BARS, scoreBar, type Cue, type Note, type Score } from './scores';
 
 const stages: Cue[] = ['explore', 'encounter', 'combat', 'boss'];
@@ -21,6 +22,16 @@ export class Conductor {
   constructor(readonly score: Score, cue: Cue) {
     this.bpm = score.tempo[cue];
     this.energy = stages.indexOf(cue);
+  }
+
+  get nextBar() { return this.bar; }
+  get downbeat() { return this.slot === 0; }
+
+  /** Launch a phrase on a grid boundary without restarting tempo or orchestration. */
+  seek(bar: number) {
+    this.bar = Math.max(0, Math.min(31, Math.floor(bar)));
+    this.slot = 0;
+    this.cache.clear();
   }
 
   private pattern(cue: Cue, level: Level, urgency: number) {
@@ -59,7 +70,7 @@ export class Conductor {
       for (const note of pattern) {
         // Long notes follow the projected accelerating beat. Coincident shared parts sound once.
         const at = note.at * duration;
-        const existing = notes.find(e => e.voice === note.voice && e.midi === note.midi && Math.abs(e.at - at) < .002);
+        const existing = notes.find(e => e.part === note.part && e.voice === note.voice && e.midi === note.midi && Math.abs(e.at - at) < .002);
         if (existing) existing.gain += note.gain * weight;
         else {
           const average = (bpm + approach(bpm, targetBpm, 3.5 * Math.max(0, note.duration - 1))) / 2;
@@ -102,6 +113,7 @@ export class ScorePlayer {
     if (!part || part.line.score !== score) {
       this.stop(1.45);
       const layer = inRoom(this.engine.createScoreLayer(), score);
+      void prepareEnsemble(layer.output.context);
       const now = layer.output.context.currentTime;
       this.active = part = { layer, line: new Conductor(score, cue), next: now + .045 };
     }

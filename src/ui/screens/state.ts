@@ -21,6 +21,7 @@ export interface HubState {
   gearFilter: GearSlot | 'all';
   gearSort: GearSort;
   gearSelected: string | null;
+  gearChanges?: number;
   sheetOpen?: boolean;
   talentFocus: string | null;
   /** uids of items looted since the player last visited the Gear tab (UI-only; cleared on leaving Gear) */

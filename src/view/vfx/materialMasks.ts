@@ -2,7 +2,7 @@ import * as THREE from 'three';
 
 // Authored emitter textures can also name one of these small, linear coverage masks.
 // Colour still comes from the artist's curve; the mask supplies the material's silhouette and relief.
-const particleMasks = ['cinder', 'splinter', 'rime', 'glint', 'wisp', 'pollen', 'pearl'] as const;
+export const particleMasks = ['cinder', 'splinter', 'rime', 'glint', 'wisp', 'pollen', 'pearl'] as const;
 export type ParticleMask = typeof particleMasks[number];
 type Mask = ParticleMask | 'crest' | 'wash' | 'echo' | 'filament' | 'sheath';
 const tau = Math.PI * 2;

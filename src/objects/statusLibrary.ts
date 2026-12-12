@@ -4,6 +4,7 @@ import {activeProject} from './project';
 import type {StatusAsset} from './statusAsset';
 
 const originals=new Map<string,StatusDef>();
+export const nativeStatus=(id:string)=>originals.has(id);
 export const statusAssets=new Map<string,StatusAsset>();
 export function readStatusAsset(id:string):StatusAsset{
   const authored=statusAssets.get(id);

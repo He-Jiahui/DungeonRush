@@ -28,7 +28,17 @@ export class GreyWolfScene {
   private readonly shadowActors: ActorView[] = [];
   private readonly lastShadowPosition = new WeakMap<ActorView, THREE.Vector2>();
   private prepared = true;
+  private pendingSettings?: () => void;
   private ready: Promise<void> = Promise.resolve();
+  onLinked?: (count: number) => void;
+
+  // A live settings change can drop the depth and surface attachments still
+  // used by compileAsync. Only the most recent request needs to run afterwards.
+  deferSettings(apply: () => void) {
+    if (!this.native || this.prepared) return false;
+    this.pendingSettings = apply;
+    return true;
+  }
 
   prepare(loadoutReady?:Promise<unknown>, shareEditorQueue = false) {
     const generation = ++this.generation;
@@ -41,25 +51,31 @@ export class GreyWolfScene {
     // state between targets of the same format even after setRenderTarget()
     // is restored. Never let a spell dispose its scratch depth during a link.
     const prepareWorld = async () => {
-      if (!native) return Promise.all([this.prepareGL(gfx,generation), textures]);
+      if (!native) {
+        await Promise.all([this.prepareGL(gfx,generation), textures]);
+        return;
+      }
       const compile = async () => {
         if (generation !== this.generation) return;
         const submit = () => native.prepare(gfx.scene, gfx.camera, this.effectSamples);
         if (shareEditorQueue) await submit();
-        else await linkNativeBatch(native.renderer, submit);
+        else await linkNativeBatch(native.renderer, submit, this.onLinked);
       };
       const resources = shareEditorQueue ? Promise.all([textures, loadoutReady]) : textures;
       const world = resources.then(() => {
         if (generation === this.generation) return native.enqueueWarm(compile);
       });
-      return Promise.all([world, loadoutReady]);
+      await Promise.all([world, loadoutReady]);
     };
-    const preparation = prepareWorld();
-    this.ready = preparation.then(() => {
-      if (generation === this.generation) this.prepared = true;
+    this.ready = prepareWorld().finally(() => {
+      if (generation !== this.generation) return;
+      this.prepared = true;
+      const apply = this.pendingSettings;
+      this.pendingSettings = undefined;
+      apply?.();
     });
-    // LAN rendering can continue as resources stream. Local entries show a retry on failure.
-    void this.ready.catch(() => { if (generation === this.generation) this.prepared = true; });
+    // Entry awaits the original promise. A live quality change can keep drawing if it fails.
+    void this.ready.catch(() => {});
     return this.ready;
   }
   private prepareGL(gfx:SourceGfx,generation:number) {
@@ -287,6 +303,7 @@ export class GreyWolfScene {
     if (!this.native && this.prepared)
       this.postShaders.rememberWorld(this.gfx.renderer as THREE.WebGLRenderer);
     this.generation++;
+    this.pendingSettings = undefined;
     this.content.removeFromParent();
     this.content.position.set(0,0,0);
     for(const [actor,rig] of this.model){actor.clearNativeMotion();this.releaseRig(rig);actor.body.visible=true;if(actor.glow)actor.glow.visible=true;}
