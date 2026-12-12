@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { Color, HalfFloatType, PerspectiveCamera, RGFormat, Scene } from 'three';
+import { Color, DirectionalLight, HalfFloatType, PerspectiveCamera, PointLight, RGFormat, Scene, SpotLight } from 'three';
 
 // Always exercise the actual module loaded by openRenderCanvas, not the host Three copy.
 async function setup() {
@@ -49,5 +49,26 @@ test('transparent continuation cannot clear color or write opaque history, even 
   assert.equal(scene.background,sky);
   assert.equal(frame.world.textures.length,4);
   assert.ok(renderer.opaque && renderer.transparent && renderer.autoClear);
+  frame.dispose();
+});
+
+test('near shadows conserve lamp power and retire both maps on tier change',async()=>{
+  const {frame}=await setup();
+  frame.graphics.shadows=true;
+  const scene=new Scene(), sun=new DirectionalLight(), fire=new PointLight(0xffffff,60,9);
+  sun.name='sun';fire.name='fire0';scene.add(sun,fire);
+  frame.syncShadows(scene);
+  const spot=scene.getObjectByName('Brazier pool') as SpotLight;
+  assert.equal(spot.shadow.mapSize.x,384);
+  frame.shadows.update(new PerspectiveCamera());
+  assert.equal(spot.intensity+fire.intensity,60);
+  assert.ok(spot.intensity>0 && 'shadowNode' in sun.shadow);
+  frame.shadows.restore();
+  assert.equal(fire.intensity,60);
+  frame.setSurfaces(false);
+  frame.syncShadows(scene);
+  assert.equal(scene.children.length,2);
+  assert.ok(!('shadowNode' in sun.shadow));
+  assert.ok(sun.shadow.needsUpdate);
   frame.dispose();
 });

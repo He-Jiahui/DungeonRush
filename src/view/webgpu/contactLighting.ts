@@ -45,7 +45,7 @@ struct Lamp { pos:vec4f, flux:vec4f }
 struct Lens {
   ray: vec4f, depth: vec2f, size: vec2f, grid: vec2f, gain: f32, reuse: f32,
   oldRay: vec4f, toOldView: mat4x4f, up: vec4f,
-  camera:mat4x4f, origin:vec4f, lastOrigin:vec4f, lamps:array<Lamp,8>,
+  camera:mat4x4f, origin:vec4f, lastOrigin:vec4f, lamps:array<Lamp,8>, sun:vec4f,
 }
 @group(0) @binding(0) var<uniform> lens: Lens;
 @group(0) @binding(1) var surface: ${msaa ? 'texture_depth_multisampled_2d' : 'texture_depth_2d'};
@@ -162,7 +162,7 @@ struct Sample { @location(0) light: vec4f, @location(1) geometry: vec4f }
     let grazing = pow(1.-facing,3.);
     let gloss = 1.-s.a;
     let exposed = smoothstep(-.25,.6,dot(reflect(-eye,s.xyz),lens.up.xyz));
-    let cavity = min(.58,occlusion*.32);
+    let cavity = 1.-(1.-min(.58,occlusion*.32))*(1.-sunContact(center,n)*.55);
     // Replace a fraction of the uniform fill with hemispheric diffuse and a
     // broad reflected sky lobe. Avoid tinting emitters or adding to black chrome.
     let mask = 1.-smoothstep(.04,.6,max(e.x,max(e.y,e.z)));
@@ -215,7 +215,7 @@ type Backend = { device: GPUDevice; get(texture: Texture): {texture?: GPUTexture
 function targets(device: GPUDevice, pipelines: GPURenderPipeline[], inject:GPUComputePipeline|undefined, color: GPUTexture, depth: GPUTexture,
   multisample: GPUTexture | undefined, budget: number, surfaces:GPUTexture[]) {
   const [width,height] = contactSize(color.width,color.height,budget);
-  const params = new Float32Array(124);
+  const params = new Float32Array(128);
   const buffer = device.createBuffer({ label:'Contact lens', size:params.byteLength, usage:GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
   const make = (label: string) => device.createTexture({ label, size:{width,height}, format:'rgba16float',
     usage:GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.TEXTURE_BINDING });

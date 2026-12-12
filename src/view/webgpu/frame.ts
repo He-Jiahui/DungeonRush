@@ -16,6 +16,7 @@ import { SpellInstanceDraws } from './spell-instance-draws';
 import { SpellGrade } from './spell-grade';
 import { dungeonOutput } from './dungeon-output';
 import { motionSkin, surfaceFrame, surfaceFragment } from './surfaceFrame';
+import { nearShadows } from './nearShadows';
 import type { DirectionalLight } from 'three';
 import type { ShaftFrame } from '../lighting-t840u/shaftBudget';
 
@@ -59,6 +60,13 @@ export class NativeFrame {
   private sceneTarget?:RenderTarget;
   get world(){return this.sceneTarget ?? this.worldTarget;}
   private surfaces?:ReturnType<typeof surfaceFrame>;
+  private shadows?:ReturnType<typeof nearShadows>;
+  private syncShadows(scene?:Scene){
+    const sun=this.surfaces && this.graphics.shadows ? scene?.getObjectByName('sun') as DirectionalLight|undefined : undefined;
+    if(this.shadows?.sun===sun)return;
+    this.shadows?.dispose();
+    this.shadows=scene && sun?.isDirectionalLight ? nearShadows(scene,sun) : undefined;
+  }
   get surfaceTextures(){return this.sceneTarget ? undefined : this.surfaces?.attachments;}
   setSurfaces(enabled:boolean) {
     if(enabled===!!this.surfaces)return;
@@ -254,6 +262,7 @@ export class NativeFrame {
     }
   }
   async prepare(scene: Scene, camera: PerspectiveCamera, samples:readonly Object3D[] = [],scenePass?:RenderTarget) {
+    if(!scenePass)this.syncShadows(scene);
     const target = scenePass??this.world;
     if(!scenePass)this.resizeTarget(target);
     const previous = this.renderer.getRenderTarget();
@@ -371,6 +380,8 @@ export class NativeFrame {
     const surfaces=this.surfaces, original=r.getMRT(), opaque=r.opaque, transparent=r.transparent, clear=r.autoClear;
     const background=scene.background;
     try {
+      this.syncShadows(scene);
+      this.shadows?.update(camera);
       r.setRenderTarget(this.world);
       this.submit(scene,()=>{
         if(surfaces){
@@ -391,6 +402,7 @@ export class NativeFrame {
       effects();
       this.drawCues(camera);
     } finally {
+      this.shadows?.restore();
       if(surfaces){
         scene.background=background;
         this.world.textures.length=1;
@@ -469,6 +481,7 @@ export class NativeFrame {
     return this.submit(scene,()=>generator.fromScene(scene,0,.1,100,{size}));
   }
   unbind() {
+    this.syncShadows();
     this.setSurfaces(false);
     this.multisamplePack?.material.dispose();
     this.multisamplePack=undefined;

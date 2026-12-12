@@ -1,4 +1,4 @@
-import type { Object3D, PerspectiveCamera, PointLight, SpotLight } from 'three';
+import { Vector3, type DirectionalLight, type Object3D, type PerspectiveCamera, type PointLight, type SpotLight } from 'three';
 
 type Lamp=PointLight|SpotLight;
 const slots=8;
@@ -8,10 +8,13 @@ const slots=8;
 export class FieldSources {
   private root?:Object3D;
   private readonly lamps:Lamp[]=[];
+  private sun?:DirectionalLight;
+  private readonly direction=new Vector3();
 
   update(values:Float32Array,camera:PerspectiveCamera,root:Object3D){
     if(this.root!==root){
       this.root=root;
+      this.sun=root.getObjectByName('sun') as DirectionalLight|undefined;
       this.lamps.length=0;
       root.traverse(o=>{
         if((o as PointLight).isPointLight || (o as SpotLight).isSpotLight)this.lamps.push(o as Lamp);
@@ -30,6 +33,10 @@ export class FieldSources {
       if(++count===slots)break;
     }
     values[55]=count;
+    const sun=this.sun;
+    values[127]=sun?.isDirectionalLight && sun.castShadow && sun.visible && sun.intensity>0 ? 1 : 0;
+    if(sun && values[127])this.direction.subVectors(sun.position,sun.target.position)
+      .transformDirection(camera.matrixWorldInverse).toArray(values,124);
   }
 }
 
@@ -43,6 +50,21 @@ fn project(v:vec3f)->vec2f {
   return ((v.xy/max(.01,-v.z)-lens.ray.zw)/lens.ray.xy)*vec2f(.5,-.5)+.5;
 }
 fn inside(uv:vec2f)->bool {return all(uv>vec2f(0.)) && all(uv<vec2f(1.));}
+fn sunContact(center:vec3f,normal:vec3f)->f32 {
+  let lit=dot(normal,lens.sun.xyz);
+  if(lens.sun.w==0. || lit<.015 || center.z < -18.) {return 0.;}
+  var cover=0.;
+  for(var j=1;j<=7;j++){
+    let t=.024*f32(j*j);
+    let at=center+normal*.012+lens.sun.xyz*t;
+    let uv=project(at);
+    if(!inside(uv) || at.z>-.1){break;}
+    let diff=position(vec2i(uv*lens.size)).z-at.z;
+    let sample=smoothstep(.015,.043,diff)*(1.-smoothstep(.12,.29,diff));
+    cover=max(cover,sample*(1.-.65*t));
+  }
+  return cover*smoothstep(.015,.19,lit)*(1.-smoothstep(13.,18.,-center.z));
+}
 
 // Reproject directly lit surfaces into a scrolling grid. Diffuse exchange is
 // bounded and uses the other volume, never a neighbour being written this frame.
