@@ -5,6 +5,19 @@ export type RenderBackend = 'webgpu' | 'webgl2';
 
 export type CanvasUse = 'game' | 'editor' | 'tool';
 
+// Three r185 looks up MRT outputs by texture name on the *current* target.
+// An async world compile can yield to a height, shadow or spell pass. Those
+// targets have no matching outputs, which would generate an empty WGSL struct.
+// Keep the world graph installed for the compiler, but scope it to its attachments.
+export function scopeSurfaceOutputs(renderer: Pick<NativeFrame['renderer'], 'getMRT' | 'getRenderTarget'>) {
+  const getMRT = renderer.getMRT.bind(renderer);
+  renderer.getMRT = () => {
+    const outputs = getMRT();
+    if (outputs?.has('surface') && !renderer.getRenderTarget()?.textures.some(t => t.name === 'surface')) return null;
+    return outputs;
+  };
+}
+
 /** Only standalone rendering probes can explicitly request WebGL. */
 export function launchBackend(search: string, use: CanvasUse = 'game'): RenderBackend {
   if (use !== 'tool') return 'webgpu';
@@ -38,6 +51,7 @@ export async function openWebGPUFrame(canvas: HTMLCanvasElement): Promise<Native
     const backend = native.renderer.backend;
     if (!('isWebGPUBackend' in backend) || !backend.isWebGPUBackend) throw new Error('Expected native WebGPU');
     prepareShadowTargets(native.renderer);
+    scopeSurfaceOutputs(native.renderer);
     // Three configures the swap chain lazily. Check it before entering the hub.
     native.renderer.clear();
     return native;

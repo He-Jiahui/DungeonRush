@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { Color, DirectionalLight, HalfFloatType, PerspectiveCamera, PointLight, RGFormat, Scene, SpotLight } from 'three';
 import { DecalPool, DK, DS } from '../../src/view/decals';
+import { scopeSurfaceOutputs } from '../../src/view/renderCanvas';
 
 // Always exercise the actual module loaded by openRenderCanvas, not the host Three copy.
 async function setup() {
@@ -16,6 +17,28 @@ async function setup() {
   frame.setSurfaces(true);
   return {frame,renderer};
 }
+
+test('an auxiliary draw during an async world compile cannot inherit the surface MRT',async()=>{
+  const {frame,renderer}=await setup();
+  scopeSurfaceOutputs(renderer as unknown as Parameters<typeof scopeSurfaceOutputs>[0]);
+  const scene=new Scene(), camera=new PerspectiveCamera();
+  const targets: unknown[]=[];
+  renderer.render=()=>{targets.push(renderer.getMRT());};
+  let finish!:()=>void;
+  const pending=new Promise<void>(resolve=>{finish=resolve;});
+  Object.assign(renderer,{compileAsync:()=>pending});
+  const ready=frame.prepare(scene,camera);
+  const graph=renderer.getMRT();
+  assert.ok(graph);
+  frame.drawHeight(scene,camera,{textures:[{name:''}]});
+  assert.deepEqual(targets,[null]);
+  assert.equal(renderer.getMRT(),graph);
+  finish();
+  await ready;
+  assert.equal(renderer.getMRT(),null);
+  assert.equal(renderer.getRenderTarget(),null);
+  frame.dispose();
+});
 
 test('surface attachments track the HDR target and release when switching tiers',async()=>{
   const {frame}=await setup();

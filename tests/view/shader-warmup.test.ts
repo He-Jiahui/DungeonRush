@@ -65,6 +65,30 @@ test('native links drain in bounded batches and restore the backend on failure',
   assert.equal(backend.createRenderPipeline, Backend.prototype.createRenderPipeline);
 });
 
+test('a live quality change waits for world compilation and only applies the latest settings', async () => {
+  let finish!: () => void;
+  const active = new Promise<void>(resolve => { finish = resolve; });
+  const scene: GreyWolfScene = Object.assign(Object.create(GreyWolfScene.prototype), {
+    generation: 0, gfx: {}, materials: {ready: () => Promise.resolve()},
+    native: {
+      prepare: () => active,
+      enqueueWarm: (work: () => Promise<void>) => work(),
+    },
+  });
+  const applied: string[] = [];
+  const ready = scene.prepare();
+  assert.equal(scene.deferSettings(() => applied.push('medium')), true);
+  assert.equal(scene.deferSettings(() => applied.push('low')), true);
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(applied.length, 0);
+  finish();
+  await ready;
+  assert.deepEqual(applied, ['low']);
+  assert.equal(scene.deferSettings(() => applied.push('high')), false);
+  await scene.prepare();
+  assert.deepEqual(applied, ['low']);
+});
+
 test('native dungeon queues behind active spells when textures arrive and waits for the loadout before drawing', async () => {
   const calls: string[] = [];
   let finishTextures!: () => void, finishSpells!: () => void, finishActive!: () => void;

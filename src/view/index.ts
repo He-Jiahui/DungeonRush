@@ -804,6 +804,7 @@ class View implements IView {
   }
 
   applySettings(settings: Settings): void {
+    if (this.referenceScene?.deferSettings(() => this.applySettings(settings))) return;
     const qualityChanged = !!(this.renderer || this.native) && settings.quality !== this.appliedQuality;
     this.settings = settings;
     this.rig?.applySettings(settings);
