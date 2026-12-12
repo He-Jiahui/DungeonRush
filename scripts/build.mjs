@@ -90,4 +90,4 @@ if (pages) {
   ]);
 }
 const bytes = Object.values(result.metafile.outputs).reduce((n, o) => n + o.bytes, 0);
-console.log(out + '/ ready (' + (bytes / 1024).toFixed(0) + ' KiB ' + (pages ? 'bundle' : 'incl. sourcemap') + '). Serve with: npm run serve');
+console.log(out + '/ ready (' + (bytes / 1024).toFixed(0) + ' KiB ' + (pages ? 'bundle' : 'incl. sourcemap') + '). Serve with: npm run serve -- --static ' + JSON.stringify(out));

@@ -2,13 +2,14 @@ import {encodeControl,decodeControl,CONTROL} from '../net/wireMessages';
 import {SnapshotWindow} from '../net/snapshotWindow';
 import {PeerSnapshotEncoder} from '../net/compactSnapshot';
 import {sendLanMessage,snapshotDeflate} from './sendLanMessage';
-import { createServer, type Server } from 'node:http';
+import { createServer, type RequestListener, type Server } from 'node:http';
 import { WebSocketServer, WebSocket } from 'ws';
 import { mkdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { authority, joinHosts, privateAddress } from './addresses';
 import { Room } from './lobby';
+import { MAX_ROOMS, RoomDirectory } from './rooms';
 import { readMessage } from '../net/validate';
 import { catalogHash, contentHash } from '../net/contentHash';
 import { PROTOCOL, type ServerMessage } from '../net/protocol';
@@ -25,15 +26,16 @@ class PolicySocket extends WebSocket {
 export async function startHost(
   c: Config,
   assets: Assets,
-  testing: { now?: () => number; manual?: boolean; record?: boolean; buildId?: string;
+  options: { now?: () => number; manual?: boolean; record?: boolean; buildId?: string;
+    multiRoom?: boolean; serveStatic?: RequestListener;
     onPeerConnected?: (id:number, socket:WebSocket) => void } = {},
 ) {
-  const buildId = testing.buildId ?? 'development';
+  const buildId = options.buildId ?? 'development';
   if (c.recordDir) mkdirSync(c.recordDir, { recursive: true });
-  const room = new Room(
-    c,
-    testing.now ?? (() => performance.now()),
-    !!c.recordDir || !!testing.record,
+  const makeRoom = (code: string) => new Room(
+    { ...c, code },
+    options.now ?? (() => performance.now()),
+    !!c.recordDir || !!options.record,
     (r) => {
       if (!c.recordDir) return;
       const final = join(c.recordDir, randomUUID() + '.json');
@@ -47,6 +49,10 @@ export async function startHost(
     },
     buildId,
   );
+  const room = makeRoom(c.code);
+  const directory = options.multiRoom ? new RoomDirectory(makeRoom, options.now) : null;
+  // Reserve HTTP capacity in addition to the eight sockets allowed in each room.
+  const connectionLimit = 32 + (directory ? MAX_ROOMS * 8 : 0);
   const ws = new WebSocketServer({
     WebSocket: PolicySocket,
     noServer: true,
@@ -69,11 +75,24 @@ export async function startHost(
         res.writeHead(403).end();
         return;
       }
+      const path = (req.url ?? '').split('?')[0];
+      if (directory && (path === '/api/rooms/public' || path === '/api/rooms/private')) {
+        if (req.method !== 'POST') { res.writeHead(405, { Allow: 'POST' }).end(); return; }
+        if (req.headers.origin !== 'http://' + host) { res.writeHead(403).end(); return; }
+        const code = directory.create(path === '/api/rooms/public' ? 'public' : 'private');
+        res.writeHead(code ? 201 : 503, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
+        res.end(JSON.stringify(code ? { code } : { error: 'roomsFull' }));
+        return;
+      }
       if (req.method !== 'GET' && req.method !== 'HEAD') {
         res.writeHead(405, { Allow: 'GET, HEAD' }).end();
         return;
       }
-      const path = (req.url ?? '').split('?')[0];
+      if (directory && path === '/api/rooms') {
+        res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
+        res.end(JSON.stringify(directory.list()));
+        return;
+      }
       const file =
         path === '/api/lan'
           ? {
@@ -82,13 +101,19 @@ export async function startHost(
                 JSON.stringify({
                   ...compatible,
                   name: c.name,
-                  phase: room.state().phase,
-                  occupied: room.state().people.filter((p) => p.seat).length,
+                  ...(directory ? { multiRoom: true } : {
+                    phase: room.state().phase,
+                    occupied: room.state().people.filter((p) => p.seat).length,
+                  }),
                 }),
               ),
             }
           : assets.get(path);
       if (!file) {
+        if (options.serveStatic && !path.startsWith('/api/')) {
+          options.serveStatic(req, res);
+          return;
+        }
         res.writeHead(404).end();
         return;
       }
@@ -103,9 +128,9 @@ export async function startHost(
       });
       res.end(req.method === 'HEAD' ? undefined : file.body);
     });
-    server.maxConnections = 32;
+    server.maxConnections = connectionLimit;
     server.on('connection', (s) => {
-      if (tcp.size >= 32) {
+      if (tcp.size >= connectionLimit) {
         s.destroy();
         return;
       }
@@ -128,6 +153,8 @@ export async function startHost(
       }
       ws.handleUpgrade(req, sock, head, (s) => {
         sockets.add(s);
+        // Choose once at hello. All subsequent actions and disconnects stay in that room.
+        let session = room;
         let id: number | null = null;
         let tokens = 240,
           last = performance.now();
@@ -140,7 +167,7 @@ export async function startHost(
           if(s.readyState!==WebSocket.OPEN)return;
           if(!binarySession){sendLanMessage(s,m,compact);return;}
           if(m.type==='snap'){window.push(m.snap.tick,compact!.encode(m),m.snap.full,m.snap.time*1000);return;}
-          if(m.type==='complete')window.flush((room.run?.session.world.time??0)*1000,true);
+          if(m.type==='complete')window.flush((session.run?.session.world.time??0)*1000,true);
           if(m.type==='runStart')window.reset();
           s.send(encodeControl(m),{binary:true,compress:m.type==='runStart'});
         };
@@ -169,7 +196,7 @@ export async function startHost(
             reject('invalid');
             return;
           }
-          const m = readMessage(raw, id === null ? undefined : room.swapRole(id));
+          const m = readMessage(raw, id === null ? undefined : session.swapRole(id));
           if (id === null) {
             const f = failures.get(ip);
             if (f && f.count >= 5 && now < f.until) {
@@ -178,17 +205,20 @@ export async function startHost(
             }
             const head = raw as Partial<typeof compatible & { type: string; code: string }> | null;
             if(m?.type==='hello' && m.compactSnapshots){if((m.compactSnapshots===2)!==binary){reject('invalid');return;}binarySession=m.compactSnapshots===2;compact=new PeerSnapshotEncoder(m.compactSnapshots);}else if(binary){reject('invalid');return;}
-            const result =
-              head?.type === 'hello' &&
-              (head.protocol !== PROTOCOL ||
-                head.contentHash !== compatible.contentHash ||
-                head.catalogHash !== compatible.catalogHash)
-                ? 'version'
-                : head?.type === 'hello' && !c.noCode && head.code !== c.code
-                  ? 'code'
-                  : m?.type === 'hello'
-                    ? room.join(m, send, () => s.bufferedAmount > 1048576)
-                    : 'invalid';
+            let result: number | string;
+            if (head?.type === 'hello' && (head.protocol !== PROTOCOL ||
+                head.contentHash !== compatible.contentHash || head.catalogHash !== compatible.catalogHash)) {
+              result = 'version';
+            } else if (m?.type !== 'hello') {
+              result = 'invalid';
+            } else {
+              const target = directory ? directory.find(m.code) : room;
+              if (!target) result = 'code';
+              else {
+                session = target;
+                result = session.join(m, send, () => s.bufferedAmount > 1048576);
+              }
+            }
             if (typeof result === 'string') {
               if (['invalid', 'code', 'version'].includes(result)) {
                 const count = f && now < f.until ? f.count + 1 : 1;
@@ -200,22 +230,22 @@ export async function startHost(
             id = result;
             if(binarySession)binaryPeers.add(s);
             clearTimeout(timeout);
-            testing.onPeerConnected?.(id,s);
+            options.onPeerConnected?.(id,s);
           } else if (!m || m.type === 'hello') {
             if(raw && typeof raw==='object' && ['sit','swap','answer','aiClass','aiPicks'].includes((raw as {type:string}).type)) send({type:'error',code:'loadout'});
             else reject('invalid');
           } else {
             if(m.type==='input' || m.type==='seenSnapshot') heartbeatState.receivedInput(now);
-            if(binarySession&&m.type==='syncProbe'){send({type:'syncPong',tick:room.run?.session.world.tick??0});return;}
-            if(binarySession&&m.type==='seenSnapshot')window.receipt(m.tick,(room.run?.session.world.time??0)*1000);
-            room.act(id,m);
+            if(binarySession&&m.type==='syncProbe'){send({type:'syncPong',tick:session.run?.session.world.tick??0});return;}
+            if(binarySession&&m.type==='seenSnapshot')window.receipt(m.tick,(session.run?.session.world.time??0)*1000);
+            session.act(id,m);
           }
         });
         s.on('close', () => {
           clearTimeout(timeout);
           sockets.delete(s);
           beat.delete(s);
-          if (id !== null) room.disconnect(id);
+          if (id !== null) session.disconnect(id);
         });
       });
     });
@@ -262,33 +292,34 @@ export async function startHost(
     }
     for (const [ip, f] of failures) if (performance.now() >= f.until) failures.delete(ip);
   }, 5000);
-  let then = performance.now(),
-    acc = 0;
-  const clock = testing.manual
-    ? null
-    : setInterval(() => {
-        const now = performance.now();
-        acc += now - then;
-        then = now;
-        const previousRun = room.run;
-        room.poll();
-        if (room.run !== previousRun) {
-          // Layout creation and initial snapshots precede the first simulation tick.
-          // Charging their wall time to the run causes a burst of catch-up frames at entry.
-          then = performance.now();
-          acc = 0;
-          return;
-        }
-        if (acc > 1000) {
-          console.warn('Simulation backlog dropped');
-          acc = 1000 / 60;
-        }
-        let steps = 0;
-        while (acc >= 1000 / 60 && steps++ < 5) {
-          room.tick();
-          acc -= 1000 / 60;
-        }
-      }, 8);
+  const clocks = new WeakMap<Room, { then: number; acc: number }>();
+  function advance(active: Room) {
+    const previousRun = active.run;
+    active.poll();
+    if (!active.run) return;
+    const now = performance.now();
+    const time = clocks.get(active);
+    if (!time || previousRun !== active.run) {
+      // Don't charge layout creation or the initial snapshot to the new run.
+      clocks.set(active, { then: now, acc: 0 });
+      return;
+    }
+    time.acc += now - time.then;
+    time.then = now;
+    if (time.acc > 1000) {
+      console.warn('Simulation backlog dropped');
+      time.acc = 1000 / 60;
+    }
+    let steps = 0;
+    while (time.acc >= 1000 / 60 && steps++ < 5) {
+      active.tick();
+      time.acc -= 1000 / 60;
+    }
+  }
+  const clock = options.manual ? null : setInterval(() => {
+    if (directory) directory.advance(advance);
+    else advance(room);
+  }, 8);
   let closed = false;
   async function close() {
     if (closed) return;

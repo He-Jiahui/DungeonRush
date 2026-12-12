@@ -17,15 +17,17 @@ npm run dev          # esbuild watch + dev server → http://localhost:5173
 
 On another device on the same LAN, open the `Network` URL printed by `npm run dev`.
 
+For multiplayer on a private LAN, run `npm run serve`. Open the printed `#rooms` link on the host and share
+the `Network` link for its Wi-Fi adapter with other players. The server builds the matching client in memory
+and listens on port 4173 by default. If it is busy, use the port printed in the terminal.
+Set `PORT` to choose a specific port or use `npm run serve -- --host 127.0.0.1` for local access only.
+
 For a static production build:
 
 ```sh
 npm run build        # bundles into dist/
-npm run serve        # serves dist/ on localhost:4173 and the LAN
+npm run serve -- --static   # serves dist/ on localhost:4173 and the LAN
 ```
-
-On another device connected to the same Wi-Fi, open the `Network` URL printed for the computer's Wi-Fi adapter.
-Use `npm run serve -- --host 127.0.0.1` for local access only.
 
 `npm install` may print an "install scripts" notice for esbuild on recent npm versions; the build works without approving it.
 Click **Enter the Dungeon**, then **Click to enter** on the intro card (this captures the mouse).
@@ -307,7 +309,14 @@ three.js is MIT.
 
 ### Local network co-op
 
-Run `npm run server` to host the five-seat Party on a private network, or `npm run package:lan` to build its portable Node 24+ zip. Players open the address printed by the server. See [the host and player guide](packaging/README-LAN.txt) for seats, reconnects, progression, and firewall setup. Ordinary static builds and Pages keep solo and offline Party available.
+In `npm run serve`, open **LAN co-op** in the Party panel or use the printed lobby link. Choose a player name and
+create a **public** or **private** room. Each room has its own six-character code, five seats and independent run.
+Public rooms appear in the lobby while players are online. Anyone on the same server can select a public room
+or enter a code. Private rooms are unlisted, so share the code at the top of the room with friends.
+Use a separate browser profile per player. Disconnect to return to the lobby. Empty rooms expire after 30 seconds
+once reconnect reservations have cleared. Stopping the server closes all rooms.
+
+Run `npm run server` to host a single five-seat Party, or `npm run package:lan` to build its portable Node 24+ zip. See [the host and player guide](packaging/README-LAN.txt) for seats, reconnects, progression, and firewall setup. Ordinary static builds and Pages keep solo and offline Party available.
 
 The Burgrave’s Toll adds three roads to the Play screen after Moonwake Citadel. Ashwind Steppe (recommended Depth 1) crosses herd country under a storm. Tallowgate (Depth 3) follows the shard trade through lamp-lit streets to the Burgrave’s hall. The Shriven Crags (Depth 6) climb from the pilgrim shrine to the Scale Gate. Recommendations are labels. Each road supports Solo, offline Party and the five-seat LAN host at every unlocked Seal Depth.
 

@@ -3,6 +3,7 @@ import { isIP } from 'node:net';
 import { privateAddress } from './addresses';
 export const DEFAULT_PORT = 47615;
 export const alphabet = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+export const generateCode = () => Array.from({ length: 6 }, () => alphabet[randomInt(alphabet.length)]).join('');
 export function parseCli(argv: string[], env: NodeJS.ProcessEnv = {}) {
   const hosts: string[] = [];
   let port = DEFAULT_PORT,
@@ -65,7 +66,7 @@ export function parseCli(argv: string[], env: NodeJS.ProcessEnv = {}) {
   for (const host of hosts)
     if (!isIP(host) || (host !== '0.0.0.0' && !allowPublic && !privateAddress(host)))
       throw Error('Choose a private interface address, or explicitly use --allow-public.');
-  if (!code) code = Array.from({ length: 6 }, () => alphabet[randomInt(alphabet.length)]).join('');
+  if (!code) code = generateCode();
   return {
     port,
     explicit,

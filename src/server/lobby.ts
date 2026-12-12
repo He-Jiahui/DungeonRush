@@ -82,6 +82,23 @@ export class Room {
   private all() {
     return [...this.peers.values()];
   }
+  get empty() {
+    // Disconnected seats still count until poll() releases their reservations.
+    return this.peers.size === 0;
+  }
+  listing() {
+    const online = this.all().filter(p => p.send);
+    if (!online.length) return null;
+    return {
+      code: this.config.code,
+      leader: (online.find(p => p.id === this.leader) ?? online[0]).name,
+      dungeonId: this.dungeonId,
+      depth: this.depth,
+      phase: this.phase,
+      players: online.length,
+      full: this.peers.size >= 8,
+    };
+  }
   private seated() {
     return this.all().filter((p) => p.seat && p.summary);
   }

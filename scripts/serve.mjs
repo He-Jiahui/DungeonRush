@@ -7,7 +7,10 @@ import { extname, join, resolve, sep } from 'node:path';
 import { parseArgs } from 'node:util';
 
 const { values, positionals } = parseArgs({
-  options: { base: { type: 'string' }, host: { type: 'string', default: '127.0.0.1' } },
+  options: {
+    base: { type: 'string' }, host: { type: 'string', default: '127.0.0.1' },
+    rooms: { type: 'boolean' }, static: { type: 'boolean' },
+  },
   allowPositionals: true,
 });
 const host = values.host === 'localhost' ? '127.0.0.1' : values.host;
@@ -20,7 +23,8 @@ localIPv4.addSubnet('192.168.0.0', 16);
 localIPv4.addSubnet('169.254.0.0', 16);
 if (host !== '0.0.0.0' && !localIPv4.check(host)) throw Error('Use a local IPv4 address or 0.0.0.0 for --host');
 
-const root = resolve(positionals[0] || 'dist');
+const rooms = values.rooms && !values.static && !positionals.length;
+const root = resolve(positionals[0] || (rooms ? 'public' : 'dist'));
 const base = ('/' + (values.base ?? process.env.BASE ?? '') + '/').replace(/\/{2,}/g, '/');
 const port = Number(process.env.PORT || 4173);
 const types = {
@@ -38,7 +42,7 @@ const types = {
   '.txt': 'text/plain; charset=utf-8',
 };
 
-const server = createServer(async (req, res) => {
+async function serveStatic(req, res) {
   try {
     if (!localIPv4.check(req.socket.remoteAddress)) { res.writeHead(403).end(); return; }
     const url = new URL(req.url || '/', 'http://x');
@@ -55,10 +59,12 @@ const server = createServer(async (req, res) => {
   } catch {
     res.writeHead(404, { 'content-type': 'text/plain' }).end('not found');
   }
-}).listen(port, host, () => {
-  const url = address => `http://${address}:${server.address().port}${base}`;
+}
+
+function announce(port) {
+  const url = address => `http://${address}:${port}${base}${rooms ? '#rooms' : ''}`;
   const primary = host === '0.0.0.0' || host === '127.0.0.1' ? 'localhost' : host;
-  console.log('DungeonRush (static): ' + url(primary));
+  console.log(`DungeonRush (${rooms ? 'LAN lobby' : 'static'}): ${url(primary)}`);
   if (host !== '0.0.0.0') return;
   for (const [name, addresses] of Object.entries(networkInterfaces())) {
     for (const { family, internal, address } of addresses ?? []) {
@@ -66,4 +72,13 @@ const server = createServer(async (req, res) => {
         console.log(`Network (${name}): ${url(address)}`);
     }
   }
-});
+}
+
+if (rooms) {
+  const { serveRooms } = await import('./serve-rooms.mjs');
+  const server = await serveRooms({ host, port, base, serveStatic });
+  announce(server.port);
+  for (const signal of ['SIGINT', 'SIGTERM']) process.once(signal, () => server.close());
+} else {
+  const server = createServer(serveStatic).listen(port, host, () => announce(server.address().port));
+}
