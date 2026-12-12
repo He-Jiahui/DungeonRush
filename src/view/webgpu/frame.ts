@@ -59,6 +59,8 @@ export class NativeFrame {
   private readonly worldTarget = new RenderTarget(1,1,{type:HalfFloatType,depthTexture:new DepthTexture(1,1),samples:0});
   private sceneTarget?:RenderTarget;
   get world(){return this.sceneTarget ?? this.worldTarget;}
+  internalScale=1;
+  jitter?: (frame:NativeFrame,camera:PerspectiveCamera)=>void;
   private surfaces?:ReturnType<typeof surfaceFrame>;
   private shadows?:ReturnType<typeof nearShadows>;
   private syncShadows(scene?:Scene){
@@ -313,6 +315,7 @@ export class NativeFrame {
   }
   private resizeTarget(target:RenderTarget,source?:RenderTarget) {
     if(source)this.size.set(source.width,source.height);else this.renderer.getDrawingBufferSize(this.size);
+    if(target===this.worldTarget && this.surfaces)this.size.multiplyScalar(this.internalScale).round();
     this.size.set(Math.max(1,this.size.x), Math.max(1,this.size.y));
     if(target.width===this.size.x && target.height===this.size.y)return;
     target.setSize(this.size.x,this.size.y);
@@ -379,7 +382,9 @@ export class NativeFrame {
     this.resizeTarget(this.world);
     const surfaces=this.surfaces, original=r.getMRT(), opaque=r.opaque, transparent=r.transparent, clear=r.autoClear;
     const background=scene.background;
+    const projection=camera.projectionMatrix.elements,x=projection[8],y=projection[9];
     try {
+      this.jitter?.(this,camera);
       this.syncShadows(scene);
       this.shadows?.update(camera);
       r.setRenderTarget(this.world);
@@ -402,6 +407,10 @@ export class NativeFrame {
       effects();
       this.drawCues(camera);
     } finally {
+      if(this.jitter){
+        projection[8]=x;projection[9]=y;
+        camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
+      }
       this.shadows?.restore();
       if(surfaces){
         scene.background=background;

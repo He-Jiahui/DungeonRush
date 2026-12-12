@@ -33,6 +33,7 @@ import { ScreenOverlay } from './screen';
 import { PostShaderCache } from './shaderWarmup';
 import type { NativeFrame } from './webgpu/frame';
 import { ContactLighting } from './webgpu/contactLighting';
+import { Film } from './webgpu/film';
 import { openRenderCanvas } from './renderCanvas';
 import { isMobileDevice, readAndroidModel, recommendGraphics } from './frameBudget';
 import { finiteOr } from './util';
@@ -52,6 +53,7 @@ class View implements IView {
   private referenceScene: GreyWolfScene | null = null;
   private standaloneScene: StandaloneScene | null = null;
   private contacts?: ContactLighting;
+  private film?: Film;
   private renderer: THREE.WebGLRenderer | null = null;
   private releaseRaster?:()=>void;
   private canvas: HTMLCanvasElement | null = null;
@@ -272,6 +274,14 @@ class View implements IView {
         this.contacts?.dispose();
         this.contacts = undefined;
       }
+      if(this.native.surfaceTextures && this.activeLayout){
+        this.film??=new Film(this.native,this.activeLayout.dungeonId);
+        this.native.jitter=(frame,camera)=>this.film?.jitter(frame,camera);
+      }else{
+        this.film?.dispose();this.film=undefined;this.native.jitter=undefined;
+      }
+      this.native.internalScale=this.film?this.resolutionScale:1;
+      this.referenceScene?.gfx.resize(this.film?1:this.resolutionScale);
     }
     this.referenceScene?.gfx.setPostEffects(postEffects,edgeAA!=='off');
     this.referenceScene?.gfx.setShadows(enabled);
@@ -348,7 +358,7 @@ class View implements IView {
       }
       this.referenceScene.setReducedFlash(!!this.settings?.reduceFlash);
       this.applyRenderOptions();
-      this.referenceScene.gfx.resize(this.resolutionScale);
+      if(!native)this.referenceScene.gfx.resize(this.resolutionScale);
       if (this.actors && this.bars) {
         this.bars.begin();
         this.actors.sync(session.world, 1, 0, 0, this.bars, this.ghostColor, session.player,!!this.settings?.reduceFlash);
@@ -370,7 +380,7 @@ class View implements IView {
     let sceneReady;
     do {
       sceneReady = ready();
-      await Promise.all([sceneReady, this.loadoutReady, this.contacts?.ready]);
+      await Promise.all([sceneReady, this.loadoutReady, this.contacts?.ready,this.film?.ready]);
       if (!current()) return;
     } while (sceneReady !== ready());
     // Shadows, height baking and native compositors select additional programs during a draw.
@@ -403,6 +413,8 @@ class View implements IView {
   private teardownSession(): void {
     this.contacts?.dispose();
     this.contacts = undefined;
+    this.film?.dispose();this.film=undefined;
+    if(this.native){this.native.jitter=undefined;this.native.internalScale=1;}
     this.native?.unbind();
     this.loadoutReady = undefined;
     this.standaloneScene?.dispose();
@@ -638,6 +650,8 @@ class View implements IView {
 
   private drawNativeLayers(frame:NativeFrame,camera:THREE.PerspectiveCamera) {
     this.contacts?.draw(frame,camera,this.referenceScene?.gfx.scene??this.scene);
+    const action=this.session?.player.action;
+    this.film?.draw(frame,camera,action?.phase==='windup' && action.duration>.6 ? Math.sin(Math.PI*Math.min(1,action.t/action.duration)):0);
     this.fx?.drawNativeSpells(frame,camera);
   }
 
@@ -666,7 +680,8 @@ class View implements IView {
     if (!this.referenceScene) renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1,this.q.pixelRatioCap) * this.resolutionScale);
     renderer.setSize(this.width, this.height, false);
     this.rig?.setSize(this.width, this.height);
-    this.referenceScene?.gfx.resize(this.resolutionScale);
+    if(this.native)this.native.internalScale=this.film?this.resolutionScale:1;
+    this.referenceScene?.gfx.resize(this.film?1:this.resolutionScale);
     this.standaloneScene?.resize(this.width,this.height);
   }
 

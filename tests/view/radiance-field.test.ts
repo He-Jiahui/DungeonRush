@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { DirectionalLight, Group, PerspectiveCamera, PointLight, Scene, SpotLight } from 'three';
+import { DepthTexture, DirectionalLight, Group, PerspectiveCamera, PointLight, Scene, SpotLight, WebGLRenderTarget } from 'three';
 import { FieldSources } from '../../src/view/webgpu/radianceField';
 
 test('the volume scrolls in whole cells and injects offscreen lights in world space',()=>{
@@ -21,12 +21,18 @@ test('the volume scrolls in whole cells and injects offscreen lights in world sp
 });
 
 test('sun contact uses a direction in eye space and follows the live shadow toggle',()=>{
-  const root=new Scene(), sun=new DirectionalLight(), field=new FieldSources(), p=new Float32Array(128);
+  const root=new Scene(), sun=new DirectionalLight(), field=new FieldSources(), p=new Float32Array(148);
   sun.name='sun';sun.castShadow=true;root.add(sun);
   const camera=new PerspectiveCamera();camera.rotateZ(Math.PI/2);camera.updateMatrixWorld();
   field.update(p,camera,root);
   assert.equal(p[127],1);
   assert.ok(p[124]>.99);
+  assert.equal(p[147],0);
+  sun.shadow.map=new WebGLRenderTarget(32,32,{depthTexture:new DepthTexture(32,32)});
+  field.update(p,camera,root);
+  assert.equal(p[147],1);
   sun.castShadow=false;field.update(p,camera,root);
   assert.equal(p[127],0);
+  assert.equal(p[147],0);
+  sun.shadow.dispose();
 });

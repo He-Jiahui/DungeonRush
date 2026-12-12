@@ -1,4 +1,4 @@
-import { Matrix4, type Object3D, type PerspectiveCamera, type Texture } from 'three';
+import { Matrix4, type DirectionalLight, type Object3D, type PerspectiveCamera, type Texture } from 'three';
 import { FieldSources, fieldCode } from './radianceField';
 import type { NativeFrame } from './frame';
 import type { ShaftFrame } from '../lighting-t840u/shaftBudget';
@@ -46,6 +46,7 @@ struct Lens {
   ray: vec4f, depth: vec2f, size: vec2f, grid: vec2f, gain: f32, reuse: f32,
   oldRay: vec4f, toOldView: mat4x4f, up: vec4f,
   camera:mat4x4f, origin:vec4f, lastOrigin:vec4f, lamps:array<Lamp,8>, sun:vec4f,
+  toShadow:mat4x4f, tint:vec4f,
 }
 @group(0) @binding(0) var<uniform> lens: Lens;
 @group(0) @binding(1) var surface: ${msaa ? 'texture_depth_multisampled_2d' : 'texture_depth_2d'};
@@ -180,7 +181,10 @@ struct Sample { @location(0) light: vec4f, @location(1) geometry: vec4f }
     let sheen=fresnel*glossy*(.58+gloss*.7);
     let diffuse=sqrt(min(base,vec3f(1.)))*(local*.49+min(incoming,vec3f(2.))*.083)*(1.-e.a);
     bounce = mask*(bounce + (1.-cavity)*(sheen + diffuse + base*sky*sky*.14));
-  }`:''}
+  }
+  let fog=mist(center,cell);
+  shadow+=fog.a*(1.-shadow);
+  bounce=bounce*(1.-fog.a)+fog.rgb;`:''}
   let filtered = reproject(cell,p,center,n,vec4f(bounce,shadow)*strength);
   return Sample(filtered,vec4f(n,z));
 }
@@ -213,9 +217,9 @@ struct Sample { @location(0) light: vec4f, @location(1) geometry: vec4f }
 type Backend = { device: GPUDevice; get(texture: Texture): {texture?: GPUTexture; msaaTexture?: GPUTexture} };
 
 function targets(device: GPUDevice, pipelines: GPURenderPipeline[], inject:GPUComputePipeline|undefined, color: GPUTexture, depth: GPUTexture,
-  multisample: GPUTexture | undefined, budget: number, surfaces:GPUTexture[]) {
+  multisample: GPUTexture | undefined, budget: number, surfaces:GPUTexture[], sunDepth?:GPUTexture) {
   const [width,height] = contactSize(color.width,color.height,budget);
-  const params = new Float32Array(128);
+  const params = new Float32Array(148);
   const buffer = device.createBuffer({ label:'Contact lens', size:params.byteLength, usage:GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
   const make = (label: string) => device.createTexture({ label, size:{width,height}, format:'rgba16float',
     usage:GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.TEXTURE_BINDING });
@@ -235,7 +239,8 @@ function targets(device: GPUDevice, pipelines: GPURenderPipeline[], inject:GPUCo
     // The history bind group is read by the opposite frame, after its injection.
     const history = device.createBindGroup({layout:gather.getBindGroupLayout(0),entries:[...shared,
       {binding:2,resource:colorView},{binding:5,resource:lightView},{binding:6,resource:geometryView},
-      ...(sampler?[{binding:10,resource:fields[1-index].createView()},{binding:11,resource:sampler}]:[]),
+      ...(sampler?[{binding:10,resource:fields[1-index].createView()},{binding:11,resource:sampler},
+        {binding:14,resource:(sunDepth??depth).createView()}]:[]),
       ...surfaces.map((texture,i)=>({binding:7+i,resource:texture.createView()}))]});
     const samples = device.createBindGroup({layout:resolve.getBindGroupLayout(0),entries:[...shared,
       {binding:3,resource:lightView},{binding:4,resource:geometryView}]});
@@ -250,12 +255,13 @@ function targets(device: GPUDevice, pipelines: GPURenderPipeline[], inject:GPUCo
   const output = multisample?.createView() ?? colorView;
   params.set([color.width,color.height,width,height],6);
   return {
-    color, depth, multisample, history, surfaces,
+    color, depth, multisample, history, surfaces,sunDepth,
     draw(camera: PerspectiveCamera, gain: number, scene:Object3D) {
       history.update(camera,gain,params);
       const m=camera.matrixWorldInverse.elements;
       params.set([m[4],m[5],m[6]],32);
       if(inject)sources.update(params,camera,scene);
+      if(!sunDepth)params[147]=0;
       const {colorAttachments,samples,update} = frames[next];
       const inputs = frames[1-next].history;
       device.queue.writeBuffer(buffer,0,params);
@@ -322,10 +328,13 @@ export class ContactLighting {
       if(!t || t.width!==width || t.height!==height)return this.active?.history.reset();
       surfaces.push(t);
     }
-    if (this.active?.color!==color || this.active.depth!==depth || this.active.multisample!==msaaTexture ||
+    const sun=this.inject && scene.getObjectByName('sun') as DirectionalLight|undefined;
+    const map=sun?.castShadow && sun.shadow.map?.depthTexture;
+    const sunDepth=map?this.backend.get(map).texture:undefined;
+    if (this.active?.color!==color || this.active.depth!==depth || this.active.multisample!==msaaTexture || this.active.sunDepth!==sunDepth ||
         surfaces.some((t,i)=>this.active?.surfaces[i]!==t)) {
       this.dispose();
-      this.active = targets(this.backend.device,this.pipelines,this.inject,color,depth,msaaTexture,this.budget,surfaces);
+      this.active = targets(this.backend.device,this.pipelines,this.inject,color,depth,msaaTexture,this.budget,surfaces,sunDepth);
     }
     this.active.draw(camera,gain,scene);
   }

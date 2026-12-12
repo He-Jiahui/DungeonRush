@@ -37,6 +37,11 @@ export class FieldSources {
     values[127]=sun?.isDirectionalLight && sun.castShadow && sun.visible && sun.intensity>0 ? 1 : 0;
     if(sun && values[127])this.direction.subVectors(sun.position,sun.target.position)
       .transformDirection(camera.matrixWorldInverse).toArray(values,124);
+    if(sun && values[127] && sun.shadow.map?.depthTexture){
+      values.set(sun.shadow.matrix.elements,128);
+      const c=sun.color;
+      values.set([c.r,c.g,c.b,Math.min(1.5,sun.intensity)],144);
+    }else values[147]=0;
   }
 }
 
@@ -45,6 +50,7 @@ export const fieldCode=`
 @group(0) @binding(11) var linearSampler: sampler;
 @group(0) @binding(12) var previous: texture_3d<f32>;
 @group(0) @binding(13) var nextField: texture_storage_3d<rgba16float,write>;
+@group(0) @binding(14) var sunlight: texture_depth_2d;
 const extent = vec3f(32.,16.,32.);
 fn project(v:vec3f)->vec2f {
   return ((v.xy/max(.01,-v.z)-lens.ray.zw)/lens.ray.xy)*vec2f(.5,-.5)+.5;
@@ -113,6 +119,28 @@ fn field(at:vec3f)->vec3f {
   let border=min(cell,extent-cell);
   let fade=smoothstep(0.,2.,min(border.x,min(border.y,border.z)));
   return textureSampleLevel(probes,linearSampler,cell/extent,0.).rgb*fade;
+}
+// Integrate particulate scattering along the visible segment. Use the full
+// fitted shadow for continuity beyond the near cascade and the live grid for lamps.
+fn mist(point:vec3f,cell:vec2i)->vec4f {
+  let segment=min(length(point),20.)-2.;
+  if(segment<=0.){return vec4f(0.);}
+  let ray=normalize(point);
+  let phase=.18+.82*pow(max(0.,dot(ray,lens.sun.xyz)),4.);
+  let jitter=fract(52.982*fract(dot(vec2f(cell),vec2f(.06711,.005837))));
+  var air=vec3f(0.);
+  for(var i=0;i<6;i++){
+    let v=ray*(2.+segment*(f32(i)+jitter)/6.);
+    let at=(lens.toShadow*lens.camera*vec4f(v,1.)).xyz;
+    if(lens.tint.w>0. && all(at>vec3f(0.)) && all(at<vec3f(1.))){
+      let uv=vec2f(at.x,1.-at.y);
+      let d=textureLoad(sunlight,vec2i(uv*vec2f(textureDimensions(sunlight))),0);
+      air+=lens.tint.rgb*select(0.,phase*lens.tint.w,d>at.z+.0005);
+    }
+    air+=min(field(v),vec3f(1.5))*.28;
+  }
+  let density=(1.-exp(-segment*.0038))*smoothstep(0.,9.,segment);
+  return vec4f(air/6.+vec3f(.045,.058,.087),1.)*density;
 }
 fn glossyRay(center:vec3f,normal:vec3f,dir:vec3f,rough:f32)->vec4f {
   if(rough>.84 || center.z < -22.) {return vec4f(0.);}

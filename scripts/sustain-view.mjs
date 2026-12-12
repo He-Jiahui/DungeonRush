@@ -42,14 +42,15 @@ try {
       h.frames(1,Math.min(.12,(now-last)/1000));
       cpu.push(performance.now()-now);
       intervals.push(now-last);last=now;
-      const mode=`${h.canvas.width}x${h.canvas.height}@${b.fps}`;
+      const image=v.native.surfaceTextures?v.native.world:h.canvas;
+      const mode=`${image.width}x${image.height}@${b.fps}`;
       modes[mode]=(modes[mode]??0)+1;
       if(v.native.shaftFrame.warningActive)warnings++;
     }
     await v.native.waitForSubmittedWork();
     const elapsed=(performance.now()-start)/1000;
     const stats=data=>{data.sort((a,b)=>a-b);return [.5,.95,.99].map(p=>+data[Math.floor(data.length*p)].toFixed(2));};
-    return {dungeonId,adaptive,elapsed,frames:cpu.length,fps:cpu.length/elapsed,modes,warnings,
+    return {dungeonId,adaptive,elapsed,frames:cpu.length,fps:cpu.length/elapsed,modes,canvas:[h.canvas.width,h.canvas.height],warnings,
       intervalMs:stats(intervals),cpuMs:stats(cpu),events:h.eventCounts};
   },[dungeonId,+seconds,policy==='adaptive']);
   console.log(JSON.stringify({...result,errors:errors.slice(0,4)}));

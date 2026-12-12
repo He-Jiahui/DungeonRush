@@ -40,9 +40,15 @@ test('transparent continuation cannot clear color or write opaque history, even 
   const scene=new Scene(), sky=scene.background=new Color(0x708080);
   frame.pipeline={dispose(){},render(){}};
   const draws:unknown[]=[];
+  const camera=new PerspectiveCamera(), original=camera.projectionMatrix.clone();
+  frame.internalScale=.75;
+  frame.jitter=()=>{camera.projectionMatrix.elements[8]=.2;};
   renderer.render=()=>{draws.push([renderer.opaque,renderer.transparent,renderer.autoClear,!!renderer.mrt,
     frame.world.textures.length,scene.background===sky]);};
-  assert.throws(()=>frame.draw(scene,new PerspectiveCamera(),()=>{throw Error('interrupted');}),/interrupted/);
+  assert.throws(()=>frame.draw(scene,camera,()=>{throw Error('interrupted');}),/interrupted/);
+  assert.deepEqual(camera.projectionMatrix,original);
+  assert.equal(frame.world.width,96);
+  assert.equal(frame.world.height,72);
   assert.deepEqual(draws,[[true,false,true,true,4,true],[false,true,false,false,1,false]]);
   assert.equal(renderer.target,null);
   assert.equal(renderer.mrt,null);
