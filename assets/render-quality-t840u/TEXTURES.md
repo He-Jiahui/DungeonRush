@@ -21,3 +21,14 @@ The GPT Image 2.6 sources were generated through `imagegen-niuma` at high qualit
 - Normals use OpenGL +Y. They were filtered as vectors, normalized and quantized by direction, without dithering. ORM is **R = ambient occlusion, G = perceptual roughness, B = metalness** (zero). Roughness is prefiltered independently of the cavities and normals. The central 90% ranges are 0.44–0.60 for mud and 0.80–0.89 for dry gravel. In a standalone `MeshStandardMaterial`, use the ORM for both `aoMap` and `roughnessMap`, with `roughness: 1` and `metalness: 0`.
 - The Crags bake lays out meadow, trail, mud / moss, rock, paving in two rows with wrap gutters. Its surface atlas holds sRGB color and linear roughness in alpha. Its linear relief atlas holds normal XY and cavity in B. The shader uses wear, moisture and slope to place the layers. Do not apply the ORM channel order to either atlas.
 - Source budget: **3,629,879 bytes** for 19 files, largest **230,149 bytes**. Keep each below 256,000 bytes. For standalone previews, an RGBA8 material with full mip chains costs about 3.52 MiB; all six plus the mask would use 21.84 MiB. These are not runtime atlas costs.
+
+## Shipped Crags atlases
+
+Run `python3 scripts/scene-bake/crags-textures.py` with NumPy and Pillow. The bake checks the 256,000-byte limit for every output before replacing any file. Both tiers use the same six sources and normalized UVs, with a 1/32 wrap gutter on every side of each cell. Color and relief can use different resolutions. Relief uses lossless WebP after quantizing the signed normal axes and cavity separately.
+
+| Tier | Surface | Relief | Pair on disk | RGBA8 pair with mipmaps |
+| --- | --- | --- | ---: | ---: |
+| Full | [gorge-full-surface.webp](../../public/hd/crags-textures/gorge-full-surface.webp) 768 × 512 | [gorge-full-relief.webp](../../public/hd/crags-textures/gorge-full-relief.webp) 576 × 384 | 464,330 bytes | 3.12 MiB |
+| Compact | [gorge-compact-surface.webp](../../public/hd/crags-textures/gorge-compact-surface.webp) 576 × 384 | [gorge-compact-relief.webp](../../public/hd/crags-textures/gorge-compact-relief.webp) 480 × 320 | 283,114 bytes | 1.91 MiB |
+
+The last column estimates uncompressed texture storage for one selected pair. It excludes browser decode buffers, driver overhead and the other scene textures.
