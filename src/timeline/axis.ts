@@ -18,7 +18,15 @@ export interface AxisTrack {
   color?: string;
   muted?: boolean;
 }
+/** Optional presentation lane, anchored to settled damage rather than the release clock. */
+export interface HitFeedback {
+  holdMs?: number;
+  shake?: number;
+  sound?: 'stone' | 'metal' | 'body' | 'spirit' | 'off';
+  number?: 'bold' | 'quiet';
+}
 export interface BattleKey {
+  feedback?: HitFeedback;
   eventAsset?:{kind:'battle';id:string};
   presentation?: boolean;
   key: string;
@@ -172,6 +180,26 @@ for (const axis of activeProject.axes) {
   axes.set(axis.id, { ...axis, rules: axis.rules ?? base?.rules, flows: axis.flows ?? base?.flows });
 }
 export const effectKeys = new WeakMap<object, string>();
+export function simulationKey(key: BattleKey): BattleKey {
+  if (!key.feedback) return key;
+  const { feedback, ...rules } = key;
+  return rules;
+}
+
+// Editor drafts replace the axis on edit/undo. Don't retain drafts or scan the lane per victim.
+const feedbackIndex = new WeakMap<SkillAxis, Map<string, HitFeedback>>();
+export function feedbackFor(hit: { abilityId?: string; timelineKey?: string }): HitFeedback | undefined {
+  if (!hit.abilityId || !hit.timelineKey) return;
+  const axis = axes.get(hit.abilityId);
+  if (!axis) return;
+  let index = feedbackIndex.get(axis);
+  if (!index) {
+    index = new Map();
+    for (const key of axis.events) if (key.feedback) index.set(key.key, key.feedback);
+    feedbackIndex.set(axis, index);
+  }
+  return index.get(hit.timelineKey);
+}
 export function applyAxis(def: AbilityDef, axis = axes.get(def.id)): AbilityDef {
   if (!axis) return def;
   const release: EffectDef[] = [],
@@ -181,7 +209,7 @@ export function applyAxis(def: AbilityDef, axis = axes.get(def.id)): AbilityDef 
     effectKeys.set(key.effect, key.key);
     if (key.phase === 'release' && key.at === 0) release.push(key.effect);
     else if (key.phase === 'pulse') pulses.push(key.effect);
-    else timed.push(key);
+    else timed.push(simulationKey(key));
   }
   return {
     ...def,

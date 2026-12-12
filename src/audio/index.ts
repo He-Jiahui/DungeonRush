@@ -2,7 +2,8 @@ import { createAudio as createEngine, type SourceAudio } from '../../assets/grey
 import { yawDir } from '../core/math';
 import { strongestContact } from '../game/feel';
 import { isHighlight } from '../game/impact';
-import type { IAudio, ISessionView, Vec2 } from '../core/types';
+import { feedbackFor } from '../timeline/axis';
+import type { IAudio, ISessionView, SimEvent, Vec2 } from '../core/types';
 import { groundY } from '../view/ground';
 import { sourceCue } from './greywolfCues';
 import { isMusicState, type MusicState } from './music/arrange';
@@ -11,6 +12,22 @@ import { mergePlays, newSelectState, selectSounds, type PlayAction, type SoundAc
 import { musicInputs, sessionSoundCtx } from './session';
 
 const musicName = (name: MusicState) => name === 'defeat' ? 'death' : name === 'boss' ? 'combat' : name;
+
+const pitchCycle = [1,.956,1.036,.982];
+/** The preview auditions the same isolated material voice without starting ambience or cast loops. */
+export function contactLayer(hit: Extract<SimEvent,{type:'damage'}>, session: ISessionView,
+  highlight: boolean, variation: number): PlayAction | undefined {
+  const heavy = highlight || hit.feel === 'large' || hit.crit || hit.killed;
+  const sound = hit.srcId === session.playerId ? feedbackFor(hit)?.sound : undefined;
+  if (sound === 'off' || (!sound && !heavy && hit.feel !== 'medium')) return;
+  const visual = session.world.getEntity(hit.targetId)?.visual;
+  const skin = visual?.surface?.skin;
+  const material = sound ?? (skin === 'stone' || visual?.archetype === 'golem' ? 'stone'
+    : skin?.startsWith('ghost') ? 'spirit' : hit.absorbed > 0 || visual?.weapon?.startsWith('shield') ? 'metal' : 'body');
+  return { kind:'play', key:`contact.${material}`, gain:highlight ? .6 : heavy ? .47 : .28,
+    pitch:pitchCycle[variation % pitchCycle.length] * (highlight ? .81 : heavy ? .92 : 1),
+    pos:hit.targetId===session.playerId ? null : hit.pos, simTick:hit.simTick, simTime:hit.simTime, castId:hit.castId };
+}
 
 export function createAudio(engine: SourceAudio = createEngine(),
   observePlay?: (action: PlayAction, source: string, started: boolean) => void): IAudio {
@@ -65,15 +82,8 @@ export function createAudio(engine: SourceAudio = createEngine(),
       const hit = highlight ?? strongestContact(events,session.playerId);
       if (hit) {
         const heavy = !!highlight || hit.feel === 'large' || hit.crit || hit.killed;
-        if (layers && (heavy || hit.feel === 'medium')) {
-          const visual=session.world.getEntity(hit.targetId)?.visual;
-          const skin=visual?.surface?.skin;
-          const material = skin === 'stone' || visual?.archetype === 'golem' ? 'stone'
-            : skin?.startsWith('ghost') ? 'spirit' : hit.absorbed > 0 || visual?.weapon?.startsWith('shield') ? 'metal' : 'body';
-          const pitch = [1,.956,1.036,.982][variation++ % 4];
-          actions.push({kind:'play',key:`contact.${material}`,gain:highlight ? .6 : heavy ? .47 : .28,pitch:pitch*(highlight ? .81 : heavy ? .92 : 1),
-            pos:hit.targetId===session.playerId ? null : hit.pos, simTick:hit.simTick,simTime:hit.simTime,castId:hit.castId});
-        }
+        const layer = layers && contactLayer(hit, session, !!highlight, variation);
+        if (layer) { actions.push(layer); variation++; }
         if (heavy && !duckLeft && !actions.some(a=>a.kind==='duck')) {
           if (highlight) engine.impactDuck(4.5,.18);
           else engine.impactDuck(3,.11);

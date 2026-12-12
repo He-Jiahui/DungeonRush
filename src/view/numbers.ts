@@ -11,6 +11,8 @@ export interface TextStyle {
 }
 export const TEXT_STYLES = {
   dealt: { color: '#fff4dc', size: 1 },
+  bold: { color: '#fff9e8', size: 1 },
+  quiet: { color: '#c5d5e2', size: .84 },
   dealtCrit: { color: '#ffd23a', size: 1.55, stroke: '#4a1800' },
   finisher: { color: '#ffdcaa', size: 1.15, stroke: '#621d11' },
   ally: { color: '#d9d2c4', size: 0.72 },
@@ -179,7 +181,7 @@ export class FloatingText {
       }
     for (const h of this.budget.entries) {
       const style = h.killed && !h.crit && !h.received ? TEXT_STYLES.finisher : TEXT_STYLES[h.style as keyof typeof TEXT_STYLES];
-      const size = (h.crit ? 1.2 : h.killed ? 1.1 : h.large ? 1 : .7) * h.alpha;
+      const size = (h.crit ? 1.2 : h.killed ? 1.1 : h.large ? 1 : h.style === 'quiet' ? .6 : .7) * h.alpha;
       const current = this.pool.find(f => f.numberId === h.id);
       if (current && current.count === h.n && current.size === .42 * size) {
         current.life = h.expires - this.clock;

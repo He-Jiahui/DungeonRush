@@ -57,10 +57,12 @@ export class ContactHold {
   private refractory = 0;
   private authored = false;
 
-  hit(hit: ContactFeedback, playerId: number, highlight = false): void {
+  hit(hit: ContactFeedback, playerId: number, highlight = false, holdMs?: number): void {
     if (this.refractory > 0) return;
     const seconds = contactSeconds(hit, playerId);
-    if (seconds > 0) this.arm(highlight ? Math.max(.067,seconds) : seconds, false);
+    if (seconds <= 0) return;
+    const duration = holdMs === undefined ? (highlight ? Math.max(.067,seconds) : seconds) : Math.min(.09,holdMs / 1000);
+    if (duration > 0) this.arm(duration, false);
   }
   pause(seconds: number): void {
     if (seconds > 0) this.arm(Math.min(.35, seconds), true);

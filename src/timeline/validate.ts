@@ -173,6 +173,9 @@ export function validateAxis(
   }
   if (a.range !== undefined && a.range < 0) throw Error('最大施法距离无效');
   for (const k of a.events) {
+    const {holdMs, shake} = k.feedback ?? {};
+    if (holdMs !== undefined && (holdMs < 0 || holdMs > 90)) throw Error(`${k.key} 命中停顿须在 0 至 90 毫秒之间`);
+    if (shake !== undefined && (shake < 0 || shake > 1.25)) throw Error(`${k.key} 震动倍率须在 0 至 1.25 之间`);
     const source=k.eventAsset&&(others?.battle??battles).get(k.eventAsset.id);
     if(k.eventAsset&&!source)throw Error(`片段 ${k.key} 找不到战斗事件资产 ${k.eventAsset.id}`);
     effectRules(source?.effect??k.effect,k.key);

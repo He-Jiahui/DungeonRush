@@ -76,7 +76,8 @@ import {
 } from '../objects/workbench';
 import { authored, fxObject, sourceDuration } from '../objects/catalog';
 import { recipe, selectionNames, schools, shape as makeShape } from '../objects/recipes';
-import { anchors, axes, clipTime, eventTime, type SkillAxis, type AxisClip, type BattleKey } from './axis';
+import { anchors, axes, clipTime, eventTime, type SkillAxis, type AxisClip, type BattleKey, type HitFeedback } from './axis';
+import { effectPayloads } from '../core/effectPayloads';
 import { motionAssets, parts, spells, compatibleMotion } from './assets';
 import { validateAxis } from './validate';
 import { category, definition, modelForSkill, Preview, type Scenario } from './preview';
@@ -226,6 +227,17 @@ function eventSpan(key:BattleKey){
   const e=(key.eventAsset&&battles.get(key.eventAsset.id)?.effect)??key.effect;
   return e.type==='summon'?e.lifetime??undefined:e.type==='hitVolume'&&e.duration>0?e.duration:undefined;
 }
+function hasContact(key: BattleKey) {
+  const effect = (key.eventAsset && battles.get(key.eventAsset.id)?.effect) || key.effect;
+  return !!key.feedback || effectPayloads([effect]).some(e => e.type === 'damage');
+}
+const soundLabels = { stone:'石质', metal:'金属', body:'肉身', spirit:'灵体', off:'关闭' };
+const numberLabels = { bold:'突出', quiet:'轻量' };
+function mixLabel(f?: HitFeedback) {
+  if (!f) return '自动';
+  return [f.holdMs !== undefined && `${f.holdMs} ms`, f.shake !== undefined && `震动 ×${f.shake}`,
+    f.sound && `音色 ${soundLabels[f.sound]}`, f.number && `数字 ${numberLabels[f.number]}`].filter(Boolean).join(' · ') || '自动';
+}
 function endTime() {
   const current = previewAxis;
   if (activeFlow)
@@ -255,6 +267,7 @@ function currentPreview() {
   preview.scenario = select('scenario').value as Scenario;
   preview.distance = Number(input('distance').value);
   preview.quality = select('quality').value as Settings['quality'];
+  input('audition').disabled = preview.quality === 'low';
   preview.shape = input('shapes').checked;
   preview.selectedEvent = selected;
   return preview;
@@ -263,7 +276,7 @@ function seek(n: number) {
   try {
     validateAxis(previewAxis);
     frame = Math.max(0, Math.min(Math.round(n), Math.ceil(endTime() * 60)));
-    currentPreview().seek(frame);
+    currentPreview().seek(frame, playing);
     clock();
   } catch (e) {
     stop();
@@ -323,7 +336,7 @@ function clock() {
   el('log').textContent =
     preview?.events
       .slice(-9)
-      .map((e) => `${e.frame}F ${e.type}${e.key ? ' · ' + e.key : ''}`)
+      .map((e) => `${e.frame}F ${e.type}${e.key ? ' · ' + e.key : ''}${e.contact ? ' · ' + mixLabel(e.feedback) : ''}`)
       .join('　') ?? '';
 }
 const assetsPerPage = 8;
@@ -803,6 +816,7 @@ function lanes() {
         }catch(error){report(error);}
       };
     };
+    return b;
   }
   const timing = row('timing', '战斗时序');
   if(axis.windup>0)block(timing,'windup-span','前摇',0,axis.windup);
@@ -829,6 +843,17 @@ function lanes() {
   if (axis.visual.cast) block(f, 'visual', axis.visual.cast, 0, axis.windup, false);
   if (axis.visual.release) block(f, 'visual', axis.visual.release, axis.windup, 0.12, false);
   if (axis.source) block(f, 'source', axis.source.family + '/' + axis.source.key, axis.windup, 0.32, false);
+  const hits = axis.events.filter(hasContact);
+  if (hits.length) {
+    const lane = row('feedback', '命中反馈');
+    for (const hit of hits) {
+      const label = trackOf(axis,hit)?.muted ? '静音' : mixLabel(hit.feedback);
+      const b = block(lane, 'feedback:'+hit.key, label, eventTime(axis,hit), .15, false);
+      b.dataset.feedbackKey = hit.key;
+      b.title = `${hit.key} · ${label} · 实际命中`;
+      b.oncontextmenu = ev => { ev.preventDefault(); ev.stopPropagation(); b.click(); };
+    }
+  }
   for (const lane of definitions) {
     const track = row(lane.id, lane.name + (lane.muted ? ' · 静音' : ''), lane);
     for (const c of axis.clips) if (trackOf(axis, c)?.id === lane.id)
@@ -874,6 +899,7 @@ function fields() {
     s.onchange = () => {
       if (s.checkValidity()) commit(s.value);
     };
+    return s;
   }
   function num(t: string, v: number, set: (a: SkillAxis, n: number) => void) {
     const row=document.createElement('label'),control=document.createElement('span'),slider=document.createElement('input'),value=document.createElement('output');
@@ -888,6 +914,43 @@ function fields() {
     e = axis.events.find((v) => v.key === selected);
   const clip = (a: SkillAxis) => a.clips.find((v) => v.key === selected)!;
   const event = (a: SkillAxis) => a.events.find((v) => v.key === selected)!;
+  function feedbackFields(key: BattleKey) {
+    title('命中反馈 · ' + key.key);
+    const f = key.feedback;
+    function update(name: keyof HitFeedback, value: string) {
+      edit(a => {
+        const item = a.events.find(k=>k.key===key.key)!;
+        const next = {...item.feedback};
+        if (!value) delete next[name];
+        else if (name === 'holdMs' || name === 'shake') next[name] = Number(value);
+        else if (name === 'sound') next.sound = value as HitFeedback['sound'];
+        else next.number = value as HitFeedback['number'];
+        if (Object.keys(next).length) item.feedback = next;
+        else delete item.feedback;
+      });
+    }
+    function level(name: 'holdMs' | 'shake', label: string, max: number) {
+      const control = field(label,f?.[name] ?? '',null,v=>update(name,v)) as HTMLInputElement;
+      control.type = 'number';
+      control.placeholder = '自动';
+      control.min = '0'; control.max = String(max);
+      control.onchange = () => {
+        if (control.reportValidity()) update(name,control.value);
+        else control.value = String(f?.[name] ?? '');
+      };
+    }
+    level('holdMs','停顿 / 毫秒',90);
+    level('shake','震动倍率',1.25);
+    field('叠加音色', f?.sound ?? '', [['','自动'],...Object.entries(soundLabels)], v=>update('sound',v));
+    field('伤害数字', f?.number ?? '', [['','自动'],...Object.entries(numberLabels)], v=>update('number',v));
+    if (f) button(panel,'还原命中反馈',()=>edit(a=>{delete a.events.find(k=>k.key===key.key)!.feedback;}));
+  }
+  const feedbackKey = axis.events.find(k=>'feedback:'+k.key===selected);
+  if (feedbackKey) {
+    el<HTMLButtonElement>('copy').disabled=el<HTMLButtonElement>('del').disabled=true;
+    feedbackFields(feedbackKey);
+    return;
+  }
   function reference(label: string, kind: 'fx' | 'motion', id: string, choices: [string,string][], replace: (key: string) => void) {
     assetReference(panel, {
       label, kind, id, choices, replace, report,
@@ -997,6 +1060,7 @@ function fields() {
     if (c.kind === 'fx')
       for (let i = 0; i < 3; i++) num('偏移 ' + 'XYZ'[i], c.offset[i], (a, n) => (clip(a).offset[i] = n));
   } else if (e) {
+    if (hasContact(e)) feedbackFields(e);
     title(e.effect.type);
     field('阶段', e.phase, Object.entries(phases), (s) =>
       edit((a) => {
@@ -1421,6 +1485,7 @@ input('scrub').oninput = () => {
   const requested = Number(input('scrub').value);
   scrubRequest = requestAnimationFrame(() => seek(requested));
 };
+input('audition').onchange = () => preview.audition(input('audition').checked);
 for (const k of ['scenario', 'distance', 'quality', 'shapes'])
   el(k).onchange = () => {
     if (document.body.dataset.page === 'flow' && activeFlow) {

@@ -1,5 +1,5 @@
 import {authored} from '../objects/catalog';
-import {axes} from '../timeline/axis';
+import {axes, simulationKey, type SkillAxis} from '../timeline/axis';
 import {nativeExceptions} from '../mechanics/composition';
 import { encounterTempo } from '../mechanics/encounterTempo';
 import {density,asks} from '../mechanics/packs';
@@ -28,10 +28,15 @@ import sourceCollisionVersion from '../../assets/greywolf/collision-version.json
 installContent();
 // Fifty-floor scaling and the base-level equipment wire format must agree across peers.
 export const RULES_REVISION = 15;
+// A local feedback mix cannot affect an effect payload, key, mute state or deadline.
+function sharedAxis(axis: SkillAxis) {
+  return axis.events.some(k=>k.feedback) ? {...axis,events:axis.events.map(simulationKey)} : axis;
+}
 export const rulesFingerprint = (revision = RULES_REVISION) =>
   hashString(
     JSON.stringify([
-      revision,sourceCollisionVersion,[...axes.values()],[...authored.values()],
+      revision,sourceCollisionVersion,Array.from(axes.values(),sharedAxis),
+      Array.from(authored.values(),o=>o.kind==='skill'?{...o,axis:sharedAxis(o.axis)}:o),
       encounterTempo,
       PARTY_SEATS,
       SEAT_DEFAULTS,

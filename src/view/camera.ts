@@ -205,8 +205,8 @@ export class CameraRig {
     if (tier === 'large' && fall > 0.4 && weight > 0) this.fovPunch = Math.max(this.fovPunch, 2 * fall * Math.min(1,weight));
   }
 
-  addHighlight(kill: boolean, dist: number, yaw: number): void {
-    const fall = Math.max(.35,1-dist/Math.max(1,TUNING.feel.feelFalloffDist));
+  addHighlight(kill: boolean, dist: number, yaw: number, gain = 1): void {
+    const fall = Math.max(.35,1-dist/Math.max(1,TUNING.feel.feelFalloffDist)) * gain;
     this.addTrauma((kill ? .65 : .43)*fall,yaw);
     this.fovPunch = Math.max(this.fovPunch,(kill ? 2.45 : 2.15)*fall);
   }
