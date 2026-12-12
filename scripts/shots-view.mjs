@@ -1,5 +1,5 @@
 import { stageViewArt } from './view-art-files.mjs';
-import { measureViewFrames } from './measure-view-frames.mjs';
+import { measureContactPan, measureViewFrames } from './measure-view-frames.mjs';
 // View screenshot rig: bundles the view dev harness (src/view/dev/harness.ts) into .cache/harness, serves it, drives
 // headless Chrome through a fixed, reproducible table of camera shots and writes PNGs plus a stats JSON.
 // Usage: node scripts/shots-view.mjs [--set <name>] [--out <dir>] [--quality low|medium|high] [--only <shot,...>] [--harness <dir>] [--headed] [--backend auto|webgpu|webgl2] [--measure]
@@ -7,6 +7,7 @@ import { measureViewFrames } from './measure-view-frames.mjs';
 //   handoff frames across all three dungeons), synthetic (dev test map)
 // Shots stand the player on a fixed spot (debug teleport) with a fixed camera yaw / pitch / distance, so every round of
 // the art-direction loop captures exactly the same frames. Nothing here touches dist/ or playtest-out/.
+// --contact-pan compares raw vs reprojected shading on frozen high WebGPU fidelity poses.
 import { build } from 'esbuild';
 import { chromium } from 'playwright-core';
 import { spawn } from 'node:child_process';
@@ -145,7 +146,8 @@ try {
     await page.screenshot({ path: out + '/' + shot.name + '.png' });
     const rep = await page.evaluate(() => { const r = window.__viewHarness.report(); return { stats: r.stats, camera: r.debug.camera, cameraViolations: r.cameraViolations, render: window.__viewHarness.renderInfo?.() }; });
     const frames = process.argv.includes('--measure') ? await page.evaluate(measureViewFrames) : undefined;
-    stats[shot.name] = { ...rep, backend:actual, ms: Date.now() - t0,frames };
+    const pan = process.argv.includes('--contact-pan') ? await measureContactPan(page, out + '/' + shot.name) : undefined;
+    stats[shot.name] = { ...rep, backend:actual, ms: Date.now() - t0,frames,pan };
     console.log(shot.name, JSON.stringify(rep.stats), rep.render ? JSON.stringify(rep.render) : '', (Date.now() - t0) + 'ms');
   }
 } finally {
