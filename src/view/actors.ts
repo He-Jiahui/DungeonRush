@@ -17,6 +17,7 @@ import { patchSurface, surfaceUniforms, resolveOverlay, SKIN, OVERLAY, RIM } fro
 import * as THREE from 'three';
 import { SIM_DT, type ReplicatedEntity, type WorldView, type Settings, type Vec2 } from '../core/types';
 import { TUNING } from '../core/tuning';
+import { ContactHold } from '../game/feel';
 import { CH, CH_COUNT, CLIPS, STANCES, animate, poseArray, type Clip, type PoseIn } from './anim';
 import { getClass, hasClass } from '../core/registry';
 import { withAtmosphere } from './atmosphere';
@@ -67,6 +68,7 @@ function rimMaterial(rim: THREE.Color, uniforms: ReturnType<typeof surfaceUnifor
 }
 
 export class ActorView {
+  readonly contact = new ContactHold();
   readonly uniforms = surfaceUniforms();
   readonly bodyCeiling = { value: 100 };
   private socketOffsets?:Record<string,V3>;
@@ -266,12 +268,14 @@ export class ActorView {
   }
 
   onStart(): void {
+    this.contact.clear();
     this.releaseMark = null;
     this.motion?.onStart();
     this.swingClip = null;
   }
 
   resetPreviewPose(e: ReplicatedEntity) {
+    this.contact.clear();
     this.socketOffsets = unitObject(e.classKey ?? e.defId)?.sockets;
     if (this.motion) this.motion = new CharacterMotion(this.tpl);
     this.beastMotion = BeastMotion.forRig(this.tpl);
@@ -420,6 +424,7 @@ export class ActorView {
       this.uniforms.uFrostReady.value = layer.ready.value;
     }
     const held = active >= 5 || e.statuses.some((s) => s.id === 'st.e.dormant');
+    const contactHeld = this.contact.holdFrame(realDt, e.action?.phase === 'windup', !!e.dashing);
     if (!held) this.animT += simDt;
     u.x = SKIN[surface?.skin ?? 'default'];
     if (active && u.y !== active) {
@@ -567,7 +572,7 @@ export class ActorView {
     P.charge = this.charge;
     P.armed = this.weapon !== 'none';
     P.bladeRun = e.classKey === 'dps' ? clamp01((this.speed - 2) / 4) : 0;
-    if (!held) {
+    if (!held && !contactHeld) {
       animate(this.bones,this.tpl,P);
       this.beastMotion?.update(this.bones,P,this.speed,simDt,this.tpl.stride*this.scale,e.alive);
       if(this.motion){
@@ -625,7 +630,7 @@ export class ActorView {
     this.group.rotation.y = this.yaw;
     this.group.scale.setScalar(this.scale * spawnS);
     this.group.visible = this.fade > 0.001;
-    if(this.imported){
+    if(this.imported && !contactHeld){
       const unit=unitObject(this.definitionId),state=e.action?'attack':this.flinch>.1?'hit':this.speed>2?'run':this.speed>.1?'walk':'idle';
       const source=sourceModel(unit!.model);
       const clip=unit?.motions[state]??unit?.motions.idle??importedModels.get(source)?.motions[0]?.id;
@@ -665,7 +670,7 @@ export class ActorView {
       if (this.glow) this.glow.visible = !this.imported && active !== OVERLAY.petrified;
     }
     this.group.updateMatrixWorld(true);
-    if (!this.imported) this.cloth?.update(this.bones, this.group, simDt, this.gy, held);
+    if (!this.imported) this.cloth?.update(this.bones, this.group, simDt, this.gy, held || contactHeld);
   }
 
   private readonly poseIn: PoseIn = {

@@ -477,6 +477,10 @@ export class FxSystem {
       }
     }
     switch (ev.type) {
+      case 'presentationCue':
+        if (ev.cue.type === 'hitPause' && ev.id === this.playerId && !this.d.settings().reduceMotion)
+          this.d.actors.get(ev.id)?.contact.pause(ev.cue.duration);
+        break;
       case 'damage': {
         if(ev.abilityId==='st.ash.warden' && ev.srcId!=null)this.cfx.wardenStrike(ev.srcId);
         const tv = this.d.actors.get(ev.targetId);
@@ -485,6 +489,14 @@ export class FxSystem {
         const p = this.chest(ev.targetId, ev.pos, V1);
         const heavy = ev.feel === 'large' || ev.feel === 'medium';
         const repeating=ev.dot || ev.pulseIndex!==undefined;
+        if (!repeating && ev.amount > 0 && ev.primary !== false &&
+            (ev.srcId === this.playerId || ev.targetId === this.playerId) && !this.d.settings().reduceMotion) {
+          tv?.contact.hit(ev, this.playerId);
+          // A late projectile must not freeze the shooter's next action or a remote party member.
+          if (src && (src.id === this.playerId || src.team !== 'party') &&
+              (!src.action || (src.action.castId === ev.castId && src.action.abilityId === ev.abilityId)))
+            this.d.actors.get(src.id)?.contact.hit(ev, this.playerId);
+        }
         if (tv && ev.amount > 0 && !repeating) {
           tv.onHit(
             src ? src.pos : null,
