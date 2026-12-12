@@ -97,6 +97,19 @@ try {
   await p.keyboard.press('Delete');
   assert.equal(await recovery.count(), 0);
   await p.locator('#undo').click();
+  for(const [key,title] of [['buffer-span','输入缓冲'],['link','连段取消'],['dodge','闪避取消']]){
+    const marker=p.locator(`.lane[data-row=cancels] [data-key="${key}"]`);
+    await marker.click({button:'right'});
+    await p.locator('#objectMenu').getByText('删除所选片段').click();
+    assert.equal(await marker.count(),0);
+    await p.getByRole('button',{name:'恢复'+title+'窗口',exact:true}).click();
+    assert.equal(await marker.count(),1);
+    await p.locator('#undo').click();
+    assert.equal(await marker.count(),0);
+    await p.locator('#undo').click();
+    assert.equal(await marker.count(),1);
+  }
+  console.log('Deleted, restored and undid each default cancel marker independently');
   await filter.selectOption('motion');
   await search.fill('idle');
   const motion = p.locator('.drawer-grid [data-asset="motion/idle"]');

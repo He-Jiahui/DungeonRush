@@ -497,6 +497,10 @@ let activeLane = '';
 const formations=new Map<string,Formation>();
 let multi = new Set<string>();
 const windowLabels={link:'连段取消窗口',dodge:'闪避取消窗口',buffer:'输入缓冲窗口'};
+const defaultWindows={'buffer-span':'buffer',link:'link',dodge:'dodge'} as const;
+function defaultWindow(key:string) {
+  return Object.hasOwn(defaultWindows,key) ? defaultWindows[key as keyof typeof defaultWindows] : undefined;
+}
 const skillViews = new Map<string,{selected:string;frame:number;undo:SkillAxis[];redo:SkillAxis[];activeLane:string;camera:ReturnType<Preview['cameraPose']>;zoom:string}>();
 function insert(a: SkillAxis, k: string, t: number, track?: string, kind = select('kind').value, effect?:EffectDef) {
   const key = unique();
@@ -890,9 +894,10 @@ function lanes() {
   timing.append(marker);
   if (axis.motion) {
     const cancels = row('cancels', '输入与取消');
-    block(cancels,'buffer-span','输入缓冲',0,axis.motion.buffer/60);
+    const off=axis.motion.disabledWindows;
+    if(!off?.includes('buffer'))block(cancels,'buffer-span','输入缓冲',0,axis.motion.buffer/60);
     for (const k of ['link','dodge'] as const)
-      block(cancels,k,k==='link'?'连段':'闪避',axis.windup+(axis.channel?.duration??0)+axis.motion[k]/60,0);
+      if(!off?.includes(k))block(cancels,k,k==='link'?'连段':'闪避',axis.windup+(axis.channel?.duration??0)+axis.motion[k]/60,0);
   }
   const native = row('presets', '动作与预设');
   if (axis.motion || axis.visual.anim)
@@ -939,10 +944,12 @@ function fields() {
   const e = axis.events.find(v => v.key === selected);
   const window = axis.windows?.find(w => w.key === selected);
   const item = c ?? e;
-  const cancel = !item && axis.motion && ['buffer-span','link','dodge','cancels'].includes(selected);
+  const defaultKey = !item && !window && axis.motion ? defaultWindow(selected) : undefined;
+  const cancel = defaultKey || selected==='cancels';
   const phase = Object.hasOwn(phaseLabels, selected) ? selected as keyof typeof phaseLabels : undefined;
   const preset = selected.startsWith('preset:') ? selected.slice(7) as keyof typeof presetLabels : undefined;
-  const deletable = !!(selectedTrack || item || window || phase || preset || selected === 'base');
+  const deletable = !!(selectedTrack || item || window || phase || preset || selected === 'base' ||
+    (defaultKey && !axis.motion?.disabledWindows?.includes(defaultKey)));
   el<HTMLButtonElement>('copy').disabled = !item && !window;
   const del = el<HTMLButtonElement>('del');
   del.disabled = !deletable;
@@ -976,9 +983,18 @@ function fields() {
   panel.append(tabs);
   if (cancel && axis.motion) {
     const last = Math.floor(axis.recovery*60+1e-8);
-    if (selected==='cancels'||selected==='buffer-span') num('输入缓冲 / 帧',axis.motion.buffer,(a,v)=>{a.motion!.buffer=v;});
-    if (selected==='cancels'||selected==='link') num('连击 / 帧',axis.motion.link,(a,v)=>{a.motion!.link=v;},0,last);
-    if (selected==='cancels'||selected==='dodge') num('闪避 / 帧',axis.motion.dodge,(a,v)=>{a.motion!.dodge=v;},0,last);
+    for(const key of Object.values(defaultWindows)){
+      if(defaultKey && defaultKey!==key)continue;
+      if(axis.motion.disabledWindows?.includes(key)){
+        button(panel,'恢复'+windowLabels[key],()=>edit(a=>{
+          const motion=a.motion!;
+          motion.disabledWindows=motion.disabledWindows!.filter(k=>k!==key);
+          if(!motion.disabledWindows.length)delete motion.disabledWindows;
+        }));
+      }else if(key==='buffer')num('输入缓冲 / 帧',axis.motion.buffer,(a,v)=>{a.motion!.buffer=v;});
+      else num(key==='link'?'连击 / 帧':'闪避 / 帧',axis.motion[key],(a,v)=>{a.motion![key]=v;},0,last);
+    }
+    if(defaultKey && deletable)button(panel,'删除'+windowLabels[defaultKey],()=>del.click());
     return;
   }
   if(selectedTrack){
@@ -1502,6 +1518,13 @@ el('del').onclick = () => {
   const lane = selected.startsWith('track:') && axisTracks(view).find(t => t.id === selected.slice(6));
   if (lane) return deleteTrack(lane);
   const item = isItem(view, selected);
+  const defaultKey = !item && axis.motion ? defaultWindow(selected) : undefined;
+  if(defaultKey)return edit(a=>{
+    const off=(a.motion!.disabledWindows??=[]);
+    if(!off.includes(defaultKey))off.push(defaultKey);
+    multi.clear();
+    selected='cancels';
+  });
   const phase = !item && Object.hasOwn(phaseLabels, selected);
   if (phase) {
     const message = selected === 'channel-span'

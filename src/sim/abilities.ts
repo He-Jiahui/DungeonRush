@@ -31,7 +31,7 @@ function modifiedCast(e:Entity, base:AbilityDef, world?:World, target?:Entity|nu
 const CHAIN_CANCEL_AT = 0.5;
 function inWindow(def: AbilityDef | undefined, action: ActionState, kind: 'link'|'dodge'|'buffer') {
   const authored = def?.timingWindows?.filter(w=>w.action===kind);
-  if (!authored?.length || !def) return undefined;
+  if (!authored?.length || !def) return def?.motion?.disabledWindows?.includes(kind) ? false : undefined;
   const channel = def.channel?.duration ?? 0;
   const duration = action.phase==='windup'?def.castTime:action.phase==='channel'?channel:def.recovery;
   const at = (action.phase==='windup'?0:def.castTime+(action.phase==='recovery'?channel:0)) +

@@ -57,6 +57,43 @@ test('muted lanes drop their combat keys and clips; lane references are validate
   assert.throws(() => validateAxis(axis), /所在轨道不存在或类型不符/);
 });
 
+test('deleting default cancel markers blocks recovery cuts and buffering until restored or explicitly overridden', () => {
+  resetContent();
+  const next = ability('test.next');
+  const dodge = ability('test.evade',{tags:['dodge'],cancelsRecovery:true});
+  const queued = ability('test.queued');
+  const base = ability('test.opener',{comboNext:next.id});
+  for (const mode of ['original','deleted','explicit'] as const) {
+    const axis = structuredClone(axes.get('tank.slam')!);
+    axis.windup=0;
+    axis.recovery=0.2;
+    axis.events=[];
+    axis.clips=[];
+    axis.motion!.link=axis.motion!.dodge=0;
+    if (mode!=='original') axis.motion!.disabledWindows=['link','dodge','buffer'];
+    if (mode==='explicit') {
+      axis.tracks=[{id:'override',kind:'timing',name:'Custom timing'}];
+      axis.windows=(['link','dodge','buffer'] as const).map(action=>({
+        key:'custom-'+action,kind:'timing',track:'override',action,at:0,duration:.2,
+      }));
+    }
+    const stored = JSON.parse(JSON.stringify(axis));
+    validateAxis(stored);
+    const def = applyAxis(base, stored);
+    const {world,events} = arena();
+    const p = member(world,'tank',[def,next,dodge,queued],8,8,true);
+    p.abilities[0].def=def;
+    assert.ok(world.tryUseAbility(p,def.id,{yaw:0}));
+    run(world,.1);
+    assert.equal(p.action?.phase,'recovery');
+    for(const candidate of [next,dodge])
+      assert.equal(world.canUse(p,candidate.id),mode==='deleted'?'busy':'ok',mode+' '+candidate.id);
+    p.intent.use.push(queued.id);
+    run(world,.2);
+    assert.equal(ofType(events,'abilityStart').some(e=>e.abilityId===queued.id),mode!=='deleted',mode);
+  }
+});
+
 test('a second strike only lands once and cancels with its cast', () => {
   resetContent();
   const root = ability('test.axis', {
