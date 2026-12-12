@@ -164,10 +164,12 @@ function cycleOffset(src, start, duration, direction) {
 }
 
 const bank = {};
+const sources = {};
 for (const [id, { file, start = 0, end = 1, loop, direction, mirror, additive, contact }] of Object.entries(clips)) {
   const src = source(file);
   const duration = (end - start) * src.duration;
-  const frames = Math.ceil(duration * 30) + 1;
+  const sampleRate = direction || loop ? 36 : 45;
+  const frames = Math.ceil(duration * sampleRate) + 1;
   const bytes = Buffer.alloc(frames * names.length * 8);
   const last = names.map(() => new Quaternion());
   const hip = new Vector3();
@@ -176,11 +178,13 @@ for (const [id, { file, start = 0, end = 1, loop, direction, mirror, additive, c
   const inverse = additive ? sample(src, start * src.duration).map(q => q.invert()) : undefined;
   const loopStart = loop ? sample(src, start * src.duration) : undefined;
   const startHeight = src.bones[0].getWorldPosition(hip).y;
+  const seamWidth = Math.min(.18, .10 / duration);
   for (let frame = 0; frame < frames; frame++) {
     const position = frame / (frames - 1) + offset;
     const phase = loop ? position % 1 : position;
     const pose = sample(src, start * src.duration + phase * duration);
-    const loopBlend = loop && phase > .88 ? (phase - .88) / .12 : 0;
+    const seamPhase = loop ? Math.max(0, (phase - (1 - seamWidth)) / seamWidth) : 0;
+    const loopBlend = seamPhase * seamPhase * (3 - 2 * seamPhase);
     const height = src.bones[0].getWorldPosition(hip).y;
     hips.push(Math.round(((height + (startHeight - height) * loopBlend) / src.hipHeight - 1) * 1000));
     for (let i = 0; i < names.length; i++) {
@@ -195,10 +199,9 @@ for (const [id, { file, start = 0, end = 1, loop, direction, mirror, additive, c
     }
   }
   bank[id] = { duration: +duration.toFixed(5), frames, contact, hips, data: deflateSync(bytes, { level: 9 }).toString('base64') };
+  sources[id] = { ...clips[id], sampleRate, sha256: src.sha256 };
 }
 
 writeFileSync('src/art/mixamo-motion.json', JSON.stringify(bank) + '\n');
-writeFileSync('src/art/mixamo-motion-sources.json', JSON.stringify(Object.fromEntries(
-  Object.entries(clips).map(([key, options]) => [key, { ...options, sha256: parsed.get(options.file).sha256 }]),
-), null, 2) + '\n');
+writeFileSync('src/art/mixamo-motion-sources.json', JSON.stringify(sources, null, 2) + '\n');
 console.log(`${Object.keys(bank).length} motions from ${parsed.size} FBX files`);
