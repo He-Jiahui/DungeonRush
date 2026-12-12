@@ -180,6 +180,8 @@ function build(): Map<string, Preset> {
   add(P('hit.crit', 'sfx', { layers: [tone('sine', 2400, 0.3, env(0.001, 0.12), { f1: 2300, fm: { ratio: 4, index: 0.5 } }), noise('highpass', 7000, 0.3, env(0.001, 0.05))] }, 0.06, HIGH));
   add(P('hit.kill', 'sfx', { layers: [tone('sine', 125, 0.75, env(0.002, 0.2), { f1: 40 }), noise('lowpass', 2200, 0.45, env(0.002, 0.15), { f1: 200 }), tone('triangle', 660, 0.16, env(0.002, 0.12), { f1: 330, at: 0.02 })] }, 0.07, NORMAL));
   add(P('hit.absorb', 'sfx', { layers: [tone('sine', 1250, 0.28, env(0.001, 0.16), { fm: { ratio: 1.41, index: 0.8, decay: 0.1 } }), noise('highpass', 4200, 0.25, env(0.001, 0.035))] }, 0.07, NORMAL));
+  add(P('hit.block', 'sfx', { layers: [noise('lowpass', 1150, .6, env(.002, .052)),
+    tone('triangle', 176, .5, env(.002, .12), { f1: 85 }), tone('sine', 960, .18, env(.001, .14))] }, .07, HIGH));
   add(P('coin.drop','sfx',{layers:[tone('sine',1770,.2,env(.001,.12),{f1:1660}),tone('triangle',2650,.09,env(.001,.09),{at:.036})]},.09,NORMAL));
   add(P('weapon.gather', 'sfx', { layers: [noise('bandpass', 620, .48, env(.014, .048), { f1: 2200, q: 1.6 }),
     tone('triangle', 300, .12, env(.008, .04), { f1: 510 })] }, .08, NORMAL));

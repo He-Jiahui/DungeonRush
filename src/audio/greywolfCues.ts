@@ -1,6 +1,8 @@
 /** Dungeon rules select the cue; the source engine owns its voice, spatialization and synthesis. */
 const cues: Record<string, string> = {
   'rel.swing':'swing1', 'rel.thrust':'swing3', 'rel.heavy':'longsword_swing2', 'rel.spin':'longsword_swing3',
+  'weapon.gather':'longsword_swing1', 'miss.air':'swing2', 'hit.block':'block',
+  'hit.physical.medium':'hit_flesh_longsword',
   'rel.slam':'longsword_bass', 'rel.bash':'shield_bash', 'rel.shot':'bow_release', 'rel.roar':'gob_attack',
   'rel.healcast':'heal_start', 'rel.buff':'relic', 'rel.summon':'undead_groan', 'rel.beam':'frost_lance',
   'rel.nova':'frost_nova', 'rel.cast.frost':'frost_release', 'rel.cast.shadow':'silence_release',

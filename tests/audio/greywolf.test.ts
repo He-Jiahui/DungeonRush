@@ -33,3 +33,13 @@ test('flight, body contact, terrain and empty range endings use four different s
   });
   assert.equal(new Set(digests).size, keys.length);
 });
+
+test('windup, miss, block, absorb and the three physical weights have distinct playable sounds', () => {
+  const keys = ['weapon.gather','miss.air','hit.block','hit.absorb','hit.physical.small','hit.physical.medium','hit.physical.large'];
+  const sources = keys.map(sourceCue);
+  assert.equal(new Set(sources).size, keys.length);
+  for (const source of sources) {
+    assert.notEqual(source, 'spark');
+    assert.ok(synthSound(source, 0, 22050)?.ch[0].some(s => Math.abs(s) > .001), source);
+  }
+});

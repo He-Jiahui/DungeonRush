@@ -65,6 +65,30 @@ test('shield phases play distinct donor sounds and partial damage mixes one shie
   assert.deepEqual(keys([...layer,...layer,...hit]),['hit.absorb','hit.frost.small']);
 });
 
+test('a bolt sounds body contact only once HP loss is confirmed, including partial absorption', () => {
+  const hit = {type:'projectileHit',id:7,targetId:MOB,pos:P,castId:12,simTick:18} as const;
+  const damage = {type:'damage',srcId:PLAYER,targetId:MOB,pos:{x:4,z:4},contact:P,amount:8,absorbed:4,
+    school:'physical',feel:'medium',crit:false,killed:false,castId:12,simTick:18} as const;
+  assert.deepEqual(keys(run(hit)), []);
+  assert.deepEqual(keys(run({...hit,targetId:null})), ['proj.terrain']);
+  assert.deepEqual(keys(run({...damage,amount:0})), ['hit.absorb']);
+  const blocked = run({type:'strikeOutcome',outcome:'block',id:PLAYER,targetId:MOB,abilityId:'shot',pos:P});
+  assert.deepEqual(keys(blocked), ['hit.block']);
+  const sounds = run(damage) as PlayAction[];
+  assert.deepEqual(keys(sounds), ['hit.absorb','proj.impact','hit.physical.medium']);
+  assert.deepEqual([sounds[1].pos,sounds[1].simTick,sounds[1].castId], [P,18,12]);
+  assert.ok(sounds[2].pitch < 1);
+  assert.deepEqual(keys(run({...damage,contact:undefined,absorbed:0})), ['hit.physical.medium']);
+});
+
+test('basic overhead release carries air even on a miss and leaves explicit audio alone', () => {
+  const slam = ab({tags:['basic','melee'], vfx:{release:'slam'}});
+  assert.equal(releaseKey({...slam,comboNext:'next'},'medium'),'rel.swing');
+  assert.equal(releaseKey(slam,'medium'),'rel.heavy');
+  assert.equal(releaseKey({...slam,sfx:'slam'},'medium'),'rel.slam');
+  assert.deepEqual(keys(run({type:'strikeOutcome',outcome:'miss',id:PLAYER,abilityId:slam.id,pos:P})), ['miss.air']);
+});
+
 test('every School × FeelTier resolves to an existing preset; unknown school falls back', () => {
   const tiers: FeelTier[] = ['none', 'small', 'medium', 'large'];
   for (const s of SCHOOLS) for (const t of tiers) assert.ok(hasPreset(hitKey(s, t)), s + '/' + t);
@@ -142,6 +166,7 @@ test('every SimEvent type is handled without throwing and only emits existing pr
     { type: 'projectileSpawn', id: 3 },
     { type: 'projectileHit', id: 3, targetId: null, pos: P },
     { type: 'projectileHit', id: 3, targetId: MOB, pos: P },
+    { type: 'damage', srcId: PLAYER, targetId: MOB, amount: 5, absorbed: 0, crit: false, school: 'physical', pos: P, contact: P, feel: 'small', killed: false },
     { type: 'projectileEnd', id: 3, pos: P },
     { type: 'zoneSpawn', id: 5 },
     { type: 'zoneArmed', id: 5 },

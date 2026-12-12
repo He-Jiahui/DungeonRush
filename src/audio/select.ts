@@ -122,6 +122,9 @@ export function releaseKey(def: AbilityDef | undefined, feel: FeelTier): string 
   if (def.sfx === 'boss_slam') return 'rel.slam';
   const heavy = feel === 'large' || def.feel === 'large' || tags.includes('heavy');
   const vfxRelease = def.vfx?.release;
+  // A basic overhead can still miss. Its weight comes from the contact event.
+  if (vfxRelease === 'slam' && tags.includes('basic') && tags.includes('melee'))
+    return def.comboNext ? 'rel.swing' : 'rel.heavy';
   if (vfxRelease === 'slash_arc' && heavy) return 'rel.heavy';
   if (vfxRelease && RELEASE_BY_VFX[vfxRelease]) return RELEASE_BY_VFX[vfxRelease];
   if (def.effects.some((e) => e.type === 'dash') || tags.includes('dodge')) return 'move.dash';
@@ -228,6 +231,9 @@ function appendSounds(ev: SimEvent, ctx: SoundCtx, out: SoundAction[]): void {
       if (ev.amount <= 0) return;
       const allyHush = !fromPlayer && ctx.entity(ev.srcId)?.team === 'party' ? (ctx.hush ? 0.501 : 0.78) : 1;
       const repeating = ev.dot || ev.pulseIndex!==undefined;
+      // A projectile collision precedes dodge, pavise and shield resolution. Only
+      // a settled hit carries the swept contact point and warrants the body sound.
+      if (ev.contact && !repeating) out.push(play('proj.impact', ev.contact, .5));
       const tierGain = ev.primary===false && !repeating ? .68 : ev.feel === 'none' ? 0.7 : 1;
       if (toPlayer) {
         const heavy = ev.feel === 'large' || ev.crit;
@@ -247,6 +253,7 @@ function appendSounds(ev: SimEvent, ctx: SoundCtx, out: SoundAction[]): void {
       out.push(
         play(hitKey(ev.school, ev.feel), pos, (repeating ? 0.45 : fromPlayer ? 1 : 0.75) * tierGain * allyHush, {
           priority,
+          pitch: fromPlayer && !repeating && ev.feel === 'medium' ? .92 : 1,
         }),
       );
       if (ev.crit && !repeating)
@@ -311,7 +318,7 @@ function appendSounds(ev: SimEvent, ctx: SoundCtx, out: SoundAction[]): void {
     case 'strikeOutcome':
       if (ev.id === pid || ev.targetId === pid) {
         const miss = ev.outcome === 'miss';
-        out.push(play(miss ? 'miss.air' : 'hit.absorb', miss || ev.targetId === pid ? null : ev.pos, miss ? .55 : .8));
+        out.push(play(miss ? 'miss.air' : 'hit.block', miss || ev.targetId === pid ? null : ev.pos, miss ? .55 : .8));
       }
       return;
     case 'dodged':
@@ -414,7 +421,7 @@ function appendSounds(ev: SimEvent, ctx: SoundCtx, out: SoundAction[]): void {
       if (ev.pos) out.push(play('proj.whiff', ev.pos, .34));
       return;
     case 'projectileHit':
-      out.push(play(ev.targetId === null ? 'proj.terrain' : 'proj.impact', ev.pos, ev.targetId === null ? .75 : .5));
+      if (ev.targetId === null) out.push(play('proj.terrain', ev.pos, .75));
       return;
     case 'projectileEnd':
       if (ev.reason === 'range') out.push(play('proj.fade', ev.pos, .33, {pitch:.78}));
