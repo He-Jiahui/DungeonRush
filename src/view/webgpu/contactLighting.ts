@@ -1,4 +1,5 @@
-import { Matrix4, type PerspectiveCamera, type Texture } from 'three';
+import { Matrix4, type Object3D, type PerspectiveCamera, type Texture } from 'three';
+import { FieldSources, fieldCode } from './radianceField';
 import type { NativeFrame } from './frame';
 import type { ShaftFrame } from '../lighting-t840u/shaftBudget';
 
@@ -40,9 +41,11 @@ export class ContactHistory {
 // Positive linear distance, top-left texture coordinates. Keep projection offsets for jittered scenes.
 function shader(msaa: boolean, physical:boolean) {
   return `
+struct Lamp { pos:vec4f, flux:vec4f }
 struct Lens {
   ray: vec4f, depth: vec2f, size: vec2f, grid: vec2f, gain: f32, reuse: f32,
   oldRay: vec4f, toOldView: mat4x4f, up: vec4f,
+  camera:mat4x4f, origin:vec4f, lastOrigin:vec4f, lamps:array<Lamp,8>,
 }
 @group(0) @binding(0) var<uniform> lens: Lens;
 @group(0) @binding(1) var surface: ${msaa ? 'texture_depth_multisampled_2d' : 'texture_depth_2d'};
@@ -74,6 +77,7 @@ fn tangentAt(p: vec2i, center: vec3f, step: vec2i) -> vec3f {
 fn pixelAt(cell: vec2i) -> vec2i {
   return vec2i((vec2f(cell)+.5)*lens.size/lens.grid);
 }
+${physical?fieldCode:''}
 
 // Only filter indirect light. Never feed previous beauty, spells or UI into this frame.
 fn reproject(cell: vec2i, p: vec2i, center: vec3f, n: vec3f, current: vec4f) -> vec4f {
@@ -105,7 +109,7 @@ fn reproject(cell: vec2i, p: vec2i, center: vec3f, n: vec3f, current: vec4f) -> 
   }
   // Depth alone cannot detect moving illumination or animation along a plane. Limit carry-over.
   let delta = history / max(.001,total) - current;
-  let limit = vec4f(.006,.006,.006,.065) * lens.gain;
+  let limit = vec4f(.024,.024,.024,.065) * lens.gain;
   return current + clamp(delta,-limit,limit) * (total*lens.reuse);
 }
 struct Sample { @location(0) light: vec4f, @location(1) geometry: vec4f }
@@ -167,8 +171,15 @@ struct Sample { @location(0) light: vec4f, @location(1) geometry: vec4f }
     let f = mix(vec3f(.04),base,e.a);
     let fresnel = f+(1.-f)*grazing;
     let tint = vec3f(.51,.72,1.);
-    let sheen = tint*fresnel*(.12+.68*gloss*gloss)*exposed;
-    bounce = mask*(bounce + (1.-cavity)*(sheen + base*sky*sky*.23));
+    let dir=reflect(-eye,s.xyz);
+    let ray=glossyRay(center,n,dir,s.a);
+    let local=field(center+n*.66);
+    let reflected=field(center+dir*2.+n*.25);
+    let environment=tint*(.035+.27*gloss*gloss)*exposed;
+    let glossy=mix(environment+reflected,ray.rgb,ray.a);
+    let sheen=fresnel*glossy*(.58+gloss*.7);
+    let diffuse=sqrt(min(base,vec3f(1.)))*(local*.49+min(incoming,vec3f(2.))*.083)*(1.-e.a);
+    bounce = mask*(bounce + (1.-cavity)*(sheen + diffuse + base*sky*sky*.14));
   }`:''}
   let filtered = reproject(cell,p,center,n,vec4f(bounce,shadow)*strength);
   return Sample(filtered,vec4f(n,z));
@@ -201,43 +212,58 @@ struct Sample { @location(0) light: vec4f, @location(1) geometry: vec4f }
 
 type Backend = { device: GPUDevice; get(texture: Texture): {texture?: GPUTexture; msaaTexture?: GPUTexture} };
 
-function targets(device: GPUDevice, pipelines: GPURenderPipeline[], color: GPUTexture, depth: GPUTexture,
+function targets(device: GPUDevice, pipelines: GPURenderPipeline[], inject:GPUComputePipeline|undefined, color: GPUTexture, depth: GPUTexture,
   multisample: GPUTexture | undefined, budget: number, surfaces:GPUTexture[]) {
   const [width,height] = contactSize(color.width,color.height,budget);
-  const params = new Float32Array(36);
+  const params = new Float32Array(124);
   const buffer = device.createBuffer({ label:'Contact lens', size:params.byteLength, usage:GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
   const make = (label: string) => device.createTexture({ label, size:{width,height}, format:'rgba16float',
     usage:GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.TEXTURE_BINDING });
   const shared = [{binding:0,resource:{buffer}}, {binding:1,resource:depth.createView()}];
   const colorView = color.createView();
   const [gather,resolve] = pipelines;
-  const frames = [0,1].map(() => {
+  const fields=inject?[0,1].map(()=>device.createTexture({label:'World radiance',size:[32,16,32],dimension:'3d',
+    format:'rgba16float',usage:GPUTextureUsage.TEXTURE_BINDING|GPUTextureUsage.STORAGE_BINDING})):[];
+  const sampler=inject && device.createSampler({minFilter:'linear',magFilter:'linear'});
+  const frames = [0,1].map(index => {
     const light = make('Contact radiance'), geometry = make('View normal and distance');
     const lightView = light.createView(), geometryView = geometry.createView();
+    const field=fields[index]?.createView();
+    const update=inject && sampler && field && device.createBindGroup({layout:inject.getBindGroupLayout(0),entries:[...shared,
+      {binding:2,resource:colorView},{binding:8,resource:surfaces[1].createView()},
+      {binding:11,resource:sampler},{binding:12,resource:fields[1-index].createView()},{binding:13,resource:field}]});
+    // The history bind group is read by the opposite frame, after its injection.
     const history = device.createBindGroup({layout:gather.getBindGroupLayout(0),entries:[...shared,
       {binding:2,resource:colorView},{binding:5,resource:lightView},{binding:6,resource:geometryView},
+      ...(sampler?[{binding:10,resource:fields[1-index].createView()},{binding:11,resource:sampler}]:[]),
       ...surfaces.map((texture,i)=>({binding:7+i,resource:texture.createView()}))]});
     const samples = device.createBindGroup({layout:resolve.getBindGroupLayout(0),entries:[...shared,
       {binding:3,resource:lightView},{binding:4,resource:geometryView}]});
     const colorAttachments: GPURenderPassColorAttachment[] = [lightView,geometryView].map(view=>({
       view,loadOp:'clear',storeOp:'store',clearValue:[0,0,0,0],
     }));
-    return {history,samples,colorAttachments,dispose() { light.destroy(); geometry.destroy(); }};
+    return {history,samples,update,colorAttachments,dispose() { light.destroy(); geometry.destroy(); fields[index]?.destroy(); }};
   });
   const history = new ContactHistory();
+  const sources=new FieldSources();
   let next = 0;
   const output = multisample?.createView() ?? colorView;
   params.set([color.width,color.height,width,height],6);
   return {
     color, depth, multisample, history, surfaces,
-    draw(camera: PerspectiveCamera, gain: number) {
+    draw(camera: PerspectiveCamera, gain: number, scene:Object3D) {
       history.update(camera,gain,params);
       const m=camera.matrixWorldInverse.elements;
       params.set([m[4],m[5],m[6]],32);
-      const {colorAttachments,samples} = frames[next];
+      if(inject)sources.update(params,camera,scene);
+      const {colorAttachments,samples,update} = frames[next];
       const inputs = frames[1-next].history;
       device.queue.writeBuffer(buffer,0,params);
       const encoder = device.createCommandEncoder({label:'Contact lighting'});
+      if(inject && update){
+        const volume=encoder.beginComputePass({label:'World radiance'});
+        volume.setPipeline(inject);volume.setBindGroup(0,update);volume.dispatchWorkgroups(8,4,8);volume.end();
+      }
       const pass = encoder.beginRenderPass({label:'Surface horizons',colorAttachments});
       pass.setPipeline(gather); pass.setBindGroup(0,inputs); pass.draw(3); pass.end();
       // Continue the original MSAA attachment too, otherwise the next spell resolve erases the lighting.
@@ -256,6 +282,7 @@ function targets(device: GPUDevice, pipelines: GPURenderPipeline[], color: GPUTe
 export class ContactLighting {
   private active?: ReturnType<typeof targets>;
   private pipelines?: GPURenderPipeline[];
+  private inject?:GPUComputePipeline;
   readonly ready: Promise<void>;
   private readonly backend: Backend;
 
@@ -272,10 +299,11 @@ export class ContactLighting {
         fragment:{module,entryPoint:'resolve',targets:[{format,blend:{
           color:{srcFactor:'one',dstFactor:'one-minus-src-alpha'},alpha:{srcFactor:'zero',dstFactor:'one'},
         }}]}}),
-    ]).then(pipelines=>{this.pipelines=pipelines;}, error=>{console.warn('Contact lighting unavailable',error);});
+      frame.surfaceTextures ? device.createComputePipelineAsync({label:'World radiance',layout:'auto',compute:{module,entryPoint:'inject'}}) : undefined,
+    ] as const).then(([gather,resolve,inject])=>{this.pipelines=[gather,resolve];this.inject=inject;}, error=>{console.warn('Contact lighting unavailable',error);});
   }
 
-  draw(frame: NativeFrame, camera: PerspectiveCamera) {
+  draw(frame: NativeFrame, camera: PerspectiveCamera, scene:Object3D) {
     const gain = contactGain(frame.shaftFrame);
     if (!gain || !this.pipelines || camera.reversedDepth) return this.active?.history.reset();
     const world = frame.world;
@@ -297,9 +325,9 @@ export class ContactLighting {
     if (this.active?.color!==color || this.active.depth!==depth || this.active.multisample!==msaaTexture ||
         surfaces.some((t,i)=>this.active?.surfaces[i]!==t)) {
       this.dispose();
-      this.active = targets(this.backend.device,this.pipelines,color,depth,msaaTexture,this.budget,surfaces);
+      this.active = targets(this.backend.device,this.pipelines,this.inject,color,depth,msaaTexture,this.budget,surfaces);
     }
-    this.active.draw(camera,gain);
+    this.active.draw(camera,gain,scene);
   }
 
   dispose() { this.active?.dispose(); this.active=undefined; }

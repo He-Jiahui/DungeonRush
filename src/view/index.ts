@@ -115,6 +115,7 @@ class View implements IView {
     }
     return this.hardware;
   }
+  get adaptiveLighting(){return !!this.contacts && !!this.native?.surfaceTextures;}
   setResolutionScale(scale: number) {
     if (scale === this.resolutionScale) return;
     this.resolutionScale = scale;
@@ -636,7 +637,7 @@ class View implements IView {
   }
 
   private drawNativeLayers(frame:NativeFrame,camera:THREE.PerspectiveCamera) {
-    this.contacts?.draw(frame,camera);
+    this.contacts?.draw(frame,camera,this.referenceScene?.gfx.scene??this.scene);
     this.fx?.drawNativeSpells(frame,camera);
   }
 

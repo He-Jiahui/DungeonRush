@@ -1,0 +1,21 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { Group, PerspectiveCamera, PointLight, Scene, SpotLight } from 'three';
+import { FieldSources } from '../../src/view/webgpu/radianceField';
+
+test('the volume scrolls in whole cells and injects offscreen lights in world space',()=>{
+  const root=new Scene(), offset=new Group(), fire=new PointLight(0xff0000,32,6), spell=new SpotLight(0x0000ff,0,4);
+  root.add(offset);offset.position.set(2,0,4);offset.add(fire,spell);fire.position.set(1,2,3);
+  spell.position.set(0,0,0);root.updateMatrixWorld();
+  const camera=new PerspectiveCamera(), field=new FieldSources(), p=new Float32Array(124);
+  field.update(p,camera,root);
+  assert.deepEqual([...p.slice(52,56)],[-16,-8,-23,1]);
+  assert.deepEqual([...p.slice(60,67)],[3,2,7,6,32,0,0]);
+  camera.position.set(1.2,0,.3);camera.updateMatrixWorld();
+  spell.intensity=8;fire.visible=false;
+  field.update(p,camera,root);
+  assert.deepEqual([...p.slice(52,59)],[-15,-8,-23,1,-16,-8,-23]);
+  assert.deepEqual([...p.slice(60,67)],[2,0,4,4,0,0,8]);
+  spell.removeFromParent();field.update(p,camera,root);
+  assert.equal(p[55],0);
+});

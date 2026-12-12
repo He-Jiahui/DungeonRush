@@ -2107,6 +2107,7 @@ export interface LookStatus {
 export interface IView {
   graphicsRecommendation?(): { device: string; quality: Settings['quality']; fps: 30 | 60 | 90 };
   setResolutionScale?(scale: number): void;
+  readonly adaptiveLighting?: boolean;
   prewarmLoadout?(abilityIds: readonly string[], dungeonId?: string): void;
   setGroundPreview?(shape: ResolvedShape | null): void;
   showLoot?(items:readonly Item[]):void;

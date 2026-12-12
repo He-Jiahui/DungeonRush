@@ -1,0 +1,117 @@
+import type { Object3D, PerspectiveCamera, PointLight, SpotLight } from 'three';
+
+type Lamp=PointLight|SpotLight;
+const slots=8;
+
+// Integer metre cells follow the camera in whole steps. Retain the previous
+// origin separately: screen-space reprojection alone cannot move a volume.
+export class FieldSources {
+  private root?:Object3D;
+  private readonly lamps:Lamp[]=[];
+
+  update(values:Float32Array,camera:PerspectiveCamera,root:Object3D){
+    if(this.root!==root){
+      this.root=root;
+      this.lamps.length=0;
+      root.traverse(o=>{
+        if((o as PointLight).isPointLight || (o as SpotLight).isSpotLight)this.lamps.push(o as Lamp);
+      });
+    }
+    const m=camera.matrixWorld.elements;
+    values.set(m,36);
+    values.copyWithin(56,52,56);
+    values.set([Math.floor(m[12]-m[8]*7)-16,Math.floor(m[13])-8,Math.floor(m[14]-m[10]*7)-16],52);
+    let count=0;
+    for(const l of this.lamps){
+      if(!l.visible || !(l.intensity>.001) || !l.parent)continue;
+      const p=l.matrixWorld.elements, c=l.color, power=Math.min(90,l.intensity);
+      const offset=60+count*8;
+      values.set([p[12],p[13],p[14],Math.min(14,l.distance||10),c.r*power,c.g*power,c.b*power,0],offset);
+      if(++count===slots)break;
+    }
+    values[55]=count;
+  }
+}
+
+export const fieldCode=`
+@group(0) @binding(10) var probes: texture_3d<f32>;
+@group(0) @binding(11) var linearSampler: sampler;
+@group(0) @binding(12) var previous: texture_3d<f32>;
+@group(0) @binding(13) var nextField: texture_storage_3d<rgba16float,write>;
+const extent = vec3f(32.,16.,32.);
+fn project(v:vec3f)->vec2f {
+  return ((v.xy/max(.01,-v.z)-lens.ray.zw)/lens.ray.xy)*vec2f(.5,-.5)+.5;
+}
+fn inside(uv:vec2f)->bool {return all(uv>vec2f(0.)) && all(uv<vec2f(1.));}
+
+// Reproject directly lit surfaces into a scrolling grid. Diffuse exchange is
+// bounded and uses the other volume, never a neighbour being written this frame.
+@compute @workgroup_size(4,4,4)
+fn inject(@builtin(global_invocation_id) id:vec3u){
+  let world = lens.origin.xyz+vec3f(id)+.5;
+  let delta = world-lens.camera[3].xyz;
+  let v = (vec4f(delta,0.)*lens.camera).xyz;
+  let uv = project(v);
+  let old = world-lens.lastOrigin.xyz;
+  var retained=vec4f(0.);
+  var spread=vec3f(0.);
+  if(lens.reuse>0. && all(old>vec3f(0.)) && all(old<extent)){
+    retained=textureLoad(previous,vec3i(old),0);
+    for(var j=0;j<3;j++){
+      var d=vec3f(0.);d[j]=1.;
+      spread+=textureSampleLevel(previous,linearSampler,(old+d)/extent,0.).rgb;
+      spread+=textureSampleLevel(previous,linearSampler,(old-d)/extent,0.).rgb;
+    }
+  }
+  var light=vec3f(0.);
+  for(var i=0;i<i32(lens.origin.w);i++){
+    let source=lens.lamps[i];
+    let dist=distance(source.pos.xyz,world);
+    let cutoff=1.-smoothstep(source.pos.w*.4,source.pos.w+2.,dist);
+    light+=source.flux.rgb*(.24*cutoff/(2.+dist*dist));
+  }
+  var valid=0.;
+  var surfaceLight=vec3f(0.);
+  if(v.z < -.2 && inside(uv)){
+    let p=vec2i(uv*lens.size);
+    let gap=abs(position(p).z-v.z);
+    valid=1.-smoothstep(.32,1.05,gap);
+    surfaceLight=clamp(textureLoad(scene,p,0).rgb*.43+textureLoad(radiance,p,0).rgb,vec3f(0.),vec3f(3.));
+  }
+  // Retain off-camera hits briefly. Newly exposed cells start from live lights.
+  let captured=mix(retained.rgb*.94,surfaceLight,valid);
+  let bounced=spread*(.31/6.)*(1.-.62*valid);
+  let estimate=light+bounced+max(captured-light-bounced,vec3f(0.));
+  let result=mix(estimate,retained.rgb,.69*retained.a);
+  textureStore(nextField,vec3i(id),vec4f(min(result,vec3f(4.)),1.));
+}
+
+fn field(at:vec3f)->vec3f {
+  let cell=(lens.camera*vec4f(at,1.)).xyz-lens.origin.xyz;
+  let border=min(cell,extent-cell);
+  let fade=smoothstep(0.,2.,min(border.x,min(border.y,border.z)));
+  return textureSampleLevel(probes,linearSampler,cell/extent,0.).rgb*fade;
+}
+fn glossyRay(center:vec3f,normal:vec3f,dir:vec3f,rough:f32)->vec4f {
+  if(rough>.84 || center.z < -22.) {return vec4f(0.);}
+  let start=center+normal*.065;
+  var front=false;
+  for(var i=1;i<=12;i++){
+    let t=f32(i)*(.06+.046*f32(i));
+    let test=start+dir*t;
+    let uv=project(test);
+    if(test.z>-.1 || !inside(uv)) {break;}
+    let q=vec2i(uv*lens.size);
+    let depthError=position(q).z-test.z;
+    let thickness=.085+.075*t;
+    if(front && depthError>=0. && depthError<thickness){
+      let edge=min(uv,1.-uv);
+      let w=smoothstep(0.,.09,min(edge.x,edge.y))*(1.-depthError/thickness)*(1.-smoothstep(.46,.84,rough));
+      let radius=vec2i(i32(1.+rough*rough*t*4.),0);
+      let hit=textureLoad(scene,q,0).rgb*.5+(textureLoad(scene,q-radius,0).rgb+textureLoad(scene,q+radius,0).rgb)*.25;
+      return vec4f(clamp(hit,vec3f(0.),vec3f(2.)),w);
+    }
+    front=depthError<0.;
+  }
+  return vec4f(0.);
+}`;

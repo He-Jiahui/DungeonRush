@@ -75,7 +75,7 @@ export class FrameBudget {
     this.minimumInterval = Infinity;
   }
 
-  due(now: number, ceiling: number, adaptive: boolean, idle=false) {
+  due(now: number, ceiling: number, adaptive: boolean, idle=false, adaptiveLighting=false) {
     const dt = this.last ? now - this.last : 0;
     this.last = now;
     if(idle)this.observeDisplay(dt);
@@ -93,17 +93,21 @@ export class FrameBudget {
       if (this.elapsed >= 2000) {
         const mean = this.elapsed / this.callbacks;
         const budget = 1000 / this.fps;
-        if (mean > budget * 1.18) {
+        // Catch repeated dropped presentations before a 60 Hz desktop falls
+        // to 51 Hz. Minor misses must never force the 30 Hz fallback.
+        const sensitive=adaptiveLighting && this.fps===60;
+        const recovery=sensitive?1.02:1.08;
+        if (mean > budget * 1.18 || (sensitive && this.scale>.8 && mean > budget*1.045)) {
           this.headroom = 0;
           if (this.scale > .7) this.scale = Math.max(.7, +(this.scale - .1).toFixed(1));
           else this.fps = this.fps > 60 ? 60 : 30;
-        } else if (mean < budget * 1.08 && ++this.headroom >= 4) {
+        } else if (mean < budget * recovery && ++this.headroom >= 4) {
           // A stable 60 Hz display cannot present a 90 Hz target.
           const next = this.fps === 30 ? 60 : 90;
           if (next <= ceiling && mean < 1100 / next && this.minimumInterval < 1050 / next) this.fps = next;
           else if (this.scale < 1) this.scale = Math.min(1, +(this.scale + .1).toFixed(1));
           this.headroom = 0;
-        } else if (mean >= budget * 1.08) this.headroom = 0;
+        } else if (mean >= budget * recovery) this.headroom = 0;
         this.elapsed = this.callbacks = 0;
         this.minimumInterval = Infinity;
       }

@@ -37,7 +37,7 @@ try {
     while(performance.now()-start<seconds*1000){
       await new Promise(requestAnimationFrame);
       const now=performance.now();
-      if(!b.due(now,60,adaptive))continue;
+      if(!b.due(now,60,adaptive,false,v.adaptiveLighting))continue;
       v.setResolutionScale(b.scale);
       h.frames(1,Math.min(.12,(now-last)/1000));
       cpu.push(performance.now()-now);
