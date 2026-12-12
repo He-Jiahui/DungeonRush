@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { DirectionalLight, InstancedMesh, Mesh, NoBlending, PerspectiveCamera, Scene, ShaderMaterial, type WebGLRenderer } from 'three';
+import { DirectionalLight, InstancedMesh, Mesh, MeshBasicMaterial, NoBlending, PerspectiveCamera, Scene, ShaderMaterial, type WebGLRenderer } from 'three';
 import { linkNativeBatch, NativeShaderCache, PostShaderCache, warmShaderPasses } from '../../src/view/shaderWarmup';
 import { GreyWolfScene } from '../../src/view/scenes/greywolf';
 
@@ -114,6 +114,8 @@ test('native entry collects Grey Wolf surface variants and restores culling befo
   surface.userData.gw = {uniforms: {gwT0: {}, gwT1: {}}};
   const wall = new Mesh(undefined, [new ShaderMaterial(), surface]), plain = new Mesh(), hidden = new Mesh();
   const wagon = new Mesh();
+  const cast = new Mesh(undefined, new MeshBasicMaterial({transparent:true}));
+  cast.visible = false;
   wagon.userData.prewarmOnEntry = true;
   hidden.material = wall.material;
   hidden.visible = false;
@@ -122,6 +124,7 @@ test('native entry collects Grey Wolf surface variants and restores culling befo
   const linking = new Promise<void>(resolve => { finish = resolve; });
   let activeTarget = 'canvas';
   const frame = {
+    material: (source: unknown) => source,
     renderer: {
       getRenderTarget: () => activeTarget,
       setRenderTarget: (target:string) => { activeTarget=target; },
@@ -130,12 +133,16 @@ test('native entry collects Grey Wolf surface variants and restores culling befo
         assert.equal(wall.frustumCulled, false);
         assert.equal(wagon.frustumCulled, false);
         assert.ok(plain.frustumCulled && hidden.frustumCulled);
+        const proxy = scene.getObjectByProperty('material', cast.material);
+        assert.ok(proxy?.visible && !proxy.frustumCulled);
+        assert.notEqual(proxy, cast);
         return linking;
       },
     },
     submit: (_scene:Scene, draw:()=>Promise<void>) => draw(),
   };
-  const ready = NativeFrame.prototype.prepare.call(frame, scene, camera, [], 'world');
+  const ready = NativeFrame.prototype.prepare.call(frame, scene, camera, [cast], 'world');
+  assert.ok(!cast.visible && !cast.parent);
   assert.ok(wall.frustumCulled && wagon.frustumCulled);
   assert.equal(activeTarget, 'canvas');
   assert.equal(scene.children.length, 4);
