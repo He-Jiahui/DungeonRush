@@ -253,7 +253,12 @@ class View implements IView {
     const postEffects=post==='on'||(post!=='off'&&this.q.composer);
     const edgeAA=this.settings?.edgeAA??'auto';
     this.standaloneScene?.setGraphics?.({quality:this.appliedQuality,shadows:enabled,postEffects,edgeAA});
-    if(this.native) Object.assign(this.native.graphics,{shadows:enabled,postEffects,edgeAA});
+    if(this.native){
+      Object.assign(this.native.graphics,{shadows:enabled,postEffects,edgeAA});
+      // Explicit post effects opts medium/high into the shadow march. Auto retains its device budget.
+      Object.assign(this.native.shaftFrame,{quality:this.appliedQuality,postEffects:post==='on' && postEffects,
+        reduceFlash:!!this.settings?.reduceFlash});
+    }
     this.referenceScene?.gfx.setPostEffects(postEffects,edgeAA!=='off');
     this.referenceScene?.gfx.setShadows(enabled);
     renderer.shadowMap.enabled=enabled;
@@ -322,6 +327,10 @@ class View implements IView {
       this.referenceScene = new GreyWolfScene(this.scene, native?.renderer ?? this.renderer!, L, this.appliedQuality,
         this.postShaders, this.fx?.shaderSamples() ?? [],native,
         native ? camera=>this.fx?.drawNativeSpells(native,camera) : undefined,this.settings?.textureDetail);
+      if(native && (L.dungeonId==='dg.crags' || L.dungeonId==='dg.reliquary')){
+        const sun=this.referenceScene.gfx.scene.getObjectByName('sun') as THREE.DirectionalLight | undefined;
+        if(sun?.isDirectionalLight)native.shaftSun=sun;
+      }
       this.referenceScene.setReducedFlash(!!this.settings?.reduceFlash);
       this.applyRenderOptions();
       this.referenceScene.gfx.resize(this.resolutionScale);
@@ -577,6 +586,7 @@ class View implements IView {
     this.fx.end();
     const gov = this.fx.clarity,
       att = gov.attention;
+    if(this.native){this.native.shaftFrame.attention=att.state;this.native.shaftFrame.warningActive=gov.hazards.length>0;}
     this.add.limitCoverage(rig.camera, gov);
     if (this.dungeon) {
       this.dungeon.attention = att;

@@ -104,6 +104,8 @@ const library = [...modules].filter(([id]) => needed.has(id)).map(([id, source])
     source = replaceOnce(source, 'light.shadow.intensity = Math.max(2, depth);', 'light.shadow.intensity = pcss ? Math.max(2, depth) : 1;');
   }
   if (id === entries.createGfx) {
+    source = replaceOnce(source, '  function onContextLost(e) {', '  // A browser resize event is not a numeric render scale.\n  function onWindowResize() { gfx.resize(); }\n  function onContextLost(e) {');
+    for (const method of ['addEventListener','removeEventListener']) source=replaceOnce(source,`window.${method}('resize', gfx.resize);`,`window.${method}('resize', onWindowResize);`);
     source = replaceOnce(source, 'const fit = createShadowFit(sun);', 'const fit = createShadowFit(sun, softShadows);');
     source = replaceOnce(source, 'const Q = Object.assign({}, QUALITY[opts.quality] || QUALITY.high);', `// Size fixed dungeon fire pools before compiling the lighting shaders.
   const fireLights = Math.min(3, Math.max(0, Math.trunc(opts.native?.fireLightCount ?? 3)));

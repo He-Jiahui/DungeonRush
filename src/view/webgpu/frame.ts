@@ -13,7 +13,9 @@ import { particleGeometry } from './particle-geometry';
 import { pointSpriteMesh } from './point-sprites';
 import { SpellInstanceDraws } from './spell-instance-draws';
 import { SpellGrade } from './spell-grade';
-import { sceneOutput } from './scene-output';
+import { dungeonOutput } from './dungeon-output';
+import type { DirectionalLight } from 'three';
+import type { ShaftFrame } from '../lighting-t840u/shaftBudget';
 
 function depthPacker(depthTexture:DepthTexture){
   const packMaterial=new NodeMaterial();
@@ -48,7 +50,9 @@ export class NativeFrame {
   hasVisibleSpells?: () => boolean;
   private readonly spellInstanceDraws = new SpellInstanceDraws();
   private pipeline?: PostProcessing;
-  private output?: ReturnType<typeof sceneOutput>;
+  private output?: ReturnType<typeof dungeonOutput>;
+  shaftSun?: DirectionalLight;
+  readonly shaftFrame:ShaftFrame={quality:'low',postEffects:false,reduceFlash:false,attention:'calm',warningActive:false};
   private readonly worldTarget = new RenderTarget(1,1,{type:HalfFloatType,depthTexture:new DepthTexture(1,1),samples:0});
   private sceneTarget?:RenderTarget;
   get world(){return this.sceneTarget ?? this.worldTarget;}
@@ -127,7 +131,7 @@ export class NativeFrame {
     const color = texture(this.world.texture);
     this.glow = bloom(color,strength,.4,1);
     this.pipeline = new RenderPipeline(this.renderer,color.add(this.glow));
-    this.output=sceneOutput(this.pipeline,color,this.graphics);
+    this.output=dungeonOutput(this.pipeline,color,texture(this.world.depthTexture!),this.glow,this.graphics);
   }
   setBloom(strength: number) {
     if (this.glow) this.glow.strength.value = strength;
@@ -350,7 +354,7 @@ export class NativeFrame {
       effects();
       this.drawCues(camera);
     } finally { this.cueScene.children.length=0; r.setRenderTarget(previous); }
-    this.output?.update();
+    this.output?.update(this.shaftSun,camera,this.shaftFrame);
     this.pipeline.render();
   }
   drawHeight(scene:Scene,camera:Camera,target:RenderTarget) {
@@ -427,6 +431,7 @@ export class NativeFrame {
     this.sceneMaterials=new WeakMap();
     this.output?.dispose();
     this.output=undefined;
+    this.shaftSun=undefined;
     this.pipeline?.dispose();
     this.glow?.dispose();
     this.pipeline = this.glow = undefined;

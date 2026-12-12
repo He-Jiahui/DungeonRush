@@ -35606,6 +35606,8 @@ function createGfx(opts) {
     };
   }
 
+  // A browser resize event is not a numeric render scale.
+  function onWindowResize() { gfx.resize(); }
   function onContextLost(e) {
     e.preventDefault();
     contextLost = true;
@@ -35914,7 +35916,7 @@ function createGfx(opts) {
       setFirePool(0);
       gfx.setCaveRigList(null);gfx.setCaveRender(null);
       noBake.dispose();
-      window.removeEventListener('resize', gfx.resize);
+      window.removeEventListener('resize', onWindowResize);
       post.dispose(); sky.dispose(); rain.dispose(); flames.dispose();
       if (foeGlows) { foeGlows.dispose(); foeGlows = null; }
       if (envRT) envRT.dispose();
@@ -35934,7 +35936,7 @@ function createGfx(opts) {
   gfx.resize();
   applyEnvironment('outpost');
   fit.update(sunDir, camera, Math.min(Q.shadow, caps.maxTextureSize), Q.shadowSpan);
-  window.addEventListener('resize', gfx.resize);
+  window.addEventListener('resize', onWindowResize);
   return gfx;
 }
 
