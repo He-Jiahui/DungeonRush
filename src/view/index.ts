@@ -37,6 +37,7 @@ import type { NativeFrame } from './webgpu/frame';
 import { ContactLighting } from './webgpu/contactLighting';
 import { Film } from './webgpu/film';
 import { loadStoneGrain } from './webgpu/stoneGrain';
+import { SpellPlumes } from './webgpu/spellPlumes';
 import { openRenderCanvas, type CanvasUse } from './renderCanvas';
 import { isMobileDevice, readAndroidModel, recommendGraphics } from './frameBudget';
 import { finiteOr } from './util';
@@ -56,6 +57,7 @@ class View implements IView {
   private standaloneScene: StandaloneScene | null = null;
   private contacts?: ContactLighting;
   private film?: Film;
+  private plumes?: SpellPlumes;
   private renderer: THREE.WebGLRenderer | null = null;
   private releaseRaster?:()=>void;
   private canvas: HTMLCanvasElement | null = null;
@@ -284,11 +286,14 @@ class View implements IView {
       }
       if(this.native.surfaceTextures && this.activeLayout){
         this.film??=new Film(this.native,this.activeLayout.dungeonId);
+        this.film.motion=!this.settings?.reduceMotion;
         this.native.jitter=(frame,camera)=>this.film?.jitter(frame,camera);
       }else{
         this.film?.dispose();this.film=undefined;this.native.jitter=undefined;
       }
       this.native.internalScale=this.film?this.resolutionScale:1;
+      if(this.film && !this.settings?.reduceMotion)this.plumes??=new SpellPlumes(this.native);
+      else {this.plumes?.dispose();this.plumes=undefined;}
       this.native.setGrain(this.film && this.settings?.textureDetail!=='compact' ? loadStoneGrain : undefined);
       this.referenceScene?.gfx.resize(this.film?1:this.resolutionScale);
     }
@@ -452,7 +457,7 @@ class View implements IView {
     let sceneReady;
     do {
       sceneReady = ready();
-      await Promise.all([sceneReady, actorsReady, this.loadoutReady, this.contacts?.ready, this.film?.ready]);
+      await Promise.all([sceneReady, actorsReady, this.loadoutReady, this.contacts?.ready, this.film?.ready, this.plumes?.ready]);
       if (!current()) return;
     } while (sceneReady !== ready());
     // Shadows, height baking and native compositors select additional programs during a draw.
@@ -496,6 +501,7 @@ class View implements IView {
     this.contacts?.dispose();
     this.contacts = undefined;
     this.film?.dispose();this.film=undefined;
+    this.plumes?.dispose();this.plumes=undefined;
     if(this.native){this.native.jitter=undefined;this.native.internalScale=1;}
     clearTimeout(this.entryTimer);
     if (this.canvas) delete this.canvas.dataset.detail;
@@ -562,6 +568,16 @@ class View implements IView {
       if(ev.type==='wipe')this.lens.clear();
       try {
         this.fx.handle(ev);
+        if(this.plumes && ev.type==='abilityRelease' && ev.feel!=='none' &&
+          (this.settings?.fxDensity!=='focus' || ev.id===this.session.playerId) && this.session.world.getEntity(ev.id)?.team==='party'){
+          const actor=this.actors?.get(ev.id),look=this.looks.ability(ev.abilityId);
+          if(actor && look.timeline.stages.release!=='silent'){
+            const origin=actor.castPoint(_v);
+            this.plumes.pool.push(this.session.world.time,origin,ev.yaw,look.color,
+              ev.feel==='large'?1.35:ev.feel==='medium'?1:.75,look.heal?1.6:.3);
+          }
+        }
+        if(ev.type==='wipe')this.plumes?.pool.clear();
       } catch (err) {
         console.error('[view] event', ev.type, err);
       }
@@ -798,9 +814,12 @@ class View implements IView {
   }
 
   private drawNativeLayers(frame:NativeFrame,camera:THREE.PerspectiveCamera) {
-    this.contacts?.draw(frame,camera,this.referenceScene?.gfx.scene??this.scene);
+    const scene=this.referenceScene?.gfx.scene??this.scene;
+    const launches=this.plumes?.advance(frame,this.session?.world.time??0,this.scene.position);
+    this.contacts?.draw(frame,camera,scene,launches);
     const action=this.session?.player.action;
     this.film?.draw(frame,camera,action?.phase==='windup' && action.duration>.6 ? Math.sin(Math.PI*Math.min(1,action.t/action.duration)):0);
+    this.plumes?.draw(frame,camera,scene);
     this.fx?.drawNativeSpells(frame,camera);
   }
 

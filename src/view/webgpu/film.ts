@@ -77,7 +77,7 @@ fn tap(uv:vec2f)->vec3f{return textureSampleLevel(image,bilinear,uv,0.).rgb;}
       axis=mat2x2f(.5,.8660254,-.8660254,.5)*axis;
     }
     color=mix(color,ring/weight,.65*coc);
-  } else if(speed>3. && speed<32. && z>4. && settings.lens.z>.8){
+  } else if(speed>3. && speed<32. && z>4. && settings.lens.z>.8 && settings.time.w>0.){
     color=mix(color,clamp((tap(uv+v*.09)+tap(uv-v*.09))*.5,lo,hi),.32);
   }
   // Store unexposed scene light; never integrate the emulsion or sharpening.
@@ -158,6 +158,7 @@ function resources(d:GPUDevice, pipelines:Awaited<ReturnType<typeof compile>>,co
 }
 
 export class Film {
+  motion=true;
   private readonly access:Access;
   private readonly history=new ContactHistory();
   private readonly lens=new Float32Array(32);
@@ -174,7 +175,7 @@ export class Film {
   }
   jitter(frame:NativeFrame,camera:PerspectiveCamera){
     this.data.copyWithin(22,20,22);this.data.fill(0,20,22);
-    if(!this.pipelines || frame.graphics.edgeAA!=='auto' || !contactGain(frame.shaftFrame))return;
+    if(!this.motion || !this.pipelines || frame.graphics.edgeAA!=='auto' || !contactGain(frame.shaftFrame))return;
     const i=this.index++%4, m=camera.projectionMatrix.elements;
     // Only undersampled worlds need projection jitter. At native resolution
     // even a small shift of alpha-tested vegetation is visible in a slow pan.
@@ -198,8 +199,8 @@ export class Film {
     this.history.update(camera,gain,this.lens);
     const now=performance.now();
     this.data.set([this.lens[4],this.lens[5],color.width,color.height]);
-    this.data.set([frame.graphics.edgeAA==='auto'?this.lens[11]:0,cast*gain,gain,.23+.48*(1-frame.internalScale),
-      1-Math.exp(-Math.min(now-this.last,80)*.0017),this.index%16,Number(frame.graphics.edgeAA==='auto')],12);
+    this.data.set([frame.graphics.edgeAA==='auto'?this.lens[11]:0,this.motion?cast*gain:0,gain,.23+.48*(1-frame.internalScale),
+      1-Math.exp(-Math.min(now-this.last,80)*.0017),this.index%16,Number(frame.graphics.edgeAA==='auto'),Number(this.motion)],12);
     this.last=now;
     this.active.draw(this.data);
   }

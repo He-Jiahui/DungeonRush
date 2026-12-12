@@ -32,27 +32,42 @@ try {
     await h.sceneryReady();await v.entryReady();
     h.frames(12);await v.native.waitForSubmittedWork();
     b.reset(60);
-    const intervals=[],cpu=[],modes={};let warnings=0;
+    const intervals=[],cpu=[],modes={},passes={};let warnings=0,warningOverlaps=0;
+    // Count real encoded passes, not just emitted simulation events. This
+    // instrumentation lives only in the isolated benchmark browser context.
+    const watched=new Set(['Release dynamics','Release ribbons','World radiance','Trimmed luminance']);
+    for(const name of ['beginComputePass','beginRenderPass']){
+      const encode=GPUCommandEncoder.prototype[name];
+      GPUCommandEncoder.prototype[name]=function(descriptor){
+        const label=descriptor?.label;
+        if(watched.has(label))passes[label]=(passes[label]??0)+1;
+        return encode.call(this,descriptor);
+      };
+    }
     const start=performance.now();let last=start;
     while(performance.now()-start<seconds*1000){
       await new Promise(requestAnimationFrame);
       const now=performance.now();
       if(!b.due(now,60,adaptive,false,v.adaptiveLighting))continue;
       v.setResolutionScale(b.scale);
+      const prior=passes['Release ribbons'];
       h.frames(1,Math.min(.12,(now-last)/1000));
       cpu.push(performance.now()-now);
       intervals.push(now-last);last=now;
       const image=v.native.surfaceTextures?v.native.world:h.canvas;
       const mode=`${image.width}x${image.height}@${b.fps}`;
       modes[mode]=(modes[mode]??0)+1;
-      if(v.native.shaftFrame.warningActive)warnings++;
+      if(v.native.shaftFrame.warningActive){
+        warnings++;
+        if(passes['Release ribbons']!==prior)warningOverlaps++;
+      }
     }
     await v.native.waitForSubmittedWork();
     const elapsed=(performance.now()-start)/1000;
     const stats=data=>{data.sort((a,b)=>a-b);return [.5,.95,.99].map(p=>+data[Math.floor(data.length*p)].toFixed(2));};
     return {dungeonId,adaptive,elapsed,frames:cpu.length,fps:cpu.length/elapsed,modes,canvas:[h.canvas.width,h.canvas.height],warnings,
-      intervalMs:stats(intervals),cpuMs:stats(cpu),events:h.eventCounts};
+      intervalMs:stats(intervals),cpuMs:stats(cpu),passes,warningOverlaps,events:h.eventCounts};
   },[dungeonId,+seconds,policy==='adaptive']);
   console.log(JSON.stringify({...result,errors:errors.slice(0,4)}));
-  if(errors.length)process.exitCode=1;
+  if(errors.length||result.warningOverlaps||result.passes['Release dynamics']!==result.passes['Release ribbons'])process.exitCode=1;
 } finally {await browser?.close();server.closeAllConnections();server.close();}

@@ -11,7 +11,7 @@ export class FieldSources {
   private sun?:DirectionalLight;
   private readonly direction=new Vector3();
 
-  update(values:Float32Array,camera:PerspectiveCamera,root:Object3D){
+  update(values:Float32Array,camera:PerspectiveCamera,root:Object3D,launches?:Float32Array){
     if(this.root!==root){
       this.root=root;
       this.sun=root.getObjectByName('sun') as DirectionalLight|undefined;
@@ -25,6 +25,13 @@ export class FieldSources {
     values.copyWithin(56,52,56);
     values.set([Math.floor(m[12]-m[8]*7)-16,Math.floor(m[13])-8,Math.floor(m[14]-m[10]*7)-16],52);
     let count=0;
+    // Reserve at most two lamp slots for short-lived radiance at cast sockets.
+    if(launches)for(let i=56;i<launches.length && count<2;i+=12){
+      if(!launches[i+7] || launches[i+3]>=.35)continue;
+      const power=(1-launches[i+3]/.35)*launches[i+10]*launches[52]*5;
+      values.set([launches[i],launches[i+1],launches[i+2],2.1,
+        launches[i+4]*power,launches[i+5]*power,launches[i+6]*power,0],60+8*count++);
+    }
     for(const l of this.lamps){
       if(!l.visible || !(l.intensity>.001) || !l.parent)continue;
       const p=l.matrixWorld.elements, c=l.color, power=Math.min(90,l.intensity);

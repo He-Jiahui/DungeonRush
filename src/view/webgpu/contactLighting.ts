@@ -256,11 +256,11 @@ function targets(device: GPUDevice, pipelines: GPURenderPipeline[], inject:GPUCo
   params.set([color.width,color.height,width,height],6);
   return {
     color, depth, multisample, history, surfaces,sunDepth,
-    draw(camera: PerspectiveCamera, gain: number, scene:Object3D) {
+    draw(camera: PerspectiveCamera, gain: number, scene:Object3D, launches?:Float32Array) {
       history.update(camera,gain,params);
       const m=camera.matrixWorldInverse.elements;
       params.set([m[4],m[5],m[6]],32);
-      if(inject)sources.update(params,camera,scene);
+      if(inject)sources.update(params,camera,scene,launches);
       if(!sunDepth)params[147]=0;
       const {colorAttachments,samples,update} = frames[next];
       const inputs = frames[1-next].history;
@@ -309,7 +309,7 @@ export class ContactLighting {
     ] as const).then(([gather,resolve,inject])=>{this.pipelines=[gather,resolve];this.inject=inject;}, error=>{console.warn('Contact lighting unavailable',error);});
   }
 
-  draw(frame: NativeFrame, camera: PerspectiveCamera, scene:Object3D) {
+  draw(frame: NativeFrame, camera: PerspectiveCamera, scene:Object3D, launches?:Float32Array) {
     const gain = contactGain(frame.shaftFrame);
     if (!gain || !this.pipelines || camera.reversedDepth) return this.active?.history.reset();
     const world = frame.world;
@@ -336,7 +336,7 @@ export class ContactLighting {
       this.dispose();
       this.active = targets(this.backend.device,this.pipelines,this.inject,color,depth,msaaTexture,this.budget,surfaces,sunDepth);
     }
-    this.active.draw(camera,gain,scene);
+    this.active.draw(camera,gain,scene,launches);
   }
 
   dispose() { this.active?.dispose(); this.active=undefined; }

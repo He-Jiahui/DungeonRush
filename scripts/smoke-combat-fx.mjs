@@ -63,7 +63,8 @@ try {
       return start.apply(this, args);
     };
   },voices);
-  await page.goto(url);
+  // The assertions below identify GLSL programs via WebGL2RenderingContext.
+  await page.goto(`${url}?backend=webgl2`);
   await page.waitForFunction(() => !!window.__omGame);
   assert.deepEqual(await page.evaluate(() => performance.getEntriesByType('resource').filter(r => r.name.endsWith('.ogg')).map(r => r.name)), []);
   await page.keyboard.press('Shift'); // gesture unlocks sound in the hub
