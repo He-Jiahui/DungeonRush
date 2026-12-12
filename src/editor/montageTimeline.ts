@@ -1,4 +1,4 @@
-import {nativeClasses,sectionEnd,type NativeClass,type Notify,type Segment} from '../montage/model';
+import {nativeClasses,removedWindow,sectionEnd,type NativeClass,type Notify,type Segment} from '../montage/model';
 import {chooseAsset,command,dropRef,type AssetRef} from '../timeline/contentBrowser';
 import {menu,askValues} from '../objects/workbench';
 import {laneColors} from '../timeline/trackDialog';
@@ -146,7 +146,7 @@ export function montageTimeline(root:HTMLElement,h:Studio){
   }
   const events=m.notifies.filter(n=>n.on);
   for(const t of m.tracks){
-    const cues=m.notifies.filter(n=>n.track===t.id&&!n.on);
+    const cues=m.notifies.filter(n=>n.track===t.id&&!n.on&&!removedWindow(n));
     const kind=t.id==='fx'||t.color===laneColors.fx||cues.some(n=>n.fx)?'fx':t.color===laneColors.timing?'timing':'battle';
     const rail=row(t.id,t.name,t.id==='$control'?'control':kind,t.color??laneColors[kind],()=>kind==='fx'?pick('fx',t.id):chooseCue(h,t.id,h.frame,kind==='timing'));
     rail.parentElement!.classList.toggle('muted',!!t.muted);drop(rail,t.id,false);
@@ -165,7 +165,7 @@ export function montageTimeline(root:HTMLElement,h:Studio){
     const b=block(timing,s.tag&&s.id===s.tag?s.tag+'-span':'section:'+s.id,label,s.start,length);
     if(s.tag)b.oncontextmenu=e=>context(e,[['编辑',()=>b.click()],['删除阶段',()=>{b.click();document.getElementById('del')!.click();}]]);
   });
-  for(const n of m.notifies)if(['CancelWindow','InputBuffer','HitWindow','Commit'].includes(n.class)){
+  for(const n of m.notifies)if(!removedWindow(n)&&['CancelWindow','InputBuffer','HitWindow','Commit'].includes(n.class)){
     const b=block(timing,'derived:'+n.key,n.class,n.at,n.duration);b.onclick=()=>h.select(n.key);
     if(n.class==='Commit')timing.style.setProperty('--commit',pct(n.at));
   }

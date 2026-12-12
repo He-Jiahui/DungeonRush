@@ -3,11 +3,11 @@ import {assetReference} from '../timeline/assetReference';
 import {battles} from '../objects/battleAssets';
 import {getAbility,hasAbility} from '../core/registry';
 import {bakeLook} from '../view/vfx/skillTimeline';
-import {successor,type Notify} from '../montage/model';
+import {defaultWindow,removedWindow,successor,type Notify} from '../montage/model';
 import {fieldTable} from './fieldTable';
 import {conditions} from './triggerEditor';
 import {classCatalog} from '../montage/logic/classes';
-import {addSection,type Studio,id} from './montageCommands';
+import {addSection,remove,restoreWindow,type Studio,id} from './montageCommands';
 import {frame,item} from './montageEdits';
 
 export function montageDetails(panel:HTMLElement,h:Studio){
@@ -15,6 +15,13 @@ export function montageDetails(panel:HTMLElement,h:Studio){
   const n=item(m,key),original=p&&item(p,key);
   const groups=[...panel.querySelectorAll('details[open] summary')].map(s=>s.textContent);
   panel.replaceChildren();
+  const labels={buffer:'输入缓冲窗口',link:'连段取消窗口',dodge:'闪避取消窗口'};
+  for(const marker of m.notifies){
+    const kind=defaultWindow(marker);
+    if(!kind)continue;
+    if(removedWindow(marker))panel.append(command('恢复'+labels[kind],()=>restoreWindow(h,marker.key)));
+    else if(marker.key===key)panel.append(command('删除'+labels[kind],()=>remove({...h,multi:new Set()})));
+  }
   const append=(group:HTMLDetailsElement)=>{if(groups.includes(group.firstChild?.textContent??''))group.open=true;panel.append(group);};
   const choices=(kind:string):[string,string][]=>h.entries().filter(r=>r.kind===kind).map(r=>[r.id,r.name]);
   if(n){

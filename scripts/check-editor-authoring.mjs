@@ -51,6 +51,18 @@ try {
     assert.equal(await p.locator('#editorToolbar nav').getByRole('button',{name:title,exact:true}).count(),1,title);
   }
   await p.locator('#contentTree [data-ref="skill/tank.slam"]').dblclick();
+  for(const [key,title] of [['$InputBuffer','输入缓冲窗口'],['$CancelWindow','连段取消窗口'],['$CancelWindow_','闪避取消窗口']]){
+    const marker=p.locator('.block[data-key="'+key+'"]');
+    await marker.click();
+    await p.getByRole('button',{name:'删除'+title,exact:true}).click();
+    assert.equal(await marker.count(),0);
+    await p.getByRole('button',{name:'恢复'+title,exact:true}).click();
+    assert.equal(await marker.count(),1);
+    await p.locator('#undo').click();
+    assert.equal(await marker.count(),0);
+    await p.locator('#undo').click();
+    assert.equal(await marker.count(),1);
+  }
   await p.keyboard.press('Control+d');
   assert.ok(await p.locator('body.raw-fields').count());
   await p.keyboard.press('Control+d');
@@ -130,14 +142,6 @@ try {
   await p.keyboard.press('Delete');
   assert.equal(await recovery.count(), 0);
   await p.locator('#undo').click();
-  for(const key of ['$InputBuffer','$CancelWindow','$CancelWindow_']){
-    const marker=p.locator('.block[data-key="'+key+'"]');
-    await marker.click();
-    await p.locator('#del').click();
-    assert.equal(await marker.count(),0);
-    await p.locator('#undo').click();
-    assert.equal(await marker.count(),1);
-  }
   await filter.selectOption('motion');
   await search.fill('idle');
   const motion = p.locator('.drawer-grid [data-asset="motion/idle"]');

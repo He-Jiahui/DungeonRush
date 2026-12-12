@@ -97,12 +97,13 @@ export function upgradeAxis(a: SkillAxis, base?: AbilityDef): SkillMontage {
       { key: unique('$recover'), asset: motion.clip, at: start, duration: channel + a.recovery, from: motion.contact, to: 1 },
     ] });
     for (const by of ['link', 'dodge'] as const) {
-      if (motion.disabledWindows?.includes(by)) continue;
       const at = Math.min(length, end + motion[by] / 60);
-      state('CancelWindow', length - at, { by, frames: motion[by] }, at);
+      state('CancelWindow', length - at, { by, frames: motion[by],
+        ...(motion.disabledWindows?.includes(by) ? {disabled: true} : {}) }, at);
     }
     const duration = Math.min(length, motion.buffer / 60);
-    if (!motion.disabledWindows?.includes('buffer')) state('InputBuffer', duration, { frames: motion.buffer }, length - duration);
+    state('InputBuffer', duration, { frames: motion.buffer,
+      ...(motion.disabledWindows?.includes('buffer') ? {disabled: true} : {}) }, length - duration);
   }
   for (const w of a.windows ?? []) m.notifies.push({ key: w.key, track: track(lane('timing', w.track), '时序'),
     class: w.action === 'buffer' ? 'InputBuffer' : 'CancelWindow', at: w.at, duration: w.duration,

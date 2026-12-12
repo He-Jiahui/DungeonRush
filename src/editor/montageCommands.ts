@@ -1,4 +1,4 @@
-import {nativeClasses,type SkillMontage,type Notify,type NativeClass} from '../montage/model';
+import {defaultWindow,nativeClasses,type SkillMontage,type Notify,type NativeClass} from '../montage/model';
 import {hitWindow} from '../montage/showcases';
 import type {VolumePrimitive} from '../core/hitVolume';
 import {battles} from '../objects/battleAssets';
@@ -131,8 +131,21 @@ export function remove(h:Studio){
   const keys=new Set([...h.multi,h.selected]);
   h.edit(m=>{
     if(h.selected.startsWith('section:'))removeSection(m,h.selected.slice(8));
-    m.notifies=m.notifies.filter(n=>!keys.has(n.key));
+    m.notifies=m.notifies.filter(n=>{
+      if(!keys.has(n.key))return true;
+      if(!defaultWindow(n))return false;
+      // Keep the marker and its edited frame range for restore, including after save.
+      n.params!.disabled=true;
+      return true;
+    });
     for(const n of m.notifies)if(n.on?.source&&keys.has(n.on.source))delete n.on.source;
     for(const s of m.slots)s.segments=s.segments.filter(n=>!keys.has(n.key));
   },'timing');
+}
+
+export function restoreWindow(h:Studio,key:string){
+  h.edit(m=>{
+    const n=m.notifies.find(n=>n.key===key);
+    if(n&&defaultWindow(n))delete n.params!.disabled;
+  },key);
 }

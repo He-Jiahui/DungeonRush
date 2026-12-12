@@ -2,7 +2,7 @@ import type { AbilityDef, EffectDef } from '../core/types';
 import type { WeaponAction } from '../core/weaponAction';
 import { battles } from '../objects/battleAssets';
 import type { BattleKey, TimingWindow } from '../timeline/axis';
-import { ordered, owner, sectionSpan, successor, type Notify, type SkillMontage } from './model';
+import { defaultWindow, ordered, owner, removedWindow, sectionSpan, successor, type Notify, type SkillMontage } from './model';
 import { comboId, effectKeys, weaponSlot } from './upgrade';
 
 export function payload(m: SkillMontage, n: Notify) {
@@ -85,11 +85,10 @@ export function summarizeMontage(base: AbilityDef, m: SkillMontage): AbilityDef 
   if (tell?.n.telegraph !== undefined) def.telegraph = tell.n.telegraph;
   const segment = m.slots.find(s => !s.muted && s.id === weaponSlot)?.segments[0];
   if (segment) {
-    const frames = (by: string) => Number(route.find(({ n }) => n.params?.frames !== undefined &&
-      (by === 'buffer' ? n.class === 'InputBuffer' : n.params.by === by))?.n.params?.frames ?? 0);
+    const frames = (by: string) => Number(route.find(({n}) => defaultWindow(n) === by)?.n.params?.frames ??
+      m.notifies.find(n => removedWindow(n) && defaultWindow(n) === by)?.params?.frames ?? 0);
     const disabledWindows = (['link', 'dodge', 'buffer'] as const).filter(by =>
-      !route.some(({n}) => n.params?.frames !== undefined &&
-        (by === 'buffer' ? n.class === 'InputBuffer' : n.class === 'CancelWindow' && n.params.by === by)));
+      !route.some(({n}) => defaultWindow(n) === by));
     def.motion = { ...(disabledWindows.length ? {disabledWindows} : {}), clip: segment.asset as WeaponAction['clip'], contact: segment.to, windup: castTime * 60,
       recover: recovery * 60, link: frames('link'), dodge: frames('dodge'), buffer: frames('buffer') };
   }

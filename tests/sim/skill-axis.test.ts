@@ -4,6 +4,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { axes, applyAxis, liveClips, type SkillAxis } from '../../src/timeline/axis';
 import { arena, member, dummy, run, resetContent, ability, ofType } from '../sim/helpers';
+import { defaultWindow, ordered } from '../../src/montage/model';
+import { axisProjection, asMontage } from '../../src/montage/projection';
+import { validateSkill } from '../../src/timeline/validate';
 
 test('all registered and room skills load round-trippable editable axes', async () => {
   const { installContent } = await import('../../src/content');
@@ -55,6 +58,24 @@ test('muted lanes drop their combat keys and clips; lane references are validate
   assert.throws(() => validateAxis(axis), /所在轨道不存在或类型不符/);
   axis.events.at(-1)!.track = 'missing';
   assert.throws(() => validateAxis(axis), /所在轨道不存在或类型不符/);
+});
+
+test('removed weapon windows retain their timing after saving a montage and can be restored separately', () => {
+  resetContent();
+  const axis=structuredClone(axes.get('tank.slam')!);
+  axis.motion!.disabledWindows=['dodge','buffer'];
+  const m=structuredClone(asMontage(axis));
+  const saved=JSON.parse(JSON.stringify(m)) as typeof m;
+  validateSkill(saved);
+  assert.deepEqual(ordered(saved).map(defaultWindow).filter(Boolean), ['link']);
+  const projected=axisProjection(saved);
+  assert.deepEqual(projected.motion!.disabledWindows, ['dodge','buffer']);
+  assert.equal(projected.motion!.dodge,axis.motion!.dodge);
+  assert.equal(projected.motion!.buffer,axis.motion!.buffer);
+  const dodge=saved.notifies.find(n=>defaultWindow(n)==='dodge')!;
+  delete dodge.params!.disabled;
+  assert.ok(ordered(saved).includes(dodge));
+  assert.deepEqual(axisProjection(saved).motion!.disabledWindows,['buffer']);
 });
 
 test('deleting default cancel markers blocks recovery cuts and buffering until restored or explicitly overridden', () => {

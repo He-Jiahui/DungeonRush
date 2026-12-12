@@ -93,8 +93,17 @@ export function owner(m: SkillMontage, n: Notify) {
   const after = m.sections.findIndex(s => s.start > n.at);
   return (after < 0 ? m.sections.length : after) - 1;
 }
+/** Only weapon defaults carry a frame count. Authored timing windows stay independent. */
+export function defaultWindow(n: Notify) {
+  if (typeof n.params?.frames !== 'number') return;
+  if (n.class === 'InputBuffer') return 'buffer';
+  if (n.class === 'CancelWindow' && (n.params.by === 'link' || n.params.by === 'dodge')) return n.params.by;
+}
+export function removedWindow(n: Notify) {
+  return !!defaultWindow(n) && n.params?.disabled === true;
+}
 export function ordered(m: SkillMontage) {
   const lanes = new Map(m.tracks.map((t, i) => [t.id, t.muted ? -1 : i]));
-  return m.notifies.filter(n => (lanes.get(n.track) ?? -1) >= 0)
+  return m.notifies.filter(n => !removedWindow(n) && (lanes.get(n.track) ?? -1) >= 0)
     .sort((a, b) => a.at - b.at || lanes.get(a.track)! - lanes.get(b.track)!);
 }
