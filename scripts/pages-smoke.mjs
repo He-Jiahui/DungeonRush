@@ -26,7 +26,9 @@ const hdUrls = [hdIndexPath, ...Object.entries(hd.packs).flatMap(([id, files]) =
       if(asset.path.endsWith('.mjs'))urls.push(`${path}?prepare`);
       return urls;
     }
-    if(path==='hd/steppe/drove-camp.mesh.gz' || path==='hd/tallowgate/lantern.mesh.gz')return [path,`${path}?v=${asset.sha256}`];
+    // The material and mesh readers fetch these catalogued gzip files directly.
+    if((id==='greywolf-materials' && asset.path.endsWith('.gz')) || path==='hd/steppe/drove-camp.mesh.gz' || path==='hd/tallowgate/lantern.mesh.gz')
+      return [path,`${path}?v=${asset.sha256}`];
     return [`${path}?v=${asset.sha256}`];
   }))];
 execFileSync(process.execPath, ['scripts/build.mjs', '--pages'], { stdio: 'inherit' });
