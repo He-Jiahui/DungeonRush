@@ -10,22 +10,28 @@ import { parse, stringify, wireLayout, Writer } from '../src/net/replicate';
 import { listDungeons } from '../src/run';
 import { newProfile } from '../src/meta/profile';
 import { summaryFromProfile } from '../src/meta/summary';
-import { getAbility } from '../src/core/registry';
-import type { Entity, IGameSession, ReplicatedEntity, RunOptions, SimEvent } from '../src/core/types';
+import { getAbility, getClass, getEnemy } from '../src/core/registry';
+import { authored, makeFx, objectKey, type GameObject } from '../src/objects/catalog';
+import { dependencyPack } from '../src/objects/check';
+import { installObject, unitFrom } from '../src/objects/install';
+import { validateProject } from '../src/objects/projectValidation';
+import nativeAxes from '../src/data/skill-axes';
+import type { ClassKey, EffectDef, Entity, IGameSession, ReplicatedEntity, RunOptions, SimEvent } from '../src/core/types';
 
 const profile=newProfile();
 const server=new WebSocketServer({host:'127.0.0.1',port:0});
 await once(server,'listening');
 const addr=server.address();
 assert.ok(addr && typeof addr==='object');
-const sockets=[];
-for(let i=0;i<2;i++){
+const url=`ws://127.0.0.1:${addr.port}`;
+async function connect(){
   const accepted=once(server,'connection');
-  const client=new WebSocket(`ws://127.0.0.1:${addr.port}`);
+  const client=new WebSocket(url);
   await once(client,'open');
   const [sender]=await accepted;
-  sockets.push({client,sender:sender as WebSocket});
+  return {client,sender:sender as WebSocket};
 }
+const sockets=[await connect(),await connect()];
 
 function stage(session:IGameSession){
   const w=session.world,healer=session.player;
@@ -101,6 +107,93 @@ function runSolo(options:RunOptions,ticks:number){
   assert.deepEqual(settlements.filter(e=>e.type==='damage' && e.castId===pulse.castId).map(e=>e.targetId),[session.playerId]);
   return {members:1,pulseTick:pulse.simTick,settlements};
 }
+async function checkSummoner(){
+  const hero=unitFrom(getClass('tank')), pet=unitFrom(getEnemy('mob.ember.crusher'));
+  hero.id='test.lan.summoner';pet.id='test.lan.spirit';
+  const fx=makeFx('test.lan.poison','native:slash');
+  const base='tank.slam',axis=structuredClone(nativeAxes.find(row=>row.id===base)!);
+  axis.id='test.lan.summon';
+  axis.targeting='ground';
+  axis.clips[0].asset=fx.id;
+  const summon=(lifetime:number|null):EffectDef=>({type:'summon',enemyId:pet.id,count:1,team:'caster',lifetime});
+  const scatter:EffectDef={
+    type:'scatter',count:5,radius:4,perWave:1,interval:.1,spacing:.5,delay:.05,afterCast:true,
+    shape:{kind:'circle',radius:.8},visual:'fire_pool',
+    onHit:[{type:'damage',shape:{kind:'target'},amount:{base:2},school:'fire'}],
+    residue:{type:'zone',at:'aim',shape:{kind:'circle',radius:1},duration:4,visual:'poison',
+      onTick:[{type:'damage',shape:{kind:'target'},amount:{base:1},school:'nature'}]},
+  };
+  axis.events=[scatter,summon(.6),summon(null)].map((effect,i)=>({
+    key:'custom-'+i,phase:'windup',at:0,effect,track:'battle',
+  }));
+  const skill:GameObject={kind:'skill',version:1,id:axis.id,axis,base,name:'召唤毒灵'};
+  hero.abilities.push(skill.id);
+  hero.loadout!.heavy=skill.id;
+  const source=[hero,pet,skill,fx];
+  for(const o of source)authored.set(objectKey(o),o);
+  const json=JSON.stringify(dependencyPack(hero));
+  for(const o of source)authored.delete(objectKey(o));
+  const pack=JSON.parse(json);
+  assert.deepEqual(pack.objects.map(objectKey).sort(),source.map(objectKey).sort());
+  validateProject({...pack,axes:nativeAxes});
+  for(const o of pack.objects)authored.set(objectKey(o),o);
+  for(const kind of ['fx','skill','unit'])for(const o of pack.objects)if(o.kind===kind)installObject(o);
+  const classKey=hero.id as ClassKey,custom=newProfile();
+  const options:RunOptions={role:'tank',classKey,depth:1,seed:242,partyMode:'party',dungeonId:'dg.emberfall'};
+  const host=new RunHost(options,[{seat:'tank',classKey,summary:summaryFromProfile(custom,classKey)}],false,custom.companions);
+  const w=host.session.world,p=host.entity('tank');
+  assert.equal(p.classKey,classKey);
+  assert.equal(p.loadout.heavy,skill.id);
+  for(const e of w.hostiles())w.despawn(e.id);
+  for(const e of w.party())e.brain=null;
+  w.teleport(p,w.layout.rooms.find(r=>r.kind==='boss')!.center,0);
+  const writer=new Writer(false),ids=[p.id,host.entity('healer').id];
+  const peers=ids.map(id=>new NetSession(options,id,wireLayout(w.layout)));
+  const read=(world:NetSession['world']|typeof w)=>({
+    spirits:world.entities.filter(e=>e.team==='party'&&e.kind==='enemy').map(e=>[e.id,e.team] as const),
+    zones:world.zones.filter(z=>z.abilityId===skill.id).map(z=>[z.id,z.def.visual,z.shape.pos]),
+  });
+  assert.ok(w.tryUseAbility(p,skill.id,{point:{...p.pos}}));
+  const frames=[],casts:string[]=[];
+  let batch:SimEvent[]=[];
+  for(let tick=0;tick<=270;tick++){
+    if(tick===91){
+      const spirit=w.getEntity(frames[2].spirits[0][0])!;
+      const dummy=w.spawnEnemy(pet.base,w.nearestWalkable({x:spirit.pos.x+1.8,z:spirit.pos.z},.85));
+      dummy.brain=null;
+      w.onEvent(e=>{
+        if(e.type==='abilityStart'&&e.id===spirit.id)casts.push(e.abilityId);
+      });
+    }
+    if(tick)batch.push(...host.step());
+    if(tick%3)continue;
+    // Drop the second transport and its entire replica while both summons still exist.
+    const reconnect=tick===21;
+    if(reconnect){
+      sockets[1].client.terminate();sockets[1].sender.terminate();
+      sockets[1]=await connect();
+      peers[1]=new NetSession(options,ids[1],wireLayout(w.layout));
+    }
+    const message=stringify(writer.snap(host.session,batch,reconnect));
+    const expected=read(w);
+    await Promise.all(sockets.map(async({client,sender},i)=>{
+      const received=once(client,'message');sender.send(message);
+      const [data]=await received;
+      peers[i].apply(parse(data.toString()));
+      assert.deepEqual(peers[i].drain(),parse(stringify(batch)));
+      assert.equal(peers[i].world.getEntity(p.id)?.classKey,classKey);
+      assert.deepEqual(read(peers[i].world),parse(stringify(expected)));
+    }));
+    batch=[];
+    if(tick===0||reconnect||tick===90)frames.push({tick,...expected});
+  }
+  assert.equal(frames[0].zones.length,5);
+  assert.deepEqual(frames.map(f=>f.spirits.length),[2,2,1]);
+  assert.equal(frames[2].zones.filter(z=>z[1]==='poison').length,5);
+  assert.ok(casts.some(id=>pet.abilities.includes(id)),'the surviving summon must cast one of its own skills');
+  console.log('Custom class, dependent skill, FX and unit round-tripped. Two WebSocket peers matched warnings, pools and summon expiry across reconnect.');
+  return {objects:pack.objects.map(objectKey),frames,casts};
+}
 const rows=[];
 try{
   const maps=['dg.emberfall','dg.reliquary','dg.moonwake','dg.steppe','dg.tallowgate','dg.crags'];
@@ -156,6 +249,7 @@ try{
   const report=process.env.DR_REPORT||'.cache/quality';
   mkdirSync(report,{recursive:true});
   writeFileSync(join(report,'timeline-lan.json'),JSON.stringify(rows,null,2));
+  writeFileSync(join(report,'summoner-lan.json'),JSON.stringify(await checkSummoner(),null,2));
 }finally{
   for(const {client,sender} of sockets){client.terminate();sender.terminate();}
   server.close();
