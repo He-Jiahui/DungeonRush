@@ -68,7 +68,9 @@ export function summarizeMontage(base: AbilityDef, m: SkillMontage): AbilityDef 
   const def: AbilityDef = { ...base, ...defaults, ...(display ? { display } : {}),
     targeting: targeting ?? base.targeting, range: range ?? base.range, id: m.id, castTime, recovery, channel, effects,
     channelEffects: pulse?.n.payload?.length || base.channelEffects ? (pulse ? payload(m, pulse.n).map(p => p.effect) : []) : undefined,
-    timedEffects: timed.length ? timed : undefined, timingWindows: windows.length ? windows : undefined,
+    timedEffects: timed.length ? timed : undefined,
+    timingWindows: m.notifies.some(n => (n.class === 'InputBuffer' || n.class === 'CancelWindow') &&
+      n.params?.frames === undefined) ? windows : undefined,
     flows: combo && !other?.length ? undefined : other, vfx: m.look, motion: undefined };
   const power = m.curves?.find(c => c.id === 'power');
   if (power) def.powerEnvelope = power.keys;
