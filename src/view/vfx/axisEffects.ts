@@ -1,13 +1,17 @@
 import type {ClarityGovernor} from '../clarity';
 import {PropagationLayer} from './propagationLayer';
 import {EffectMasks} from './materialMasks';
+import {CastSurfaces,isCastSurface} from './castSurfaces';
+import {FlightWake,projectileFlightY} from './flightWake';
+import {playerSignature} from '../signatureLayer';
+import {hashStr} from '../util';
 import { AuthoredParticles, authoredSourceClip, emitterPoints, expandFx, impactClip, placeLeaf, type Leaf } from '../../objects/render';
 import { fxObject } from '../../objects/catalog';
 import {envelopeGain} from '../../objects/render';
 import * as THREE from 'three';
 import { axes, clipTrigger, liveClips, windupClipRate, type AxisClip } from '../../timeline/axis';
 import { parts, spells } from '../../timeline/assets';
-import { arcPool, beamPool, pillarPool, ringPool, shellPool, type MeshPool } from '../fxpools';
+import { beamPool, pillarPool, shellPool, type MeshPool } from '../fxpools';
 import type { FxDeps } from '../fx';
 import type { SimEvent, WorldView, Vec2 } from '../../core/types';
 import type { ReferenceCasts } from './referenceCasts';
@@ -29,6 +33,10 @@ interface Cue {
   rate: number;
   launched: boolean;
   color: number;
+  seed: number;
+  signatureShot?:boolean;
+  wake?:FlightWake;
+  speed?:number;
 }
 export class AxisEffects {
   private readonly masks=new EffectMasks();
@@ -37,8 +45,12 @@ export class AxisEffects {
   readonly emitterSample=emitterPoints(1,this.masks.get('glint'));
   private readonly pigmentSample=emitterPoints(1,this.masks.get('splinter'));
   private propagation:PropagationLayer;
+  readonly surfaces:CastSurfaces;
+  private readonly pose=new THREE.Object3D();
+  private readonly tint=new THREE.Color();
+  readonly paintedFlights=new Set<number>();
   private cues: Cue[] = [];
-  private pools?: Record<keyof typeof parts, MeshPool>;
+  private pools?: Record<'beam'|'burst'|'pillar', MeshPool>;
   private restored?: WorldView['restoredCasts'];
   private readonly pos = new THREE.Vector3();
   constructor(
@@ -47,7 +59,9 @@ export class AxisEffects {
     private floor: (x: number, z: number) => number,
     private clarity?:ClarityGovernor,
   ) {
-    this.propagation=new PropagationLayer(d.parent,floor,d.camera?.camera);
+    const camera=d.camera?.camera??source.viewCamera;
+    this.propagation=new PropagationLayer(d.parent,floor,camera);
+    this.surfaces=new CastSurfaces(d.parent,floor,camera);
     // Native pipelines include blend state. Warm the pigment and light draws at entry.
     this.pigmentSample.material.blending=THREE.NormalBlending;
     this.emitterSample.add(this.pigmentSample);
@@ -137,6 +151,10 @@ export class AxisEffects {
           clip,
           launched: false,
           color: axis?.visual.color ?? this.d.looks.ability(id).color,
+          seed:hashStr(id+':'+clip.key)+(e.castId??actor),
+          signatureShot:shot?.team==='party' && !!playerSignature(id),
+          wake:shot && clip.anchor==='projectile' && clip.asset==='charge'?new FlightWake():undefined,
+          speed:shot?.def.speed,
         });
       }
     }
@@ -147,7 +165,10 @@ export class AxisEffects {
     const target = q.target === undefined ? undefined : this.d.actors.get(q.target);
     const shot = q.shot === undefined ? undefined : w.projectiles.find((p) => p.id === q.shot);
     const point = anchor === 'projectile' && shot ? shot.pos : anchor === 'caster' && body ? body : q.point;
-    out.set(point.x, this.floor(point.x, point.z) + (anchor === 'projectile' ? 1 : 0.06), point.z);
+    const y=anchor==='projectile' && shot
+      ?projectileFlightY(shot,this.floor,point.x,point.z,q.point.x,q.point.z,!!q.signatureShot)
+      :this.floor(point.x,point.z)+(anchor==='projectile'?1:.06);
+    out.set(point.x,y,point.z);
     if (body && (anchor === 'handL' || anchor === 'handR')) body.socket(anchor, out);
     else if (body && anchor === 'weapon') body.castPoint(out);
     else if (anchor === 'target' && target) out.set(target.x, target.chestY(), target.z);
@@ -159,6 +180,7 @@ export class AxisEffects {
   }
   update(dt: number, w: WorldView, player: number) {
     this.propagation.update(dt);
+    this.paintedFlights.clear();
     if (w.restoredCasts && this.restored !== w.restoredCasts) {
       this.filterCues(() => false);
       this.source.clearAuthoredLayers();
@@ -167,6 +189,7 @@ export class AxisEffects {
     }
     for (const pool of Object.values(this.pools ?? {})) pool.begin();
     const settings=this.d.settings(),quota=settings.fxDensity==='essential'?8:settings.quality==='low'?14:30;
+    this.surfaces.begin(dt,settings);
     // Keep school hues recognizable. Pigment borrows a little sky and ground colour;
     // luminous cores keep the caster's palette. The object editor uses a neutral stage.
     const theme=w.layout?.theme;
@@ -239,56 +262,47 @@ export class AxisEffects {
               },
             },
           );
-        } else if (clip.asset in parts) this.draw(q, yaw,attenuation*envelopeGain(q.leaf,q.age));
+        } else if (clip.asset in parts) this.draw(q, yaw,attenuation*envelopeGain(q.leaf,q.age),warning);
       }
       q.age += dt * q.rate;
     }
     this.filterCues((q) => q.age < q.clip.duration);
+    this.surfaces.end();
     for (const pool of Object.values(this.pools ?? {})) pool.end();
   }
-  private draw(q: Cue, yaw: number,gain:number) {
-    const { parent, time } = this.d;
-    this.pools ??= {
-      slash: arcPool(parent, 12, time),
-      beam: beamPool(parent, 12, time),
-      ring: ringPool(parent, 12, time),
-      charge: shellPool(parent, 8, time),
-      burst: shellPool(parent, 12, time),
-      pillar: pillarPool(parent, 8, time),
-    };
-    const mesh = this.pools[q.clip.asset as keyof typeof parts].next();
-    if (!mesh) return;
-    const u = mesh.material.uniforms,
-      k = q.clip.scale,
-      t = Math.min(1, (q.age * q.clip.speed + q.clip.trim) / q.clip.duration);
-    mesh.position.copy(this.pos);
-    mesh.rotation.set(0, yaw, 0);
-    mesh.scale.setScalar(k);
-    u.uColor.value.setHex(q.color).multiply(q.tint).multiplyScalar(q.gain*gain);
-    if (u.uAlpha) u.uAlpha.value = (1 - t * 0.8) * (this.d.settings().reduceFlash ? 0.4 : 0.9);
-    switch (q.clip.asset) {
-      case 'slash':
-        u.uHead.value = t;
-        u.uFade.value = 1 - t * 0.6;
-        u.uHalf.value = 1.25;
-        break;
-      case 'beam':
-        mesh.scale.set(0.1 * k, 0.1 * k, 3 * k);
-        break;
-      case 'ring':
-        mesh.scale.setScalar(k * (0.5 + t));
-        break;
-      case 'burst':
-        mesh.scale.setScalar(k * (0.15 + t));
-        break;
-      case 'charge':
-        mesh.scale.setScalar(k * (0.18 + 0.22 * t));
-        break;
-      case 'pillar':
-        mesh.scale.set(0.4 * k, 2 * k, 0.4 * k);
-        break;
+  private draw(q:Cue,yaw:number,gain:number,warning:number) {
+    const clip=q.clip,kind=clip.asset,k=clip.scale;
+    const t=THREE.MathUtils.clamp((q.age*clip.speed+clip.trim)/clip.duration,0,1);
+    const settings=this.d.settings();
+    if(isCastSurface(kind)){
+      const look=this.d.looks.ability(q.id),pose=this.pose;
+      pose.position.copy(this.pos);pose.rotation.set(0,yaw,0);pose.scale.setScalar(k);
+      placeLeaf(q.leaf,q.age,pose);pose.updateMatrix();
+      q.wake?.record(pose.position,this.d.time.value,q.speed??0,Math.min(3.2,Math.abs(pose.scale.x)*4.8));
+      const simple=settings.quality==='low'||settings.fxDensity==='essential';
+      const admitted=this.surfaces.draw(kind,pose,{
+        phase:t,school:look.school??'arcane',color:this.tint.setHex(q.color).multiply(q.tint),
+        gain:q.gain*gain*(settings.reduceFlash ? .58 : 1),seed:q.seed,
+        grounded:clip.anchor==='ground'||clip.anchor==='caster',
+        faceHit:clip.anchor==='target'&&clip.trigger==='hit'&&!look.heal,
+        reverse:look.clip==='swing_l',reducedMotion:!!settings.reduceMotion,simple,
+        spill:!simple&&!settings.reduceFlash&&warning===2,wake:q.wake,
+      });
+      if(admitted && q.wake && q.shot!==undefined)this.paintedFlights.add(q.shot);
+      return;
     }
-    placeLeaf(q.leaf, q.age, mesh);
+    const {parent,time}=this.d;
+    this.pools??={beam:beamPool(parent,12,time),burst:shellPool(parent,12,time),pillar:pillarPool(parent,8,time)};
+    const mesh=this.pools[kind as keyof NonNullable<typeof this.pools>].next();
+    if(!mesh)return;
+    const u=mesh.material.uniforms;
+    mesh.position.copy(this.pos);mesh.rotation.set(0,yaw,0);
+    u.uColor.value.setHex(q.color).multiply(q.tint).multiplyScalar(q.gain*gain);
+    u.uAlpha.value=(1-t*.8)*(settings.reduceFlash?.4:.9);
+    if(kind==='beam')mesh.scale.set(.1*k,.1*k,3*k);
+    else if(kind==='burst')mesh.scale.setScalar(k*(.15+t));
+    else mesh.scale.set(.4*k,2*k,.4*k);
+    placeLeaf(q.leaf,q.age,mesh);
   }
   private filterCues(keep: (q: Cue) => boolean) {
     this.cues = this.cues.filter((q) => {
@@ -299,6 +313,7 @@ export class AxisEffects {
   }
   reset() {
     this.propagation.reset();
+    this.paintedFlights.clear();this.surfaces.clear();
     this.filterCues(() => false);
     this.restored = undefined;
     for (const pool of Object.values(this.pools ?? {})) {
@@ -313,7 +328,7 @@ export class AxisEffects {
     this.masks.dispose();
     this.emitterSample.geometry.dispose();
     this.emitterSample.material.dispose();
-    this.propagation.dispose();
+    this.propagation.dispose();this.surfaces.dispose();
     for (const pool of Object.values(this.pools ?? {})) pool.dispose();
   }
 }

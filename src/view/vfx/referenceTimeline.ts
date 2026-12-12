@@ -7,7 +7,10 @@ import {DecalType, DecalSystem} from './upstream/linear-extended/effects/GroundD
 import {frame} from './upstream/linear-extended/core/FrameUniforms.js';
 import type {School,WorldView} from '../../core/types';
 import type {GroundFn} from '../ground';
+import {projectileFlightY} from './flightWake';
+import {playerSignature} from '../signatureLayer';
 import {ResidueFootprints} from './groundResidue';
+import type {CastSurfaces} from './castSurfaces';
 import type {AbilityLook} from '../looks';
 import type {ActorManager} from '../actors';
 
@@ -18,7 +21,7 @@ const surfaces:Record<School,number>={physical:DecalType.CRACK,fire:DecalType.SC
 type Burst=ReturnType<BurstSystem['spawn']>;
 type Phase='windup'|'release'|'travel'|'pulse'|'contact'|'residue'|'recovery'|'interrupt'|'armed';
 
-/** The upstream systems own their geometry, shader programs, motion curves and pools. */
+/** Drives the source bursts and residue and emits directed contact strokes at settled hits. */
 export class ReferenceTimeline {
   readonly recallBlades:RecallBlades;
   readonly frozen:FrozenCrystals;
@@ -34,11 +37,11 @@ export class ReferenceTimeline {
   // wherever there is no additional soft intersection; sampling an unbound texture discards the shell.
   private readonly farDepth=new THREE.DataTexture(new Uint8Array([255,255,255,255]),1,1);
   private readonly charges=new Map<number,{caster:number;handle:Burst;height:number}>();
-  private readonly flights=new Map<number,{handle:Burst;height:number}>();
+  private readonly flights=new Map<number,{handle:Burst;fromX:number;fromZ:number}>();
   private readonly returns=new Map<Burst,{caster:number;x:number;y:number;z:number}>();
   private readonly hammers:{mesh:THREE.Mesh;from:THREE.Vector3;caster:number;start:number;duration:number;end:THREE.Vector3}[]=[];
   private readonly spareHammers:THREE.Mesh[]=[];
-  constructor(private parent:THREE.Object3D,private ground:GroundFn) {
+  constructor(private parent:THREE.Object3D,private ground:GroundFn,private surfaces:CastSurfaces) {
     this.recallBlades=new RecallBlades(parent);
     this.frozen=new FrozenCrystals(parent);
     this.farDepth.needsUpdate=true;
@@ -104,14 +107,14 @@ export class ReferenceTimeline {
   }
   travel(id:number,x:number,y:number,z:number,look:AbilityLook,gain:number){
     const handle=this.burst('travel',x,y,z,modes[look.school],look.color,.16,.31,.42,gain);
-    this.flights.set(id,{handle,height:y-this.ground(x,z)});
+    this.flights.set(id,{handle,fromX:x,fromZ:z});
   }
   recovery(x:number,y:number,z:number,look:AbilityLook,gain:number){
     this.burst('recovery',x,y,z,BurstMode.AIR,look.color,.50,.075,.18,gain*.80);
   }
-  contact(x:number,y:number,z:number,school:School,color:number,look:AbilityLook|undefined,gain:number){
+  contact(x:number,y:number,z:number,school:School,color:number,look:AbilityLook|undefined,gain:number,yaw:number,seed:number){
     const size=look?.timeline.size??1.75,stone=look?.timeline.form==='crush'&&school==='physical';
-    this.burst('contact',x,stone?this.ground(x,z)+.21:y,z,modes[school],color,.17,size*.43,stone?.39:.27,gain,stone?.46:1);
+    this.surfaces.hit(x,stone?this.ground(x,z)+.13:y,z,yaw,school,color,size*.46,gain,stone,Math.min(.14,(stone?.39:.27)*.4),seed);
     this.surface('residue',x,z,surfaces[school],stone?0xf2ad67:color,size*.56,stone?.92:.63,gain*.82);
   }
   reposition(from:{x:number;z:number},to:{x:number;z:number},height:number,thrown:boolean,gain:number){
@@ -174,7 +177,7 @@ export class ReferenceTimeline {
     this.burst('armed',x,this.ground(x,z)+.22,z,modes[school],color,.24,Math.min(radius,2.4),.37,gain,.56);
     this.surface('residue',x,z,surfaces[school],color,radius*.86,.81,gain);
   }
-  update(dt:number,world:WorldView,actors:ActorManager,reducedFlash=false){
+  update(dt:number,world:WorldView,actors:ActorManager,reducedFlash=false,paintedFlights?:ReadonlySet<number>){
     this.recallBlades.update(dt,actors,reducedFlash);
     for(let i=this.hammers.length-1;i>=0;i--){
       const h=this.hammers[i], t=THREE.MathUtils.clamp((world.time-h.start)/h.duration,0,1);
@@ -194,10 +197,14 @@ export class ReferenceTimeline {
       handle.life=Math.max(.05,action.duration);
       handle.age=Math.max(0,action.t*.43-dt);
     }
-    for(const [id,{handle,height}] of this.flights){
+    for(const [id,{handle,fromX,fromZ}] of this.flights){
       const p=world.projectiles.find(p=>p.id===id);
       if(!p){handle.age=handle.life;this.flights.delete(id);continue;}
-      handle.mesh.position.set(p.pos.x,this.ground(p.pos.x,p.pos.z)+height,p.pos.z);
+      // A sampled wake carries its own core. Restore the generic glow on any frame where
+      // the timeline did not submit that clip (trim, expiry or pool saturation).
+      handle.mesh.visible=!paintedFlights?.has(id);
+      if(handle.mesh.visible)handle.mesh.position.set(p.pos.x,
+        projectileFlightY(p,this.ground,p.pos.x,p.pos.z,fromX,fromZ,p.team==='party'&&!!playerSignature(p.abilityId)),p.pos.z);
       handle.age=Math.min(handle.life*.48,handle.age);
     }
     for(const [orb,start] of this.returns){

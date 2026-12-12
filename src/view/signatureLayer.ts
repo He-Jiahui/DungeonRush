@@ -4,6 +4,7 @@ import type { Role, Settings, Vec2 } from '../core/types';
 import { resolveSignature } from '../data/signatures';
 import type { VfxSignature } from '../data/sigForms';
 import { signatureGeometry } from './signatureAtlas';
+import { projectileJewels } from './signatureSurfaces';
 import { signatureVertex, signatureFragment } from './vfx/signatureMaterial';
 import type { DecalPool } from './decals';
 import { ClarityGovernor } from './clarity';
@@ -60,6 +61,7 @@ export interface Stamp {
   life: number;
   ground?: boolean;
   windup?: boolean;
+  projectile?: boolean;
   phase?: number;
   opacity?: number;
 }
@@ -258,6 +260,14 @@ export class SignatureLayer {
     m.position.set(v.x + Math.sin(v.yaw) * forward, v.y + lift, v.z + Math.cos(v.yaw) * forward);
     if (!v.windup && !v.ground) scale *= .74;
     m.scale.set(v.width * scale, v.height * scale, v.reach * scale);
+    // These authored meshes start at the wrist and put the jewel forward and above it.
+    // In flight the jewel, rather than that empty pivot, is the simulated projectile head.
+    const jewel=v.projectile && projectileJewels[s.form];
+    if(jewel){
+      const head=jewel.z*m.scale.z;
+      m.position.x-=Math.sin(m.rotation.y)*head; m.position.z-=Math.cos(m.rotation.y)*head;
+      m.position.y-=jewel.y*m.scale.y;
+    }
     m.renderOrder =
       v.ground ||
       ['taunt', 'slam', 'rally', 'nova', 'seal', 'trap', 'bloom', 'step', 'roll', 'field', 'bind', 'stance'].includes(

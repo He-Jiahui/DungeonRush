@@ -122,7 +122,7 @@ export class ReferenceCasts {
   private playerId = 0;
   shaderSamples() { return [this.surface, this.backdrop.shaderSample]; }
   constructor(private parent:THREE.Object3D, private ground:GroundFn, private clarity:ClarityGovernor,
-    private viewCamera?:THREE.PerspectiveCamera) {
+    readonly viewCamera?:THREE.PerspectiveCamera) {
     this.surface.geometry.setAttribute('position',new THREE.Float32BufferAttribute([0,0,0,0,0,0,0,0,0],3));
     this.surface.frustumCulled = false;
     this.surface.renderOrder = SOURCE_SPELL_ORDER;

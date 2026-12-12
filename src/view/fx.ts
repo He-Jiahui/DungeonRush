@@ -1,4 +1,5 @@
 import {AxisEffects} from './vfx/axisEffects';
+import {projectileFlightY} from './vfx/flightWake';
 import { kickWindow, pressureHit } from '../core/castResponse';
 import { fixationTarget } from '../core/fixation';
 import {signStrip} from '../mechanics/signs';
@@ -81,7 +82,6 @@ interface ProjSlot {
   prevX: number; prevZ: number; currX: number; currZ: number;
   emitX: number; emitZ: number;
   startX: number; startZ: number;
-  lobDist: number;
   expireR: number;
   spin: number;
   hostile: boolean;
@@ -193,9 +193,9 @@ export class FxSystem {
   constructor(readonly d: FxDeps) {
     this.contacts=new ContactLayer(d.parent);
     this.fragments=new ImpactFragments(d.parent);
-    this.nativeTimeline=new ReferenceTimeline(d.parent,(x,z)=>this.ground(x,z));
     this.referenceCasts = new ReferenceCasts(d.parent, (x,z) => this.ground(x,z), this.clarity,d.camera.camera);
     this.axisEffects=new AxisEffects(d,this.referenceCasts,(x,z)=>this.ground(x,z),this.clarity);
+    this.nativeTimeline=new ReferenceTimeline(d.parent,(x,z)=>this.ground(x,z),this.axisEffects.surfaces);
     this.signatures = new SignatureLayer(d.parent, d.time, d.decals.maskUniforms);
     this.charges = chargePool(d.parent, d.time);
     this.impacts = impactPool(d.parent, d.time);
@@ -531,7 +531,7 @@ export class FxSystem {
               const floor=this.ground(x,z);
               this.contacts.spawn(cue,x,stone?floor+.47:p.y,z,size,life,gain,own?2:1);
               if(primary && timeline){
-                this.nativeTimeline.contact(x,p.y,z,ev.school,look?.color??SCHOOL_COLOR[ev.school],look,gain);
+                this.nativeTimeline.contact(x,p.y,z,ev.school,look?.color??SCHOOL_COLOR[ev.school],look,gain,yaw,ev.castId??ev.targetId);
                 if (ev.school === 'physical' && (timeline.form === 'chain' || timeline.form === 'thrust')) {
                   const edge = this.spawn(K.BLADE_IMPACT, .17);
                   edge.x = x;
@@ -724,7 +724,7 @@ export class FxSystem {
         const gain=this.d.settings().reduceFlash?.28:.82;
         const a=this.chest(ev.fromId,ev.from,V1), b=this.chest(ev.targetId,ev.pos,V2);
         this.beamLine(a.x,a.y,a.z,b.x,b.y,b.z,.085,C1.setHex(color).multiplyScalar(gain),.25);
-        this.nativeTimeline.contact(b.x,b.y,b.z,school??'arcane',color,undefined,gain);
+        this.nativeTimeline.contact(b.x,b.y,b.z,school??'arcane',color,undefined,gain,Math.atan2(b.x-a.x,b.z-a.z),ev.targetId);
         break;
       }
       case 'cleansed': {
@@ -1921,7 +1921,7 @@ export class FxSystem {
     this.referenceCasts.update(simDt, world, this.d.settings(), this.playerId);
     this.contacts.update(simDt);
     this.fragments.update(simDt);
-    this.nativeTimeline.update(simDt,world,this.d.actors,!!this.d.settings().reduceFlash);
+    this.nativeTimeline.update(simDt,world,this.d.actors,!!this.d.settings().reduceFlash,this.axisEffects.paintedFlights);
     this.signatures.update(simDt, this.focus, this.clarity, this.d.settings());
     this.alertBudget = Math.min(6, this.alertBudget + realDt * 8);
     const D = this.d.decals;
@@ -2548,7 +2548,6 @@ export class FxSystem {
       emitZ: 0,
       startX: 0,
       startZ: 0,
-      lobDist: 1,
       expireR: 1.5,
       spin: 0,
       hostile: false,
@@ -2573,10 +2572,11 @@ export class FxSystem {
         const v = this.stamp(sig, owner, p.abilityId, p.pos, p.yaw, null);
         v.x = p.pos.x;
         v.z = p.pos.z;
-        v.y = this.ground(v.x, v.z) + 0.85 + (p.def.lob ? Math.sin(p.progress * Math.PI) * 2 : 0);
+        v.y = projectileFlightY(p,this.ground,v.x,v.z,v.x,v.z,true);
         v.width = 0.75;
         v.reach = sig.form === 'bolt' ? 1.7 : 0.8;
         v.phase = p.progress;
+        v.projectile = true;
         this.signatures.draw(v, this.focus, this.clarity, this.d.settings());
         continue;
       }
@@ -2659,7 +2659,6 @@ export class FxSystem {
         s.halo.scale.set(hs, hs, 1);
         s.prevX = s.currX = s.emitX = s.startX = p.pos.x;
         s.prevZ = s.currZ = s.emitZ = s.startZ = p.pos.z;
-        s.lobDist = p.lobTarget ? Math.max(1, Math.hypot(p.lobTarget.x - p.pos.x, p.lobTarget.z - p.pos.z)) : 1;
         s.expireR = this.expireRadiusOf(p.def.onExpire);
         s.hostile = p.team === 'hostile';
         s.spin = 0;
@@ -2675,13 +2674,9 @@ export class FxSystem {
       const x = s.prevX + (s.currX - s.prevX) * alpha;
       const z = s.prevZ + (s.currZ - s.prevZ) * alpha;
       // flight height is relative to the floor under the missile; a lob arcs from the thrower's floor to the target's
-      let y = this.ground(x, z) + 1.1;
+      const y = projectileFlightY(p,this.ground,x,z,s.startX,s.startZ,false);
       if (p.def.lob || p.lobTarget) {
         const k = clamp01(p.progress);
-        const h = Math.min(4.5, Math.max(1.2, s.lobDist * 0.3));
-        const g0 = this.ground(s.startX, s.startZ);
-        const g1 = p.lobTarget ? this.ground(p.lobTarget.x, p.lobTarget.z) : g0;
-        y = (g0 + 1.1) * (1 - k) + (g1 + 0.25) * k + 4 * h * k * (1 - k);
         if (p.lobTarget) {
           const r = s.expireR;
           this.d.decals
@@ -2970,7 +2965,7 @@ export class FxSystem {
     const pools = [this.arcs, this.beams, this.shells, this.pillars, this.charges, this.impacts];
     const samples: THREE.Object3D[] = [
       ...pools.map(pool => pool.meshes[0]), ...this.cfx.shaderSamples(), ...this.d.decals.shaderSamples(),
-      ...this.nativeTimeline.shaderSamples(), this.axisEffects.emitterSample, this.signatures.shaderSample,
+      ...this.nativeTimeline.shaderSamples(), ...this.axisEffects.surfaces.shaderSamples(), this.axisEffects.emitterSample, this.signatures.shaderSample,
     ];
     if (!this.d.add.mesh.visible) samples.push(this.d.add.mesh);
     if (!this.d.native) samples.push(...this.referenceCasts.shaderSamples());

@@ -4,6 +4,11 @@ import type { DropStage } from './signatureAtlas';
 import { petalPoint } from './vfx/vendor/castingSurfaces';
 
 type Point = [number, number, number];
+const shaftJewel={y:.47,z:.79}, volleyJewel={y:.50,z:.87};
+/** Local centre of the projectile ornament. Its geometry and its flight pose share this socket. */
+export const projectileJewels:Partial<Record<VfxSignature['form'],typeof shaftJewel>>={
+  dart:shaftJewel,bolt:shaftJewel,lance:shaftJewel,thrust:shaftJewel,volley:volleyJewel,
+};
 const TAU = Math.PI * 2;
 // Stored on each vertex; a signature, its accents and its motes share one pooled draw.
 export const SKIN = { pen: 0, silk: 1, petal: 2, crest: 3, facet: 4, mote: 5, cinder: 6 } as const;
@@ -298,7 +303,7 @@ export function signatureBody(s: VfxSignature, detail: boolean, drop: DropStage,
           ],
           f === 'bolt' ? 0.16 : f === 'thrust' ? 0.095 : 0.07,
         );
-        jewel(0, 0.47, 0.79, f === 'bolt' ? 0.18 : 0.09, f === 'bolt' ? 0.18 : 0.09, 0.21);
+        jewel(0, shaftJewel.y, shaftJewel.z, f === 'bolt' ? 0.18 : 0.09, f === 'bolt' ? 0.18 : 0.09, 0.21);
         break;
       case 'volley':
         for (const i of [-1, 0, 1]) {
@@ -309,7 +314,7 @@ export function signatureBody(s: VfxSignature, detail: boolean, drop: DropStage,
             ],
             0.045,
           );
-          jewel(i * 0.34, 0.5, 0.87, 0.065, 0.065, 0.13, 4);
+          jewel(i * 0.34, volleyJewel.y, volleyJewel.z, 0.065, 0.065, 0.13, 4);
         }
         break;
       default: // A tether follows its actual links; marks, leaps and kicks keep their authored shapes.
