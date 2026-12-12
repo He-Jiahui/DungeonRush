@@ -304,6 +304,13 @@ export class NativeFrame {
     if(!scenePass)this.syncShadows(scene);
     const target = scenePass??this.world;
     if(!scenePass)this.resizeTarget(target);
+    // A 1x1 program sample doesn't reserve the copy or packed-depth attachments.
+    // Limit speculative allocation (RGBA16F + RGBA8 + R16F + depth) to 64 MiB.
+    if(this.surfaces && this.shaftFrame.quality==='high' && target.width*target.height*18<=64*1024*1024){
+      this.resizeTarget(this.before,target);
+      this.packedDepth.setSize(target.width,target.height);
+      this.initTarget(this.packedDepth);
+    }
     const previous = this.renderer.getRenderTarget();
     const warm=new Group();
     const hiddenSamples:Mesh[]=[];

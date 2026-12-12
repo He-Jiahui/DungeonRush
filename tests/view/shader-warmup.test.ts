@@ -167,12 +167,28 @@ test('native entry links transparent contacts on beauty alone and restores even 
       if (!mrt) throw Error('failed link');
     },
   };
-  const frame = {world, surfaces, renderer, syncShadows(){}, resizeTarget(){},
+  const frame = {world, surfaces, renderer, shaftFrame:{quality:'medium'}, syncShadows(){}, resizeTarget(){},
     submit: (_scene:Scene, fn:()=>Promise<void>) => fn()};
   await assert.rejects(NativeFrame.prototype.prepare.call(frame,new Scene(),new PerspectiveCamera()),/failed link/);
   assert.deepEqual(calls,[['MRT',true,false,textures],[null,false,true,surfaces.beauty]]);
   assert.equal(world.textures,textures);
   assert.deepEqual([target,mrt,renderer.opaque,renderer.transparent],['screen','original',true,true]);
+});
+
+test('native entry reserves bounded spell scratch only on high with shared surfaces', async () => {
+  const modulePath = '../../public/hd/fx-native/frame.mjs';
+  const {NativeFrame} = await import(modulePath);
+  const sizes:number[][]=[];
+  const frame = {surfaces:{}, shaftFrame:{quality:'high'},
+    packedDepth:{setSize:(w:number,h:number)=>sizes.push([w,h])},
+    initTarget(){},resizeTarget(){},submit:(_scene:Scene,fn:()=>Promise<void>)=>fn(),
+    renderer:{getRenderTarget(){},setRenderTarget(){},async compileAsync(){}}};
+  const prepare=(width:number,height:number)=>NativeFrame.prototype.prepare.call(frame,new Scene(),new PerspectiveCamera(),[],{width,height});
+  await prepare(2560,1440);
+  await prepare(3840,2160);
+  frame.shaftFrame.quality='medium';
+  await prepare(1280,720);
+  assert.deepEqual(sizes,[[2560,1440]]);
 });
 
 test('every linked variant is reflected once, with the real camera mask and target restored between polls', async () => {
