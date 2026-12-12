@@ -1,5 +1,128 @@
 # DungeonRush rendering result, 2026-12-12
 
+## Third pass: light on stone and cloth
+
+On desktop WebGPU High, the purple and blue tabards keep their dyes under the brazier light. The warm wall spill and cool shade remain, without the blue-grey veil over the darkest parts of the room. The grout is distinct again. Seven more stages now use actual surface and motion data for indirect lighting. Unsung Vale keeps its water and atmosphere and gets the same painted-character response. This is a measured correction, not a claim of AAA completion or visual approval.
+
+**Start here:** `.cache/render-audit/dye4/pair-dg.emberfall.png` is the owner's washed-out right frame on the **left** and the correction on the **right**. See also `dye4/pair-dg.steppe.png`, `dye4/pair-combat.png`, `dye4/pair-cast.png`, `dye4/pair-hero-tank.png`. `lit-stages/pair-dg.emberfall.png` instead starts from the owner's **original left** frame. The eight `lit-stages/pair-scene.*.png` strips compare against the previous standalone paths. All are unamplified. Paths here are under `.cache/render-audit/` in the rendering worktree unless otherwise stated. The image tool did not accept RGB; I decoded the PNGs, inspected spatial brightness maps, sampled actual pixel colors and read the GPU textures. That does not substitute for a person's review of color or motion.
+
+### 91eba333: cause and correction
+
+I isolated terms at `0ca87807` before tuning. Removing only mist moved Emberfall's 2nd/5th percentile brightness from 16/20 to 3/5; disabling exposure scaling alone still gave 13/16. Removing field diffuse raised local stone contrast from 0.99 to 1.82. Even with indirect lighting and film bypassed, purple/blue saturation was only 26.6/21.16%; bypassing the detailed actor material too restored 42.23/45.90%. The later split-tone pass also shifted the dye hue. These are separate problems, not just a high exposure. See `third-base/`, `isolate/{mist-,exposure-,field-,nog+nof-,raw+nog-}dg.emberfall.png` and `dye1/`.
+
+- `actor-material.js`: the wide white sheen and environment stripe returned white light on cloth regardless of the dye. Modulate those by the fabric color, attenuate light through pigment, and restrict the glaze to metal. Keep the hair and skin lobes distinct. `nearShadows.js`: the downward spot now takes 28%, not 55%, of the point light's power and uses a broader cone so the side light survives. No new lamp.
+- `contactLighting.ts`, `radianceField.ts`: remove the constant unoccluded scattering floor and attenuate the extra air in deep shadow. Multiply bounded diffuse return by the **linear** receiver color instead of lifting weak channels with a square root. Limit broad grazing sheen on rough surfaces. This is still a reflectance estimate from lit beauty, not a stored base-color target or a visibility solution for every light.
+- `surfaceFrame.js`, `film.ts`: tag painted actors with the sign of roughness, without another attachment. Do not re-tint their already lit color with the environmental split tone. Recover native-frequency detail in the temporal resolve. No new global grade, black offset, asset, dependency, gameplay hook or sim change.
+
+### Fixed-pose evidence
+
+Headless Chrome, Apple WebGPU Metal-3, 1280x720 High display **and** render scale 1. Seed 7, visual RNG 251, spawn yaw, .4 pitch, distance 8.5. The battle has five party releases and eight enemies; `combat` adds a hostile circle, `cast` does not. Color is HSV hue in degrees / saturation in percent of the mean RGB in **fixed** torso or face rectangles, never the most saturated pixels in the candidate. Black = P02/P05 of display RGB8 Rec.709-weighted luma Y, spread = P98 minus P02. Local = mean of 100 times `abs(Y1-Y2)/max(1,Y1+Y2)` for horizontal and vertical neighbor pairs on the ground. Edge = mean unnormalized absolute difference. Not linear scene radiometry.
+
+| Pose and frame | Purple H/S | Blue H/S | Black | Spread | Ground local / edge |
+|---|---:|---:|---:|---:|---:|
+| Emberfall original |300.93/44.44|215.42/48.20|3/4|194|2.30/6.05|
+| washed |353.31/20.44|17.01/9.18|16/20|210|0.98/3.44|
+| corrected |300.48/49.44|216.15/53.61|1/2|205|2.36/6.21|
+| Steppe original |278.95/52.98|215.14/57.82|18/30|183|8.69/14.36|
+| washed |288.81/37.14|218.72/51.77|27/36|187|6.73/12.27|
+| corrected |279.29/57.94|216.31/66.88|13/24|191|9.87/14.60|
+| Combat original |294.54/43.96|215.11/52.69|3/4|192|2.27/5.76|
+| washed |277.56/29.05|214.17/44.35|3/4|187|2.32/5.64|
+| corrected |281.29/46.19|216.09/58.04|3/4|192|2.27/5.77|
+
+Table: `final720 -> native-finish -> dye4`. The washed Emberfall actually had **more** percentile spread than the original because its highlights were so bright. Spread alone would have missed this. Mean Y 94.89 -> 120.50 -> 97.23; floor RGB 168/160/144 -> 218/196/161 -> 172/166/150, warm wall 187/151/113 -> 224/204/168 -> 197/168/128, shaded wall 30/25/24 -> 24/34/47 -> 14/19/27. Very dark pixels (Y < 5) increased from 56,465 to 79,462 versus original; watch for lost shadow detail on darker displays. In Steppe, relative and absolute ground detail recovered, though the frame is darker than original (mean 106.02 -> 99.57).
+
+The historical combat purple hue differs by 13.25 degrees, **outside** the 10-degree check. The release pose changed across revisions; the arm now crosses part of the tabard. The same-build High control (`dye-direct`, optional materials/lighting off) gives 286.37/39.69 and 214.75/48.37 for these boxes. On that matched pose neither dye loses saturation or shifts over 10 degrees. The face-on tank skin sample goes from 22.33/41.28 direct, 24.25/51.64 washed, to 19.88/56.55 corrected. `cast` direct -> corrected: purple 286.30/39.62 -> 284.96/45.51, blue 214.74/48.37 -> 215.85/56.51, black 3/4 -> 2/2, spread 195 -> 206, local 2.26 -> 2.38. Disabling only the plumes (`dye4-no-plumes`) changed 6,004 pixels by at least 15 levels in `cast`, none in `combat`; the two cast saturation changes with plumes on were -0.02 and -0.14 percentage points, still above direct. The warning bypass is intentional. These comparisons exercise film, ground relief and release lighting together, not every class or camera angle.
+
+Repeat from the repo root (change output directories for each experiment):
+
+```sh
+node scripts/shots-lighting.mjs .cache/render-audit/control --direct
+node scripts/shots-lighting.mjs .cache/render-audit/result
+CHECK_LIGHTING=1 node scripts/measure-lighting.mjs .cache/render-audit/control .cache/render-audit/result
+node scripts/shots-lighting.mjs .cache/render-audit/stages --buffers scene.bending-yard scene.golden-line scene.lanterntown scene.night-watch scene.ritual-circle scene.rune-court scene.stonehenge-solstice
+node scripts/shots-lighting.mjs .cache/render-audit/stages scene.unsung-vale
+```
+
+`--film`, `--contacts` and `--plumes` omit individual draws in the isolated browser. Supply pose names to both tools for subsets. The check rejects higher P02 or P05, smaller spread, lower local contrast, lower sampled saturation or hue drift above 10 degrees. Use matching poses; asset, camera and montage changes require checking the fixed rectangles again. No in-game diagnostic switch.
+
+### 04a4b9cf: stage coverage
+
+The seven previous approximations now join the eleven shared worlds on desktop High: 18 of 19. `surfaceFrame.js` binds the stage's actual perspective world target, not the reflection or depth cameras, only for the duration of the synchronous stage draw. The stage and party opaque submissions write the same normal/roughness, emission/metalness and motion textures. Transparency continues on beauty alone. `frame.ts` restores the original targets on a tier change. `radianceField.ts` translates live stage lamps by the two camera origins, preserving moving origins and party-space sources. Directional sky fill is conditional on the receiver, cavity, orientation and stage hemisphere strength. This avoids both flattening daylight and extinguishing the dim courtyards. `contactLighting.ts` reads the resolved material textures alongside the correct single- or multisample depth. Native stage AA, shadows and final output stay in charge; no second host film or host plume pass there.
+
+Lantern Town keeps wetness and street reflections within the 32-byte attachment budget: RG16F velocity and two exact 11-bit integers in RG16F carrying square-root RGB565 emission (0-8) and 6-bit metalness. Its baked wet surfaces use the authored wet mask as a roughness proxy. No attempt to unbake emission from unlit color. Custom fragments with no PBR channels retain a zero normal marker and use depth-derived shading. Ritual Circle in particular has little PBR coverage. These are real shared buffers, **not** newly authored full materials on all geometry.
+
+`stage3-before -> lit-stages` at 1280x720. Each arrow is previous -> current. World/actor counts are valid near-unit normal pixels distinguished by the roughness tag, not draw counts or a claim of complete coverage.
+
+| Stage | Purple S | Blue S | Black | Spread | Local | World / actor |
+|---|---:|---:|---:|---:|---:|---:|
+| Bending Yard |47.86 -> 52.58|53.40 -> 55.62|0/0 -> 0/0|117 -> 123|6.70 -> 7.14|726895 / 32462|
+| Golden Line |49.17 -> 52.75|77.72 -> 85.89|9/14 -> 6/9|213 -> 216|18.80 -> 20.99|770684 / 29657|
+| Lantern Town |74.77 -> 79.26|78.20 -> 80.08|10/15 -> 8/12|131 -> 131|2.27 -> 2.74|852102 / 69489|
+| Night Watch |50.50 -> 55.30|74.59 -> 83.48|16/17 -> 15/17|97 -> 97|3.12 -> 3.58|721683 / 33405|
+| Ritual Circle |50.49 -> 55.45|69.91 -> 72.60|0/0 -> 0/0|109 -> 116|17.33 -> 18.62|78786 / 28217|
+| Rune Court |66.21 -> 69.73|90.31 -> 95.58|0/0 -> 0/0|84 -> 87|8.41 -> 9.46|726179 / 33239|
+| Stonehenge Solstice |54.16 -> 61.05|35.09 -> 46.69|37/43 -> 32/37|116 -> 120|3.91 -> 4.02|461443 / 32494|
+| Unsung Vale |88.48 -> 92.63|98.10 -> 99.09|9/18 -> 8/17|180 -> 181|4.84 -> 4.84|separate |
+
+All 13 comparisons passed (`.cache/coverage-{host-metrics,metrics}.jsonl`). The seven stage readbacks contained no nonfinite components, and nonzero emission/metal and panning velocity components. Golden Line and Night Watch also had considerable velocity on a nominal hold; that measurement includes the stage's own animation and jitter, not proof of accurate per-object motion. `stage3-switch/` and `stage3-up/` exercised resize, tier changes, reduced flash, essential effects and disabling post. No phone hardware test. Corrected `.js` worker MIME type in the local art server so Vale loads in the same harness.
+
+Vale stays separate: its 269 visible source groups in the inspected pose use custom unlit fragments, its water needs an opaque color/depth snapshot, and its AO, volumetrics, fog and temporal reconstruction share the source camera. A second layer would double-count occlusion and give the wrong water depth. Its change is confined to character shading (2,221 pixels changed by at least 15 in the opening pose, already in warning mode). No shared dynamic field on Vale; the background is intentionally nearly unchanged. Its samples pass the same color and contrast checks but are not material-mask verified.
+
+### Sustained performance
+
+`node scripts/sustain-view.mjs <dungeonId> 60 adaptive [play|pan]`, High, 2560x1440 viewport, 60 Hz ceiling, twelve warmups, then actual wall time through the final GPU queue drain. Autoplay includes simulation and releases. `pan` freezes the sim and sweeps yaw with the field active on **every** frame. This is headless browser throughput, not hardware presentation or the full UI. Some builds/tests were running on the shared machine. No GPU validation errors or plume/warning overlap in the reported runs.
+
+| Capture log under `.cache/` | Frames / elapsed seconds | fps | Frames at 100/90/80/70% | p95 interval ms | CPU p50/p95 ms | Warnings / field draws |
+|---|---:|---:|---:|---:|---:|---:|
+| dye-play (Emberfall) |3526 / 60.012|58.76|2455/1071/0/0|18.4|7.3/15.5|2723 / 402|
+| dye-steppe |3553 / 60.015|59.20|2141/823/589/0|18.3|6.0/10.0|921 / 2458|
+| coverage-rune-court |3592 / 60.022|59.84|3592/0/0/0|17.5|3.0/5.0|3088 / 165|
+| coverage-golden-line |3314 / 60.082|55.16|63/72/403/2776|23.2|8.9/13.6|1447 / 1177|
+| coverage-town (Lantern Town) |3544 / 60.021|59.05|2240/1304/0/0|17.5|3.8/7.6|2326 / 959|
+| coverage-unsung-vale |2760 / 60.023|45.98|80/83/78/2519|33.5|4.2/7.7|752 / 0|
+| coverage-rune-pan |3601 / 60.019|59.998|3601/0/0/0|17.5|2.0/2.7|0 / 3601|
+| coverage-ember-pan |3536 / 60.026|58.91|1174/715/1647/0|20.2|14.0/19.9|0 / 3536|
+
+The first two rows measure the dye fix; the other rows include stage coverage. The scale is the world size for shared host scenes and converted stages. Vale reports its backing canvas, with its own 0.8 scene scale before temporal reconstruction; 478 of its 70% frames ran under the 30 fps fallback. The first Town attempt loaded a mixed bundle during the local rebase (`coverage-lanterntown.log`, missing `drawStage`); the table uses the clean rerun. Seven and 49 compute/ribbon pairs in Emberfall and Steppe autoplay respectively. Warning/attention suppression means most autoplay frames are **not** worst-case lighting costs. These figures do not meet sustained native 1440p60 across the game. Further work should profile Golden Line's multisample rendering and Vale's own atmosphere, water and shadows before sacrificing more resolution. No quality floor, phone or gameplay timing change to improve a benchmark.
+
+### Individual effects
+
+The acceptance comparisons above use original or matched direct frames, **not** a requirement that saturation rise with every shader individually. I also ran the same measurement on intermediate images:
+
+- `shadow -> film-final` had raised black from 3/6 to 17/20 in Emberfall and 19/31 to 26/36 on Steppe. After the correction, `without-film -> lit-stages` keeps Emberfall at 1/2, expands spread 190 -> 205 and raises local contrast 2.17 -> 2.36. Purple/blue saturation falls slightly from 50.27/55.10 to 49.44/53.61, still above original. Steppe black 13/25 -> 13/23, spread 188 -> 191, local 9.50 -> 9.89, saturation 56.66/64.71 -> 58.02/66.97. In `cast`, film raises P02 by one and reduces blue saturation by 2.59 points. The washed portrait and cast had spreads 224 and 208 versus corrected 223 and 206; both exceed direct. No global saturation or contrast boost to force monotonic changes.
+- `without-field -> lit-stages` isolates the extra light, contact shadows and mist together. The brazier wall goes from RGB 192/162/122 to 197/168/128 while shaded architecture goes from 22/29/39 to 14/19/27. Floor detail 2.46 -> 2.36, spread 206 -> 205. On Steppe, blue saturation 70.27 -> 66.97 and purple 60.06 -> 58.02; both colors darken, not bleach (blue RGB 37/73/123 -> 35/63/106). These isolated deltas do not pass every strict switch-by-switch comparison. Relative to the actual baseline, both tabards are more saturated and the floor more detailed.
+- Terrain `hill-before -> earth -> lit-stages`: Steppe local contrast 8.16 -> 7.92 -> 9.89. Crags fixed foreground local 2.83 -> 2.83 -> 4.04, black 43/66 -> 43/64 -> 35/56 and spread 159 -> 159 -> 160. Crags absolute edge 6.31 -> 7.22 before to final; no calibrated dye boxes there. `lit-stages/pair-dg.crags.png`. The current ground comparison includes material, lighting and post, not an attribution to more subdivision. I retained the terrain geometry and spell simulation; the measured wash was downstream. No evidence here that every effect or a moving camera passes every color check.
+
+### Timing and validation
+
+Frozen High 1280x720 median **CPU / outer GPU timestamp span / queue-drained wall ms**. Five before samples for host worlds, three before for stages, seven after. `third-base` or `stage3-before` vs `coverage-timing` (ignored `.cache/render-bench.mjs`, `SCALE=1 N=7`). Shared machine, builds, browser activity, different sampling windows and intervening montage work; differences are not isolated GPU costs. In particular the final host timings were taken under load. The existing duplicate Three warning, Ritual's FBX weight warning and Vale UV warnings recur; no new validation errors.
+
+| Pose | Before | After |
+|---|---:|---:|
+| Emberfall |10.10/14.29/18.00|12.00/16.78/20.40|
+| Steppe |6.60/6.62/13.70|9.30/13.50/17.00|
+| Combat |13.40/16.06/20.00|16.00/18.48/22.10|
+| Cast |12.90/16.06/19.30|19.00/21.63/26.80|
+| Bending Yard |2.90/5.11/6.80|2.20/5.51/6.80|
+| Golden Line |11.70/24.05/26.20|8.00/17.63/19.30|
+| Lantern Town |5.00/7.08/10.20|4.80/9.50/13.80|
+| Night Watch |2.30/6.49/8.30|1.80/6.82/8.20|
+| Ritual Circle |4.10/6.62/8.10|2.30/5.64/6.60|
+| Rune Court |2.90/5.31/6.90|2.20/5.77/7.00|
+| Solstice |1.90/10.49/12.10|1.60/7.34/8.50|
+| Vale |7.80/17.69/19.50|5.00/16.32/17.90|
+
+- **Fallback:** on the same host with the old `787ea284` frame and view entry vs current (`coverage-{low,mobile}-{before,after}`), Emberfall and Steppe PNG hashes matched on Low and emulated Android High. No contacts active, no GPU errors. Mean maximum-channel differences on the animated stages were 0.01 levels in Rune Court Low, 0.02 on emulated mobile and 0.12 in Lantern Town Low; not bit-identical. These are image checks, not phone performance or a fresh WebGL test.
+- **Warnings:** `node scripts/measure-clarity.mjs .cache/render-audit/coverage-rims high --webgpu` passed **710/710** current samples, no browser errors, lowest ratio 7.54:1. Same 710/710 on pre-renderer main `787ea284` (`third-control-rims`) and after the first fix (`dye-rims`). Reliquary now excludes 16 depth-mask pairs instead of one, with 42 peer overlaps unchanged. `decals.ts` on intervening main clips projected receivers at solid/void cells. To compare the same 725 positions, `.cache/clarity-compat.mjs` substitutes **only** `05c2aba9:src/view/decals.ts` into the harness bundle: **725/725** on both fixes (`dye-compat`, `coverage-compat`). This is not a 725-sample claim for today's geometry. No production geometry, test threshold or mask edits for this test.
+- **Tests:** offline install up to date. `npm run check` remains red. Baseline `0ca87807` and the dye change 1986/2115 each; before/after stage work 1989/2118 and 1991/2120; rebased combined `04a4b9cf` 1997/2126. **Same 129 failing location/name pairs** before and after each slice, elapsed times removed. Versus the initial 1863/1998 baseline there are no added failure locations; 19 different failing case names already existed before this pass. No unrelated fixes. See `.cache/{third-base-check,dye-check,stage3-base-check,stage3-check,third-combined-check}.log`. Typecheck passed, and normal builds ran separately because `check` stops at the tests. Focused checks 67/67 then 69/69 on both branch and main (`.cache/{dye,coverage}-{focus,main}.log`).
+- **Pages:** the build at `91eba333` verified 566,188,888 bytes; adding stage coverage before the next rebase verified 566,191,514 (+544 base, +2,082 HD). The rebased `04a4b9cf` Pages build, all ten loopback smoke launches and verification passed: 982 files, **566,199,290 bytes**, base **7,876,117 / 8,000,000**, HD 93,211,047, standalone scenes 462,810,218, `game.js.gz` 5,081,529. Relative to second-pass `05c2aba9`: +24,035 total, +21,817 base, +2,218 HD, +21,817 gzip; includes concurrent montage changes. The full deployment is not the initial download. `.cache/third-combined-{build,pages,verify}.log`.
+- **Local integration:** no `MERGE_HEAD` at the integration checks. Rebased over local main and fast-forwarded the clean main checkout for **91eba333** and **04a4b9cf**. Both are on local main, neither is branch-only. This report is a separate documentation commit. No changes to another checkout's in-progress merge, no remote action, new third-party source, Unreal source or asset imports. Design ideas here are receiver-modulated diffuse light, material-specific reflection, bounded in-scattering, separate opaque and transparent targets, and temporal reprojection. No edit to simulation, combat data, networking or the other run's timeline files.
+
+The earlier limitations below remain unless explicitly superseded here: coarse world-light retention rather than offscreen geometry, incomplete channels for custom materials, limited shadow and cinematic effects, partial terrain and texture coverage, no universal Basis transcoding, no guarantee of hitch-free skills, and a procedural animation system rather than a new authored clip library. High-tier tuning and these samples do not establish physical-phone performance or human visual acceptance.
+
+## Second pass (historical)
+
 On desktop WebGPU High, enemy warnings now stand out against bright ground with a dark backing outside the hit line. Party members lean into turns, brake, and carry their pose through interruptions. Skill releases throw lit trails from the caster. Eleven dungeons get warm light spilling onto nearby surfaces, reflected highlights, closer shadows, illuminated mist and separate interior/outdoor grades. Seven standalone stages get a lighter version of the indirect lighting. Steppe and Crags have more near-ground relief. Painted armor, hair and cloth respond differently to light. **Not certified AAA rendering or sustained 60 fps.** This is local work only.
 
 Start with `native-finish/pair-dg.emberfall.png`, `native-finish/pair-dg.steppe.png`, `native-rims/pair-emberfall-high.png`, `court/pair-scene.rune-court.png`, `stride/pair-cancel.png` and `stone/pair-hero-tank.png`. All pairs in this continuation are **unamplified**, left before, right after. Paths are relative to `/Volumes/Ext/worktrees/codex-dungeonrush-render-aaa-20261212/.cache/render-audit/`. The image tool rejected RGB input in this session. I decoded the actual captures, inspected side-by-side luminance maps and spatial/color samples, checked GPU attachments, ran ablations and compared moving frames. These are engineering observations, not a visual sign-off. Changed-pixel counts measure presence, not attractiveness. No slice below is claimed finished to the requested visual bar.
