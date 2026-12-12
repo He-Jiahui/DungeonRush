@@ -1,6 +1,7 @@
 import {bindTable} from '../objects/gameplayData';
 import combat from '../art/combat-motion.json';
 import study from '../art/study-motion.json';
+import mixamo from '../art/mixamo-motion.json';
 import beasts from '../art/beast-motion.json';
 import {src_view_vfx_sourceBindings as sources} from '../objects/gameplayResources';
 import {activeProject} from '../objects/project';
@@ -11,9 +12,15 @@ export interface NativeMotionRecord {
   source: {kind:'motion';id:string};
   removed?: boolean;
 }
-export const shippedMotions = bindTable('motion',{ ...combat, ...study, ...beasts });
-type Sample = (typeof shippedMotions)[keyof typeof shippedMotions];
-export const motionAssets:typeof shippedMotions & Record<string,Sample> = { ...shippedMotions };
+export interface MotionSample { duration: number; frames: number; data: string; contact?: number; hips?: number[] }
+const captured: Record<string, MotionSample> = mixamo;
+const legacyMotions = { ...combat, ...study, ...beasts };
+// Preserve the required data keys of older backups. New samples are available in the asset catalog.
+const overrides = bindTable('motion', Object.fromEntries(Object.entries(legacyMotions).map(
+  ([id, sample]) => [id, captured[id] ?? sample],
+)));
+export const shippedMotions: Record<string, MotionSample> = { ...captured, ...overrides };
+export const motionAssets: Record<string, MotionSample> = { ...shippedMotions };
 export const nativeMotionRecords = new Map<string,NativeMotionRecord>();
 export function nativeSource(id:string,records:ReadonlyMap<string,NativeMotionRecord>=nativeMotionRecords){
   return records.get(id)?.source.id??id;

@@ -25,6 +25,11 @@ export interface AbilityLook {
   shape: Shape | null;
   heal: boolean;
   projectile: boolean;
+  summon?: boolean;
+  ground?: boolean;
+  zone?: boolean;
+  channel?: boolean;
+  volley?: boolean;
   dash: boolean;
   interruptible: boolean;
   feel: FeelTier;
@@ -108,11 +113,12 @@ export function deriveLook(id: string, def: AbilityDef | null): AbilityLook {
   }
 
   const ground = def.targeting === 'ground';
+  const delivery = effectPayloads([...def.effects, ...def.channelEffects ?? []]);
   const cast = v.cast ?? (def.castTime <= 0 ? 'none' : (heal || zone) && ground ? 'ground_rune' : heal || ranged || def.castTime >= 0.6 ? 'charge_glow' : 'weapon_glow');
   return {
     id,
     timeline:resolveSkillTimeline(def),
-    explicitLinks:effectPayloads([...def.effects,...def.channelEffects??[]]).some(e=>e.type==='chain'&&!!e.style),
+    explicitLinks:delivery.some(e=>e.type==='chain'&&!!e.style),
     motion:def.motion,
     clip: clip ?? 'swing_r',
     clipExplicit,
@@ -124,6 +130,11 @@ export function deriveLook(id: string, def: AbilityDef | null): AbilityLook {
     shape,
     heal,
     projectile,
+    summon: tags.includes('summon') || delivery.some(e => e.type === 'summon' || (e.type === 'zone' && !!e.bound)),
+    ground,
+    zone,
+    channel: !!def.channel,
+    volley: release === 'volley' || delivery.filter(e => e.type === 'projectile').length > 1,
     dash,
     interruptible: def.interruptible ?? false,
     feel: def.feel ?? 'small',

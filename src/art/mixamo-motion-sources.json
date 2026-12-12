@@ -1,0 +1,479 @@
+{
+  "idle": {
+    "file": "daz Mixamo官网/男性运动包/idle.fbx",
+    "loop": true,
+    "sha256": "3be54dbc65d758066a588393336fdfe11cfbd947192217f52aaf300e3c6f962e"
+  },
+  "walk": {
+    "file": "daz Mixamo官网/男性运动包/walking.fbx",
+    "direction": [
+      0,
+      1
+    ],
+    "start": 0,
+    "end": 1,
+    "loop": true,
+    "sha256": "183454fdfb489d17843bb99fd9363e9c139737b603073067a8aa7ebec9b9ad72"
+  },
+  "run": {
+    "file": "daz Mixamo官网/男性运动包/standard_run.fbx",
+    "direction": [
+      0,
+      1
+    ],
+    "start": 0,
+    "end": 1,
+    "loop": true,
+    "sha256": "59202b0ab7fac3e32fedca4a6adb74d0cdebc2df003a606f7b9e68b0c8db247f"
+  },
+  "back": {
+    "file": "daz Mixamo官网/专业魔法师动画包/Standing_Walk_Back.fbx",
+    "direction": [
+      0,
+      -1
+    ],
+    "start": 0,
+    "end": 1,
+    "loop": true,
+    "sha256": "587fc79815456119b239601c99a157b63e59852856570106b668a9c58c26ac57"
+  },
+  "runBack": {
+    "file": "daz Mixamo官网/专业魔法师动画包/Standing_Run_Back.fbx",
+    "direction": [
+      0,
+      -1
+    ],
+    "start": 0,
+    "end": 1,
+    "loop": true,
+    "sha256": "3d76f230c474d905d690c232d98ea078a4a60f764ed2040a0476183124010859"
+  },
+  "left": {
+    "file": "daz Mixamo官网/男性运动包/left_strafe_walking.fbx",
+    "direction": [
+      1,
+      0
+    ],
+    "start": 0,
+    "end": 1,
+    "loop": true,
+    "sha256": "dcb47daa267acdd5e9477f4663d2a86e9052536626b9a6f5e4e49a09c07a6d9c"
+  },
+  "right": {
+    "file": "daz Mixamo官网/男性运动包/right_strafe_walking.fbx",
+    "direction": [
+      -1,
+      0
+    ],
+    "start": 0,
+    "end": 1,
+    "loop": true,
+    "sha256": "3a7c122a99bb4450c96581e2af4b00e619834a9c7dac38c6a28e765445bca6af"
+  },
+  "runLeft": {
+    "file": "daz Mixamo官网/男性运动包/left_strafe.fbx",
+    "direction": [
+      1,
+      0
+    ],
+    "start": 0,
+    "end": 1,
+    "loop": true,
+    "sha256": "4abf408edae08de19f9269ee2afdc0ed8a0a9744cfee4ea1e1e1fbc6a19e9e37"
+  },
+  "runRight": {
+    "file": "daz Mixamo官网/男性运动包/right_strafe.fbx",
+    "direction": [
+      -1,
+      0
+    ],
+    "start": 0,
+    "end": 1,
+    "loop": true,
+    "sha256": "7988ce8dd55e36f0d264b3435d42a9f06b7c2d37282470d647d5e44db6c5d8ed"
+  },
+  "lift": {
+    "file": "daz Mixamo官网/男性运动包/jump.fbx",
+    "start": 0.08,
+    "end": 0.38,
+    "sha256": "95bec64297aff41aef6b55ced2c9cb0906bd1a927522ff42963680d2f62456a5"
+  },
+  "air": {
+    "file": "daz Mixamo官网/男性运动包/jump.fbx",
+    "start": 0.38,
+    "end": 0.64,
+    "sha256": "95bec64297aff41aef6b55ced2c9cb0906bd1a927522ff42963680d2f62456a5"
+  },
+  "land": {
+    "file": "daz Mixamo官网/男性运动包/jump.fbx",
+    "start": 0.64,
+    "end": 0.88,
+    "sha256": "95bec64297aff41aef6b55ced2c9cb0906bd1a927522ff42963680d2f62456a5"
+  },
+  "dashF": {
+    "file": "daz Mixamo官网/专业弓箭射手包/standing_dodge_forward.fbx",
+    "end": 0.83,
+    "sha256": "4f5e64b97356b3a72d284dcf28e9240d861e69b38387146a9f4687a3b03a0812"
+  },
+  "dashB": {
+    "file": "daz Mixamo官网/专业弓箭射手包/standing_dodge_backward.fbx",
+    "end": 0.83,
+    "sha256": "4ca4918b1790524844285caa09cbc6a612795e04024405ce354d336b96ce4cb4"
+  },
+  "dashL": {
+    "file": "daz Mixamo官网/专业弓箭射手包/standing_dodge_left.fbx",
+    "end": 0.83,
+    "sha256": "274971d8a41c384ff1f3966d3d974ef8542d1ae5b0289df7ab333a062140ae18"
+  },
+  "dashR": {
+    "file": "daz Mixamo官网/专业弓箭射手包/standing_dodge_right.fbx",
+    "end": 0.83,
+    "sha256": "b45f40be4172648d4bea6dda28c32d5abf0dbde5935e0553605bcd3e7b71394f"
+  },
+  "guard": {
+    "file": "daz Mixamo官网/专业剑和盾包/sword_and_shield_block.fbx",
+    "contact": 0.52,
+    "end": 1,
+    "sha256": "805a2ddb48766c1569fa62ebee1efae4a43bc30b34066f4a7c94385e67b8792e"
+  },
+  "guardHold": {
+    "file": "daz Mixamo官网/专业剑和盾包/sword_and_shield_block_idle.fbx",
+    "loop": true,
+    "sha256": "e1ec2c0ff812c78a4edde0835fa4212fc6a4a4f97d5b3c128615c62861391a71"
+  },
+  "bash": {
+    "file": "daz Mixamo官网/专业剑和盾包/sword_and_shield_attack_2.fbx",
+    "contact": 0.55,
+    "end": 0.97,
+    "start": 0.48,
+    "sha256": "29923079c2ae6a2d9dcf2b61674b857bbd20ef7e5e26d717dcce010c03ceab50"
+  },
+  "chop": {
+    "file": "daz Mixamo官网/专业剑和盾包/sword_and_shield_slash.fbx",
+    "contact": 0.46,
+    "end": 0.87,
+    "sha256": "d4c510ac8327de250b8a717e9d0b2b880a91275ab1bad89b0e5be4c2da2dbc1e"
+  },
+  "slice": {
+    "file": "daz Mixamo官网/专业剑和盾包/sword_and_shield_slash_4.fbx",
+    "contact": 0.45,
+    "end": 1,
+    "sha256": "f1e9a0e3e29f61d74750a1c01a6bd5e01f834b212630bf314a60c35f53bb7c45"
+  },
+  "shieldHeavy": {
+    "file": "daz Mixamo官网/专业剑和盾包/sword_and_shield_attack_3.fbx",
+    "contact": 0.57,
+    "end": 0.88,
+    "sha256": "842f35f93d3cb61627b02310115ad7f1b989804b890b8e22d89afc090afbe0f1"
+  },
+  "thrust": {
+    "file": "Mixamo官方动作库/10/thrust_slash.fbx",
+    "contact": 0.48,
+    "end": 1,
+    "sha256": "369989191a9b6f0d7e299154b1668ae6b64f7752689d580184e5e801d4eda78a"
+  },
+  "heavy": {
+    "file": "daz Mixamo官网/专业近战斧头包/standing_melee_attack_downward.fbx",
+    "contact": 0.46,
+    "end": 0.85,
+    "sha256": "8613a894ad385835ad8ac5e434799a5c6c8083df56c5c2168c12cf2c91a44f8c"
+  },
+  "sweep": {
+    "file": "daz Mixamo官网/专业近战斧头包/standing_melee_attack_horizontal.fbx",
+    "contact": 0.46,
+    "end": 0.88,
+    "sha256": "078700109876119b387160e0ce89ffe1d86a0552a6eea8006f64c9d5c76ac4ef"
+  },
+  "spin": {
+    "file": "daz Mixamo官网/专业近战斧头包/standing_melee_attack_360_high.fbx",
+    "contact": 0.51,
+    "end": 1,
+    "sha256": "fc91bd8fea13bdeb66308d5c56537507184b8f73b83d20af39cb2e428b36e337"
+  },
+  "pole": {
+    "file": "Mixamo官方动作库/38/slash_advance.fbx",
+    "contact": 0.5,
+    "end": 1,
+    "sha256": "bcd75fa7874f6e465b8c89f011e76046e7f0073598364b69bc372dde002eb933"
+  },
+  "dual": {
+    "file": "Mixamo官方动作库/22/double_dagger_stab.fbx",
+    "contact": 0.45,
+    "end": 1,
+    "sha256": "4a2023fff4166726cd55b69455107c5f50a1869c907e8bd41861f543126bc9b7"
+  },
+  "jab": {
+    "file": "Mixamo官方动作库/22/double_dagger_stab.fbx",
+    "contact": 0.45,
+    "end": 1,
+    "mirror": true,
+    "sha256": "4a2023fff4166726cd55b69455107c5f50a1869c907e8bd41861f543126bc9b7"
+  },
+  "dualFinish": {
+    "file": "Mixamo官方动作库/35/stable_sword_outward_slash.fbx",
+    "contact": 0.48,
+    "end": 1,
+    "sha256": "1d97fb350a5af80ed884613926b955b51befa6a17032c5dc7c119fb442943cf5"
+  },
+  "claw": {
+    "file": "daz Mixamo官网/可怕的僵尸包/zombie_punching.fbx",
+    "contact": 0.48,
+    "end": 1,
+    "sha256": "e2d7033eb88fe76e2b1b30b2f06c888e9707fcabbfa81f1337696667b71c5ff1"
+  },
+  "clawReturn": {
+    "file": "daz Mixamo官网/可怕的僵尸包/zombie_punching.fbx",
+    "contact": 0.48,
+    "end": 1,
+    "mirror": true,
+    "sha256": "e2d7033eb88fe76e2b1b30b2f06c888e9707fcabbfa81f1337696667b71c5ff1"
+  },
+  "clawRake": {
+    "file": "daz Mixamo官网/生物怪兽包/mutant_swiping.fbx",
+    "contact": 0.51,
+    "end": 1,
+    "sha256": "5c9abcba409d8e3674fd765323c9a82a10c86f5ac7204d45d0bef81069cd24f3"
+  },
+  "kick": {
+    "file": "daz Mixamo官网/专业剑和盾包/sword_and_shield_kick.fbx",
+    "contact": 0.48,
+    "end": 1,
+    "sha256": "723be38bce754ac08527322e9ec3ddd2953f4a044e4452141dbfcbbff6697929"
+  },
+  "bow": {
+    "file": "daz Mixamo官网/专业弓箭射手包/standing_aim_recoil.fbx",
+    "contact": 0.4,
+    "end": 1,
+    "sha256": "0899833801c4dd703fa74bd690087f54de88f3960e3e9d2e911e6d007cb2ff76"
+  },
+  "aim": {
+    "file": "daz Mixamo官网/专业弓箭射手包/standing_aim_overdraw.fbx",
+    "end": 0.7,
+    "sha256": "1036a6645a4be2408be1de309ac7be18ef5b8e66da506b43eff53e9d4c64a587"
+  },
+  "toss": {
+    "file": "Mixamo官方动作库/25/throw.fbx",
+    "contact": 0.51,
+    "end": 1,
+    "sha256": "6d83d490ca58d0a714d049a8f62525b7b7fbffe9de7c4b5df7eeb65e2df432ff"
+  },
+  "cast": {
+    "file": "daz Mixamo官网/专业魔法师动画包/Standing_1H_Magic_Attack_01.fbx",
+    "contact": 0.48,
+    "end": 1,
+    "sha256": "bdf586da9b42bfe6364c6ccf65368ba3fb50efd3fc69e93a95d1530acc913581"
+  },
+  "spellOrb": {
+    "file": "daz Mixamo官网/专业魔法师动画包/Standing_1H_Magic_Attack_02.fbx",
+    "contact": 0.4,
+    "end": 0.77,
+    "sha256": "d2ddb84307322a4c8e6ce5aee6d6ba5ee93cb1229dc611d29cb5bcde648404de"
+  },
+  "spellVolley": {
+    "file": "daz Mixamo官网/专业魔法师动画包/Standing_1H_Magic_Attack_03.fbx",
+    "contact": 0.48,
+    "end": 1,
+    "sha256": "1af860997d55fc0c6c4a7c71dfac78541de34a6c2d96798ff4f568a73ae36115"
+  },
+  "spellBeam": {
+    "file": "daz Mixamo官网/专业魔法师动画包/Standing_2H_Magic_Attack_01.fbx",
+    "contact": 0.51,
+    "end": 1,
+    "sha256": "103a35932d554f0d6ab510cdc0f3d654f60f83f263b622d4e48d808c4d43f601"
+  },
+  "spellWard": {
+    "file": "daz Mixamo官网/专业魔法师动画包/Standing_2H_Magic_Attack_03.fbx",
+    "contact": 0.48,
+    "end": 1,
+    "sha256": "b348b5a9502b53f8cfb41a569b99dc4b560fab094800b9df00c62f9a5945e206"
+  },
+  "spellGround": {
+    "file": "daz Mixamo官网/专业魔法师动画包/Standing_2H_Magic_Area_Attack_01.fbx",
+    "contact": 0.58,
+    "end": 1,
+    "sha256": "f30a562100caeec2850766f11fb99af9be90db579e8e7e7d5a32d875f17950d7"
+  },
+  "spellNova": {
+    "file": "daz Mixamo官网/专业魔法师动画包/Standing_2H_Magic_Area_Attack_02.fbx",
+    "contact": 0.56,
+    "end": 1,
+    "sha256": "fa3a83a74b37d55d1f56857177399b9d893536875b5827cdc59fbd8630efc975"
+  },
+  "spellSummon": {
+    "file": "daz Mixamo官网/专业魔法师动画包/Standing_2H_Cast_Spell_01.fbx",
+    "contact": 0.59,
+    "end": 1,
+    "sha256": "5f967f8429fd7d36d48923a9bacbdcb3242e3d8955e782c04e5dc03f2828c6c3"
+  },
+  "raise": {
+    "file": "daz Mixamo官网/专业魔法师动画包/standing_1H_cast_spell_01.fbx",
+    "contact": 0.58,
+    "end": 1,
+    "sha256": "0223e98de455c011d32a661031a69d69e27b975cdddb2b5e1560be459d5235ad"
+  },
+  "channel": {
+    "file": "daz Mixamo官网/专业魔法师动画包/standing_1H_cast_spell_01.fbx",
+    "start": 0.31,
+    "end": 0.64,
+    "loop": true,
+    "sha256": "0223e98de455c011d32a661031a69d69e27b975cdddb2b5e1560be459d5235ad"
+  },
+  "channelBeam": {
+    "file": "daz Mixamo官网/专业魔法师动画包/Standing_2H_Magic_Attack_01.fbx",
+    "start": 0.44,
+    "end": 0.74,
+    "loop": true,
+    "sha256": "103a35932d554f0d6ab510cdc0f3d654f60f83f263b622d4e48d808c4d43f601"
+  },
+  "channelRite": {
+    "file": "daz Mixamo官网/专业魔法师动画包/Standing_2H_Cast_Spell_01.fbx",
+    "start": 0.36,
+    "end": 0.7,
+    "loop": true,
+    "sha256": "5f967f8429fd7d36d48923a9bacbdcb3242e3d8955e782c04e5dc03f2828c6c3"
+  },
+  "hit": {
+    "file": "daz Mixamo官网/专业魔法师动画包/Standing_React_Large_From_Front.fbx",
+    "contact": 0.41,
+    "end": 1,
+    "sha256": "58b20466dbe6f17a8cbd5f4a3c46a8accbe910219baa7bf75e5750f0cbb17bf1"
+  },
+  "hitLeft": {
+    "file": "daz Mixamo官网/专业魔法师动画包/Standing_React_Small_From_Left.fbx",
+    "contact": 0.37,
+    "end": 1,
+    "additive": true,
+    "sha256": "ceb6a8a0f73c4b26b61d6290aadf2339f6146eed4f5e549f7273ce3b70f5703e"
+  },
+  "hitRight": {
+    "file": "daz Mixamo官网/专业魔法师动画包/Standing_React_Small_From_Right.fbx",
+    "contact": 0.37,
+    "end": 1,
+    "additive": true,
+    "sha256": "23ec5bee18df2e384fe1942fc043fbf465a8d1878572a88a054dee2c629f9f5b"
+  },
+  "hitBack": {
+    "file": "daz Mixamo官网/专业魔法师动画包/Standing_React_Small_From_Back.fbx",
+    "contact": 0.37,
+    "end": 1,
+    "additive": true,
+    "sha256": "c1c70afde1aa4bd16170f5bbcc91d41a044f547a4d5dcc3fd38aa219e1ad651c"
+  },
+  "fall": {
+    "file": "daz Mixamo官网/专业魔法师动画包/Standing_React_Death_Backward.fbx",
+    "end": 0.87,
+    "sha256": "04ccd9112959c38b64ab8dbf078b3c768badee437050e8ae39cb1622eb190773"
+  },
+  "undeadIdle": {
+    "file": "daz Mixamo官网/可怕的僵尸包/zombie_idle.fbx",
+    "loop": true,
+    "sha256": "7166c79d7595a5f89547303cadd11d7feef52e4e6788b18ca7943f1565c34cc6"
+  },
+  "undeadWalk": {
+    "file": "daz Mixamo官网/可怕的僵尸包/zombie_walk.fbx",
+    "direction": [
+      0,
+      1
+    ],
+    "start": 0,
+    "end": 1,
+    "loop": true,
+    "sha256": "0799fe093569a6229b7cebd9728c887673a404038d8596f2f642cfa0e256dba2"
+  },
+  "undeadRun": {
+    "file": "daz Mixamo官网/可怕的僵尸包/zombie_running.fbx",
+    "direction": [
+      0,
+      1
+    ],
+    "start": 0,
+    "end": 1,
+    "loop": true,
+    "sha256": "62f545f252aaa631ad50897c92e7c3f2e88a58be7639af0de693e15a77b0b08d"
+  },
+  "undeadClaw": {
+    "file": "daz Mixamo官网/可怕的僵尸包/zombie_attack.fbx",
+    "contact": 0.49,
+    "end": 1,
+    "sha256": "46ba5f246c316be9b538b50521a7bf9cd765523c475a2cd4dc85659dd3a24a94"
+  },
+  "undeadBite": {
+    "file": "daz Mixamo官网/可怕的僵尸包/zombie_biting.fbx",
+    "contact": 0.53,
+    "end": 1,
+    "sha256": "56042787a4fc989bb32835ad0eb71c5cc4a566eb1d6cb3e983e17b23b22d1ee2"
+  },
+  "undeadCry": {
+    "file": "daz Mixamo官网/可怕的僵尸包/zombie_scream.fbx",
+    "contact": 0.46,
+    "end": 1,
+    "sha256": "00426ec1886b6edbd36190a183c4061a14ce834a08062e39fa18b3842b3aacba"
+  },
+  "undeadHit": {
+    "file": "daz Mixamo官网/可怕的僵尸包/zombie_reaction_hit.fbx",
+    "contact": 0.4,
+    "end": 1,
+    "sha256": "981b7cf9430ff2fc30797ed98ae214c5aba36c11863e53314c3b8447d2eb40da"
+  },
+  "undeadFall": {
+    "file": "daz Mixamo官网/可怕的僵尸包/zombie_death.fbx",
+    "end": 0.9,
+    "sha256": "d1561204a1035698e18374a4a16fed5da3605fed18e9712586b01b2109e5b9d2"
+  },
+  "bruteIdle": {
+    "file": "daz Mixamo官网/生物怪兽包/mutant_breathing_idle.fbx",
+    "loop": true,
+    "sha256": "8e8e53e9bdb794bcc6ad153307c7748ba982e7e81bc87051b3ee25f752bd5846"
+  },
+  "bruteWalk": {
+    "file": "daz Mixamo官网/生物怪兽包/mutant_walking.fbx",
+    "direction": [
+      0,
+      1
+    ],
+    "start": 0,
+    "end": 1,
+    "loop": true,
+    "sha256": "e3274e2fff240fbfbb19abc2f461c156a61f47b3fa4eefdcc77f3d086d8ffc20"
+  },
+  "bruteRun": {
+    "file": "daz Mixamo官网/生物怪兽包/mutant_run.fbx",
+    "direction": [
+      0,
+      1
+    ],
+    "start": 0,
+    "end": 1,
+    "loop": true,
+    "sha256": "783da48c4746545bb613499a8114e8ac64656b5ed44829c709df4c91e72bfdca"
+  },
+  "brutePunch": {
+    "file": "daz Mixamo官网/生物怪兽包/mutant_punch.fbx",
+    "contact": 0.51,
+    "end": 1,
+    "sha256": "03d1435e013f9a3c788e1a9d374793e021783f05b59accea5f48d01a76b49e0d"
+  },
+  "bruteSwipe": {
+    "file": "daz Mixamo官网/生物怪兽包/mutant_swiping.fbx",
+    "contact": 0.51,
+    "end": 1,
+    "sha256": "5c9abcba409d8e3674fd765323c9a82a10c86f5ac7204d45d0bef81069cd24f3"
+  },
+  "bruteLeap": {
+    "file": "daz Mixamo官网/生物怪兽包/mutant_jump_attack.fbx",
+    "contact": 0.58,
+    "end": 1,
+    "sha256": "01bafded7c4459c48a09b35fb0b22b1d44c7f42fe8b0e763aa3069dc0fb3ac67"
+  },
+  "bruteRoar": {
+    "file": "daz Mixamo官网/生物怪兽包/mutant_roaring.fbx",
+    "contact": 0.5,
+    "end": 1,
+    "sha256": "4ec86de5827a731687c6f5c3ec2f3476a877ae8b836004f139effaa048e40232"
+  },
+  "bruteFall": {
+    "file": "daz Mixamo官网/生物怪兽包/mutant_dying.fbx",
+    "end": 0.9,
+    "sha256": "1c6ecc536c0617ccd060024c9dc625c3d8772dd5f2f08de87d43bd8407341953"
+  }
+}

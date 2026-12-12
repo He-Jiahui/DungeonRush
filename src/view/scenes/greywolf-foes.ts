@@ -58,6 +58,7 @@ export function poseSourceFoe(rig:SourceRig,actor:ActorView,e:ReplicatedEntity,d
     :a?{name,phase:a.phase==='channel'?'active':'recover',p:progress}:undefined;
   rig.pose(dt,{speed:actor.speed,moveX:actor.side,moveZ:actor.fwd,weapon:ranged?'bow':'sword',action,draw:actor.charge,
     flinch:actor.flinch,dead:!e.alive,deathT:actor.deathT});
+  actor.applyNativeMotion(rig.joints,rig.root.scale.x);
   // The native mesh replaces the actor's skinned body. Tilt its visible root
   // about the planted feet, so native hand and muzzle sockets follow the hit.
   const kick=e.alive?actor.flinch:0;

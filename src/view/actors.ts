@@ -281,7 +281,7 @@ export class ActorView {
   onRelease(look: AbilityLook): void {
     if (look.dash && look.release === 'none') return;
     this.swingClip = this.clipFor(look);
-    this.motion?.onRelease(this.swingClip,this.weapon,look.motion);
+    this.motion?.onRelease(this.swingClip,this.weapon,look);
     this.beastMotion?.release();
     this.swingT = 0;
     if (this.swingClip.contactOnRelease) this.ch.set(poseArray(this.swingClip.S));
@@ -313,19 +313,21 @@ export class ActorView {
   }
 
   private nativeFocus?: (out:THREE.Vector3)=>THREE.Vector3|null;
-  private nativeRig:{joints:Record<string,THREE.Object3D>;scale:number}|null=null;
+  private nativeRig:{joints:Record<string,THREE.Object3D>;scale:number;hipY:number}|null=null;
   /** Grey Wolf faces -Z in model space. Its parent turns it toward DungeonRush +Z. */
   applyNativeMotion(joints:Record<string,THREE.Object3D>, modelScale:number):void {
-    if(!this.motion||this.tpl.archetype!=='humanoid')return;
-    if(!this.nativeRig||this.nativeRig.joints!==joints)this.nativeRig={joints,scale:modelScale};
+    if(!this.motion||(this.tpl.archetype!=='humanoid'&&this.tpl.archetype!=='golem'))return;
+    if(!this.nativeRig||this.nativeRig.joints!==joints)this.bindNativeSockets(joints,modelScale);
+    const rest=this.tpl.bones[HB.hips].local.y;
+    if(rest>0&&joints.hips)joints.hips.position.y=this.nativeRig!.hipY*this.bones[HB.hips].position.y/rest;
     for(let i=0;i<nativeJointNames.length;i++){
-      const joint=joints[nativeJointNames[i]];
-      if(joint){const q=this.bones[i+1].quaternion;joint.quaternion.set(-q.x,q.y,-q.z,q.w);}
+      const q=this.bones[i+1].quaternion;
+      joints[nativeJointNames[i]]?.quaternion.set(-q.x,q.y,-q.z,q.w);
     }
   }
   bindNativeSockets(joints:Record<string,THREE.Object3D>,scale:number,focus?:(out:THREE.Vector3)=>THREE.Vector3|null):void {
     this.nativeFocus=focus;
-    if(this.nativeRig?.joints!==joints)this.nativeRig={joints,scale};
+    if(this.nativeRig?.joints!==joints)this.nativeRig={joints,scale,hipY:joints.hips?.position.y??0};
   }
   clearNativeMotion():void {this.nativeRig=null;this.nativeFocus=undefined;}
   socket(which: 'handR' | 'handL' | 'head', out: THREE.Vector3): THREE.Vector3 {
@@ -554,7 +556,7 @@ export class ActorView {
           ? 1-smoothstep(clamp01((this.swingT-.045)/.095))
           : clip?.contactOnRelease&&a?.phase==='windup'
             ? smoothstep(clamp01(1-(a.duration-a.t)/Math.max(.001,Math.min(.12,a.duration*.4)))) : 0;
-        this.motion.update(this.bones,e,P,this.speed,simDt,clip,atContact);
+        this.motion.update(this.bones,e,P,this.speed,simDt,clip,atContact,this.castLook??undefined);
         if (this.tpl.archetype === 'humanoid' || this.tpl.archetype === 'golem') {
           const turn = wrapPi(this.yaw - previousYaw);
           // The cape inherits the chest transform. Offset the existing cloth pose
@@ -590,7 +592,7 @@ export class ActorView {
     }
     t.position.set(0,elevation/this.scale,0);
     if (this.collapse > 0) {
-      if (arch === 'humanoid' || arch === 'golem') t.rotation.x = -this.collapse * 1.42;
+      if ((arch === 'humanoid' || arch === 'golem')&&!this.motion?.capturedFall) t.rotation.x = -this.collapse * 1.42;
       else if (arch === 'beast' || arch === 'serpent') t.rotation.z = this.collapse * 1.3;
       else if (arch === 'floater') {
         t.rotation.x = this.collapse * 0.7;
@@ -599,7 +601,7 @@ export class ActorView {
       t.position.y -= clamp01((this.deathT - 1.1) / 1.4) * 0.6;
     }
     if (e.statuses.some((s) => s.id === 'st.e.fallen')) t.rotation.x = -1.4;
-    if (this.downed > 0) {
+    if (this.downed > 0&&!this.motion?.capturedFall) {
       t.rotation.z = this.downed * 1.38;
       t.position.y += this.downed * 0.1;
     }

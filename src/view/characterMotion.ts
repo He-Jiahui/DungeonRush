@@ -1,57 +1,66 @@
 import {unitObject} from '../objects/catalog';
 import {axes,phaseTime,clipTime,liveClips} from '../timeline/axis';
-import {compatibleMotion,motionAssets,nativeSource} from '../timeline/assets';
+import {compatibleMotion,hasNativeMotion,motionAssets,nativeSource} from '../timeline/assets';
 import { Quaternion, type Bone } from 'three';
 import { unzlibSync } from 'three/addons/libs/fflate.module.js';
-import clips from '../art/combat-motion.json';
 import animalClips from '../art/beast-motion.json';
-import studyClips from '../art/study-motion.json';
-import { getAbility, hasAbility } from '../core/registry';
-import type { WeaponAction } from '../core/weaponAction';
+import mixamo from '../art/mixamo-motion.json';
+import { getStatus, hasStatusDef } from '../core/registry';
 import { CLIPS, type Clip, type PoseIn } from './anim';
+import type { AbilityLook } from './looks';
+import { channelMotion, selectMotion, type MotionClip, type MotionStyle } from './motionSelection';
 import { type RigTemplate } from './rig';
 import type { ReplicatedEntity } from '../core/types';
 import { TUNING } from '../core/tuning';
 
-export type MotionClip = keyof typeof clips | keyof typeof studyClips;
+export type { MotionClip } from './motionSelection';
 type Travel = 'idle'|'walk'|'run'|'takeoff'|'airborne'|'land'|'dash'|'stagger'|'down';
 type Gesture = 'ready'|'windup'|'channel'|'release'|'recovery';
 const JOINTS=14;
 const library=motionAssets;
 type AnimalClip=keyof typeof animalClips;
 const bank = new WeakMap<object,Int16Array>();
-const scratch = new Quaternion(), next = new Quaternion(), proc = new Quaternion();
+const scratch = new Quaternion(), next = new Quaternion(), proc = new Quaternion(), root = new Quaternion();
+const rootIdentity = new Quaternion();
 const clamp=(n:number)=>Math.max(0,Math.min(1,n));
 const pose=()=>Array.from({length:JOINTS},()=>new Quaternion());
+const mix=(a:number,b:number,t:number)=>a+(b-a)*t;
 
-function blend(out:Quaternion[],key:keyof typeof library,phase:number,weight:number,upperOnly=false,additive=false,mask?:boolean[]):void {
+function hipOffset(key:string,phase:number) {
+  const { hips, frames }=library[key];
+  if(!hips)return 0;
+  const index=clamp(phase)*(frames-1), frame=Math.floor(index);
+  return mix(hips[frame],hips[Math.min(frame+1,frames-1)],index-frame)/1000;
+}
+
+function blend(out:Quaternion[],key:string,phase:number,weight:number,upperOnly=false,additive=false,mask?:boolean[],carryTorso=false):void {
   if(weight<=0)return;
   const entry=library[key];let data=bank.get(entry);
   if(!data){const bytes=unzlibSync(Uint8Array.from(atob(entry.data),v=>v.charCodeAt(0)));data=new Int16Array(bytes.buffer,bytes.byteOffset,bytes.byteLength/2);bank.set(entry,data);}
   const t=clamp(phase)*(entry.frames-1),a=Math.floor(t),b=Math.min(a+1,entry.frames-1);
+  if(carryTorso){
+    root.fromArray(data,a*out.length*4).normalize().slerp(next.fromArray(data,b*out.length*4).normalize(),t-a);
+    root.slerp(rootIdentity,.45);
+  }
   for(let j=upperOnly?1:0;j<(upperOnly?10:out.length);j++){
     if(mask&&!mask[j])continue;
     const from=(a*out.length+j)*4,to=(b*out.length+j)*4;
     scratch.fromArray(data,from).normalize();next.fromArray(data,to).normalize();scratch.slerp(next,t-a);
+    if(carryTorso&&j===1)scratch.premultiply(root);
     const amount=upperOnly&&j===1?weight*.65:weight;
     if(additive)out[j].multiply(next.identity().slerp(scratch,amount));
     else out[j].slerp(scratch,amount);
   }
 }
-const attacks=new Map<Clip,MotionClip>([
-  [CLIPS.blade_cut,'dual'],[CLIPS.blade_return,'jab'],[CLIPS.blade_finisher,'spin'],[CLIPS.blade_heel,'kick'],
-  [CLIPS.swing_r,'chop'],[CLIPS.swing_l,'slice'],[CLIPS.thrust,'thrust'],[CLIPS.thrust_l,'jab'],[CLIPS.twin_thrust,'jab'],
-  [CLIPS.spin,'spin'],[CLIPS.overhead,'heavy'],[CLIPS.slam,'heavy'],[CLIPS.shield_bash,'bash'],[CLIPS.throw,'toss'],
-  [CLIPS.shoot,'bow'],[CLIPS.shoot_up,'bow'],[CLIPS.cast_up,'raise'],[CLIPS.censer_up,'raise'],[CLIPS.wand_up,'raise'],
-]);
-function actionClip(clip:Clip,weapon:string):MotionClip {
-  const selected=attacks.get(clip);
-  if(selected==='thrust' && ['halberd','scythe','carved_staff'].includes(weapon))return 'pole';
-  if(selected==='chop' && ['daggers','shortswords'].includes(weapon))return 'dual';
-  if(selected==='chop' && ['greatsword','hammer'].includes(weapon))return 'heavy';
-  return selected??'cast';
-}
-const contact:Partial<Record<MotionClip,number>>={bow:.45,toss:.56,heavy:.57,spin:.62,kick:.52,cast:.54,raise:.60};
+
+const gaits = {
+  default: { idle:'idle', walk:'walk', run:'run', hit:'hit', fall:'fall' },
+  undead: { idle:'undeadIdle', walk:'undeadWalk', run:'undeadRun', hit:'undeadHit', fall:'undeadFall' },
+  brute: { idle:'bruteIdle', walk:'bruteWalk', run:'bruteRun', hit:'hit', fall:'bruteFall' },
+} as const;
+const fullBodyStrikes = new Set<MotionClip>(['kick','spin','heavy','bruteLeap','bruteRoar','undeadCry','undeadBite']);
+const namedMotion = (id: string | undefined, fallback: MotionClip): MotionClip =>
+  id && hasNativeMotion(id) && !Object.hasOwn(animalClips, nativeSource(id)) ? id as MotionClip : fallback;
 
 /** One graph per visible actor. Timers use simulation seconds; travel phase follows distance.
  * The base layer owns the feet. Upper-body casts follow the authoritative action timeline. */
@@ -67,44 +76,56 @@ export class CharacterMotion {
   private dashDuration=.25;
   private eventDash=false;
   private released=false;
-  private releasedMotion?:WeaponAction;
+  private releasedLook?:AbilityLook;
   private pulseAbility='';
   private pulseTime=Infinity;
   private flinchTime=Infinity;
   private flinchWeight=0;
-  private flinchClip:'flinch_left'|'flinch_right'|'flinch_back'='flinch_back';
+  private flinchClip:MotionClip='hitBack';
   private releaseTime=0;
   private swingDuration=.24;
   private movingWeight=0;
   private runWeight=0;
   private initial=true;
+  private hipY=0;
+  private appliedHipY=0;
+  capturedFall=false;
   private readonly target=pose();
+  private readonly locomotion=pose();
+  private readonly strafe=pose();
   private readonly previous=pose();
   private readonly transitionFrom=pose();
   private transitionCast:number|undefined;
   private transitionAge=0;
   private readonly rider:boolean;
-  constructor(readonly rig:RigTemplate){this.rider=rig.look==='mounted';}
-  onStart():void {this.released=false;this.releasedMotion=undefined;this.pulseTime=Infinity;this.gesture='ready';}
+  private readonly style:MotionStyle;
+  constructor(readonly rig:RigTemplate){
+    this.rider=rig.look==='mounted';
+    this.style=rig.look==='skeleton'?'undead':rig.archetype==='golem'||rig.look==='minotaur'?'brute':'default';
+  }
+  onStart():void {this.released=false;this.releasedLook=undefined;this.pulseTime=Infinity;this.gesture='ready';}
   onPulse(id:string):void {
     this.pulseAbility=id;
     this.pulseTime=0;
   }
-  onRelease(clip:Clip,weapon:string,motion?:WeaponAction):void {
-    this.action=motion?.clip??actionClip(clip,weapon);
-    this.releasedMotion=motion;
-    this.releaseTime=0;this.swingDuration=Math.max(1/60,motion?motion.recover/60:clip.swing+.12);this.released=true;
+  onRelease(clip:Clip,weapon:string,look?:AbilityLook):void {
+    this.action=selectMotion(clip,weapon,this.style,look);
+    this.releasedLook=look;
+    const timing=look?.motion;
+    this.releaseTime=0;
+    this.swingDuration=timing?.recover ? timing.recover/60 : Math.max(.16,clip.swing+.12);
+    this.released=true;
   }
   onHit(side:number,forward:number,weight:number):void {
-    this.flinchClip=Math.abs(side)>Math.abs(forward)*.65?(side>0?'flinch_left':'flinch_right'):'flinch_back';
+    this.flinchClip=Math.abs(side)>Math.abs(forward)*.65?(side>0?'hitLeft':'hitRight'):'hitBack';
     this.flinchTime=0;
     this.flinchWeight=weight;
   }
   onDash(fwd:number,side:number,duration:number):void {
-    this.dashClip=Math.abs(side)>Math.abs(fwd)?(side>0?'two_dodge_left':'two_dodge_right'):(fwd<0?'two_dodge_back':'two_dodge_front');
+    this.dashClip=Math.abs(side)>Math.abs(fwd)?(side>0?'dashL':'dashR'):(fwd<0?'dashB':'dashF');
     this.dashDuration=Math.max(.06,duration);this.eventDash=true;
   }
-  update(bones:Bone[],e:ReplicatedEntity,p:PoseIn,speed:number,dt:number,active:Clip|null,contactPose:number):void {
+  update(bones:Bone[],e:ReplicatedEntity,p:PoseIn,speed:number,dt:number,active:Clip|null,contactPose:number,look?:AbilityLook):void {
     if(dt<=0&&!this.initial)return this.restore(bones);
     this.clock+=dt;
     const air=clamp((e.air??0)/TUNING.player.jump.airtime),landed=this.airborne&&air===0;
@@ -127,55 +148,105 @@ export class CharacterMotion {
     this.elapsed=base===this.travel?this.elapsed+dt:0;this.travel=base;
     const travelSpeed=speed/Math.max(.25,(e.visual.scale??1)*this.rig.stride*2);
     if(air===0&&!e.dashing)this.stride=(this.stride+dt*travelSpeed)%1;
-    const custom=unitObject(e.classKey??e.defId)?.motions;const idle=(custom?.idle && custom.idle in library?custom.idle:'idle') as MotionClip;
-    blend(this.target,idle,(this.clock/library[idle].duration)%1,1);
+    const style=gaits[this.style];
+    const custom=unitObject(e.classKey??e.defId)?.motions;
+    const idle=namedMotion(custom?.idle,style.idle);
+    const idlePhase=(this.clock/library[idle].duration)%1;
+    blend(this.target,idle,idlePhase,1);
+    let hip=hipOffset(idle,idlePhase);
     // Barycentric forward/backward/strafe blend, with phase-locked walk and run cycles.
     if(!this.rider&&this.movingWeight>.001){
       const forward=Math.abs(p.fwd),side=Math.abs(p.side),sideMix=side/Math.max(.001,side+forward);
-      blend(this.target,p.fwd<0?'back':(custom?.walk&&custom.walk in library?custom.walk:'walk') as MotionClip,this.stride,this.movingWeight);
-      if(p.fwd>=0)blend(this.target,(custom?.run && custom.run in library?custom.run:'run') as MotionClip,this.stride,this.movingWeight*this.runWeight);
-      blend(this.target,p.side>0?'left':'right',this.stride,this.movingWeight*sideMix);
+      const walk=p.fwd<0?'back':namedMotion(custom?.walk,style.walk);
+      const run=p.fwd<0?'runBack':namedMotion(custom?.run,style.run);
+      blend(this.locomotion,walk,this.stride,1);
+      blend(this.locomotion,run,this.stride,this.runWeight);
+      let travelHip=mix(hipOffset(walk,this.stride),hipOffset(run,this.stride),this.runWeight);
+      if(sideMix>.001){
+        const sideWalk=p.side>0?'left':'right',sideRun=p.side>0?'runLeft':'runRight';
+        blend(this.strafe,sideWalk,this.stride,1);
+        blend(this.strafe,sideRun,this.stride,this.runWeight);
+        travelHip=mix(travelHip,mix(hipOffset(sideWalk,this.stride),hipOffset(sideRun,this.stride),this.runWeight),sideMix);
+      }
+      hip=mix(hip,travelHip,this.movingWeight);
+      for(let j=0;j<JOINTS;j++){
+        if(sideMix>.001)this.locomotion[j].slerp(this.strafe[j],sideMix);
+        this.target[j].slerp(this.locomotion[j],this.movingWeight);
+      }
     }
-    if(base==='takeoff')blend(this.target,'lift',(1-air)/.27,1);
-    if(base==='airborne')blend(this.target,'air',((1-air)*1.3)%1,1);
-    if(base==='land')blend(this.target,'land',this.elapsed/.16,1-clamp(this.elapsed/.16)*.45);
-    if(base==='dash')blend(this.target,this.dashClip,this.elapsed/this.dashDuration,1);
-    if(base==='down')blend(this.target,'fall',this.elapsed/clips.fall.duration,1);
-    if(base==='stagger')blend(this.target,(custom?.hit&&custom.hit in library?custom.hit:'hit') as MotionClip,Math.min(.62,this.elapsed/clips.hit.duration),1);
+    if(base==='takeoff'){
+      const phase=(1-air)/.27;
+      blend(this.target,'lift',phase,1);
+      hip=Math.min(0,hipOffset('lift',phase));
+    }
+    if(base==='airborne')blend(this.target,'air',(1-air/.73),1);
+    if(base==='land'){
+      const phase=this.elapsed/.16, weight=1-clamp(phase)*.75;
+      blend(this.target,'land',phase,weight);
+      hip=mix(hip,Math.min(0,hipOffset('land',phase)),weight);
+    }
+    if(base==='dash'){
+      const phase=this.elapsed/this.dashDuration;
+      blend(this.target,this.dashClip,phase,1);
+      hip=hipOffset(this.dashClip,phase);
+    }
+    this.capturedFall=base==='down'&&!this.rider&&!!library[style.fall].hips;
+    if(base==='down'){
+      const phase=this.elapsed/Math.min(.72,library[style.fall].duration);
+      blend(this.target,style.fall,phase,1);
+      hip=hipOffset(style.fall,phase);
+    }
+    if(base==='stagger'){
+      const hit=namedMotion(custom?.hit,style.hit);
+      blend(this.target,hit,Math.min(library[hit].contact??.62,this.elapsed/library[hit].duration),1);
+    }
     const a=disabled?null:e.action;
-    const motion=a && hasAbility(a.abilityId)?getAbility(a.abilityId).motion:this.releasedMotion;
-    const impact=motion?.contact;
+    const timing=(look??this.releasedLook)?.motion;
+    if(a&&active)this.action=selectMotion(active,e.visual.weapon??'none',this.style,look);
+    const strike=namedMotion(custom?.attack,this.action);
+    const impact=library[strike].contact??timing?.contact??.5;
     let upper:MotionClip|null=null,phase=0;
     this.gesture='ready';
     if(a?.phase==='windup'&&active){
-      this.action=motion?.clip??actionClip(active,e.visual.weapon??'none');this.released=false;this.gesture='windup';
+      this.released=false;this.gesture='windup';
       const progress=clamp(a.t/Math.max(.001,a.duration));
-      upper=this.action==='bow'?'aim':this.action;phase=this.action==='bow'?progress:progress*(impact??contact[this.action]??.5);
+      upper=strike==='bow'?'aim':strike;phase=strike==='bow'?progress:progress*impact;
     }else if(a?.phase==='channel'){
-      this.gesture='channel';upper='channel';phase=(a.t/clips.channel.duration)%1;
+      this.gesture='channel';upper=channelMotion(strike);phase=(a.t/library[upper].duration)%1;
     }else if(this.released||a?.phase==='recovery'){
-      if(motion)this.action=motion.clip;
-      else if(!this.released&&active)this.action=actionClip(active,e.visual.weapon??'none');
       const progress=a?.phase==='recovery'?clamp(a.t/Math.max(.001,a.duration)):clamp(this.releaseTime/this.swingDuration);
-      this.gesture=progress<.30?'release':'recovery';upper=this.action;
-      const accent=impact??contact[this.action]??.50;phase=accent+(1-accent)*progress;
+      this.gesture=progress<.30?'release':'recovery';upper=strike;
+      phase=impact+(1-impact)*progress;
       this.releaseTime+=dt;if(this.releaseTime>=this.swingDuration)this.released=false;
     }
-    if(!disabled&&upper&&motion?.clip!=='dashF'){
-      const full=upper==='kick'&&base!=='dash'&&air===0;
-      blend(this.target,(custom?.attack&&custom.attack in library?custom.attack:upper) as MotionClip,phase,base==='dash'?.38:1,!full);
-    }else if(!disabled&&e.inCombat&&e.visual.weapon?.startsWith('shield'))blend(this.target,'guard',.60,.40,true);
+    if(!disabled&&upper&&upper!=='dashF'){
+      const full=!this.rider&&fullBodyStrikes.has(upper)&&air===0&&(base==='idle'||upper==='bruteLeap');
+      blend(this.target,upper,phase,base==='dash'&&!full?.35:1,!full,false,undefined,!full);
+      if(full){
+        hip=hipOffset(upper,phase);
+        if(upper==='bruteLeap')hip=Math.min(.18,hip);
+      }
+    }else if(!disabled&&e.visual.weapon?.startsWith('shield')){
+      const guarding=e.statuses.some(s=>hasStatusDef(s.id)&&!!getStatus(s.id).guardSurface);
+      if(guarding||e.inCombat)blend(this.target,'guardHold',(this.clock/library.guardHold.duration)%1,guarding?1:.55,true);
+    }
     if(a?.phase==='channel'&&a.abilityId===this.pulseAbility&&this.pulseTime<.12){
-      blend(this.target,'cast',.54+.15*this.pulseTime/.12,.40*(1-this.pulseTime/.12),true);
+      blend(this.target,strike,impact+(1-impact)*.3*this.pulseTime/.12,.40*(1-this.pulseTime/.12),true);
     }
     this.pulseTime+=dt;
-    if(!disabled&&this.flinchTime<studyClips[this.flinchClip].duration){
-      const phase=this.flinchTime/studyClips[this.flinchClip].duration;
+    if(!disabled&&this.flinchTime<library[this.flinchClip].duration){
+      const phase=this.flinchTime/library[this.flinchClip].duration;
       blend(this.target,this.flinchClip,phase,this.flinchWeight*(1-phase),true,true);
       this.flinchTime+=dt;
     }
     const offset=this.rider?17:0;
     const inertia=this.initial?1:1-Math.exp(-dt*(this.gesture==='release'?40:20));
+    if(!this.rider){
+      const restY=this.rig.bones[1].local.y;
+      this.hipY=mix(this.hipY,restY*hip,inertia);
+      this.appliedHipY=restY+this.hipY;
+      bones[1].position.y=this.appliedHipY;
+    }
     const authoredBlend=a?.blendSeconds;
     if(a?.castId!==this.transitionCast){
       this.transitionCast=a?.castId;this.transitionAge=0;
@@ -186,8 +257,8 @@ export class CharacterMotion {
       if(this.rider&&(j===0||j>=10))continue;
       const bone=bones[offset+j+1];
       // Layer authored weapon grip and exact contact poses over the source animation.
-      const sourcePose=this.action in studyClips;
-      const contactWeight=sourcePose?(j===6||j===9?contactPose*.22:0):(j<10||this.action==='kick'?contactPose:0);
+      const sourcePose=upper&&Object.hasOwn(mixamo,nativeSource(upper));
+      const contactWeight=j===6||j===9?contactPose*.18:0;
       const detail=Math.max(contactWeight,j>=4&&j<=9&&!disabled?(upper ? .12 : .19):0);
       proc.copy(bone.quaternion);this.target[j].slerp(proc,detail);
       const accentWeight=sourcePose&&j<10&&this.gesture==='release'?1:inertia;
@@ -199,6 +270,7 @@ export class CharacterMotion {
     this.initial=false;
   }
   private restore(bones:Bone[]):void {
+    if(!this.rider)bones[1].position.y=this.appliedHipY;
     for(let j=0;j<JOINTS;j++)if(!this.rider||(j>0&&j<10))bones[(this.rider?17:0)+j+1].quaternion.copy(this.previous[j]);
   }
 }
@@ -214,7 +286,10 @@ export function previewMotion(bones: Bone[], rig: RigTemplate, asset: string, ph
   const start = !animal && rig.look === 'mounted' ? 18 : 1;
   const count = animal ? 16 : JOINTS;
   const joints = bones.slice(start, start + count).map((bone) => bone.quaternion);
-  if (joints.length === count) blend(joints, asset as keyof typeof library, phase, 1);
+  if (joints.length === count) {
+    blend(joints, asset, phase, 1);
+    if(!animal&&start===1)bones[1].position.y=rig.bones[1].local.y*(1+hipOffset(asset,phase));
+  }
 }
 export class BeastMotion {
   private phase=0;
