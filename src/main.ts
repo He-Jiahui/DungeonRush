@@ -240,7 +240,7 @@ class App implements IApp {
     this.debugSpeed = 1;
     this.hitStop.reset();
     this.control.reset();
-    this.view.setSession(session, false, showLoading);
+    this.view.setSession(session, false, showLoading || this.profile.settings.quality === 'low');
     const ready = showLoading && this.view.entryReady?.();
     const enter = () => {
       if (this._session !== session) return;

@@ -1,5 +1,5 @@
 ﻿import * as THREE from 'three';
-import { decodeMaterial } from '../warmupWorkers';
+import { requestMaterial } from '../warmupWorkers';
 import type { Settings } from '../../core/types';
 
 interface BakedSet {
@@ -63,7 +63,7 @@ export class GreyWolfMaterials {
   }
 
   private schedule(set:BakedSet) {
-    const compact=this.detail==='compact' || (this.detail!=='full' && this.quality==='low');
+    const compact=this.detail==='compact' || (this.detail!=='full' && this.quality!=='high');
     const size=set.divisor ? Math.max(256,(compact?512:1024)/set.divisor) : set.originalSize;
     if(set.size===size)return;
     set.size=size;
@@ -84,7 +84,7 @@ export class GreyWolfMaterials {
     if(!bytes) {
       let load=this.loads.get(key);
       if(!load){
-        load=this.decode(key,size).finally(()=>this.loads.delete(key));
+        load=requestMaterial(key,size,this.controller.signal).finally(()=>this.loads.delete(key));
         this.loads.set(key,load);
       }
       bytes=await load;
@@ -97,12 +97,6 @@ export class GreyWolfMaterials {
       texture.image = {data:bytes.subarray(i * length, (i + 1) * length), width:size, height:size};
       texture.needsUpdate = true;
     });
-  }
-
-  private async decode(key: string, size: number) {
-    const response = await fetch(`./hd/greywolf-materials/${key}.gz`, {signal:this.controller.signal});
-    if (!response.ok) throw Error(`Material ${key} returned HTTP ${response.status}`);
-    return decodeMaterial(response,key,size,this.controller.signal);
   }
 
   async ready() { await Promise.all(this.pending); }

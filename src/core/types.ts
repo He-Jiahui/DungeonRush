@@ -1680,6 +1680,8 @@ export interface Settings {
   mouseSensitivity: number;
   invertY: boolean;
   quality: 'low' | 'medium' | 'high';
+  /** Distinguishes the original device-selected defaults from a new choice of Auto. */
+  graphicsVersion?: 1;
   deviceQuality?: boolean;
   frameRate?: 'adaptive' | 'display' | 30 | 60 | 90;
   resolutionScale?: number;

@@ -1380,7 +1380,7 @@ export const en = {
   'settings.contour.off': "Off",
   'settings.contour.soft': "Soft",
   'settings.contour.strong': "Strong",
-  'settings.shadowsBloomAndParticleDensity': "Shadows, bloom and particle density",
+  'settings.shadowsBloomAndParticleDensity': "Low uses lightweight scenery. Medium and High load detailed scenes and spell effects.",
   'settings.audio': "Audio",
   'settings.cameraControls': "Camera & controls",
   'settings.displayComfort': "Display & comfort",

@@ -3,22 +3,46 @@ import type { DungeonLayout, ISessionView, ResolvedShape, SimEvent, Vec2 } from 
 import { playerObjectivePos } from '../run/beats/interact';
 import type { ActorView } from './actors';
 import { groundOf, type GroundFn } from './ground';
-import { hash2 } from './util';
+import { installFixtures } from './fixtures';
+import { Disposer, hash2 } from './util';
+import { TerrainLod, type Surface } from './terrainLod';
 
 // The first pass needs no downloads, shadow maps, post-processing or spell shaders.
-// Bake the lighting into a single mesh using the same floor and collision cells as play.
-export function entryTerrain(layout: DungeonLayout, ground: GroundFn) {
+// Bake lighting into the same floor and collision cells used by gameplay.
+export function entryTerrain(layout: DungeonLayout, ground: GroundFn, compact = false) {
   const { cols, rows, cell, origin, tiles, theme } = layout;
-  const vertices: number[] = [], colors: number[] = [];
   const meadow = layout.dungeonId === 'scene.golden-line';
+  const terrain = new TerrainLod(meadow ? 'golden-sky' : !theme.sky ? undefined :
+    theme.style==='town' || theme.style==='citadel' ? 'lantern-sky' : 'vale-sky');
+  const batches = new Map<number,{vertices:number[];colors:number[];uv:number[];surface?:Surface;detailOnly:boolean}>();
+  const paving = theme.style==='town' || theme.style==='citadel' ? 'lantern-cobble' : 'golden-ashlar';
+  const stride = Math.ceil(cols*cell/16)+1;
+  function batch(x:number,z:number,wall:boolean,detailOnly=false) {
+    const chunk = Math.floor((z-origin.z)/16)*stride + Math.floor((x-origin.x)/16);
+    const key = compact ? 3*chunk+(detailOnly ? 2 : Number(wall)) : 0;
+    let data = batches.get(key);
+    if (!data) {
+      const surface = !compact ? undefined : wall ? 'golden-brick' : meadow ? undefined : paving;
+      batches.set(key,data={vertices:[],colors:[],uv:[],surface,detailOnly});
+    }
+    return data;
+  }
+  let current:ReturnType<typeof batch>;
   const floor = new THREE.Color(meadow ? 0xa86f29 : theme.floor);
   const stone = new THREE.Color(theme.wall), trim = new THREE.Color(theme.trim);
   const moss = new THREE.Color(meadow ? 0x526831 : theme.accent);
+  const timber = new THREE.Color(0x55301c), steel = new THREE.Color(0x878483);
   const tint = new THREE.Color();
   function face(color: THREE.Color, light: number, ax: number, ay: number, az: number,
     bx: number, by: number, bz: number, cx: number, cy: number, cz: number, dx: number, dy: number, dz: number) {
+    const {vertices,colors,uv,surface} = current;
     vertices.push(ax,ay,az, bx,by,bz, cx,cy,cz, ax,ay,az, cx,cy,cz, dx,dy,dz);
     for (let i = 0; i < 6; i++) colors.push(color.r * light, color.g * light, color.b * light);
+    if (surface) {
+      const side = ax===cx, vertical = side || az===cz;
+      for (let i=vertices.length-18;i<vertices.length;i+=3)
+        uv.push(vertices[i+(side?2:0)]/3,vertices[i+(vertical?1:2)]/3);
+    }
   }
   function block(x: number, y: number, z: number, w: number, h: number, d: number, color: THREE.Color) {
     const a = x - w, b = x + w, c = z - d, e = z + d, top = y + h;
@@ -37,8 +61,17 @@ export function entryTerrain(layout: DungeonLayout, ground: GroundFn) {
     const noise = hash2(c, r);
     if (tile !== 1) {
       if (![tiles[i-1],tiles[i+1],tiles[i-cols],tiles[i+cols]].includes(1)) continue;
+      current = batch(x,z,true);
       if (meadow) {
-        // The edge of the wheat field is open sky. Mark its collision boundary with a fence.
+        // The uphill boundary follows the rail bed. Draw sleepers and both
+        // rails outside the playable cells without adding a train simulation.
+        if (compact && tiles[i-1]===1 && c>cols/2) {
+          current=batch(x,z,false);
+          block(x+1.1,y-.38,z+half,1.3,.4,half,stone);
+          block(x+1.1,y,z+half,1.18,.1,.13,timber);
+          for (const offset of [.38,1.82]) block(x+offset,y+.08,z+half,.075,.14,half+.05,steel);
+          continue;
+        }
         const alongZ = tiles[i-1]===1 || tiles[i+1]===1;
         block(x+half,y-.25,z+half,.08,1.55,.08,stone);
         for (const height of [.45,1]) block(x+half,y+height,z+half,alongZ ? .04 : half,.12,alongZ ? half : .04,trim);
@@ -49,12 +82,14 @@ export function entryTerrain(layout: DungeonLayout, ground: GroundFn) {
       block(x+half,y+h-.18,z+half, half+.04,.18,half+.04,trim);
       continue;
     }
+    current = batch(x,z,false);
     const a = ground(x,z), b = ground(x,z+cell), d = ground(x+cell,z), e = ground(x+cell,z+cell);
     const nearWall = tiles[i-1] !== 1 || tiles[i+1] !== 1 || tiles[i-cols] !== 1 || tiles[i+cols] !== 1;
     const shade = (.88 + noise*.22 + (a-e)*.2) * (nearWall ? .65 : 1);
     tint.copy(floor).lerp(moss, meadow ? .27+.23*Math.sin(x*.25+z*.17) : noise*.05);
     face(tint,shade, x,a,z, x,b,z+cell, x+cell,e,z+cell, x+cell,d,z);
     if (meadow) {
+      if (compact) current=batch(x,z,false,true);
       for (let j = 0; j < 4; j++) {
         const px = x + hash2(i,j)*cell, pz = z + hash2(j,i)*cell, py = ground(px,pz);
         const h = .09 + noise*.19;
@@ -64,6 +99,7 @@ export function entryTerrain(layout: DungeonLayout, ground: GroundFn) {
   }
   for (const {pos,scale,kind,solid} of layout.props) {
     const {x,z} = pos, y = ground(x,z);
+    current = batch(x,z,true);
     if (kind === 'tree') {
       block(x,y,z,.15*scale,2.8*scale,.15*scale,stone);
       block(x,y+1.8*scale,z,scale,1.5*scale,scale,moss);
@@ -74,10 +110,15 @@ export function entryTerrain(layout: DungeonLayout, ground: GroundFn) {
       block(x,y+h,z,w+.04,.13,w+.04,trim);
     }
   }
-  const geometry = new THREE.BufferGeometry();
-  geometry.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));
-  geometry.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
-  return geometry;
+  for (const {vertices,colors,uv,surface,detailOnly} of batches.values()) {
+    if (!vertices.length) continue;
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));
+    geometry.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
+    if (surface) geometry.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
+    terrain.patch(geometry,surface,detailOnly);
+  }
+  return terrain;
 }
 
 // Rebuild only the small overlay buffer. Sample the perimeter on the actual
@@ -155,29 +196,37 @@ class EntryCues {
 
 type EntryActor = Pick<ActorView,'id'|'body'|'group'|'mat'|'topY'|'x'|'z'>;
 
-/** A live view of the session until its detailed scene has linked. The actor
- * skeletons and geometries belong to ActorManager across the handoff. */
+/** Live terrain for the web preset and the first frames of detailed presets.
+ * ActorManager owns the skeletons and geometries across scene changes. */
 export class EntryScene {
   readonly scene = new THREE.Scene();
   readonly ground:GroundFn;
   private readonly cues:EntryCues;
-  private readonly terrain:THREE.Mesh<THREE.BufferGeometry,THREE.MeshBasicMaterial>;
+  private readonly terrain:TerrainLod;
   private readonly skins = new Map<THREE.Texture|null,THREE.MeshLambertMaterial>();
   private readonly actors = new Map<EntryActor,THREE.SkinnedMesh>();
   private readonly flashes:{pos:Vec2;time:number;color:number}[] = [];
-  constructor(private session:ISessionView) {
+  private readonly resources = new Disposer();
+  private readonly updateFixtures?: ReturnType<typeof installFixtures>;
+  constructor(private session:ISessionView, readonly compact = false) {
     const layout = session.world.layout;
     this.ground=groundOf(layout);
     this.cues=new EntryCues(this.ground);
-    this.terrain=new THREE.Mesh(entryTerrain(layout,this.ground),new THREE.MeshBasicMaterial({
-      vertexColors:true,side:THREE.DoubleSide,toneMapped:false,
-    }));
+    this.terrain=entryTerrain(layout,this.ground,compact);
     const haze = layout.dungeonId==='scene.golden-line' ? 0xd6a064 : layout.theme.sky?.horizon ?? layout.theme.fog;
     this.scene.background=new THREE.Color(haze);
     this.scene.fog=new THREE.Fog(haze,12,72);
     const sun = new THREE.DirectionalLight(0xffe4b2,1.8);
     sun.position.set(4,6,-3);
     this.scene.add(this.terrain,this.cues.mesh,sun,new THREE.HemisphereLight(0xfff9ef,0x9987a0,1.55));
+    if (compact) {
+      const fixtures = new THREE.Group();
+      this.updateFixtures = installFixtures(layout.dungeonId,fixtures,this.ground,this.resources);
+      this.scene.add(fixtures);
+    }
+  }
+  startDetails() {
+    if (this.compact) this.terrain.start();
   }
   event(event:SimEvent) {
     if (event.type==='damage' || event.type==='heal' || event.type==='abilityRelease') {
@@ -187,6 +236,8 @@ export class EntryScene {
   }
   update(actors:ReadonlyMap<number,EntryActor>, camera:THREE.Camera, preview:ResolvedShape|null) {
     const {world,playerId} = this.session, cues=this.cues;
+    this.terrain.update(camera);
+    this.updateFixtures?.(this.session.run);
     if (preview) cues.shape(preview,0x5affdc);
     for (const zone of world.zones) cues.shape(zone.shape,zone.team==='hostile'?0xff3321:0x5bdfce);
     for (const e of world.entities) {
@@ -214,7 +265,7 @@ export class EntryScene {
       const e=world.getEntity(id);
       if (!e?.alive || !mesh.visible) continue;
       const hostile=e.team==='hostile';
-      if (id!==playerId) {
+      if (!this.compact && id!==playerId) {
         const hp=Math.max(0,Math.min(1,e.hp/e.stats.maxHp));
         cues.bar(actor.x-right[0]*.5,actor.topY()+.23,actor.z-right[2]*.5,right[0]*hp,right[2]*hp,hostile?0xff4935:0x63ffb9);
       }
@@ -226,6 +277,14 @@ export class EntryScene {
     }
     const objective=playerObjectivePos(this.session);
     if (objective) cues.shape({kind:'circle',pos:objective,yaw:0,radius:1.2},0xffdf55);
+    const beat = this.session.run.beat;
+    if (this.compact && beat && !beat.grade) {
+      for (const [index,actor] of beat.actors.entries()) {
+        if (actor.done || (beat.keystone==='sequence' && !actor.usable)) continue;
+        const highlighted = actor.lit || beat.cue === index;
+        cues.shape({kind:'circle',pos:actor,yaw:0,radius:actor.radius??2.2},highlighted ? 0xffdd44 : 0x65cedd);
+      }
+    }
     for (const door of world.layout.doors) if (!door.open) {
       const {x,z}=door.pos, dx=door.width*Math.cos(door.yaw), dz=-door.width*Math.sin(door.yaw);
       for(let i=0;i<12;i++) cues.bar(x-dx/2,this.ground(x,z)+i*.15,z-dz/2,dx,dz,0xc58845);
@@ -239,12 +298,12 @@ export class EntryScene {
     cues.flush();
   }
   dispose() {
+    this.resources.dispose();
     this.actors.clear();
     this.scene.clear();
     for (const skin of this.skins.values()) skin.dispose();
     this.skins.clear();
-    this.terrain.material.dispose();
-    this.terrain.geometry.dispose();
+    this.terrain.dispose();
     this.cues.mesh.material.dispose();
     this.cues.mesh.geometry.dispose();
   }

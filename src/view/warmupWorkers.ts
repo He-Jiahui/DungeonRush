@@ -2,10 +2,11 @@ import { gunzipSync } from 'three/addons/libs/fflate.module.js';
 import { decodeWarmup } from '../../public/scenes/warmup-worker.js';
 
 type ProgramTask = {kind:'wgsl'; blob:Blob};
-type MaterialTask = {kind:'material'; blob:Blob; key:string; size:number};
-type Task = ProgramTask | MaterialTask;
+type MaterialTask = {kind:'material'; key:string; size:number} & ({blob:Blob} | {url:string});
+type TextureTask = {kind:'texture'; url:string; width:256|512};
+type Task = ProgramTask | MaterialTask | TextureTask;
 type Programs = {programs:Record<string,[number,number]>; stages:string[]};
-type Result = Programs | Uint8Array;
+type Result = Programs | Uint8Array | ImageBitmap;
 interface Job {
   task:Task;
   signal?:AbortSignal;
@@ -17,7 +18,7 @@ export function warmupConcurrency(cores:number) {
   return cores <= 1 ? 0 : Math.min(3, Math.max(1, cores - 2));
 }
 
-/** One job per worker. Keep the input Blob for a retry if a browser blocks the worker. */
+/** One request and decode per worker, with an async fallback for restricted browsers. */
 export class WarmupPool {
   private readonly slots = new Set<Slot>();
   private readonly queue:Job[] = [];
@@ -26,6 +27,7 @@ export class WarmupPool {
 
   decode(task:ProgramTask):Promise<Programs>;
   decode(task:MaterialTask, signal?:AbortSignal):Promise<Uint8Array>;
+  decode(task:TextureTask, signal?:AbortSignal):Promise<ImageBitmap>;
   async decode(task:Task, signal?:AbortSignal):Promise<Result> {
     signal?.throwIfAborted();
     if (this.limit) {
@@ -47,6 +49,7 @@ export class WarmupPool {
         else this.queue.push(job);
         this.dispatch();
       });
+      if (signal?.aborted && result && 'close' in result) result.close();
       signal?.throwIfAborted();
       if (result) return result;
     }
@@ -110,8 +113,14 @@ const pool = new WarmupPool(
   () => new Worker(new URL('scenes/warmup-worker.js',document.baseURI), {type:'module',name:'DungeonRush warmup'}),
 );
 
-export async function decodeMaterial(response:Response, key:string, size:number, signal:AbortSignal) {
-  return pool.decode({kind:'material',blob:await response.blob(),key,size}, signal);
+export function requestMaterial(key:string, size:number, signal:AbortSignal) {
+  const url = new URL(`hd/greywolf-materials/${key}.gz`,document.baseURI).href;
+  return pool.decode({kind:'material',url,key,size},signal);
+}
+
+export function requestTexture(name:string, signal:AbortSignal) {
+  const url = new URL(`scenes/${name}.webp`,document.baseURI).href;
+  return pool.decode({kind:'texture',url,width:name.endsWith('-sky') ? 512 : 256},signal);
 }
 
 export async function decodePrograms(response:Response) {

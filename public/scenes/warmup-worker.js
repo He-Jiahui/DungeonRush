@@ -1,6 +1,16 @@
 // Also imported by the game's fallback path. A server can transparently inflate .gz files.
 export async function decodeWarmup(task, gunzip, signal) {
-  const {blob} = task;
+  let {blob} = task;
+  if (task.url) {
+    const response = await fetch(task.url, {signal,priority:'low'});
+    if (!response.ok) throw Error(`Asset returned HTTP ${response.status}`);
+    blob = await response.blob();
+  }
+  if (task.kind === 'texture') {
+    return createImageBitmap(blob, {
+      resizeWidth:task.width, resizeHeight:256, imageOrientation:'flipY', resizeQuality:'low',
+    });
+  }
   const header = new Uint8Array(await blob.slice(0, 2).arrayBuffer());
   let buffer;
   if (header[0] !== 0x1f || header[1] !== 0x8b) buffer = await blob.arrayBuffer();
@@ -31,7 +41,8 @@ if (typeof DedicatedWorkerGlobalScope !== 'undefined' && self instanceof Dedicat
   self.onmessage = async ({data}) => {
     try {
       const result = await decodeWarmup(data);
-      self.postMessage({result}, result instanceof Uint8Array ? [result.buffer] : []);
+      const transfer = data.kind === 'texture' ? [result] : result instanceof Uint8Array ? [result.buffer] : [];
+      self.postMessage({result}, transfer);
     } catch (error) {
       self.postMessage({error: String(error)});
     }

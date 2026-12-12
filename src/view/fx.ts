@@ -1313,16 +1313,16 @@ export class FxSystem {
     }
   }
 
-  private number(ev: Extract<SimEvent, { type: 'damage' | 'heal' }>, target: ReplicatedEntity) {
+  number(ev: Extract<SimEvent, { type: 'damage' | 'heal' }>, target: ReplicatedEntity,
+         world = this.world!, playerId = this.playerId) {
     const cfg = this.d.settings();
     if (!cfg.showDamageNumbers) return;
     const heal = ev.type === 'heal', amount = ev.amount;
     if (!amount) return;
-    const mine = ev.srcId === this.playerId,
-      received = target.id === this.playerId,
+    const mine = ev.srcId === playerId,
+      received = target.id === playerId,
       large = ev.crit || (amount >= 0.1 * target.stats.maxHp && (heal || received));
-    const world = this.world!,
-      dot =
+    const dot =
         (heal ? ev.hot : ev.dot) ||
         (!!ev.abilityId &&
           world.zones.some((z) => z.abilityId === ev.abilityId && z.ownerId === ev.srcId && z.duration > 0)),

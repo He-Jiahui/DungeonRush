@@ -1388,7 +1388,7 @@ export const zhCN = {
     "settings.contour.off": "关",
     "settings.contour.soft": "柔和",
     "settings.contour.strong": "加强",
-    "settings.shadowsBloomAndParticleDensity": "阴影、泛光与粒子密度",
+    "settings.shadowsBloomAndParticleDensity": "低画质使用轻量场景，跳过高清资源。中、高画质会加载完整场景和技能特效。",
     "settings.audio": "音频",
     "settings.cameraControls": "镜头与操作",
     "settings.displayComfort": "显示与舒适度",

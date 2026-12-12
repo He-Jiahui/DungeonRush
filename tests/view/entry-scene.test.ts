@@ -27,7 +27,8 @@ for (const dungeonId of ['scene.golden-line','dg.moonwake']) {
     assert.notEqual(mesh,body);
     assert.equal(mesh.skeleton,body.skeleton);
     assert.deepEqual(mesh.position,group.position);
-    const [floor,cues]=entry.scene.children as THREE.Mesh[];
+    const floor=entry.scene.children[0].children[0] as THREE.Mesh;
+    const cues=entry.scene.children[1] as THREE.Mesh;
     const vertices=floor.geometry.getAttribute('position');
     assert.ok(vertices.count>0 && vertices.array.every(Number.isFinite));
     const initial=cues.geometry.drawRange.count;

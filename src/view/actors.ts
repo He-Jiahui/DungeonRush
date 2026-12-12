@@ -786,7 +786,7 @@ export class ActorManager {
   private frostMap?: ArtMap;
   private readonly frost = () => this.frostMap ??= artMap(this.artOwner, 'overlay.frost');
   readonly ghosts: GhostPool;
-  private readonly blobs: THREE.InstancedMesh;
+  readonly blobs: THREE.InstancedMesh;
   private bodyShadows = 0;
   private readonly blobTex: THREE.CanvasTexture;
   private readonly seen = new Set<number>();

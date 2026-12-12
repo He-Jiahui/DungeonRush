@@ -72,6 +72,7 @@ class View implements IView {
   private readonly lightInv = new THREE.Matrix4();
   private readonly time: THREE.IUniform = { value: 0 };
   private readonly fxRoot = new THREE.Group();
+  private readonly textRoot = new THREE.Group();
   private lib: RigLibrary | null = null;
   private looks = new LookCache();
   private actors: ActorManager | null = null;
@@ -153,6 +154,7 @@ class View implements IView {
     this.width = canvas.clientWidth || canvas.width || 1;
     this.height = canvas.clientHeight || canvas.height || 1;
     this.settings = settings;
+    this.resolutionScale = settings.resolutionScale ?? 1;
     this.q = qualityProfile(settings.quality);
     this.appliedQuality = settings.quality;
     // the shared fog model must be in place before the first material compiles
@@ -201,7 +203,8 @@ class View implements IView {
     this.glyphs = new GlyphLayer(160);
     this.bars = new HealthBars(64);
     this.fxRoot.add(this.glyphs.mesh, this.bars.mesh);
-    this.numbers = new FloatingText(this.fxRoot, 40);
+    this.fxRoot.add(this.textRoot);
+    this.numbers = new FloatingText(this.textRoot, 40);
     this.overlay = new ScreenOverlay();
     this.scene.add(this.overlay.mesh);
     this.fx = new FxSystem({
@@ -233,7 +236,6 @@ class View implements IView {
     const q = this.q;
     if (this.referenceScene) this.referenceScene.setQuality(this.appliedQuality);
     else {
-      r.setPixelRatio(Math.min(window.devicePixelRatio || 1, q.pixelRatioCap));
       r.shadowMap.enabled = q.shadows;
     }
     this.key.castShadow = q.shadows;
@@ -270,7 +272,12 @@ class View implements IView {
     this.key.castShadow=enabled;
   }
 
-  showLoot(items:readonly import('../core/types').Item[]){if(this.session&&this.dungeon){this.scene.add(this.loot);this.loot.display(items,this.session.player.pos,this.dungeon.ground);}}
+  showLoot(items:readonly import('../core/types').Item[]){
+    const ground = this.entry?.ground ?? this.dungeon?.ground;
+    if (!this.session || !ground) return;
+    (this.entry?.scene ?? this.scene).add(this.loot);
+    this.loot.display(items,this.session.player.pos,ground);
+  }
 
   setSession(session: ISessionView | null, preview = false, progressive = false): void {
     clearTimeout(this.hubWarmTimer);
@@ -285,12 +292,18 @@ class View implements IView {
     this.rig.setLayout(L);
     this.rig.reset(session.player.yaw,session.player.pos);
     if (progressive && !preview) {
-      const entry = this.entry = new EntryScene(session);
-      if (this.canvas) this.canvas.dataset.detail = 'streaming';
+      const compact = this.appliedQuality === 'low';
+      const entry = this.entry = new EntryScene(session, compact);
+      if (compact && this.bars && this.actors) entry.scene.add(this.textRoot,this.bars.mesh,this.actors.blobs);
+      if (this.canvas) this.canvas.dataset.detail = compact ? 'compact' : 'streaming';
       if (this.actors) this.actors.ground = entry.ground;
       this.render(0,0,1);
       this.firstFrame = Promise.resolve(this.native?.waitForSubmittedWork()).then(() => {
         if (entry !== this.entry) return;
+        if (compact) {
+          entry.startDetails();
+          return;
+        }
         if (this.native) prefetchSpellPrograms(this.native, session.world);
         // Give the player time to dismiss the intro and act before synchronous
         // world construction, especially on WebGL where the first draw can stall.
@@ -314,6 +327,7 @@ class View implements IView {
     await this.prepareScene(entry);
     if (entry !== this.entry || this.lost) return;
     this.entry = undefined;
+    if (this.loot.parent === entry.scene) this.scene.add(this.loot);
     if (this.canvas) this.canvas.dataset.detail = 'ready';
     entry.dispose();
   }
@@ -435,6 +449,7 @@ class View implements IView {
   }
 
   prewarmLoadout(ids: readonly string[], dungeonId?: string, companionIds: readonly string[] = []) {
+    if (this.appliedQuality === 'low') return;
     const samples = this.native ? spellSamplesFor(dungeonId) : 0;
     const key = [samples, ...new Set(ids.slice().sort()), '/', ...new Set(companionIds.slice().sort())].join('|');
     if (this.session || key === this.hubLoadout || !(this.renderer || this.native)) return;
@@ -454,6 +469,10 @@ class View implements IView {
     clearTimeout(this.entryTimer);
     if (this.canvas) delete this.canvas.dataset.detail;
     this.firstFrame = undefined;
+    if (this.entry?.compact && this.bars && this.actors) {
+      this.fxRoot.add(this.textRoot,this.bars.mesh);
+      this.scene.add(this.actors.blobs);
+    }
     this.entry?.dispose();
     this.entry = undefined;
     this.native?.unbind();
@@ -500,6 +519,11 @@ class View implements IView {
     for (const ev of events) {
       if (this.entry) {
         this.entry.event(ev);
+        if (this.entry.compact && (ev.type === 'damage' || ev.type === 'heal')) {
+          const {world,playerId} = this.session;
+          const target = world.getEntity(ev.targetId);
+          if (target) this.fx.number(ev,target,world,playerId);
+        }
         continue;
       }
       if(ev.type==='skillCamera'&&ev.id===this.session?.playerId&&!this.settings?.reduceMotion)this.lens.start(ev.cue,ev.point,ev.castId);
@@ -647,6 +671,10 @@ class View implements IView {
       if(pv)pv.group.visible=!this.referenceScene.camera.bodyHidden;
     } else rig.update(rdt, focus, world.layout, boss);
     if (this.entry && !preparingDetail) {
+      if (this.entry.compact) {
+        this.numbers.reduceMotion = !!this.settings?.reduceMotion;
+        this.numbers.update(rdt,rig.camera);
+      }
       if (present) {
         const gl=this.renderer, native=this.native;
         const glTarget=gl?.getRenderTarget(), nativeTarget=native?.renderer.getRenderTarget(), clear=r.autoClear;
@@ -777,8 +805,16 @@ class View implements IView {
     this.referenceScene?.setReducedFlash(!!settings.reduceFlash);
     if (this.actors) this.actors.low=settings.quality==='low';
     if (qualityChanged) {
+      const switchScene = this.firstFrame && this.session &&
+        (this.appliedQuality === 'low') !== (settings.quality === 'low');
       this.appliedQuality = settings.quality;
       this.q = qualityProfile(settings.quality);
+      if (settings.quality === 'low') {
+        clearTimeout(this.hubWarmTimer);
+        this.hubLoadout = '';
+      }
+      // Changing the renderer keeps the live game, party and clock intact.
+      if (switchScene && this.session) this.setSession(this.session,false,true);
       this.applyQuality();
       this.dungeon?.setQuality(this.q);
       this.referenceScene?.prepare(this.loadoutReady,this.editorScene);
