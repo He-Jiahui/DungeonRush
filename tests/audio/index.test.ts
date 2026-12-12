@@ -4,6 +4,7 @@ import { createAudio } from '../../src/audio';
 import { createAudio as createEngine } from '../../assets/greywolf/audio.js';
 import { createSession } from '../../src/game/session';
 import { newProfile } from '../../src/meta';
+import { isHighlight } from '../../src/game/impact';
 import type { IGameSession, Settings } from '../../src/core/types';
 
 test('createAudio is a silent no-op under node (no AudioContext)', () => {
@@ -39,6 +40,16 @@ test('one material transient per draw, pitch rotation and a protected music duck
   audio.applySettings({...newProfile().settings,quality:'low'});
   audio.handleEvents([hit],session);
   assert.equal(layers.length,2);
+});
+
+test('only local lethal blows and the first actual ultimate contact get the accent',()=>{
+  const session=createSession({dungeonId:'dg.emberfall',depth:1,classKey:'mage',role:'dps',partyMode:'solo',seed:242},newProfile());
+  const id=session.playerId;
+  const hit={srcId:id,targetId:88,amount:1,feel:'small',killed:false,primary:true,crit:false,abilityId:'mage.hf.ult'} as const;
+  assert.ok(isHighlight({...hit,pulseIndex:1},id));
+  assert.ok(isHighlight({...hit,abilityId:'tank.slam',killed:true},id));
+  for(const patch of [{primary:false,pulseIndex:2},{amount:0},{srcId:id+1},{dot:true},{abilityId:'mage.bolt1'}])
+    assert.equal(isHighlight({...hit,...patch},id),false);
 });
 
 test('short windups keep their onset but only sustained casts start the fading bed', () => {

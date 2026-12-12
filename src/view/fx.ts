@@ -9,6 +9,7 @@ import { t as tr } from '../i18n';
 import * as THREE from 'three';
 import type { ReplicatedEntity, Team, WorldView, ResolvedShape, School, Settings, SimEvent, Vec2, Zone } from '../core/types';
 import { TUNING } from '../core/tuning';
+import { isHighlight } from '../game/impact';
 import type { ActorManager, ActorView } from './actors';
 import type { CameraRig } from './camera';
 import { DK, DS, type DecalPool } from './decals';
@@ -495,13 +496,14 @@ export class FxSystem {
         const p = this.chest(ev.targetId, ev.pos, V1);
         const heavy = ev.feel === 'large' || ev.feel === 'medium';
         const repeating=ev.dot || ev.pulseIndex!==undefined;
+        const highlight=isHighlight(ev,this.playerId);
         if (!repeating && ev.amount > 0 && ev.primary !== false &&
             (ev.srcId === this.playerId || ev.targetId === this.playerId) && !this.d.settings().reduceMotion) {
-          tv?.contact.hit(ev, this.playerId);
+          tv?.contact.hit(ev, this.playerId, highlight);
           // A late projectile must not freeze the shooter's next action or a remote party member.
           if (src && (src.id === this.playerId || src.team !== 'party') &&
               (!src.action || (src.action.castId === ev.castId && src.action.abilityId === ev.abilityId)))
-            this.d.actors.get(src.id)?.contact.hit(ev, this.playerId);
+            this.d.actors.get(src.id)?.contact.hit(ev, this.playerId, highlight);
         }
         if (tv && ev.amount > 0) {
           tv.onHit(
@@ -581,7 +583,8 @@ export class FxSystem {
               else if (impact === 'shadow' || impact === 'holy') this.shell(x,p.y,z,.42,tint.getHex(),.22,impact === 'holy');
             }
           }
-          if (own && primary && ev.amount > 0)
+          if (highlight) this.d.camera.addHighlight(ev.killed,dist,yaw);
+          else if (own && primary && ev.amount > 0)
             this.d.camera.addImpact(ev.feel, dist, ev.feel === 'large' ? 1 : ev.crit ? .9 : .65, yaw);
           if (!ev.amount && ev.absorbed > 0 && !repeating && (own || ev.targetId === this.playerId))
             this.text(tr('hud.float.absorbed'), ev.targetId, ev.pos, TEXT_STYLES.absorb, .2);

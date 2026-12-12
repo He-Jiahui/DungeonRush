@@ -1,6 +1,7 @@
 import { createAudio as createEngine, type SourceAudio } from '../../assets/greywolf/audio.js';
 import { yawDir } from '../core/math';
 import { strongestContact } from '../game/feel';
+import { isHighlight } from '../game/impact';
 import type { IAudio, ISessionView, Vec2 } from '../core/types';
 import { groundY } from '../view/ground';
 import { sourceCue } from './greywolfCues';
@@ -56,22 +57,27 @@ export function createAudio(engine: SourceAudio = createEngine(),
       if (!engine.ready || !events.length) return;
       attach(session);
       actions.length = 0;
-      for (const event of events) selectSounds(event, context!, actions);
-      const hit = strongestContact(events,session.playerId);
+      let highlight: Extract<(typeof events)[number],{type:'damage'}> | undefined;
+      for (const event of events) {
+        selectSounds(event, context!, actions);
+        if (!highlight && event.type==='damage' && isHighlight(event,session.playerId)) highlight=event;
+      }
+      const hit = highlight ?? strongestContact(events,session.playerId);
       if (hit) {
-        const heavy = hit.feel === 'large' || hit.crit || hit.killed;
+        const heavy = !!highlight || hit.feel === 'large' || hit.crit || hit.killed;
         if (layers && (heavy || hit.feel === 'medium')) {
           const visual=session.world.getEntity(hit.targetId)?.visual;
           const skin=visual?.surface?.skin;
           const material = skin === 'stone' || visual?.archetype === 'golem' ? 'stone'
             : skin?.startsWith('ghost') ? 'spirit' : hit.absorbed > 0 || visual?.weapon?.startsWith('shield') ? 'metal' : 'body';
           const pitch = [1,.956,1.036,.982][variation++ % 4];
-          actions.push({kind:'play',key:`contact.${material}`,gain:heavy ? .47 : .28,pitch:pitch*(heavy ? .92 : 1),
+          actions.push({kind:'play',key:`contact.${material}`,gain:highlight ? .6 : heavy ? .47 : .28,pitch:pitch*(highlight ? .81 : heavy ? .92 : 1),
             pos:hit.targetId===session.playerId ? null : hit.pos, simTick:hit.simTick,simTime:hit.simTime,castId:hit.castId});
         }
         if (heavy && !duckLeft && !actions.some(a=>a.kind==='duck')) {
-          engine.impactDuck(3,.11);
-          duckLeft = .22;
+          if (highlight) engine.impactDuck(4.5,.18);
+          else engine.impactDuck(3,.11);
+          duckLeft = highlight ? .32 : .22;
         }
       }
       for (const action of mergePlays(actions)) {

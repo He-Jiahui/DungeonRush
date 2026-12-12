@@ -49,6 +49,15 @@ test('evaluate contact once, hold four subsequent 60Hz poses and ignore rapid re
   assert.ok(hold.remaining>0);
 });
 
+test('a highlighted light strike holds four draws but never stalls a pulse',()=>{
+  const hold=new ContactHold();
+  hold.hit({...hit,pulseIndex:1},1,true);
+  assert.equal(hold.remaining,0);
+  hold.hit({...hit,feel:'small'},1,true);
+  assert.equal(hold.holdFrame(1/60,false,false),false);
+  for(let i=0;i<5;i++)assert.equal(hold.holdFrame(1/60,false,false),i<4);
+});
+
 test('dash, new windup, preview reset and a slow frame can all end a hold', () => {
   for (const [dt,windup,dash] of [[.1,false,false],[.01,true,false],[.01,false,true]] as const) {
     const hold = new ContactHold();
