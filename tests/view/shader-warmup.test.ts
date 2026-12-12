@@ -2,6 +2,32 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { DirectionalLight, InstancedMesh, Mesh, NoBlending, PerspectiveCamera, Scene, ShaderMaterial, type WebGLRenderer } from 'three';
 import { NativeShaderCache, PostShaderCache, warmShaderPasses } from '../../src/view/shaderWarmup';
+import { GreyWolfScene } from '../../src/view/scenes/greywolf';
+
+test('native dungeon links as soon as textures arrive but waits for the loadout before drawing', async () => {
+  const calls: string[] = [];
+  let finishTextures!: () => void, finishSpells!: () => void;
+  const textures = new Promise<void>(resolve => { finishTextures = resolve; });
+  const spells = new Promise<void>(resolve => { finishSpells = resolve; });
+  const scene = {
+    generation: 0, gfx: {}, materials: {ready: () => textures},
+    native: {
+      prepare() { calls.push('world'); },
+      enqueueWarm(work: () => Promise<void>) { calls.push('queue'); return work(); },
+    },
+  };
+  const prepare = (editor = false) => GreyWolfScene.prototype.prepare.call(scene as unknown as GreyWolfScene, spells, editor);
+  const stale = prepare(), entry = prepare().then(() => calls.push('ready'));
+  assert.deepEqual(calls, []);
+  finishTextures();
+  await new Promise(resolve => setImmediate(resolve));
+  assert.deepEqual(calls, ['world']);
+  finishSpells();
+  await Promise.all([stale, entry]);
+  assert.deepEqual(calls, ['world', 'ready']);
+  await prepare(true);
+  assert.deepEqual(calls, ['world', 'ready', 'queue', 'world']);
+});
 
 test('native entries retain only linked render pipelines and release shared stages on rotation', () => {
   const cache = new NativeShaderCache();

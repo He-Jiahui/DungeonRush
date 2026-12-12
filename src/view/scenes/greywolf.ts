@@ -36,14 +36,22 @@ export class GreyWolfScene {
     this.nextShadow = 0;
     const gfx = this.gfx;
     const textures=this.materials.ready();
-    const preparation = this.native
-      ? Promise.all([loadoutReady,textures]).then(()=>{
-        const compile = async () => {
-          if(generation===this.generation)await this.native!.prepare(gfx.scene,gfx.camera,this.effectSamples);
-        };
-        return shareEditorQueue ? this.native!.enqueueWarm(compile) : compile();
-      })
-      : Promise.all([this.prepareGL(gfx,generation),textures]);
+    const native = this.native;
+    // The world and the isolated spell samples restore their render targets
+    // synchronously. Let their pipelines link concurrently, then gate the
+    // first draw on both. Editor previews still share the seek/warm queue.
+    const prepareWorld = async () => {
+      if (!native) return Promise.all([this.prepareGL(gfx,generation), textures]);
+      const compile = async () => {
+        if (generation === this.generation) await native.prepare(gfx.scene, gfx.camera, this.effectSamples);
+      };
+      if (shareEditorQueue) {
+        await Promise.all([textures, loadoutReady]);
+        return native.enqueueWarm(compile);
+      }
+      return Promise.all([textures.then(compile), loadoutReady]);
+    };
+    const preparation = prepareWorld();
     this.ready = preparation.then(() => {
       if (generation === this.generation) this.prepared = true;
     });
