@@ -1072,6 +1072,7 @@ export const en = {
   'hud.float.combo': "COMBO",
   'boot.failed': "DungeonRush failed to start — see the console.",
   'boot.webgpuRequired': "DungeonRush requires WebGPU",
+  'boot.webglWarning': "WebGL 2 can cause stuttering and frame drops. The game and editor both require WebGPU.",
   'boot.webgpu.insecure': "On the host computer, open the localhost link printed by the server. On another device, use the server’s trusted HTTPS link.",
   'boot.webgpu.unavailable': "This browser does not expose WebGPU. Use a recent browser with WebGPU support and enable hardware acceleration.",
   'boot.webgpu.initialization': "WebGPU could not start. Check your graphics driver, hardware acceleration and network connection, then try again.",

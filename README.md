@@ -15,7 +15,9 @@ npm install
 npm run dev          # esbuild watch + dev server → http://localhost:5173
 ```
 
-DungeonRush requires WebGPU. Game links that specify an older renderer still use WebGPU.
+DungeonRush and its asset editor require WebGPU, including model, motion and effect previews.
+Legacy WebGL links still use WebGPU. WebGL 2 can stutter and drop frames, so only
+standalone rendering diagnostics can request it.
 If the browser cannot initialize it, the startup screen explains how to retry.
 On the host computer run `npm run serve` and open the printed localhost link.
 An HTTP request from that same machine to the LAN IPv4 game link redirects to loopback.

@@ -2,11 +2,11 @@ import type { NativeFrame } from './webgpu/frame';
 
 export type RenderBackend = 'webgpu' | 'webgl2';
 
-export type CanvasUse = 'game' | 'tool';
+export type CanvasUse = 'game' | 'editor' | 'tool';
 
-/** Only the editor and rendering probes can explicitly request WebGL. */
+/** Only standalone rendering probes can explicitly request WebGL. */
 export function launchBackend(search: string, use: CanvasUse = 'game'): RenderBackend {
-  if (use === 'game') return 'webgpu';
+  if (use !== 'tool') return 'webgpu';
   const backend = new URLSearchParams(search).get('backend');
   return backend === 'webgl' || backend === 'webgl2' ? 'webgl2' : 'webgpu';
 }
@@ -18,7 +18,14 @@ export class WebGPUStartupError extends Error {
 }
 
 export async function openRenderCanvas(canvas: HTMLCanvasElement, use: CanvasUse = 'game'): Promise<{ canvas: HTMLCanvasElement; native?: NativeFrame }> {
-  if (launchBackend(location.search, use) === 'webgl2') return {canvas};
+  if (launchBackend(location.search, use) === 'webgl2') {
+    console.warn('[DungeonRush] WebGL 2 diagnostics may stutter or drop frames.');
+    return {canvas};
+  }
+  return {canvas, native:await openWebGPUFrame(canvas)};
+}
+
+export async function openWebGPUFrame(canvas: HTMLCanvasElement): Promise<NativeFrame> {
   if (!window.isSecureContext) throw new WebGPUStartupError('insecure');
   if (!navigator.gpu) throw new WebGPUStartupError('unavailable');
   let native: NativeFrame | undefined;
@@ -31,7 +38,7 @@ export async function openRenderCanvas(canvas: HTMLCanvasElement, use: CanvasUse
     if (!('isWebGPUBackend' in backend) || !backend.isWebGPUBackend) throw new Error('Expected native WebGPU');
     // Three configures the swap chain lazily. Check it before entering the hub.
     native.renderer.clear();
-    return { canvas, native };
+    return native;
   } catch (error) {
     try { native?.dispose(); } catch (cleanupError) { console.warn('WebGPU cleanup failed', cleanupError); }
     delete canvas.dataset.renderer;

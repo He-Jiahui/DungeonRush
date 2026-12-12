@@ -5,15 +5,25 @@ import { chromium } from 'playwright-core';
 
 const url = new URL('skill-timeline.html', process.env.DR_EDITOR_URL ?? 'http://127.0.0.1:5173/');
 url.searchParams.set('flow', '霜印');
+url.searchParams.set('backend', 'webgl2'); // Legacy bookmarks must still use WebGPU.
 const browser = await chromium.launch({channel:'msedge', args:['--enable-unsafe-webgpu', '--enable-unsafe-swiftshader']});
 try {
   const page = await browser.newPage({viewport:{width:1250,height:920},deviceScaleFactor:0.8});
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));
   page.on('console', m => { if (/GPUValidationError|texture size.*empty|index count of 0/i.test(m.text())) errors.push(m.text()); });
-  await page.addInitScript(() => document.addEventListener('DOMContentLoaded', () => {
-    document.querySelector('.screen').style.display = 'none';
-  }));
+  await page.addInitScript(() => {
+    // Motion and effect thumbnails also use canvases that never enter the DOM.
+    const get = HTMLCanvasElement.prototype.getContext;
+    window.webglRequests = [];
+    HTMLCanvasElement.prototype.getContext = function (type, ...args) {
+      if (type.includes('webgl')) window.webglRequests.push(type);
+      return get.call(this, type, ...args);
+    };
+    document.addEventListener('DOMContentLoaded', () => {
+      document.querySelector('.screen').style.display = 'none';
+    });
+  });
   await page.goto(url.href, {waitUntil:'domcontentloaded'});
   await page.waitForSelector('body[data-page="flow"] .flow-strip', {timeout:120000});
   const screen = page.locator('main > .stage .screen');
@@ -65,6 +75,7 @@ try {
   await page.locator('#unitHome').click();
   await search.fill('mage'); await cards.locator('xpath=self::*[@data-asset="unit/mage"]').dblclick();
   await page.waitForSelector('#objPreview[data-preview-id=mage] canvas');
+  assert.equal(await page.locator('#objPreview canvas').getAttribute('data-renderer'), 'webgpu');
   const modelRef=page.locator('#objectProperties .asset-reference[data-drop-kind=model]');
   await type.selectOption('fx');await search.fill('ring');
   await page.locator('.drawer-grid [data-asset="fx/ring"]').dragTo(modelRef);
@@ -79,6 +90,7 @@ try {
   await page.locator('#fxHome').click();
   await search.fill('charge'); await page.locator('[data-asset="fx/charge"]').dblclick();
   await page.waitForSelector('#objPreview[data-preview-id=charge] canvas');
+  assert.equal(await page.locator('#objPreview canvas').getAttribute('data-renderer'), 'webgpu');
   await page.getByLabel('特效预览时间').fill('0.3');
   await page.waitForFunction(() => document.querySelector('#objControls output')?.textContent.startsWith('0.30'));
   await page.locator('#skillHome').click();
@@ -92,6 +104,7 @@ try {
   assert.ok(!(await page.locator('#status').getAttribute('class'))?.includes('error'));
   await page.locator('#flowLibrary [data-play]').click();
   await page.waitForFunction(() => document.querySelector('#flowNow').textContent.includes('已完成 3 招'), undefined, {timeout:90000});
+  assert.deepEqual(await page.evaluate(() => window.webglRequests), []);
   assert.deepEqual(errors, []);
   console.log('WebGPU preview, five releases, viewport sizing, asset paging, track editing, references and object previews passed');
 } finally { await browser.close(); }

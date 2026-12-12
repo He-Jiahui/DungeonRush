@@ -1080,6 +1080,7 @@ export const zhCN = {
     "hud.float.combo": "连携",
     "boot.failed": "DungeonRush 启动失败，请查看控制台。",
     "boot.webgpuRequired": "DungeonRush 需要 WebGPU",
+    "boot.webglWarning": "WebGL 2 可能导致掉帧和卡顿，游戏和编辑器均不支持此模式。",
     "boot.webgpu.insecure": "在开服电脑上，请打开终端显示的 localhost 地址。其他设备请使用服务器提供的、证书受信任的 HTTPS 地址。",
     "boot.webgpu.unavailable": "浏览器未提供 WebGPU。请使用支持 WebGPU 的新版浏览器并开启硬件加速。",
     "boot.webgpu.initialization": "WebGPU 初始化失败。请检查显卡驱动、浏览器硬件加速和网络连接后重试。",

@@ -1,7 +1,9 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { viewportControls } from '../timeline/viewportControls';
-import { applyPaintedSurface } from '../art/paintedSurface';
+import { surfaceUniforms } from '../view/surfaces';
+import type { NativeFrame } from '../view/webgpu/frame';
+import { openWebGPUFrame } from '../view/renderCanvas';
 import type { ClassKey } from '../core/types';
 import { previewMotion } from '../view/characterMotion';
 import { RigLibrary, type RigTemplate } from '../view/rig';
@@ -23,8 +25,9 @@ function paintMap() {
 
 /** The inspector and motion thumbnails share the same meshes, material and camera framing. */
 export class ModelStage {
-  readonly renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
-  readonly canvas = this.renderer.domElement;
+  readonly canvas = document.createElement('canvas');
+  private native?: NativeFrame;
+  private opening?: Promise<void>;
   private scene = new THREE.Scene();
   private camera = new THREE.PerspectiveCamera(34, 1, 0.01, 300);
   private controls: OrbitControls;
@@ -65,12 +68,24 @@ export class ModelStage {
     const light = new THREE.DirectionalLight(0xffe6cc, 2.5);
     light.position.set(-3, 5, 4);
     this.scene.add(light);
-    this.material.onBeforeCompile = applyPaintedSurface;
+    const {uSurface, uGround} = surfaceUniforms();
+    this.material.userData.paintedActor = {
+      surface:uSurface.value, ground:uGround.value, rim:new THREE.Color(0), bodyCeiling:{value:100},
+    };
+    this.material.userData.contour = {value:0};
     this.canvas.setAttribute('aria-label', '角色模型预览');
+  }
+  private async open() {
+    const frame = await openWebGPUFrame(this.canvas);
+    frame.graphics.postEffects = false;
+    frame.renderer.setSize(this.canvas.width, this.canvas.height, false);
+    frame.bind(0);
+    this.native = frame;
   }
   async show(model: Model) {
     const generation=++this.generation;
-    const texture = await paintMap();
+    this.opening ??= this.open().catch(error=>{this.opening=undefined;throw error;});
+    const [texture] = await Promise.all([paintMap(), this.opening]);
     if(generation!==this.generation)return;
     this.actor.clear();
     this.imported?.dispose();this.imported=undefined;
@@ -98,8 +113,13 @@ export class ModelStage {
       this.helper = new THREE.SkeletonHelper(this.actor); this.helper.visible=false;
       this.scene.add(this.helper);
     }
-    this.material.map = rig.look ? texture : null;
-    this.material.needsUpdate = true;
+    const map = rig.look ? texture : null;
+    if (this.material.map !== map) {
+      // The native actor material captures the atlas when the source is first mapped.
+      this.material.dispose();
+      this.material.map = map;
+      this.material.needsUpdate = true;
+    }
     for (const [geometry, material] of [[rig.body, this.material], [rig.glow, this.glow]] as const) {
       if (!geometry) continue;
       const mesh = new THREE.SkinnedMesh(geometry, material);
@@ -117,7 +137,8 @@ export class ModelStage {
   }
   resize(width: number, height: number) {
     if (width < 1 || height < 1) return;
-    this.renderer.setSize(width, height, false);
+    if (this.native) this.native.renderer.setSize(width, height, false);
+    else { this.canvas.width = width; this.canvas.height = height; }
     this.camera.aspect = width / height;
     this.camera.updateProjectionMatrix();
     this.render();
@@ -139,7 +160,7 @@ export class ModelStage {
     if (this.skeleton && this.rig) previewMotion(this.skeleton.bones, this.rig, asset, phase);
     this.render();
   }
-  private render() { this.renderer.render(this.scene, this.camera); }
+  private render() { this.native?.draw(this.scene, this.camera, () => {}); }
 }
 
 let capture: ModelStage | undefined;

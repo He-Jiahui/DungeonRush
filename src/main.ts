@@ -638,7 +638,7 @@ try {
     panel.setAttribute('role', 'alert');
     const title = document.createElement('strong'), message = document.createElement('p');
     title.textContent = tr('boot.webgpuRequired');
-    message.textContent = tr(`boot.webgpu.${err.reason}`);
+    message.textContent = tr(`boot.webgpu.${err.reason}`) + ' ' + tr('boot.webglWarning');
     const retry = document.createElement('button');
     retry.textContent = tr('boot.retry');
     retry.onclick = () => location.reload();

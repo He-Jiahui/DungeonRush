@@ -35819,7 +35819,9 @@ function createGfx(opts) {
       if (scaleOverride !== undefined) gfx.renderScale = scaleOverride;
       const dpr = Math.min(window.devicePixelRatio || 1, Q.dprMax) * (gfx.renderScale ?? 1);
       renderer.setPixelRatio(dpr);
-      renderer.setSize(cw, ch, false);
+      // A collapsed preview at fractional zoom must still have a drawable pixel.
+      const minSize = Math.max(1, Math.ceil(1 / dpr));
+      renderer.setSize(Math.max(cw, minSize), Math.max(ch, minSize), false);
       const bw = Math.max(1, canvas.width | 0), bh = Math.max(1, canvas.height | 0);
       // internal resolution = canvas pixels × preset scale, capped at Q.maxPx pixels (aspect kept)
       let sc = Q.scale;

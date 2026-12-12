@@ -782,13 +782,14 @@ class View implements IView {
   }
 
   resize(width: number, height: number): void {
-    // Below 100% zoom a single CSS pixel may round down to zero device pixels.
-    const minSize = Math.max(1, Math.ceil(1 / (window.devicePixelRatio || 1)));
+    // Both browser zoom and resolution scaling affect the backing store.
+    const ratio = Math.min(window.devicePixelRatio || 1, this.q.pixelRatioCap) * this.resolutionScale;
+    const minSize = Math.max(1, Math.ceil(1 / ratio));
     this.width = Math.max(minSize, Math.floor(finiteOr(width, minSize)));
     this.height = Math.max(minSize, Math.floor(finiteOr(height, minSize)));
     const renderer = this.renderer ?? this.native?.renderer;
     if (!renderer) return;
-    if (!this.referenceScene) renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1,this.q.pixelRatioCap) * this.resolutionScale);
+    if (!this.referenceScene) renderer.setPixelRatio(ratio);
     renderer.setSize(this.width, this.height, false);
     this.rig?.setSize(this.width, this.height);
     this.referenceScene?.gfx.resize(this.resolutionScale);
