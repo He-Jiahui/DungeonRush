@@ -27,6 +27,21 @@ export async function checkGearInspection(browser, url) {
     }
     assert.ok(marks.has(2)&&marks.has(3)); assert.notEqual(marks.get(2),marks.get(3));
     assert.ok(await page.locator('.dr-gear .dr-points .dr-shard canvas').isVisible());
+    const action = key => page.locator('.dr-gear [data-k="'+key+'"]');
+    const worn = page.locator('.dr-inspector .dr-eq-note');
+    await action('sw-tank').click();
+    await action('auto-equip').click();
+    await action('eq-weapon').click();
+    const uid = await cells.and(page.locator('.is-selected')).getAttribute('data-uid');
+    const first = await page.locator('.dr-role-switch .is-on .dr-switch-name').textContent();
+    await action('sw-paladin').click();
+    const second = await page.locator('.dr-role-switch .is-on .dr-switch-name').textContent();
+    await action('equip').click();
+    assert.equal(await page.locator('.dr-inv-grid [data-uid="'+uid+'"]').count(), 1);
+    assert.ok((await worn.innerText()).includes(first) && (await worn.innerText()).includes(second));
+    await action('unequip').click();
+    assert.ok((await worn.innerText()).includes(first) && !(await worn.innerText()).includes(second));
+    assert.equal(await action('salvage').count(), 0);
     await page.route('**/atlas_ui.webp',r=>r.abort()); await page.reload();
     const chip=page.locator('[data-icon="res.shards"] canvas'); await chip.waitFor({state:'visible'});
     assert.ok(await chip.evaluate(c=>{const bytes=c.getContext('2d').getImageData(0,0,c.width,c.height).data;const colors=new Set();for(let i=0;i<bytes.length;i+=4)if(bytes[i+3]===255)colors.add(bytes.slice(i,i+3).join(','));return colors.size>=3;}));

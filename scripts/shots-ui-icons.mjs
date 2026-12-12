@@ -52,7 +52,7 @@ try {
     await shot('kit','.dr-kit-row');
     await page.locator('.dr-pool summary').first().click();await shot('spec-pool','.dr-pool[open] .dr-tip-body');
     await hub('talents');await shot('talents','.dr-talent');
-    await hub('gear');assert.equal(await page.locator('.dr-inv-grid .dr-item').count(),4);await shot('gear','.dr-inv-grid');
+    await hub('gear');assert.equal(await page.locator('.dr-inv-grid .dr-item[data-uid^="icon-fixture-"]').count(),4);await shot('gear','.dr-inv-grid');
     assert.deepEqual(originals, []);
     await page.evaluate(()=>window.__omGame.sendAction('startRun',{classKey:'mage',spec:1,partyMode:'solo',seed:248}));
     await page.locator('.dr-enter').click();

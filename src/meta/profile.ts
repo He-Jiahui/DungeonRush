@@ -207,8 +207,33 @@ export function sanitizeItem(v: unknown): Item | null {
   return item;
 }
 
-function sanitizeRole(v: unknown, cls: ClassKey, seen: Set<string>): RoleProgress {
+/** JSON repeats worn items in every saved loadout. Restore a single object for
+ * every UID, checking both slot and eligibility against the first valid copy. */
+function readGear(raw: unknown, cls: ClassKey, role: Role, seen: Map<string, Item>,
+  gear: RoleProgress['gear'] = starterGear(cls, role)) {
+  for (const slot of GEAR_SLOTS) {
+    const value = isObj(raw) ? raw[slot] : undefined;
+    if (value === null) {
+      gear[slot] = null;
+      continue;
+    }
+    const parsed = sanitizeItem(value);
+    const item = parsed && parsed.slot === slot && canWear(parsed, cls, role) ? parsed : gear[slot]!;
+    const original = seen.get(item.uid);
+    if (original) {
+      gear[slot] = original.baseId === item.baseId && original.slot === slot && canWear(original, cls, role)
+        ? original : null;
+    } else {
+      gear[slot] = item;
+      seen.set(item.uid, item);
+    }
+  }
+  return gear;
+}
+
+function sanitizeRole(v: unknown, cls: ClassKey, seen: Map<string, Item>): RoleProgress {
   const out = newRoleProgress(cls);
+  readGear(isObj(v) ? v.gear : undefined, cls, CLASS_ROLE[cls], seen, out.gear);
   if (!isObj(v)) return out;
   out.level = int(v.level, 1, 1, LEVEL_CAP);
   out.xp = out.level >= LEVEL_CAP ? 0 : int(v.xp, 0, 0, xpToNext(out.level) - 1);
@@ -221,21 +246,6 @@ function sanitizeRole(v: unknown, cls: ClassKey, seen: Set<string>): RoleProgres
   }
   // an unregistered class (a kit this build does not ship) keeps its ranks unchecked until a build that has it validates them
   out.talents = !hasClass(cls) || talentsValid(classFor(cls), talents, out.level) ? talents : {};
-  if (isObj(v.gear)) {
-    for (const slot of GEAR_SLOTS) {
-      const raw = v.gear[slot];
-      const item = raw === null ? null : sanitizeItem(raw);
-      if (item && item.slot === slot && canWear(item, cls) && !seen.has(item.uid)) {
-        out.gear[slot] = item;
-        seen.add(item.uid);
-      } else if (raw === null) {
-        out.gear[slot] = null;
-      } else {
-        // unreadable entry: fall back to the starter piece already in place
-        seen.add(out.gear[slot]!.uid);
-      }
-    }
-  }
   if(hasClass(cls)) {
     const def=classFor(cls), specs=specsFor(def);
     out.spec=specs.find(s=>s.index===v.spec)?.index ?? 0;
@@ -247,9 +257,7 @@ function sanitizeRole(v: unknown, cls: ClassKey, seen: Set<string>): RoleProgres
     }
     if(isObj(v.gearByRole))for(const role of new Set(specs.map(s=>s.role))) {
       const raw=v.gearByRole[role];if(role===CLASS_ROLE[cls]||!isObj(raw))continue;
-      const gear:RoleProgress['gear']=starterGear(cls,role);
-      for(const slot of GEAR_SLOTS){const it=sanitizeItem(raw[slot]);if(raw[slot]===null)gear[slot]=null;else if(it&&it.slot===slot&&canWear(it,cls,role)&&!seen.has(it.uid))gear[slot]=it;if(gear[slot])seen.add(gear[slot]!.uid);}
-      (out.gearByRole ??= {})[role]=gear;
+      (out.gearByRole ??= {})[role]=readGear(raw,cls,role,seen);
     }
   }
   const {spec: _spec, specs: _specs, gearByRole: _gear, ...extensions}=v;
@@ -305,7 +313,7 @@ function sanitizeSettings(v: unknown): Settings {
 export function sanitizeProfile(d: Json): Profile {
   // item perks and talents are checked against the class tables, so every kit must be registered first
   registerClassContent();
-  const seen = new Set<string>();
+  const seen = new Map<string, Item>();
   const rolesIn = isObj(d.roles) ? d.roles : {};
   // every known class gets an entry (missing ones start fresh at level 1 with starter gear); unknown keys are dropped
   const roles = {} as Record<ClassKey, RoleProgress>;
@@ -315,7 +323,7 @@ export function sanitizeProfile(d: Json): Profile {
     for (const raw of d.inventory) {
       const item = sanitizeItem(raw);
       if (item && !seen.has(item.uid)) {
-        seen.add(item.uid);
+        seen.set(item.uid, item);
         inventory.push(item);
       }
     }

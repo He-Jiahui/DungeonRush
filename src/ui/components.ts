@@ -144,7 +144,7 @@ export function classDefOf(ctx: UiCtx, key: ClassKey | null | undefined, role?: 
 }
 
 /** display name of a class key, even when its kit is not registered */
-function classKeyName(ctx: UiCtx, key: ClassKey): string {
+export function classKeyName(ctx: UiCtx, key: ClassKey): string {
   return hasClass(key) ? className(ctx.app.meta.getClass(key)) : prettyId(key);
 }
 
@@ -190,14 +190,15 @@ export function canEquip(ctx: UiCtx, cls: ClassKey, uid: string): boolean {
 }
 
 /** viewer: the class the item is being considered for (marks a class perk that would do nothing for it) */
-export function itemCell(ctx: UiCtx, item: Item, opts: { selected?: boolean; fresh?: boolean; cap: number; onPick: () => void; viewer?: ClassKey }): HTMLButtonElement {
+export function itemCell(ctx: UiCtx, item: Item, opts: { selected?: boolean; fresh?: boolean; cap: number; onPick: () => void; viewer?: ClassKey; wornBy?: string }): HTMLButtonElement {
   const pips = h('span', { class: 'dr-pips', 'aria-hidden': 'true' });
   const cap = Math.max(0, Math.min(10, opts.cap));
   for (let i = 0; i < cap; i++) pips.appendChild(h('i', { class: i < item.upgrade ? 'on' : '' }));
   const btn = h('button', {
     class: 'dr-item dr-r-' + item.grade + (opts.selected ? ' is-selected' : '') + (opts.fresh ? ' is-new' : ''),
     type: 'button',
-    'aria-label': tr('gear.itemLevel', { name: itemName(item), rarity: rarityLabel(item.grade), slot: slotLabel(item.slot), ilvl: item.ilvl, fresh: (opts.fresh ? tr('gear.new') : '') }),
+    'data-uid': item.uid,
+    'aria-label': tr('gear.itemLevel', { name: itemName(item), rarity: rarityLabel(item.grade), slot: slotLabel(item.slot), ilvl: item.ilvl, fresh: (opts.fresh ? tr('gear.new') : '') }) + (opts.wornBy ? ' · ' + opts.wornBy : ''),
     'aria-pressed': String(!!opts.selected),
     onclick: () => {
       ctx.sfx('click');
@@ -208,7 +209,11 @@ export function itemCell(ctx: UiCtx, item: Item, opts: { selected?: boolean; fre
   h('span', { class: 'dr-item-ilvl' }, String(item.ilvl)),
   opts.fresh ? h('span', { class: 'dr-item-new', 'aria-hidden': 'true' }, tr('gear.new2')) : null,
   pips);
-  ctx.tip.bind(btn, () => itemDetail(ctx, item, null, opts.viewer));
+  ctx.tip.bind(btn, () => {
+    const detail = itemDetail(ctx, item, null, opts.viewer);
+    if (opts.wornBy) detail.prepend(h('div', {class:'dr-eq-note'}, opts.wornBy));
+    return detail;
+  });
   return btn;
 }
 

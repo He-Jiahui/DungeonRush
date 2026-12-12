@@ -2,14 +2,19 @@ import { MAX_SEAL_DEPTH } from '../core/sealDepth';
 import { GEAR_SLOTS, type ClassKey, type Profile, type SpecIndex,type RoleSummary } from '../core/types';
 import { sanitizeItem } from './profile';
 import {specOf,validateLoadout} from '../core/specs';
-import { canWear,gearForRole,growSetItem } from './gear';
+import { canWear,gearForRole,growSetItem,INVENTORY_CAP } from './gear';
 import { classFor,ranksFor, talentsValid, LEVEL_CAP } from './progression';
 export function summaryFromProfile(p: Profile, cls: ClassKey, index:SpecIndex=p.roles[cls].spec??0):RoleSummary {
   const {level,xp}=p.roles[cls], spec=specOf({classKey:cls,spec:index});
   return {level,xp,talents:ranksFor(p,cls,index),gear:gearForRole(p,cls,spec.role),sealDepth:p.sealDepth};
 }
 export function seatBuild(p:Profile,cls:ClassKey,index:SpecIndex=p.roles[cls].spec??0) {
-  return {bag:p.inventory,spec:index,loadout:p.roles[cls].specs?.[index]?.loadout??specOf({classKey:cls,spec:index}).defaultLoadout,summary:summaryFromProfile(p,cls,index)};
+  // The LAN packet has a fixed loan limit. Keep the best candidates without
+  // sorting or trimming the player's actual inventory.
+  const bag = p.inventory.length > INVENTORY_CAP
+    ? [...p.inventory].sort((a,b) => b.ilvl - a.ilvl).slice(0, INVENTORY_CAP)
+    : p.inventory;
+  return {bag,spec:index,loadout:p.roles[cls].specs?.[index]?.loadout??specOf({classKey:cls,spec:index}).defaultLoadout,summary:summaryFromProfile(p,cls,index)};
 }
 export const object = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
 export const integer = (v: unknown, lo: number, hi: number): v is number =>

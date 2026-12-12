@@ -1,4 +1,4 @@
-import { refineItem, refinementCost } from '../../meta/gear';
+import { backpack, gearForRole, INVENTORY_CAP, refineItem, refinementCost, storedLootCount, type BackpackEntry } from '../../meta/gear';
 import { MAX_REFINEMENT, REFINEMENT_PER_RANK } from '../../data/gear/attributes';
 import { plate } from '../astraArt';
 import {currencyGlyph} from '../glyphs';
@@ -10,32 +10,18 @@ import { className, classText, itemName } from '../content';
 import type { LabelKey } from '../../i18n/types';
 import { t as tr } from '../../i18n';
 /** Hub "Gear" tab: equipped slots + stat sheet, inventory grid with filter/sort, inspector with compare and actions. */
-import type { ClassKey, Item, Profile, Grade } from '../../core/types';
-import { CLASS_KEYS, GEAR_SLOTS } from '../../core/types';
-import {gearForRole} from '../../meta/gear';
+import type { ClassKey, Item, Grade } from '../../core/types';
+import { GEAR_SLOTS } from '../../core/types';
+import { specOf } from '../../core/specs';
+import { specName } from './skillPicker';
 import type { UiCtx } from '../context';
-import { classSwitch, itemCell, itemDetail, itemGlyph, roleStyle, type StatDelta } from '../components';
+import { classKeyName, classSwitch, itemCell, itemDetail, itemGlyph, roleStyle, type StatDelta } from '../components';
 import { append, h } from '../dom';
 import { damageSheetRows, rarityLabel, fmtInt, fmtStatValue, RARITY_ORDER, SHEET_STATS, slotLabel, statLabel } from '../format';
 import type { GearSort, HubState } from './state';
 
 const SORT_LABEL: Record<GearSort, LabelKey> = { rarity: 'gear.rarity', ilvl: 'gear.itemLevel2', slot: 'gear.slot', new: 'gear.newest' };
 const rarityRank = (r: Grade): number => RARITY_ORDER.indexOf(r);
-
-interface Located { item: Item; equippedBy: ClassKey | null }
-
-/** find an item by uid in the inventory or on any class's gear */
-function locate(p: Profile, uid: string | null): Located | null {
-  if (!uid) return null;
-  for (const cls of CLASS_KEYS) {
-    for (const slot of GEAR_SLOTS) {
-      const it = gearForRole(p,cls)[slot];
-      if (it && it.uid === uid) return { item: it, equippedBy: cls };
-    }
-  }
-  const inv = p.inventory.find((i) => i.uid === uid);
-  return inv ? { item: inv, equippedBy: null } : null;
-}
 
 /** sheet deltas if the item were equipped on the class (computed on a scratch copy of the profile) */
 function compareDeltas(ctx: UiCtx, role: ClassKey, item: Item): StatDelta[] | null {
@@ -65,7 +51,11 @@ export function buildGear(ctx: UiCtx, state: HubState, refresh: () => void): HTM
   const role = state.classKey; // the selected class's key
   const cls = meta.getClass(role);
   const gear = gearForRole(p,role);
-  const sel = locate(p, state.gearSelected);
+  const spec = specOf({classKey: role, spec: p.roles[role].spec ?? 0});
+  const items = backpack(p);
+  const sel = state.gearSelected && items.get(state.gearSelected);
+  const names = ({wearers}: BackpackEntry) => [...new Set(wearers.map(w => w.cls))].map(k => classKeyName(ctx, k));
+  const wornBy = (entry: BackpackEntry) => tr('gear.equippedOn', {name: names(entry).join(' · ')});
   if (!sel) state.gearSelected = null;
 
   const select = (uid: string | null): void => {
@@ -107,8 +97,28 @@ export function buildGear(ctx: UiCtx, state: HubState, refresh: () => void): HTM
     sheet.append(h('dt',{class:'dr-stat-group'},tr(title)));
     for(const key of Object.keys(attrs) as AttrKey[]){const val=stats[key]??0;if(!val)continue;sheet.append(h('dt',null,statLabel(key)),h('dd',null,fmtStatValue(key,val)));}
   }
+  const auto = h('button', {
+    class: 'dr-btn dr-btn-primary dr-auto-equip', type: 'button', 'data-k': 'auto-equip',
+    onclick: () => {
+      const changed = meta.autoEquip(p, role);
+      ctx.sfx(changed.length ? 'equip' : 'click');
+      if (changed.length) {
+        app.commitProfile();
+        state.gearSelected = gear[changed[0]]!.uid;
+      }
+      state.gearChanges = changed.length;
+      refresh();
+    },
+  }, tr('gear.autoEquip'));
+  ctx.tip.bind(auto, () => tr('gear.autoHint', {spec: specName(cls, spec)}));
+  const result = state.gearChanges;
+  state.gearChanges = undefined;
   const left = h('section', { class: 'dr-panel dr-equipped', style: roleStyle(cls), 'aria-label': tr('gear.equipped') },
-    h('div', { class: 'dr-gs' }, h('small', null, tr('gear.gearScore')), h('b', null, fmtInt(meta.gearScore(p, role)))),
+    h('div', { class: 'dr-gs' },
+      h('div', null, h('small', null, tr('gear.gearScore')), ' ', h('b', null, fmtInt(meta.gearScore(p, role)))),
+      auto),
+    h('div', {class:'dr-gear-spec', role:'status'}, specName(cls, spec),
+      result === undefined ? null : h('span', null, result ? tr('gear.autoChanged', {count: result}) : tr('gear.autoBest'))),
     slots,
     h('details', { class: 'dr-field-note dr-equipment-sheet', open: state.sheetOpen,
       ontoggle: (e: Event) => { const d = e.currentTarget as HTMLDetailsElement; if (d.isConnected) state.sheetOpen = d.open; } },
@@ -134,26 +144,40 @@ export function buildGear(ctx: UiCtx, state: HubState, refresh: () => void): HTM
     options: (Object.keys(SORT_LABEL) as GearSort[]).map(value => ({ value, label: tr('gear.sort.by', {value: tr(SORT_LABEL[value])}) })),
     onPick: value => { state.gearSort = value; refresh(); },
   });
-  const visible = sortItems(p.inventory.filter((i) => state.gearFilter === 'all' || i.slot === state.gearFilter), state.gearSort);
-  const grid = h('div', { class: 'dr-inv-grid' }, visible.map((it) => itemCell(ctx, it, {
-    selected: it.uid === state.gearSelected,
-    fresh: state.newItems.has(it.uid),
-    cap: meta.upgradeCap(it),
-    viewer: role,
-    onPick: () => select(it.uid),
-  })));
-  if (!visible.length) grid.appendChild(h('p', { class: 'dr-muted dr-empty' }, p.inventory.length ? tr('gear.nothingInThisSlotYet') : tr('gear.yourBagIsEmptyLoot')));
+  const all = [...items.values()].map(entry => entry.item);
+  // On equal rolls show the selected loadout before the other classes' starters.
+  if (state.gearSort !== 'new') all.sort((a,b) => Number(gear[b.slot] === b) - Number(gear[a.slot] === a));
+  const visible = sortItems(all.filter(i => state.gearFilter === 'all' || i.slot === state.gearFilter), state.gearSort);
+  const grid = h('div', { class: 'dr-inv-grid', 'data-scroll':'backpack' }, visible.map(it => {
+    const entry = items.get(it.uid)!;
+    const cell = itemCell(ctx, it, {
+      selected: it.uid === state.gearSelected,
+      fresh: state.newItems.has(it.uid) && !entry.wearers.length,
+      cap: meta.upgradeCap(it),
+      viewer: role,
+      wornBy: entry.wearers.length ? wornBy(entry) : undefined,
+      onPick: () => select(it.uid),
+    });
+    if (entry.wearers.length) {
+      const classes = names(entry);
+      const label = classes[0] + (classes.length > 1 ? ' +' + (classes.length - 1) : '');
+      cell.append(h('span', {class:'dr-item-wearer' + (gear[it.slot] === it ? ' is-current' : ''), 'aria-hidden':'true'}, label));
+    }
+    return cell;
+  }));
+  if (!visible.length) grid.appendChild(h('p', { class: 'dr-muted dr-empty' }, items.size ? tr('gear.nothingInThisSlotYet') : tr('gear.yourBagIsEmptyLoot')));
   const inv = h('section', { class: 'dr-panel dr-inventory', ...plate('plate.gear'), 'aria-label': tr('gear.inventory') },
     h('div', { class: 'dr-inv-head' }, filters, sort.el),
-    h('div', { class: 'dr-inv-count dr-muted' }, tr('gear.ofItems', { visible: visible.length, p: p.inventory.length })),
+    h('div', { class: 'dr-inv-count dr-muted' }, tr('gear.ofItems', { visible: visible.length, p: items.size }),
+      h('span', null, tr('gear.looseLoot', {count: storedLootCount(p), cap: INVENTORY_CAP}))),
     grid,
   );
 
   // ── inspector ──
   const insp = h('aside', { class: 'dr-panel dr-inspector', 'aria-live': 'polite' });
   if (sel) {
-    const { item, equippedBy } = sel;
-    const onThis = equippedBy === role;
+    const { item, wearers } = sel;
+    const onThis = gear[item.slot]?.uid === item.uid;
     const cost = meta.upgradeCost(item);
     const cap = meta.upgradeCap(item);
     const maxed = item.upgrade >= cap;
@@ -204,7 +228,7 @@ export function buildGear(ctx: UiCtx, state: HubState, refresh: () => void): HTM
         onclick:()=>{ if(refineItem(p,item.uid,index)){ctx.sfx('upgrade');app.commitProfile();} refresh(); },
       },tr('gear.refine',{name,rank,max:MAX_REFINEMENT}),price!==null && h('b',{class:'dr-shard'},currencyGlyph('shards',tr('gear.shards')),' '+fmtInt(price))));
     }
-    if (!equippedBy) {
+    if (!wearers.length) {
       const value = meta.salvageValue(item);
       actions.appendChild(h('button', {
         class: 'dr-btn dr-btn-danger', type: 'button', 'data-k': 'salvage',
@@ -228,8 +252,8 @@ export function buildGear(ctx: UiCtx, state: HubState, refresh: () => void): HTM
       }, h('span', null, tr('gear.salvage3'), h('b', { class: 'dr-shard' }, '+', currencyGlyph('shards', tr('gear.shards')), ' ' + fmtInt(value)))));
     }
     append(insp, [
+      wearers.length ? h('div', { class: 'dr-eq-note' }, wornBy(sel)) : null,
       itemDetail(ctx, item, deltas, role),
-      equippedBy ? h('div', { class: 'dr-muted dr-eq-note' }, tr('gear.equippedOn', { name: className(meta.getClass(equippedBy)) })) : null,
       actions,
     ]);
   } else {

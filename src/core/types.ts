@@ -1780,6 +1780,7 @@ export interface IMeta {
   refundTalents(p: Profile, cls: ClassKey): void;
 
   equip(p: Profile, cls: ClassKey, itemUid: string): boolean;
+  autoEquip(p: Profile, cls: ClassKey): GearSlot[];
   unequip(p: Profile, cls: ClassKey, slot: GearSlot): boolean;
   upgradeCost(item: Item): number;
   /** max upgrade steps for an item */

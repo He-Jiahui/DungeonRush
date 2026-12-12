@@ -3,6 +3,7 @@
  * Headless-safe: storage falls back to memory under node; no DOM or three.js at module load.
  */
 import type { IMeta } from '../core/types';
+import { autoEquip } from './autoEquip';
 import { equip, gearScore, salvage, salvageValue, unequip, upgradeCap, upgradeCost, upgradeItem } from './gear';
 import { loadProfile, resetProfile, saveProfile, defaultSettings } from './profile';
 import { allocate, buildMemberSpec, canAllocate, classFor, computeStats, refundTalents, talentPoints, xpToNext } from './progression';
@@ -20,6 +21,7 @@ export const meta: IMeta = {
   allocate,
   refundTalents,
   equip,
+  autoEquip,
   unequip,
   upgradeCost,
   upgradeCap,

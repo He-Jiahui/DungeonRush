@@ -8,7 +8,8 @@ import { rollLines, mainPool, valueLines, shownLevel } from '../data/gear/lines'
 import { gradedItem,equipmentTemplates,getRolledItemBase } from '../data/items';
 /**
  * Equipment rules: equip / unequip, shard upgrades, salvage, gear score and loot rolls.
- * Inventory holds unequipped items only; equipped items live in RoleProgress.gear.
+ * Inventory stores loose items. Several loadouts may reference the same equipped
+ * item. The backpack shows the union of the two, keyed by item UID.
  */
 import type { ClassKey, GearSlot, Item, Profile, Rarity, Rng, Role, StatKey } from '../core/types';
 import { CLASS_KEYS, CLASS_ROLE, GEAR_SLOTS, ROLES } from '../core/types';
@@ -24,13 +25,14 @@ import {
 import type { ItemBase } from '../data/items';
 
 export { ROLES };
-/** unequipped items kept; loot beyond this is salvaged automatically */
+/** Loose loot beyond this limit is salvaged. Sharing a full set across
+ * classes can return more than 60 free starter pieces to the backpack. */
 export const INVENTORY_CAP = 60;
+export function storedLootCount(p: Profile) {
+  return p.inventory.filter(item => !item.uid.startsWith('starter-')).length;
+}
 
-/**
- * Starter piece of a class: the seat's starter base. The uid carries the class key, so two classes of one seat never
- * share a uid (the founding classes keep their version-1 uids, 'starter-<role>-<slot>').
- */
+/** Pick the starter's main attribute using the ability schools of the specialization. */
 export function standardMain(cls: ClassKey, slot: GearSlot, role: Role, index?: 0 | 1 | 2) {
   if (slot !== 'grips' && slot !== 'weapon' && slot !== 'signet' && slot !== 'charm')
     return mainPool(slot, role, 'white')[0];
@@ -61,10 +63,6 @@ export function starterGear(cls: ClassKey, role = CLASS_ROLE[cls]): Record<GearS
   >;
 }
 
-/**
- * may this class wear the item? Gear is seat-based: role-flavoured bases are restricted to the classes of their
- * seat (a class perk on another class of the seat is inert; see perkActiveFor).
- */
 export function gearForRole(
   p: Profile,
   cls: ClassKey,
@@ -84,6 +82,34 @@ export function canWear(item: Item, cls: ClassKey, role = CLASS_ROLE[cls]): bool
   );
 }
 
+export interface BackpackEntry {
+  item: Item;
+  wearers: {cls: ClassKey; role: Role}[];
+}
+
+/** Include inactive roles without creating new starter gear for them. */
+export function backpack(p: Profile): Map<string, BackpackEntry> {
+  const items = new Map<string, BackpackEntry>();
+  for (const cls of CLASS_KEYS) {
+    const progress = p.roles[cls];
+    if (!progress) continue;
+    for (const role of ROLES) {
+      const gear = role === CLASS_ROLE[cls] ? progress.gear : progress.gearByRole?.[role];
+      if (!gear) continue;
+      for (const item of Object.values(gear)) {
+        if (!item) continue;
+        const entry: BackpackEntry = items.get(item.uid) ?? {item, wearers: []};
+        entry.wearers.push({cls, role});
+        items.set(item.uid, entry);
+      }
+    }
+  }
+  for (const item of p.inventory) {
+    if (!items.has(item.uid)) items.set(item.uid, {item, wearers: []});
+  }
+  return items;
+}
+
 export interface ItemLocation {
   item: Item;
   cls: ClassKey | null;
@@ -92,31 +118,29 @@ export interface ItemLocation {
 }
 
 export function findItem(p: Profile, uid: string): ItemLocation | null {
-  const index = p.inventory.findIndex((it) => it.uid === uid);
-  if (index >= 0) return { item: p.inventory[index], cls: null, slot: null, index };
-  for (const cls of CLASS_KEYS) {
-    const sets = [p.roles[cls]?.gear, ...Object.values(p.roles[cls]?.gearByRole ?? {})];
-    for (const gear of sets)
-      if (gear)
-        for (const slot of GEAR_SLOTS) {
-          const it = gear[slot];
-          if (it && it.uid === uid) return { item: it, cls, slot, index: -1 };
-        }
-  }
-  return null;
+  const entry = backpack(p).get(uid);
+  if (!entry) return null;
+  const cls = entry.wearers[0]?.cls ?? null;
+  return {item: entry.item, cls, slot: cls ? entry.item.slot : null,
+    index: cls ? -1 : p.inventory.indexOf(entry.item)};
+}
+
+function returnIfUnused(p: Profile, item: Item) {
+  if (!backpack(p).has(item.uid)) p.inventory.push(item);
 }
 
 export function equip(p: Profile, cls: ClassKey, uid: string): boolean {
-  const index = p.inventory.findIndex((it) => it.uid === uid);
-  if (index < 0) return false;
-  const item = p.inventory[index];
+  const loc = findItem(p, uid);
+  if (!loc) return false;
+  const { item, index } = loc;
   if (!canWear(item, cls, specOf({ classKey: cls, spec: p.roles[cls].spec ?? 0 }).role)) return false;
-  if (item.cls === cls) growSetItem(item, p.roles[cls].level);
-  p.inventory.splice(index, 1);
   const gear = gearForRole(p, cls);
   const prev = gear[item.slot];
-  if (prev) p.inventory.push(prev);
+  if (prev?.uid === uid) return false;
+  if (item.cls === cls) growSetItem(item, p.roles[cls].level);
+  if (index >= 0) p.inventory.splice(index, 1);
   gear[item.slot] = item;
+  if (prev) returnIfUnused(p, prev);
   return true;
 }
 
@@ -125,7 +149,7 @@ export function unequip(p: Profile, cls: ClassKey, slot: GearSlot): boolean {
   const item = gear[slot];
   if (!item) return false;
   gear[slot] = null;
-  p.inventory.push(item);
+  returnIfUnused(p, item);
   return true;
 }
 
@@ -222,7 +246,7 @@ export function salvageValue(item: Item): number {
 
 /** salvage an unequipped item; returns the shards gained (0 if the item is not in the inventory) */
 export function salvage(p: Profile, uid: string): number {
-  const index = p.inventory.findIndex((it) => it.uid === uid);
+  const index = findItem(p, uid)?.index ?? -1;
   if (index < 0) return 0;
   const value = salvageValue(p.inventory[index]);
   p.inventory.splice(index, 1);
@@ -241,16 +265,7 @@ export function gearScore(p: Profile, cls: ClassKey, role?: Role): number {
 // ───────── loot ─────────
 
 function allUids(p: Profile): Set<string> {
-  const out = new Set<string>();
-  for (const it of p.inventory) out.add(it.uid);
-  for (const cls of CLASS_KEYS)
-    for (const slot of GEAR_SLOTS) {
-      for (const gear of [p.roles[cls]?.gear, ...Object.values(p.roles[cls]?.gearByRole ?? {})]) {
-        const it = gear?.[slot];
-        if (it) out.add(it.uid);
-      }
-    }
-  return out;
+  return new Set(backpack(p).keys());
 }
 
 export function newUid(rng: Rng, taken: Set<string>): string {

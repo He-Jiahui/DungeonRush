@@ -12,7 +12,7 @@ import {specsFor} from '../core/specs';
  */
 import type { ClassKey, Profile, RewardSummary, Rng, RunResult } from '../core/types';
 import { CLASS_ROLE, isClassKey } from '../core/types';
-import { INVENTORY_CAP, rollLoot, salvageValue } from './gear';
+import { INVENTORY_CAP, rollLoot, salvageValue, storedLootCount } from './gear';
 import { addXp } from './progression';
 
 /** the class a result was played as: its classKey when that fills the result's seat, else the seat's founding class */
@@ -45,8 +45,9 @@ export function applyRunResult(p: Profile, result: RunResult, rng: Rng): RewardS
     sources, luck: 0.6 * depth + 1.5 * upgrade + (result.timed && result.success ? 2 : 0), guaranteeRare: result.success && result.timed,
   });
   const items = [];
+  const free = INVENTORY_CAP - storedLootCount(p);
   for (const item of rolled) {
-    if (p.inventory.length < INVENTORY_CAP) {
+    if (items.length < free) {
       p.inventory.push(item);
       items.push(item);
     } else {
