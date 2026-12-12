@@ -11,7 +11,7 @@ import { checkGearInspection } from './check-gear-inspection.mjs';
 import { checkLanternPips } from './check-skill-pips.mjs';
 import { sceneFiles } from './scene-files.mjs';
 import { atlasFiles } from './icon-files.mjs';
-import { sampleFiles } from './sample-files.mjs';
+import { musicBank, sampleFiles } from './sample-files.mjs';
 import { synthSound } from '../assets/greywolf/audio.js';
 
 if (process.argv.length > 2) throw new Error('Local smoke only. Use BASE=/ or BASE=/DungeonRush/.');
@@ -62,7 +62,7 @@ try {
       const expected = [[200, document], [200, base + 'build/main.js'], [200, base + 'build/game.js.gz'], [200, base + 'tuning.json']];
       if (redirect) expected.push([301, path]);
       // Audio cues load on demand after a user gesture, from the same static mount.
-      const media = new Set([...sampleFiles, ...sceneFiles, ...atlasFiles, ...astraFiles, ...classPreviewFiles, 'actors/character-paint.webp', ...hdUrls].map(file => origin + base + file));
+      const media = new Set([...sampleFiles, musicBank, ...sceneFiles, ...atlasFiles, ...astraFiles, ...classPreviewFiles, 'actors/character-paint.webp', ...hdUrls].map(file => origin + base + file));
       const allowed = new Set([...expected.map(([, p]) => origin + p), ...media]);
       await context.route('**/*', (route) => {
         if (allowed.has(route.request().url())) return route.continue();

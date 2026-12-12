@@ -11,6 +11,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import icons from '../../assets/icons/manifest.json';
 import cues from '../../src/audio/sample-cues.json';
+import { BANK } from '../../src/audio/music/sampler';
 import test from 'node:test';
 
 test('Pages verifier rejects absolute links, sourcemaps and unlisted art assets independently', async (t) => {
@@ -32,6 +33,7 @@ test('Pages verifier rejects absolute links, sourcemaps and unlisted art assets 
     'build/game.js.gz': gzipSync('/*! @license Three.js Authors SPDX-License-Identifier: MIT */'),
     ...Object.fromEntries(sceneFiles.map(path=>[path,'scene fixture'])),
     ...Object.fromEntries(Object.keys(cues).map(name => [`sfx/${name}.ogg`, 'sample'])),
+    [BANK]: 'ensemble fixture',
     'LICENSES/MIT-earshot.txt': 'license', 'LICENSES/MIT-combat-vfx.txt': 'license',
     'NOTICE.txt': 'notice', 'LICENSES/Apache-2.0.txt': 'license', 'LICENSES/MIT-three.js.txt': 'license',
   })) {
