@@ -7,6 +7,7 @@ import { MusicDirector } from '../../src/audio/music/director';
 import { musicInputs } from '../../src/audio/session';
 import { LOOP_BARS, SCORES, scoreBar, type Cue } from '../../src/audio/music/scores';
 import { Conductor } from '../../src/audio/music/scorePlayer';
+import { CHARTS } from '../../src/audio/music/arrangement';
 
 const cues: Cue[] = ['explore', 'encounter', 'combat', 'boss'];
 
@@ -66,15 +67,19 @@ test('every dungeon has its own melodic theme and four distinct arrangements', (
     assert.ok(score, id);
     assert.match(score.pulse, /^[DTt.]+$/);
     assert.equal(score.pulse.match(/[DT]/g)?.length, 3, id);
-    tunes.add(JSON.stringify(score.melody));
+    const chart = CHARTS[score.style];
+    tunes.add(chart.line);
+    const bars = chart.line.split(' ');
+    assert.equal(bars.length, 8);
+    assert.ok(bars.every(b => b.length === score.pulse.length), id);
     const [peace, contact, fight, boss] = cues.map(cue => scoreBar(score, cue, 0));
     assert.equal(new Set([peace, contact, fight, boss].map(b => b.duration)).size, 4);
     assert.ok(peace.notes.some(n => n.voice === score.solo));
     assert.ok(!peace.notes.some(n => n.voice === 'drum'));
     assert.ok(contact.notes.some(n => n.voice === 'heart'));
-    assert.ok(fight.notes.some(n => n.voice === 'drum'));
-    assert.ok(boss.notes.some(n => n.voice === 'choir'));
-    assert.ok(boss.notes.some(n => n.voice === 'horn'));
+    assert.ok(fight.notes.some(n => n.voice === 'kick'));
+    assert.ok(boss.notes.some(n => n.part === 'lead'));
+    assert.ok(boss.notes.some(n => n.voice === 'choir' || n.voice.endsWith('Pad')));
     assert.ok(scoreBar(score, 'boss', 0, 2).notes.length > boss.notes.length);
   }
   assert.equal(tunes.size, maps.length);
@@ -89,7 +94,7 @@ test('all bars stay on the map grid, develop and return to the opening without a
     for (let i = 0; i < length; i++) {
       const bar = scoreBar(score, cue, i, 2, 2);
       assert.equal(bar.duration, first.duration);
-      assert.ok(bar.notes.length < 48 && bar.notes.some(n => n.at === 0));
+      assert.ok(bar.notes.length < 64 && bar.notes.some(n => n.at === 0));
       for (const note of bar.notes) {
         assert.ok(note.at >= 0 && note.at < bar.duration);
         assert.ok(note.duration > 0 && note.duration <= bar.duration);

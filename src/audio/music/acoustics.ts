@@ -16,9 +16,17 @@ const rooms: Record<Atmosphere, [number, number, number, number, number]> = {
  * Finite taps let the graph retire by itself, including when playback stops during a long echo. */
 export function inRoom(layer: ScoreLayer, score: Score): ScoreLayer {
   const out = layer.output, ctx = out.context;
-  const [decay, pre, cutoff, wet, delay] = rooms[score.air];
+  const chapel = ['tidal', 'hymn', 'ritual'].includes(score.style);
+  const [decay, pre, cutoff, wet, delay] = chapel ? [3.45, .048, 5400, .31, .32] : rooms[score.air];
   const input = ctx.createGain(), low = ctx.createBiquadFilter(), high = ctx.createBiquadFilter();
-  input.connect(out);
+  const body = ctx.createBiquadFilter(), detail = ctx.createBiquadFilter();
+  body.type = 'lowshelf';
+  body.frequency.value = 270;
+  body.gain.value = -3.2;
+  detail.type = 'highshelf';
+  detail.frequency.value = 2250;
+  detail.gain.value = 2.4;
+  input.connect(body).connect(detail).connect(out);
   low.type = 'lowpass';
   low.frequency.value = cutoff;
   high.type = 'highpass';
