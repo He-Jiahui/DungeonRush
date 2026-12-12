@@ -1,7 +1,9 @@
 ﻿import ts from 'typescript';
 import { writeFileSync } from 'node:fs';
 // Build a compact recursive schema from the game's discriminated effect union.
-const program = ts.createProgram(['src/timeline/axis.ts'], {
+const montage = process.argv.includes('--montage');
+const source = montage ? 'src/montage/model.ts' : 'src/timeline/axis.ts';
+const program = ts.createProgram([source], {
   target: ts.ScriptTarget.ES2022,
   resolveJsonModule: true,
   moduleResolution: ts.ModuleResolutionKind.Bundler,
@@ -9,10 +11,10 @@ const program = ts.createProgram(['src/timeline/axis.ts'], {
   skipLibCheck: true,
 });
 const checker = program.getTypeChecker(),
-  file = program.getSourceFile('src/timeline/axis.ts');
+  file = program.getSourceFile(source);
 const symbol = checker
   .getExportsOfModule(checker.getSymbolAtLocation(file))
-  .find((s) => s.name === 'SkillAxis');
+  .find((s) => s.name === (montage ? 'SkillMontage' : 'SkillAxis'));
 const ids = new Map(),
   nodes = [];
 function visit(t) {
@@ -40,10 +42,11 @@ function visit(t) {
       props[p.name] = visit(checker.getTypeOfSymbolAtLocation(p, file));
       if (!(p.flags & ts.SymbolFlags.Optional)) required.push(p.name);
     }
-    node = { props, required };
+    const index = montage && checker.getIndexTypeOfType(t, ts.IndexKind.String);
+    node = { props, required, ...(index ? {values:visit(index)} : {}) };
   } else throw Error(checker.typeToString(t));
   nodes[i] = node;
   return i;
 }
 visit(checker.getDeclaredTypeOfSymbol(symbol));
-writeFileSync('src/timeline/axis-schema.json', JSON.stringify(nodes) + '\n');
+writeFileSync(montage ? 'src/montage/schema.json' : 'src/timeline/axis-schema.json', JSON.stringify(nodes) + '\n');

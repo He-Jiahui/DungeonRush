@@ -552,3 +552,9 @@ None of these can be expressed in v1. Each needs a sim test asserting its event 
   `ea93d79e24b1e45f0dc367373cd5e93f45b13eed3a95ce454148b390e60ed770`.
   Freeze the v1 summaries separately over all 814 axes including room casts, using a neutral
   base definition and canonical object keys. Neither test writes fixtures.
+- Phase 1: `seconds` retains an imported section's exact span while its endpoints agree. Subtracting
+  adjacent starts changed 301 recoveries and two channels. `section` disambiguates boundary keys,
+  including zero-length sections. A cosmetic tail is an instant `Fx` with delay and lifetime, never
+  extra recovery. The `$repeat` flow stores the combo edge; `Commit` preserves explicit window
+  presence, including the 14 skills with a window but no successor. Frame-based input expiry is
+  a property of the queued skill, not a restriction on which inputs the current action accepts.
