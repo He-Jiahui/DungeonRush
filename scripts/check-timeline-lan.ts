@@ -16,6 +16,7 @@ import { dependencyPack } from '../src/objects/check';
 import { installObject, unitFrom } from '../src/objects/install';
 import { validateProject } from '../src/objects/projectValidation';
 import nativeAxes from '../src/data/skill-axes';
+import { axisProjection } from '../src/montage/projection';
 import type { ClassKey, EffectDef, Entity, IGameSession, ReplicatedEntity, RunOptions, SimEvent } from '../src/core/types';
 
 const profile=newProfile();
@@ -111,10 +112,12 @@ async function checkSummoner(){
   const hero=unitFrom(getClass('tank')), pet=unitFrom(getEnemy('mob.ember.crusher'));
   hero.id='test.lan.summoner';pet.id='test.lan.spirit';
   const fx=makeFx('test.lan.poison','native:slash');
-  const base='tank.slam',axis=structuredClone(nativeAxes.find(row=>row.id===base)!);
-  axis.id='test.lan.summon';
-  axis.targeting='ground';
-  axis.clips[0].asset=fx.id;
+  const base='tank.slam',montage=structuredClone(nativeAxes.find(row=>row.id===base)!);
+  montage.id='test.lan.summon';
+  montage.defaults.targeting='ground';
+  const prepare=montage.notifies.find(n=>n.key==='prepare');
+  assert.ok(prepare?.fx);
+  prepare.fx.asset=fx.id;
   const summon=(lifetime:number|null):EffectDef=>({type:'summon',enemyId:pet.id,count:1,team:'caster',lifetime});
   const scatter:EffectDef={
     type:'scatter',count:5,radius:4,perWave:1,interval:.1,spacing:.5,delay:.05,afterCast:true,
@@ -123,9 +126,14 @@ async function checkSummoner(){
     residue:{type:'zone',at:'aim',shape:{kind:'circle',radius:1},duration:4,visual:'poison',
       onTick:[{type:'damage',shape:{kind:'target'},amount:{base:1},school:'nature'}]},
   };
-  axis.events=[scatter,summon(.6),summon(null)].map((effect,i)=>({
-    key:'custom-'+i,phase:'windup',at:0,effect,track:'battle',
-  }));
+  // Replace the template's combat payload before projecting the object references.
+  montage.notifies=montage.notifies.filter(n=>n.class!=='Effects');
+  for(const [i,effect] of [scatter,summon(.6),summon(null)].entries()){
+    const key='custom-'+i;
+    montage.notifies.push({key,class:'Effects',section:'windup',at:0,track:'battle',
+      params:{phase:'windup',offset:0},payload:[{key,effect}]});
+  }
+  const axis=axisProjection(montage);
   const skill:GameObject={kind:'skill',version:1,id:axis.id,axis,base,name:'召唤毒灵'};
   hero.abilities.push(skill.id);
   hero.loadout!.heavy=skill.id;

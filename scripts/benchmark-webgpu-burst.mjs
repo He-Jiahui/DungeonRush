@@ -3,8 +3,9 @@
 import { chromium } from 'playwright-core';
 import { build } from 'esbuild';
 import { createServer } from 'node:http';
-import { mkdir, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import { musicBank } from './sample-files.mjs';
 import { serveViewArt } from './view-art-files.mjs';
 
 const [out='.cache/feel3/probe',seconds='30',repeats='2',...scenes]=process.argv.slice(2);
@@ -21,7 +22,9 @@ const js=(await build({stdin:{resolveDir:process.cwd(),contents:`
   import { PresentationBatch } from './src/game/feel';
   window.tools={FrameBudget, Input, createAudio, getAbility, SIM_DT, PresentationBatch};`},
   format:'esm',bundle:true,write:false})).outputFiles[0].contents;
+const ensemble=await readFile(join('public',musicBank));
 const server=createServer((req,res)=>{
+  if(req.url==='/'+musicBank)return res.writeHead(200,{'Content-Type':'audio/mpeg'}).end(ensemble);
   if(req.url==='/bench.js')return res.writeHead(200,{'Content-Type':'text/javascript'}).end(js);
   if(req.url==='/')return res.writeHead(200,{'Content-Type':'text/html'}).end('<!doctype html><link rel="icon" href="data:,"><body><script type=module src="/bench.js"></script>');
   if(!serveViewArt(req,res))res.writeHead(404).end();
