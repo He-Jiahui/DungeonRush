@@ -1700,6 +1700,7 @@ const openFlow = installFlowPanel(
     stop(); activeFlow = undefined; preview.flow = undefined;
     el('name').textContent = '连招预览'; el('skillId').textContent = ''; el('flowNow').textContent = '';
   },
+  fileDownload,
 );
 el('flowHome').onclick = () => {
   stop();
@@ -2153,6 +2154,7 @@ for (const [kind,label] of [['status','Buff'],['scene','场景'],['dungeon','关
 el('drawerToggle').title = 'Ctrl + K 全局搜索 · Ctrl + Space 显示或收起';
 function editCurrentJSON() {
   const page = document.body.dataset.page;
+  if(page==='flow')return el('flowJson').click();
   const r = opened.get(tabKey);
   if (page === 'skill') return jsonSheet({kind:'skill',id:axis.id}, axis, v => {
     validateAxis(v);
@@ -2172,6 +2174,18 @@ function editCurrentJSON() {
     document.dispatchEvent(new CustomEvent('dr-document-dirty',{detail:{...r,name}}));
     openAsset({...r,name} as AssetEntry);
   };
+  if(r.kind==='gear'){
+    type Gear=import('../data/items').EquipmentTemplate;
+    assetPageHost.querySelector('aside')?.dispatchEvent(new CustomEvent('dr-gear-json',{detail:{
+      show:(value:Gear,apply:(t:Gear)=>void)=>jsonSheet(r,value,v=>{
+        const next=v as Gear;
+        data.equipment=[...(data.equipment??[]).filter(g=>g.id!==r.id),next];
+        validateProject(data);
+        apply(next);
+      },fileDownload),
+    }}));
+    return;
+  }
   if (r.kind === 'status') return jsonSheet(r, readStatusAsset(r.id), v => {
     const next = v as ReturnType<typeof readStatusAsset>;
     data.statuses = [...(data.statuses??[]).filter(s=>s.id!==r.id),next];
@@ -2200,7 +2214,7 @@ function editCurrentJSON() {
     storeBattle(next);
     notify(next.name);
   }, fileDownload);
-  status('此页可通过「项目服务器」导出整套配置，连招包含在所属技能 JSON 中');
+  status('此页可通过「项目服务器」导出整套配置');
 }
 el('flowHome').parentElement!.append(command('JSON',editCurrentJSON));
 document.addEventListener('keydown',e=>{
@@ -2220,6 +2234,9 @@ document.addEventListener('keydown',e=>{
   }
   else if(['scene','dungeon'].includes(document.body.dataset.page!)&&e.ctrlKey&&['z','y','s'].includes(e.key.toLowerCase())){
     e.preventDefault();el(e.key.toLowerCase()==='s'?'save':e.key.toLowerCase()==='y'||e.shiftKey?'worldRedo':'worldUndo').click();
+  }
+  else if(document.body.dataset.page==='flow'&&e.ctrlKey&&['z','y','s'].includes(e.key.toLowerCase())){
+    e.preventDefault();el(e.key.toLowerCase()==='s'?'save':e.key.toLowerCase()==='y'||e.shiftKey?'flowRedo':'flowUndo').click();
   }
   else if(document.body.dataset.page==='battle'&&e.ctrlKey&&['z','y','s'].includes(e.key.toLowerCase())){
     e.preventDefault();el(e.key.toLowerCase()==='s'?'save':e.key.toLowerCase()==='y'||e.shiftKey?'battleRedo':'battleUndo').click();
