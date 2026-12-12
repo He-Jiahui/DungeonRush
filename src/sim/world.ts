@@ -63,6 +63,8 @@ export interface DamageResult { dealt: number; absorbed: number; dodged: boolean
 
 const finiteOr = (x: number, fallback: number): number => (Number.isFinite(x) ? x : fallback);
 
+const noBonuses: readonly number[] = [];
+
 /** The deterministic headless combat simulation. See IWorld in src/core/types.ts for the public contract. */
 export class World implements IWorld {
   readonly gear=new GearEngine(this);
@@ -652,7 +654,7 @@ export class World implements IWorld {
     let amount = this.evalScaling(periodic,caster,target,def.hot?'heal':def.dot?.school??'physical') * amountMult;
     if (def.dot && src) {
       const mods = this.hitMods(src, target, def.dot.school ?? 'physical', abilityId, true, false);
-      amount = amount * (1+(src.stats.fester??0)) * (powerFactor(src,'caught-cold')?1:steadyCrit(src.stats.crit,src.stats.critBonus)) * gatherZone(src.stats.gather, mods.gather) * compoundZone(src.stats.damageDealtMult, mods.compound);
+      amount = amount * (1+(src.stats.fester??0)) * (powerFactor(src,'caught-cold')?1:steadyCrit(src.stats.crit,src.stats.critBonus)) * gatherZone(src.stats.gather, mods?.gather ?? noBonuses) * compoundZone(src.stats.damageDealtMult, mods?.compound ?? noBonuses);
     }
     if (def.hot && src) amount *= src.stats.healPower*(1+(src.stats.bloom??0));
     this.rt(target).snaps.set(def.id, finiteOr(amount, 0));
@@ -823,11 +825,17 @@ export class World implements IWorld {
   }
 
   private hitMods(src: Entity, target: Entity, school: School, abilityId: string | undefined, dot: boolean, crit: boolean, bound = false, vitals: Pick<Entity,'hp'|'shield'> = target) {
-    const mods: DamageMod[] = [...src.damageMods ?? []];
-    for (const [entity, key] of [[src,'damageMods'], [target,'takenMods']] as const) {
-      for (const s of entity.statuses) for (const m of getStatus(s.id)[key] ?? []) mods.push(m.perStack ? rankedDamageMod(m,s.stacks) : m);
+    let mods: DamageMod[] | undefined = src.damageMods?.length ? src.damageMods.slice() : undefined;
+    for (let side=0; side<2; side++) {
+      const statuses = side ? target.statuses : src.statuses;
+      for (const s of statuses) {
+        const def = getStatus(s.id), list = side ? def.takenMods : def.damageMods;
+        if (!list?.length) continue;
+        mods ??= [];
+        for (const m of list) mods.push(m.perStack ? rankedDamageMod(m,s.stacks) : m);
+      }
     }
-    if (!mods.length) return {gather: [] as number[], compound: [] as number[]};
+    if (!mods) return;
     const marks = new Set<string>();
     for (const s of target.statuses) {
       marks.add(s.id); const d = getStatus(s.id);
@@ -928,9 +936,12 @@ export class World implements IWorld {
     const crit=!fromGear&&!!src&&!powerFactor(src,'level-scales')&&((!!attacker&&opts.canCrit!==false&&!opts.dot)||(!!opts.dot&&!!powerFactor(src,'caught-cold')))&&this.rng.chance(src.stats.crit);
     const compound: number[] = [];
     if (attacker && !opts.dot && !redirected && attacker.team !== target.team) {
-      for (const instance of attacker.statuses.slice()) {
+      let statuses = attacker.statuses;
+      for (let i=0; i<statuses.length; i++) {
+        const instance = statuses[i];
         const next = getStatus(instance.id).nextHit;
         if (!next) continue;
+        if (!preview && statuses === attacker.statuses) statuses = statuses.slice();
         compound.push((next.multiplier ?? 1) - 1);
         if (!preview && --instance.stacks <= 0) this.removeStatus(attacker, instance.id);
         if (!preview && next.effects) this.applyEffects(attacker, next.effects, {target, abilityId: instance.id});
@@ -979,17 +990,20 @@ export class World implements IWorld {
     }
     sceneTaken *= Number(target.custom.beatGuard ?? 1);
     if (typeof target.custom.roadGuard === 'number') sceneTaken *= target.custom.roadGuard;
-    const mods = attacker ? this.hitMods(attacker,target,school,opts.abilityId,!!opts.dot,crit,opts.boundBite,vitals) : {gather:[] as number[], compound:[] as number[]};
-    if (crit && attacker) mods.gather.push(attacker.stats.critBonus);
-    compound.push(...mods.compound);
-    const probe = resolveHit({strike: amount, gatherBase: attacker?.stats.gather ?? 0, gather: mods.gather,
-      compoundBase: attacker?.stats.damageDealtMult ?? 1, compound, crit, bared: !opts.proc&&target.bared,
-      armor: 0, taken: 1, shield: 0});
+    const mods = attacker && this.hitMods(attacker,target,school,opts.abilityId,!!opts.dot,crit,opts.boundBite,vitals);
+    let gather = mods?.gather;
+    if (crit && attacker) (gather ??= []).push(attacker.stats.critBonus);
+    if (mods) compound.push(...mods.compound);
     let strike = amount * (1+.1*Number(src?.custom.stoked??0));
     if (!redirected) {
       for (const s of target.statuses) {
-        const link = getStatus(s.id).redirect, protector = s.srcId === null ? undefined : this.byId.get(s.srcId);
-        if (!link || !protector?.alive || protector === target || protector.team !== target.team) continue;
+        const link = getStatus(s.id).redirect;
+        if (!link || s.srcId === null) continue;
+        const protector = this.byId.get(s.srcId);
+        if (!protector?.alive || protector === target || protector.team !== target.team) continue;
+        const probe = resolveHit({strike: amount, gatherBase: attacker?.stats.gather ?? 0, gather: gather ?? noBonuses,
+          compoundBase: attacker?.stats.damageDealtMult ?? 1, compound, crit, bared: !opts.proc&&target.bared,
+          armor: 0, taken: 1, shield: 0});
         const share = probe.preGuard * clamp(link.pct, 0, 1);
         if (!preview && share > 0) this.damageInternal(src, protector, share, {...opts, raw: true, canCrit: false, knockback: 0, stagger: 0}, true);
         strike = amount * (1 - clamp(link.pct, 0, 1));
@@ -1000,7 +1014,7 @@ export class World implements IWorld {
     const defense=target.stats[school==='physical'?'physDef':'magDef']??0;
     const mit=defense?1-(1-target.stats.armor)*(400+40*this.depth)/(400+40*this.depth+defense):target.stats.armor;
     const pierce=(attacker?.stats.pierce??0)/3000;
-    const hit = resolveHit({strike, gatherBase: attacker?.stats.gather ?? 0, gather: mods.gather,
+    const hit = resolveHit({strike, gatherBase: attacker?.stats.gather ?? 0, gather: gather ?? noBonuses,
       compoundBase: attacker?.stats.damageDealtMult ?? 1, compound, crit, bared: !opts.proc&&target.bared,
       armor: opts.ignoreArmor ? 0 : clamp(mit*(1-pierce), -1, ARMOR_CAP), taken: sceneTaken, shield: vitals.shield*(1-pierce)});
 
@@ -1091,7 +1105,7 @@ export class World implements IWorld {
     if (src?.alive && dealt>0 && this.hasStatus(src,'st.e.communion')) this.healInternal(src,src,dealt*.5,{raw:true,canCrit:false});
     if(src?.alive && attacker && dealt>0 && !opts.proc && !redirected){
       if(src.stats.siphon){const n=this.healInternal(src,src,dealt*src.stats.siphon/4000*((opts.aoeTargets??1)>3?.5:1),{raw:true,canCrit:false});if(n)this.gear.signal(src,{kind:'onSiphon',amount:n});}
-      if(opts.direct&&!opts.dot){
+      if(opts.direct&&!opts.dot&&(src.stats.echo||src.stats.sweep)){
         const follow={...opts,raw:true,canCrit:false,proc:true,stagger:0,knockback:0};
         if(!killed && src.stats.echo && this.rng.chance(src.stats.echo))this.damageInternal(src,target,hit.preGuard*.3,follow);
         if(opts.single && src.stats.sweep && this.rng.chance(src.stats.sweep))for(const e of this.query(target.pos,3,e=>e.id!==target.id&&e.alive&&e.team===target.team).slice(0,2))this.damageInternal(src,e,hit.preGuard*.35,follow);
@@ -1153,7 +1167,16 @@ export class World implements IWorld {
   }
 
   private convertHealing(event:'damage'|'heal',src:Entity,target:Entity,actual:number):void {
-    if(actual<=0)return;
+    if(actual<=0 || src.team!=='party')return;
+    // Healing callbacks may change party membership. Pay for that snapshot
+    // only if there is a conversion to deliver, and before the first callback.
+    let linked=false;
+    for(const e of this.entities){
+      if(e===target || !e.alive || e.team!=='party' || e.kind==='enemy')continue;
+      for(const s of e.statuses)if(s.srcId===src.id && getStatus(s.id).convert?.event===event){linked=true;break;}
+      if(linked)break;
+    }
+    if(!linked)return;
     for(const bearer of this.party())if(bearer!==target && bearer.team===src.team){
       for(const s of bearer.statuses){const link=getStatus(s.id).convert;
         if(link?.event===event && s.srcId===src.id)this.healInternal(src,bearer,actual*link.pct,{raw:true,statusId:s.id},'linked');
