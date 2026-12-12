@@ -4,7 +4,7 @@ import { activeProject } from '../objects/project';
 import type { SkillAxis } from '../timeline/axis';
 import { applyMontage } from './compile';
 import type { SkillMontage } from './model';
-import { axisProjection, type SkillAsset } from './projection';
+import { asMontage, axisProjection, storedSkill, type SkillAsset } from './projection';
 import { montageFromDef, upgradeAxis } from './upgrade';
 
 export const montages = new Map<string, SkillMontage>();
@@ -16,11 +16,12 @@ export function viewMontage(id: string) {
   const axis = axes.get(id);
   if (!axis) return montages.get(id);
   let m = projections.get(axis);
-  if (!m) projections.set(axis, m = upgradeAxis(axis));
+  if (!m) projections.set(axis, m = asMontage(axis));
   return m;
 }
 
 export function installSkill(asset: SkillAsset) {
+  asset=storedSkill(asset);
   if (asset.version === 2) {
     montages.set(asset.id, asset);
     const projection = axisProjection(asset);
@@ -46,5 +47,5 @@ export function registeredSkill(def: AbilityDef) {
 /** Import boundary for v1 backups and existing tools, never a simulation path. */
 export function applyAxis(def: AbilityDef, asset?: SkillAsset) {
   if (!asset) return registeredSkill(def);
-  return applyMontage(def, asset.version === 2 ? asset : upgradeAxis(asset, def));
+  return applyMontage(def, asset.version === 2 ? asset : asset.montage ?? upgradeAxis(asset, def));
 }

@@ -69,7 +69,11 @@
             <option value="hit">命中</option>
             <option value="miss">打空</option>
             <option value="interrupt">打断</option>
+            <option value="hold">按住 / 帧</option>
+            <option value="release">松开 / 帧</option>
+            <option value="health">目标生命 %</option>
           </select>
+          <input id="scenarioValue" type="number" min="0" max="3600" value="30" aria-label="场景参数" hidden>
         </div>
         <div class="screen"><canvas></canvas></div>
         <div class="options">
@@ -94,8 +98,10 @@
       </aside>
       <section class="timeline">
         <div class="transport">
-          <h2>序列器</h2>
+          <h2>时间轴</h2>
+          <button id="addSection">＋ 片段</button>
           <button id="addTrack">＋ 轨道</button>
+          <button id="addNotify">＋ 通知</button><button id="addState">＋ 状态</button>
           <label>缩放 <input id="axisZoom" type="range" min="1" max="6" step=".25" value="1" style="width:65px"></label>
           <button id="prev" aria-label="上一帧">◀│</button><button id="play" class="primary">播放</button
           ><button id="next" aria-label="下一帧">│▶</button><output id="time">0 F</output
@@ -114,7 +120,7 @@
     </main>
     <footer id="editorStatusBar">
       <button id="drawerToggle" title="内容抽屉 (Ctrl + Space)" aria-controls="contentDrawer" aria-expanded="false">内容抽屉</button>
-      <output id="dirtyCount"></output><output id="status" role="status">正在读取项目资产…</output>
+      <output id="dirtyCount"></output><output id="activeSection"></output><output id="status" role="status">正在读取项目资产…</output>
     </footer>
     <script type="module" src="./build/skill-timeline.js"></script>
   </body>

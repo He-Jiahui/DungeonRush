@@ -800,6 +800,18 @@ code {
   border-left-width: 3px;
   border-right-width: 3px;
 }
+#scenarioValue{width:62px}
+.lane .track .block{min-width:4px}
+.lane .track .block.diamond{width:13px;height:13px;min-height:0;margin:4px 0 0 -5px;padding:0;transform:rotate(45deg);font-size:0;background:var(--lane-color)}
+.lane .track .response{border-left:2px dashed white}
+.lane[data-kind=derived] .track::before{content:'';position:absolute;left:var(--commit,-5px);height:100%;border-left:2px solid #eaba4c;z-index:1;pointer-events:none}
+.lane[data-kind=sections] .block{cursor:ew-resize}
+.lane .block i{position:absolute;top:0;width:8px;height:8px;background:white;clip-path:polygon(0 0,100% 0,50% 100%);cursor:ew-resize}
+.lane .track .block.sel{border-color:#fff;box-shadow:0 0 0 1px #ffcb63;z-index:1}
+.selection-box{position:fixed;border:1px dotted white;background:#6397bf44;pointer-events:none;z-index:999}
+.section-chain button{margin:1px}.section-chain button[aria-pressed=true]{background:var(--selected)}
+.cue-form form{display:grid;gap:5px}.cue-form label{display:grid;grid-template-columns:110px minmax(0,1fr)}
+#lanes .ticks{pointer-events:none}
 .block.sel {
   outline: 2px solid #79b9ff;
   z-index: 1;

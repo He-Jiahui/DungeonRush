@@ -4,6 +4,7 @@ import { authored, objectKey, fxObject, partTimes, captured, type GameObject, ty
 import { hasEnemy, hasAbility, hasClass, hasBrain } from '../core/registry';
 import type { ClassKey } from '../core/types';
 import { axes } from '../timeline/axis';
+import {validateSkill} from '../timeline/validate';
 import { validateAxis } from '../timeline/validate';
 import { checkCurve } from './curve';
 import {battles,type BattleAsset} from './battleAssets';
@@ -126,7 +127,7 @@ export function checkObjects(rows: GameObject[], models:ImportedModel[]=activePr
     }
     if (o.kind === 'skill') {
       if ((!hasAbility(o.base)&&!roomCastById.has(o.base)) || o.axis.id !== o.id) throw Error('技能模板或轴 ID 无效');
-      validateAxis(o.axis, {
+      validateSkill(o.axis, {
         nativeMotions,
         battle,
         models,

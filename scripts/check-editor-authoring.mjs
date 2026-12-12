@@ -61,7 +61,7 @@ try {
   await p.waitForFunction(()=>document.querySelector('#status').textContent.includes('已保存')||document.querySelector('#status.error'));
   assert.match(await p.locator('#status').textContent(),/已保存/);
   const single=JSON.parse(await readFile(file));
-  assert.equal(single.axes.find(a=>a.id==='tank.slam').rules.cooldown,7.25);
+  assert.equal(single.axes.find(a=>a.id==='tank.slam').defaults.cooldown,7.25);
   assert.equal(single.axes.some(a=>a.id==='mage.bolt1'),false);
   assert.match(await p.locator('#assetTabs [data-tab="skill/mage.bolt1"]').getAttribute('title'),/未保存/);
   await p.locator('#backEdit').click();
@@ -126,7 +126,8 @@ try {
   await p.locator('.track-dialog .primary').click();
   const timing = p.locator('.lane[data-kind=timing]').last();
   await timing.locator('span button').click();
-  await p.locator('.studio-choices button').filter({ hasText: '连段取消窗口' }).click();
+  await p.locator('.studio-choices button').filter({ hasText: 'CancelWindow' }).click();
+  await p.locator('.cue-form .primary').click();
   const windowKey = await p.locator('.block.sel').getAttribute('data-key');
   await p.locator('#axisZoom').fill('2');
   const windowBlock = p.locator(`.block[data-key="${windowKey}"]`);
@@ -179,10 +180,11 @@ try {
   assert.match(await p.locator('#status').textContent(),/已保存/);
   const data = JSON.parse(await readFile(file));
   const a = data.objects.find((o) => o.id === id).axis;
-  assert.ok(a.clips.find((c) => c.key === mkey));
-  assert.ok(a.clips.find((c) => c.key === k && c.asset === 'ring'));
-  assert.ok(a.windows.length);
-  const savedWindow = a.windows.find((w) => w.key === windowKey);
+  assert.equal(a.version,2);
+  assert.ok(a.slots.flatMap(s=>s.segments).find((c) => c.key === mkey));
+  assert.ok(a.notifies.find((c) => c.key === k && c.fx.asset === 'ring'));
+  const savedWindow = a.notifies.find((w) => w.key === windowKey);
+  assert.equal(savedWindow.class,'CancelWindow');
   assert.equal(savedWindow.track, destinationId);
   assert.equal(Math.round(savedWindow.at * 60), originalStart + 2);
   assert.equal(Math.round(savedWindow.duration * 60), originalLength + 2);

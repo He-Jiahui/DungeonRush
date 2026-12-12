@@ -203,6 +203,11 @@ export class Playback {
       case 'Commit': this.commit(); break;
       case 'Effects': case 'Sound': case 'Camera': case 'HitPause': this.deliver(n); break;
       case 'Jump': this.destination = n.destination; break;
+      case 'Branch': {
+        const branch=n.branches?.find(b=>b.when.every(c=>typeof c==='object'&&'fn' in c&&c.fn==='hit'&&this.hits.has(String(c.args[0]))));
+        if(branch)this.destination=this.program.blocks.findIndex(s=>s.id===branch.to);
+        break;
+      }
       case 'Pulse':
         if (this.def.circuit) {
           w.rt(e).circuit = { origin: { ...e.pos }, visited: new Set() };

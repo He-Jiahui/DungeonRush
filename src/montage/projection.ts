@@ -4,7 +4,9 @@ import { summarizeMontage } from './summary';
 import { upgradeAxis, weaponSlot } from './upgrade';
 
 export type SkillAsset = SkillMontage | SkillAxis;
-export const asMontage = (asset: SkillAsset) => asset.version === 2 ? asset : upgradeAxis(asset);
+export const asMontage = (asset: SkillAsset) => asset.version === 2 ? asset : asset.montage ?? upgradeAxis(asset);
+export const storedSkill = (asset: SkillAsset):SkillAsset => asset.version===1 ? asset.montage??asset : asset;
+export const projectedSkill = (asset: SkillAsset):SkillAxis => asset.version===2 ? axisProjection(asset):asset;
 
 export function fxClip(n: Notify, release: number): AxisClip {
   const trigger = n.on?.event ?? (n.params?.trigger === 'release' ? 'release' : 'start');
@@ -41,11 +43,11 @@ export function axisProjection(m: SkillMontage): SkillAxis {
     for (const p of n.payload ?? []) {
       const timed = timedEffects?.find(k => k.key === p.key);
       if (timed) events.push(p.feedback ? { ...timed, feedback: p.feedback } : timed);
-      else if (p.effect && (n.class === 'Pulse' || n.class === 'Effects')) events.push({ ...p, effect: p.effect,
+      else if (p.effect) events.push({ ...p, effect: p.effect,
         phase: n.class === 'Pulse' ? 'pulse' : 'release', at: 0 });
     }
   }
-  return { version: 1, id, windup: castTime, recovery, channel, motion, targeting, range, flows, display,
+  return { version: 1, montage:m, id, windup: castTime, recovery, channel, motion, targeting, range, flows, display,
     windows: timingWindows, powerEnvelope, tracks, clips, events, rules, visual: vfx ?? {},
     source: m.source ?? null, sourceGain: m.sourceGain, primaryHitOnly: m.primaryHitOnly };
 }

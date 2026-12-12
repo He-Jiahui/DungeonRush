@@ -11,6 +11,7 @@ import {
 import type { ProjectConfig } from './project';
 import {saveLocalProject} from './localProject';
 import {saveAsset} from '../editor/saveAsset';
+import {storedProject} from '../editor/projectFormat';
 import type {AssetRef} from '../timeline/contentBrowser';
 export function serverPanel(
   snapshot: () => ProjectConfig,
@@ -54,7 +55,8 @@ export function serverPanel(
       if(current&&!clean)throw Error('导入的项目需要先全部保存');
       const data = structuredClone(current?saveAsset(JSON.parse(clean),snapshot(),current):snapshot());
       show(current?'正在保存 '+current.id:'正在保存整套配置…');
-      if(remoteRevision)await putProject(data);else await saveLocalProject(data);
+      const wire=storedProject(data);
+      if(remoteRevision)await putProject(wire);else await saveLocalProject(wire);
       clean = JSON.stringify(data);
       committed(data,current);
       document.dispatchEvent(new Event('dr-project-saved'));
@@ -80,7 +82,7 @@ export function serverPanel(
   };
   address.oninput = token.oninput = controls;
   field('serverSave').onclick = () => void save().catch(() => {});
-  field('serverBackup').onclick = () => download(snapshot());
+  field('serverBackup').onclick = () => download(storedProject(snapshot()));
   field('serverLoad').onclick = async () => {
     if (pending) return;
     pending = true;

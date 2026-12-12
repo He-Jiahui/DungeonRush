@@ -572,3 +572,7 @@ None of these can be expressed in v1. Each needs a sim test asserting its event 
   record on the acknowledged snapshot; Save All publishes the whole draft to that local server.
   A flow or curve belongs to its skill. A pending project-wide import, deletion or replacement
   must use Save All. The drawer remains available when the docked tree folds on narrow screens.
+- Phase 5: an editor projection may carry a lossless `montage` for history, packages and existing
+  reference tools. The server stores the v2 document itself, never the projection wrapper. The
+  first hit does not qualify for A's finisher; the condition names the second window, not a
+  cast-wide hit flag. The authoring check starts blank and uses a temporary project overlay.

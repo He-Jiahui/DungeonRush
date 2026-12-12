@@ -20,6 +20,7 @@ import {
 } from '../core/types';
 import { applyAxis, installSkill } from '../montage/catalog';
 import { replaceDefinition } from '../montage/compile';
+import {projectedSkill} from '../montage/projection';
 import {sourceModel} from './modelCatalog';
 import {applyPlayerSettings} from './playerSettings';
 import {currentAsset} from './project';
@@ -61,6 +62,7 @@ export function units() {
 export function installObject(o: GameObject) {
   if (o.kind === 'fx') return;
   if (o.kind === 'skill') {
+    o.axis=projectedSkill(o.axis);
     if(o.axis.rules)o.axis.rules={...o.axis.rules,name:o.name};
     installSkill(o.axis);
     const def = applyAxis({ ...structuredClone(roomCastById.get(o.base)??abilityTemplate(o.base)), id: o.id, name: o.name }, o.axis);

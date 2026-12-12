@@ -124,6 +124,8 @@ export type SkillRules = Pick<AbilityDef, 'name' | 'description' | 'cooldown'> &
     >
   >;
 export interface SkillAxis {
+  /** Lossless source for a projected v2 editor document. Never serialized as part of v1. */
+  montage?: import('../montage/model').SkillMontage;
   display?:{name?:string;description?:string;iconAsset?:string};
   powerEnvelope?:import('../objects/curve').CurveKey[];
   sourceGain?: number;

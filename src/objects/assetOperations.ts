@@ -68,6 +68,19 @@ export function replaceReferences(p: ProjectConfig, from: AssetRef, to: string) 
     }
     for(const k of a.events)if(k.eventAsset)k.eventAsset.id=swap('battle',k.eventAsset.id);
     event(a.events);
+    if(a.montage){
+      const m=a.montage;m.source=a.source;
+      for(const slot of m.slots)for(const s of slot.segments)s.asset=swap('motion',s.asset);
+      for(const n of m.notifies){
+        if(n.fx)n.fx.asset=swap('fx',n.fx.asset);
+        for(const p of n.payload??[])if(p.eventAsset)p.eventAsset.id=swap('battle',p.eventAsset.id);
+      }
+      m.defaults.flows=[...a.flows??[],...m.defaults.flows?.filter(f=>f.id==='$repeat')??[]];
+      for(const f of m.defaults.flows)if(f.id==='$repeat'){
+        f.steps=f.steps.map(id=>swap('skill',id));for(const e of f.edges??[])e.to=swap('skill',e.to);
+      }
+      event(m.notifies);
+    }
   }
   if(from.kind==='skill'){
     const all=p.axes.concat(p.objects.flatMap(o=>o.kind==='skill'?[o.axis]:[]));

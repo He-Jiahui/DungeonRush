@@ -104,7 +104,7 @@ export function projectApi({
     const overrides = new Map(stored.axes.map((a) => [a.id, a]));
     const project = {
       version: 1,
-      axes: base.axes.map((a) => {const o=overrides.get(a.id);return o?{...o,rules:o.rules??a.rules,flows:o.flows??a.flows}:a;}),
+      axes: base.axes.map((a) => {const o=overrides.get(a.id);return !o?a:o.version===2?o:{...o,rules:o.rules??a.rules??a.defaults,flows:o.flows??a.flows??a.defaults?.flows};}),
       objects: stored.objects ?? base.objects,
       ...(stored.gameplay ? {gameplay:stored.gameplay} : {}),
       ...(stored.worldContent ? {worldContent:stored.worldContent} : {}),

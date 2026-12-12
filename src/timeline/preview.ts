@@ -1,5 +1,6 @@
 import { effectPayloads } from '../core/effectPayloads';
 import { replaceDefinition } from '../montage/compile';
+import {montageTime} from '../montage/sampling';
 import { meta } from '../meta';
 import type { SkillFlow } from './flows';
 import {graphEdges,inspectFlow} from './flows';
@@ -51,7 +52,7 @@ export function modelForSkill(id: string) {
   return { model, player: !!k, visual: k ? allClasses().find((c) => c.key === k)!.visual :
     allEnemies().find((e) => e.id === model)!.visual };
 }
-export type Scenario = 'hit' | 'miss' | 'interrupt';
+export type Scenario = 'hit' | 'miss' | 'interrupt' | 'hold' | 'release' | 'health';
 export class Preview {
   formation?:import('./formation').Formation;
   private formationTarget?:Entity;
@@ -92,6 +93,14 @@ export class Preview {
   seed = 242;
   frame = 0;
   scenario: Scenario = 'hit';
+  scenarioValue=30;
+  get ruler(){
+    const a=this.replay?.world.getEntity(this.actor.id)?.action,m=this.axis?.montage;
+    if(m&&a&&m.sections[a.section])return {name:m.sections[a.section].name,time:montageTime(a,m)};
+  }
+  private held(){
+    if(this.scenario==='hold'||this.scenario==='release')this.actor.intent.held=this.simFrame<this.scenarioValue?255:0;
+  }
   distance = 2.3;
   shape = true;
   selectedEvent?: string;
@@ -262,6 +271,8 @@ export class Preview {
     if (route?.trigger === 'wounded' || route?.trigger === 'defend') this.actor.hp *= 0.45;
     this.actor.resource = Math.max(def.cost ?? 0, this.actor.stats.maxResource);
     this.frame = this.simFrame = 0;
+    if(this.scenario==='health')this.target.hp=Math.max(1,this.target.stats.maxHp*Math.min(100,this.scenarioValue)/100);
+    this.held();
     const sameArena = this.replay?.options.dungeonId === s.options.dungeonId && this.replay.options.seed === s.options.seed;
     this.replay = new PreviewReplay(s, sameArena ? this.replay.world.layout : undefined);
     this.log = [];
@@ -475,6 +486,7 @@ export class Preview {
     this.flowState = this.simFlow;
     while (this.simFrame < frame) {
       this.simFrame++;
+      this.held();
       if (this.scenario === 'interrupt' && this.simFrame === Math.max(1, Math.floor(this.axis.windup * 30)))
         this.session.world.interrupt(this.actor, { force: true });
       if (this.flow) this.fireStep();

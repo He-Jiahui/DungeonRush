@@ -756,6 +756,13 @@ export function createSkill(axis: SkillAxis, open: (id: string) => void) {
         base: (authored.get('skill/' + axis.id) as any)?.base ?? axis.id,
         axis: { ...structuredClone(axis), id, display:{...axis.display,name},flows:(axis.flows??[]).map(f=>({...structuredClone(f),steps:f.steps.map(s=>s===axis.id?id:s),...(f.edges?{edges:f.edges.map(e=>({...e,from:e.from===axis.id?id:e.from,to:e.to===axis.id?id:e.to}))}:{})})),rules:axis.rules?{...axis.rules,name}:undefined },
       };
+      if(o.axis.montage){
+        const m=o.axis.montage;m.id=id;m.defaults.name=name;m.defaults.display={...m.defaults.display,name};
+        for(const f of m.defaults.flows??[]){
+          f.steps=f.steps.map(s=>s===axis.id?id:s);
+          for(const e of f.edges??[]){if(e.from===axis.id)e.from=id;if(e.to===axis.id)e.to=id;}
+        }
+      }
       checkObjects([o]);
       authored.set(objectKey(o), o);
       installObject(o);

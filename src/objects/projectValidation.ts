@@ -7,7 +7,8 @@ import {checkStatusAssets} from './statusAsset';
 import type {ClassKey} from '../core/types';
 import {sourceModel} from './modelCatalog';
 import {validateNativeMotion} from '../timeline/assets';
-import { validateAxis } from '../timeline/validate';
+import { validateAxis,validateSkill } from '../timeline/validate';
+import {storedSkill} from '../montage/projection';
 import { checkObjects } from './check';
 import type { ProjectConfig } from './project';
 import { embeddedClipIndex } from './project';
@@ -76,7 +77,7 @@ export function validateProject(config: ProjectConfig) {
   for (const axis of config.axes) {
     if (!ids.delete(axis?.id)) throw Error('重复或未知的基础技能 ' + axis?.id);
     try {
-      validateAxis(axis,known);
+      validateSkill(axis,known);
     } catch (e) {
       throw Error(axis.id + ' · ' + (e as Error).message);
     }
@@ -127,6 +128,6 @@ export function validateProject(config: ProjectConfig) {
   for(const m of config.motions??[])if(!existsModel(sourceModel(m.target,modelDefs)))throw Error('重定向动作目标模型不存在 '+m.name);
   checkObjects(objects,config.models??[],config.motions??[],battle,modelDefs,nativeMotions);
   for (const a of [...config.axes, ...objects.flatMap((o) => (o.kind === 'skill' ? [o.axis] : []))])
-    references(a.events);
+    {const data=storedSkill(a);references(data.version===2?data.notifies:data.events);}
   for(const item of library.items)references(item.effect);
 }
