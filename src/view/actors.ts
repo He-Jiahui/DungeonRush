@@ -119,6 +119,7 @@ export class ActorView {
   tremble = 0;
   charge = 0;
   animT = Math.random() * 10;
+  private chargeTime = 0;
   leap?:{elapsed:number;duration:number;height:number};
   spawnT = 1;
   deathT = 0;
@@ -281,7 +282,8 @@ export class ActorView {
     this.swingClip = this.castLook = this.releaseMark = null;
     this.leap = undefined;
     this.charge = this.flinch = this.flash = this.dash = this.downed = this.deathT = 0;
-    this.gait = this.speed = this.amp = this.alt = this.animT = 0;
+    this.gait = this.speed = this.amp = this.alt = this.animT = this.chargeTime = 0;
+    this.poseIn.swarmYaw = undefined;
     this.cloth?.reset();
     this.collapse = this.slump = this.veil = this.veilT = this.ghostT = this.tremble = 0;
     this.fwd = this.side = this.lastStepPhase = 0;
@@ -445,8 +447,10 @@ export class ActorView {
     const vz = finiteOr(e.vel.z, 0);
     const sp = Math.min(30, Math.hypot(vx, vz));
     this.speed += (sp - this.speed) * damp(14, simDt);
-    this.yaw = lerpAngle(this.yaw, yawTarget, damp(e.dashing ? 40 : 18, simDt));
-    if (simDt > 0 && Math.abs(wrapPi(yawTarget - this.yaw)) > 2.6) this.yaw = yawTarget;
+    const yawError = wrapPi(yawTarget - this.yaw);
+    const turnLimit = simDt * (e.dashing ? 28 : isBossish ? 12 : 18);
+    const turn = yawError * damp(e.dashing ? 40 : 22, simDt);
+    this.yaw = wrapPi(this.yaw + Math.max(-turnLimit, Math.min(turnLimit, turn)));
     const c = Math.cos(this.yaw);
     const s = Math.sin(this.yaw);
     if (sp > 0.05) {
@@ -564,6 +568,11 @@ export class ActorView {
     P.slump = this.slump;
     P.collapse = this.collapse;
     P.downed = this.downed;
+    // Integrate only time actually spent charging. Changing playback speed must
+    // never rescale the entire lifetime of an orbit or a flock.
+    if (!held) this.chargeTime += this.charge * simDt;
+    P.chargeTime = this.chargeTime;
+    P.stepSeconds = simDt;
     P.charge = this.charge;
     P.armed = this.weapon !== 'none';
     P.bladeRun = e.classKey === 'dps' ? clamp01((this.speed - 2) / 4) : 0;

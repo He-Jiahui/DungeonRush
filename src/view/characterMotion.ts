@@ -4,7 +4,6 @@ import {compatibleMotion,hasNativeMotion,motionAssets,nativeSource} from '../tim
 import { Quaternion, type Bone } from 'three';
 import { rotationSamples } from './motionSamples';
 import animalClips from '../art/beast-motion.json';
-import mixamo from '../art/mixamo-motion.json';
 import { getStatus, hasStatusDef } from '../core/registry';
 import { CLIPS, type Clip, type PoseIn } from './anim';
 import type { AbilityLook } from './looks';
@@ -83,6 +82,7 @@ export class CharacterMotion {
   private flinchWeight=0;
   private flinchClip:MotionClip='hitBack';
   private releaseTime=0;
+  private recoverySeen=false;
   private swingDuration=.24;
   private movingWeight=0;
   private runWeight=0;
@@ -112,7 +112,7 @@ export class CharacterMotion {
     this.action=selectMotion(clip,weapon,this.style,look);
     this.releasedLook=look;
     const timing=look?.motion;
-    this.releaseTime=0;
+    this.releaseTime=0;this.recoverySeen=false;
     this.swingDuration=timing?.recover ? timing.recover/60 : Math.max(.16,clip.swing+.12);
     this.released=true;
   }
@@ -207,14 +207,17 @@ export class CharacterMotion {
     const impact=library[strike].contact??timing?.contact??.5;
     let upper:MotionClip|null=null,phase=0;
     this.gesture='ready';
+    if(this.recoverySeen&&!a)this.released=false;
     if(a?.phase==='windup'&&active){
       this.released=false;this.gesture='windup';
       const progress=clamp(a.t/Math.max(.001,a.duration));
       upper=strike==='bow'?'aim':strike;phase=strike==='bow'?progress:progress*impact;
     }else if(a?.phase==='channel'){
+      this.released=false;
       this.gesture='channel';upper=channelMotion(strike);phase=(a.t/library[upper].duration)%1;
     }else if(this.released||a?.phase==='recovery'){
       const progress=a?.phase==='recovery'?clamp(a.t/Math.max(.001,a.duration)):clamp(this.releaseTime/this.swingDuration);
+      this.recoverySeen=a?.phase==='recovery';
       this.gesture=progress<.30?'release':'recovery';upper=strike;
       phase=impact+(1-impact)*progress;
       this.releaseTime+=dt;if(this.releaseTime>=this.swingDuration)this.released=false;
@@ -240,7 +243,11 @@ export class CharacterMotion {
       this.flinchTime+=dt;
     }
     const offset=this.rider?17:0;
-    const inertia=this.initial?1:1-Math.exp(-dt*(this.gesture==='release'?40:20));
+    // Accelerate into the contact frame and ease out of the follow-through. An instant
+    // cast has no anticipation frames, so its first sample must still blend from the last pose.
+    const approaching=a?.phase==='windup'?clamp(1-(a.duration-a.t)/.10):0;
+    const response=this.gesture==='release'?36:20+approaching*24;
+    const inertia=this.initial?1:1-Math.exp(-dt*response);
     if(!this.rider){
       const restY=this.rig.bones[1].local.y;
       this.hipY=mix(this.hipY,restY*hip,inertia);
@@ -257,14 +264,20 @@ export class CharacterMotion {
       if(this.rider&&(j===0||j>=10))continue;
       const bone=bones[offset+j+1];
       // Layer authored weapon grip and exact contact poses over the source animation.
-      const sourcePose=upper&&Object.hasOwn(mixamo,nativeSource(upper));
       const contactWeight=j===6||j===9?contactPose*.18:0;
       const detail=Math.max(contactWeight,j>=4&&j<=9&&!disabled?(upper ? .12 : .19):0);
       proc.copy(bone.quaternion);this.target[j].slerp(proc,detail);
-      const accentWeight=sourcePose&&j<10&&this.gesture==='release'?1:inertia;
-      if(authoredBlend!==undefined&&this.transitionAge<=authoredBlend&&authoredBlend>0)
-        this.previous[j].copy(this.transitionFrom[j]).slerp(this.target[j],clamp(this.transitionAge/authoredBlend));
-      else this.previous[j].slerp(this.target[j],authoredBlend===0?1:Math.max(contactWeight,accentWeight));
+      const previous=this.previous[j];
+      if(authoredBlend!==undefined&&this.transitionAge<=authoredBlend&&authoredBlend>0){
+        const u=clamp(this.transitionAge/authoredBlend);
+        previous.copy(this.transitionFrom[j]).slerp(this.target[j],u*u*(3-2*u));
+      }else if(this.initial||authoredBlend===0)previous.copy(this.target[j]);
+      else {
+        const angle=previous.angleTo(this.target[j]);
+        const limit=dt*(j===3?17:j<3?21:31);
+        const weight=Math.max(contactWeight,inertia);
+        previous.slerp(this.target[j],angle*weight>limit?limit/angle:weight);
+      }
       bone.quaternion.copy(this.previous[j]);
     }
     this.initial=false;
@@ -307,8 +320,10 @@ export class BeastMotion {
     const [walk,run,attack]=this.tracks;
     blend(this.sample,walk,this.phase,1);blend(this.sample,run,this.phase,clamp((speed-1.8)/2.0));
     const strike=attack?clamp(1-this.attackTime/animalClips[attack].duration):0;
-    if(attack&&strike>0)blend(this.sample,attack,1-strike,Math.min(1,strike*4));
-    const w=clamp(Math.max(p.amp,strike))*(1-p.slump);
+    const enter = clamp(this.attackTime / .085);
+    const attackWeight = enter * enter * (3 - 2 * enter) * Math.min(1, strike * 4);
+    if(attack && attackWeight>0)blend(this.sample,attack,1-strike,attackWeight);
+    const w=clamp(Math.max(p.amp,strike*attackWeight))*(1-p.slump);
     for(let i=0;i<this.sample.length;i++)bones[i+1].quaternion.slerp(this.sample[i],w*((i===2||i===3) ? .64 : .92));
   }
 }

@@ -43,11 +43,11 @@ const spellSamplesFor = (dungeonId?: string) =>
   dungeonId === 'scene.golden-line' || dungeonId === 'scene.ritual-circle' || dungeonId === 'scene.stonehenge-solstice' ? 4 : 0;
 
 class View implements IView {
+  constructor(private native?: NativeFrame) {}
   private lens=new SkillLens();
   private cursorNdc:THREE.Vector2|null=null;
   private readonly cursorRay=new THREE.Raycaster();
   private readonly trackCursor=(e:PointerEvent)=>{const rect=this.canvas?.getBoundingClientRect();if(rect&&rect.width&&rect.height)this.cursorNdc=new THREE.Vector2((e.clientX-rect.left)/rect.width*2-1,1-(e.clientY-rect.top)/rect.height*2);};
-  constructor(private native?: NativeFrame) {}
   private referenceScene: GreyWolfScene | null = null;
   private standaloneScene: StandaloneScene | null = null;
   private renderer: THREE.WebGLRenderer | null = null;

@@ -66,3 +66,25 @@ test('channeling preserves the leg cycle and native rig sockets follow the visib
     e.action=null;v.onStart();step();assert.equal(v.motion!.gesture,'ready');
   }finally{close();}
 });
+
+test('instant abilities enter from the current pose and end without a second release',()=>{
+  const {e,v,looks,step,close}=make();
+  try {
+    step(20);const joints=v.bones.slice(1,15),start=joints.map(b=>b.quaternion.clone());
+    const look=looks.ability('mage.hush');v.onStart();v.onRelease(look);
+    e.action={phase:'recovery',abilityId:look.id,duration:.12,t:.02} as ActionState;
+    step();for(const [i,b] of joints.entries())assert.ok(b.quaternion.angleTo(start[i])<.55,b.name);
+    e.action=null;step();assert.equal(v.motion!.gesture,'ready');
+  }finally{close();}
+});
+
+test('a direction reversal follows a bounded arc at different presentation rates',()=>{
+  for(const hz of [30,60,120]){
+    const {v,step,close}=make();
+    try{
+      step();const from=v.yaw;v.prevYaw=v.currYaw=from+Math.PI;
+      step(1,1/hz);assert.ok(Math.abs(Math.atan2(Math.sin(v.yaw-from),Math.cos(v.yaw-from)))<=18/hz+1e-6);
+      step(hz/2,1/hz);assert.ok(Math.cos(v.yaw-from)<-.999);
+    }finally{close();}
+  }
+});
