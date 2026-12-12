@@ -84,6 +84,35 @@ test('the source camera takes the strongest contact direction once and respects 
   assert.equal(shakes.length,1);
 });
 
+test('source impacts keep direction through a competing cue and bound repeated impulses',()=>{
+  const rig=new CameraRig({...SETTINGS});
+  const yaw:number[]=[],shake:number[]=[],lens:number[]=[];
+  const source={kick:(_:number,y:number)=>yaw.push(y),shake:(a:number)=>shake.push(a),fovPunch:(a:number)=>lens.push(a)};
+  for(let i=0;i<240;i++){
+    rig.addImpact('large',0,1,Math.PI/2);
+    rig.addTrauma(.75);
+    rig.applySourceImpact(source,0);
+  }
+  assert.ok(yaw[0]>0 && shake.reduce((a,b)=>a+b,0)<=.80001);
+  assert.ok(lens[0]>0 && lens.reduce((a,b)=>a+b,0)<2.5);
+  rig.reset(0,{x:0,z:0});
+  rig.addImpact('small',0,1,-Math.PI/2);
+  rig.applySourceImpact(source,1/60);
+  assert.ok(yaw.at(-1)!<0);
+});
+
+test('low tier and shake attenuate orbit FOV without changing aim',()=>{
+  const run=(shake:number,quality:Settings['quality'])=>{
+    const rig=new CameraRig({...SETTINGS,shake,quality}),at={x:0,z:0};
+    rig.reset(0,at);rig.addImpact('large',0,1,1);rig.update(1/60,at,null,false);
+    assert.equal(rig.getAim(at).yaw,0);
+    return rig.camera.fov-SETTINGS.fov!;
+  };
+  const full=run(1,'high');
+  assert.ok(full>0 && Math.abs(run(.5,'high')-full*.5)<1e-6 && run(1,'low')<full);
+  assert.equal(run(0,'high'),0);
+});
+
 test('trauma decays to rest in bounded real time and stays within [0, 1]', () => {
   const rig = new CameraRig(SETTINGS);
   rig.reset(0, { x: 10, z: 10 });

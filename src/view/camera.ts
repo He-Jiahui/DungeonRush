@@ -100,6 +100,9 @@ export class CameraRig {
   private boom = TUNING.camera.distance;
   private bossBlend = 0;
   private pendingTrauma = 0;
+  private pendingKick = 0;
+  private kick = 0;
+  private sourceLoad = 0;
   private impactYaw?: number;
   private shakeTime = 0;
   private fovPunch = 0;
@@ -144,6 +147,8 @@ export class CameraRig {
     this.boom = this.distance;
     this.trauma = 0;
     this.pendingTrauma = 0;
+    this.kick = this.pendingKick = this.sourceLoad = 0;
+    this.impactYaw = undefined;
     this.fovPunch = 0;
     this.focusY = groundY(this.layout, at.x, at.z);
     this.focus.set(at.x, this.focusY, at.z);
@@ -193,34 +198,43 @@ export class CameraRig {
   addImpact(tier: FeelTier, dist: number, weight = 1, yaw?: number): void {
     const base = TUNING.feel.trauma[tier] ?? 0;
     if (base <= 0) return;
-    const fall = Math.max(0, 1 - dist / Math.max(1, TUNING.feel.feelFalloffDist));
+    const fall = Math.max(0, 1 - Math.max(0,dist) / Math.max(1, TUNING.feel.feelFalloffDist));
     this.addTrauma(base * fall * weight, yaw);
-    if (tier === 'large' && fall > 0.4 && weight >= 1) this.fovPunch = Math.max(this.fovPunch, 2.4 * fall);
+    if (tier === 'large' && fall > 0.4 && weight > 0) this.fovPunch = Math.max(this.fovPunch, 2 * fall * Math.min(1,weight));
   }
 
   addTrauma(amount: number, yaw?: number): void {
-    if (amount > this.pendingTrauma && Number.isFinite(amount)) {
-      this.pendingTrauma = amount;
+    if (!(amount > 0) || !Number.isFinite(amount)) return;
+    this.pendingTrauma = Math.max(this.pendingTrauma, amount);
+    if (amount > this.pendingKick && Number.isFinite(yaw)) {
+      this.pendingKick = Math.min(1,amount);
       this.impactYaw = yaw;
     }
   }
 
+  private impactGain(): number {
+    if (this.settings.reduceMotion) return 0;
+    const quality = this.settings.quality === 'low' ? .6 : 1;
+    return quality * Math.max(0, Math.min(2, finiteOr(this.settings.shake, 1)));
+  }
+
   /** A source-owned camera consumes the same aggregated combat impacts as the legacy orbit. */
   applySourceImpact(camera:{shake(strength:number):void;fovPunch(degrees:number):void;kick?(pitch:number,yaw:number):void},dt:number):void {
-    if(!this.settings.reduceMotion){
-      const gain=Math.max(0,Math.min(2,finiteOr(this.settings.shake,1)));
-      if(this.pendingTrauma>0 && gain>0){
-        const strength=this.pendingTrauma*gain;
-        camera.shake(strength);
-        if(this.impactYaw!==undefined){
-          const relative=this.impactYaw-this.yaw;
-          camera.kick?.(-.045*Math.cos(relative)*strength,.065*Math.sin(relative)*strength);
-        }
+    // The source spring adds velocity. Limit the total injected during its settling time.
+    this.sourceLoad*=Math.exp(-10*dt);
+    const gain=this.impactGain(), room=Math.max(0,.8-this.sourceLoad);
+    const strength=Math.min(room,this.pendingTrauma*gain);
+    if(strength>0){
+      this.sourceLoad+=strength;
+      camera.shake(strength);
+      if(this.pendingKick>0 && this.impactYaw!==undefined){
+        const relative=this.impactYaw-this.yaw, kick=Math.min(strength,this.pendingKick*gain);
+        camera.kick?.(-.032*Math.cos(relative)*kick,.045*Math.sin(relative)*kick);
       }
-      if(this.fovPunch>0)camera.fovPunch(this.fovPunch*gain);
+      if(this.fovPunch>0)camera.fovPunch(Math.min(2.5,this.fovPunch*strength/this.pendingTrauma));
     }
     this.trauma=Math.max(0,Math.min(1,this.trauma+this.pendingTrauma)-dt*TUNING.feel.traumaDecay);
-    this.pendingTrauma=0;
+    this.pendingTrauma=this.pendingKick=0;
     this.fovPunch=0;
   }
 
@@ -274,14 +288,17 @@ export class CameraRig {
     this.pendingTrauma = 0;
     this.trauma = Math.max(0, this.trauma - TUNING.feel.traumaDecay * dt);
     this.shakeTime += dt;
-    const shake = this.settings.reduceMotion ? 0 : this.trauma * this.trauma * Math.max(0, Math.min(2, finiteOr(this.settings.shake, 1)));
+    const gain = this.impactGain();
+    const shake = Math.min(1,this.trauma * this.trauma * gain);
+    this.kick = this.pendingKick || this.kick * Math.exp(-16*dt);
+    this.pendingKick = 0;
     const t = this.shakeTime * 26;
     const ox = SHAKE_OFFSET * shake * (Math.sin(t * 1.13) * 0.6 + Math.sin(t * 2.71) * 0.4);
     const oy = SHAKE_OFFSET * 0.7 * shake * (Math.sin(t * 1.57 + 1.3) * 0.6 + Math.sin(t * 3.19) * 0.4);
     const roll = SHAKE_ROLL * shake * Math.sin(t * 0.93 + 0.7);
     this.finalPos.set(this.basePos.x + rightX * ox, this.basePos.y + oy, this.basePos.z + rightZ * ox);
     if (this.impactYaw !== undefined) {
-      const recoil = SHAKE_OFFSET * shake * Math.cos(t);
+      const recoil = SHAKE_OFFSET * Math.min(1,this.kick * gain);
       this.finalPos.x += Math.sin(this.impactYaw) * recoil;
       this.finalPos.z += Math.cos(this.impactYaw) * recoil;
     }
@@ -298,7 +315,7 @@ export class CameraRig {
     if (roll !== 0) this.camera.rotateZ(roll);
 
     this.fovPunch *= Math.exp(-7 * dt);
-    let fov = finiteOr(this.settings.fov, c.fov) + (this.settings.reduceMotion || !this.settings.shake ? 0 : this.fovPunch);
+    let fov = finiteOr(this.settings.fov, c.fov) + Math.min(2.5, this.fovPunch * gain);
     if (this.camera.aspect < 1) fov = Math.min(100, fov / Math.sqrt(this.camera.aspect));
     if (Math.abs(this.camera.fov - fov) > 1e-3) {
       this.camera.fov = fov;

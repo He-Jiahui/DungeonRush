@@ -578,7 +578,7 @@ export class FxSystem {
             }
           }
           if (own && primary && ev.amount > 0)
-            this.d.camera.addImpact(ev.feel, dist, ev.feel === 'large' ? 1 : ev.crit ? .9 : .65, heavy ? yaw : undefined);
+            this.d.camera.addImpact(ev.feel, dist, ev.feel === 'large' ? 1 : ev.crit ? .9 : .65, yaw);
           if (!ev.amount && ev.absorbed > 0 && !repeating && (own || ev.targetId === this.playerId))
             this.text(tr('hud.float.absorbed'), ev.targetId, ev.pos, TEXT_STYLES.absorb, .2);
         }
@@ -605,7 +605,7 @@ export class FxSystem {
         if (target && ev.targetId === this.playerId && ev.amount > 0) {
           const frac = ev.amount / Math.max(1, target.stats.maxHp);
           if (!repeating){
-            this.d.camera.addTrauma(TUNING.feel.traumaPlayerHurt * Math.min(1, Math.max(0.35, frac / 0.12)));
+            this.d.camera.addTrauma(TUNING.feel.traumaPlayerHurt * Math.min(1, Math.max(0.35, frac / 0.12)), ev.incomingYaw);
             this.d.overlay.hurt(Math.min(0.6, 0.18 + frac * 3));
           }
         }
