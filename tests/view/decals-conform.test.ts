@@ -18,7 +18,9 @@ test('entry samples cover both blend modes before a hazard changes the decal mas
   const active = pool.next()!;
   for (const fragment of [active.masked.fragmentShader, active.unmasked.fragmentShader]) {
     const variants = samples.filter(mesh => mesh.material.fragmentShader === fragment);
-    assert.deepEqual(variants.map(mesh => mesh.material.blending), [THREE.NormalBlending, THREE.AdditiveBlending]);
+    assert.deepEqual(variants.map(({material}) => [material.blending, material.depthTest]), [
+      [THREE.NormalBlending, true], [THREE.AdditiveBlending, true], [THREE.NormalBlending, false],
+    ]);
     for (const {material} of variants) {
       assert.equal(material.uniforms.uMasks, pool.maskUniforms.uMasks);
       assert.equal(material.uniforms.uSizes, pool.maskUniforms.uSizes);
@@ -28,6 +30,36 @@ test('entry samples cover both blend modes before a hazard changes the decal mas
   active.mesh.material.blending = THREE.AdditiveBlending;
   assert.equal(samples[1].material.blending, THREE.NormalBlending);
   assert.equal(pool.shaderSamples(), samples);
+  pool.dispose();
+});
+
+test('telegraphs and placement ignore grass depth through mask changes and reset when reused', () => {
+  const pool = new DecalPool(new THREE.Group(), 1, {value:0});
+  const color = new THREE.Color();
+  const hazard = {shape:{kind:'circle' as const, pos:{x:0,z:0}, yaw:0, radius:3}, priority:0};
+  const draw = (style:number, opts = {}) => {
+    pool.begin();
+    return pool.next()!.look(style, color, color, 0, 1, opts).mesh;
+  };
+  const floor = draw(DS.disc).renderOrder;
+  const friendly = draw(DS.teleFriendly).renderOrder;
+  const preview = draw(DS.placement).renderOrder;
+  const zone = draw(DS.zone, {hostile:true}).renderOrder;
+  const danger = draw(DS.teleHostile).renderOrder;
+  const urgent = draw(DS.teleHostile, {urgent:true}).renderOrder;
+  assert.ok(floor < friendly && friendly < preview && preview < zone && zone === danger && danger < urgent);
+  for (const style of [DS.teleFriendly, DS.placement, DS.zone, DS.teleHostile]) {
+    const mesh = draw(style, {hostile:true});
+    for (const masks of [[hazard], []]) {
+      pool.setMasks(masks);
+      assert.equal(mesh.material.depthTest, false);
+      assert.equal(mesh.material.depthWrite, false);
+      assert.equal(mesh.userData.afterSourceSpells, true);
+    }
+    const reused = draw(DS.mark);
+    assert.equal(reused.material.depthTest, true);
+    assert.equal(reused.userData.afterSourceSpells, false);
+  }
   pool.dispose();
 });
 

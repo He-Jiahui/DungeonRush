@@ -909,6 +909,7 @@ export class DecalSlot {
   useMask(active: boolean) {
     const material = active ? this.masked : this.unmasked;
     material.blending = this.mesh.material.blending;
+    material.depthTest = this.mesh.material.depthTest;
     this.mesh.material = material;
   }
 
@@ -1048,9 +1049,13 @@ export class DecalSlot {
     this.lift = this.u.uHostile.value ? 0.05 : 0.025 + layer * 0.006;
     this.u.uLift.value = this.lift;
     if (!this.conformed) this.mesh.position.y = this.lift;
-    this.mesh.renderOrder = this.u.uHostile.value ? SOURCE_SPELL_ORDER+(opts?.urgent ? 2 : 1)
-      : style===DS.placement ? SOURCE_SPELL_ORDER+.5 : 4 + Math.min(2, layer);
-    this.mesh.userData.afterSourceSpells = this.mesh.renderOrder > SOURCE_SPELL_ORDER;
+    // Grass writes depth even when the cues are drawn last. Keep the actual
+    // footprint on the floor, but draw its ink over the world and spell FX.
+    const priority = this.u.uHostile.value ? (opts?.urgent ? 4 : 3)
+      : style === DS.placement ? 2 : style === DS.teleFriendly ? 1 : 0;
+    mat.depthTest = priority === 0;
+    this.mesh.renderOrder = priority ? SOURCE_SPELL_ORDER + 4 + priority : 4 + Math.min(2, layer);
+    this.mesh.userData.afterSourceSpells = priority > 0;
     this.mesh.visible = true;
     return this;
   }
@@ -1234,10 +1239,12 @@ export class DecalPool {
   shaderSamples() {
     if (!this.warmMeshes) {
       this.warmMeshes = [];
-      // Blending is part of the WebGPU pipeline. Prepare both modes for the
-      // moment a new hazard switches all visible ground effects to masked draws.
+      // Blend and depth states are part of the WebGPU pipeline. Warm the
+      // overlay as well as both ordinary looks with and without hazard masks.
       const slot = this.slots[0];
-      for (const blending of [THREE.NormalBlending, THREE.AdditiveBlending]) {
+      for (const [blending, depthTest] of [
+        [THREE.NormalBlending, true], [THREE.AdditiveBlending, true], [THREE.NormalBlending, false],
+      ] as const) {
         for (const source of [slot.masked, slot.unmasked]) {
           const material = this.base.clone();
           material.fragmentShader = source.fragmentShader;
@@ -1245,6 +1252,7 @@ export class DecalPool {
           // live mask bindings so the warmed shaders match the combat shaders.
           material.uniforms = source.uniforms;
           material.blending = blending;
+          material.depthTest = depthTest;
           this.warmMeshes.push(new THREE.Mesh(this.geo, material));
         }
       }
