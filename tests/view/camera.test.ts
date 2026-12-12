@@ -121,3 +121,23 @@ test('project returns null behind the camera and CSS pixels in front of it', () 
   assert.equal(rig.project({ x: 0, z: -40 }, 1), null);
   assert.equal(rig.project({ x: NaN, z: 0 }, 1), null);
 });
+
+test('a tall boss in melee gains headroom smoothly without moving the ground aim',()=>{
+  const rig = new CameraRig(SETTINGS);
+  const at = {x:0,z:0}, boss = {x:0,z:4,topY:()=>7.3};
+  rig.setSize(1280,720);
+  rig.reset(0,at);
+  rig.setPose(0,.28,6.6);
+  rig.update(1/60,at,null,false);
+  const aim = rig.getAim(at);
+  let last = rig.basePos.clone();
+  for(let frame=0;frame<90;frame++){
+    rig.update(1/60,at,null,true,boss);
+    assert.ok(last.distanceTo(rig.basePos)<.25);
+    last.copy(rig.basePos);
+  }
+  assert.ok(rig.project(boss,boss.topY())!.y>36);
+  assert.deepEqual(rig.getAim(at),aim);
+  for(let frame=0;frame<240;frame++)rig.update(1/60,at,null,false);
+  assert.ok(Math.abs(rig.basePos.distanceTo(rig.pivot)-6.6)<.01);
+});

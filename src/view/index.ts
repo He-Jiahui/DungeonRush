@@ -522,12 +522,15 @@ class View implements IView {
 
     const pv = this.actors.get(session.playerId);
     const focus = pv ? { x: pv.x, z: pv.z } : session.player.pos;
-    let boss = false;
+    let boss = false, nearest = 32;
+    let opponent: ReturnType<ActorManager['get']>;
     for (const e of world.entities) {
-      if (e.alive && (e.tier === 'boss' || e.tier === 'miniboss') && e.inCombat && Math.hypot(e.pos.x - focus.x, e.pos.z - focus.z) < 32) {
-        boss = true;
-        break;
-      }
+      if (!e.alive || !e.inCombat || (e.tier !== 'boss' && e.tier !== 'miniboss')) continue;
+      const distance = Math.hypot(e.pos.x - focus.x, e.pos.z - focus.z);
+      if (distance >= nearest) continue;
+      nearest = distance;
+      boss = true;
+      opponent = this.actors.get(e.id);
     }
     if (session.options.autoplay) {
       // attract / autoplay: nobody steers the camera, so ease it in behind where the player is heading
@@ -549,9 +552,9 @@ class View implements IView {
       if (pv) pv.group.visible = true;
     } else if(this.referenceScene?.camera) {
       const height=pv ? pv.gy+pv.tilt.position.y*pv.scale : this.dungeon!.ground(focus.x,focus.z);
-      this.referenceScene.camera.update(rdt,focus,height,pv?.speed??0,(pv?.gait??0)/Math.PI,rig,this.settings!);
+      this.referenceScene.camera.update(rdt,focus,height,pv?.speed??0,(pv?.gait??0)/Math.PI,rig,this.settings!,opponent);
       if(pv)pv.group.visible=!this.referenceScene.camera.bodyHidden;
-    } else rig.update(rdt, focus, world.layout, boss);
+    } else rig.update(rdt, focus, world.layout, boss, opponent);
     const cam = rig.finalPos;
     const heroChest=pv && !this.referenceScene?.camera?.bodyHidden
       ? {x:pv.x,y:pv.chestY(),z:pv.z} : null;

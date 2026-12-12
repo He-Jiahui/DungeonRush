@@ -56,7 +56,7 @@ export interface SourceLibrary {
   huangquanHeight(x:number,z:number):number;
   yanluoHeight(x:number,z:number):number;
   createHud(uiRoot:HTMLElement):import('../../src/ui/hud/greywolf').SourceHud;
-  CFG:{camera:{dist:number;pitchInitial:number;sensitivity:number;pitchMin:number;pitchMax:number}};
+  CFG:{camera:{dist:number;height:number;fov:number;pitchInitial:number;sensitivity:number;pitchMin:number;pitchMax:number}};
   createCameraRig(context:object):SourceCamera;
   createPhysics(options:{heightAt:(x:number,z:number)=>number;bounds:SourceLevel['bounds'];colliders:object[]}):SourcePhysics;
   createKit(gfx:SourceGfx,env:{heightAt:(x:number,z:number)=>number;seed:number}):SourceKit;
