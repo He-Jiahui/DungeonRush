@@ -114,7 +114,10 @@ export class FrameBudget {
     }
     if (!ceiling) return true;
     const interval = 1000 / this.fps;
-    if (now + .5 < this.deadline) return false;
+    // A late callback followed by a slightly early one should not discard a
+    // whole refresh. Keep the fractional deadline, including on 120/144 Hz.
+    const tolerance=adaptiveLighting && this.fps===60 ? 2.5 : .5;
+    if (now + tolerance < this.deadline) return false;
     this.deadline += interval;
     if (this.deadline <= now + .5) this.deadline = now + interval;
     return true;

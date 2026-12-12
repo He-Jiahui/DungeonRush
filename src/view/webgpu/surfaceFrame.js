@@ -18,7 +18,8 @@ export function surfaceFragment(material) {
 // Only PBR materials populate the physical property nodes. A zero normal
 // marks unlit surfaces so consumers can fall back to depth reconstruction.
 export function surfaceFrame(target) {
-  const pbr = value=>Fn(({material})=>material.isMeshStandardNodeMaterial || material.isMeshStandardMaterial ? value : vec4(0))();
+  const pbr = (value,leaf=vec4(0))=>Fn(({material})=>material.isMeshStandardNodeMaterial || material.isMeshStandardMaterial ? value :
+    material.userData?.windLeaf ? leaf : vec4(0))();
   // Naming this attachment 'velocity' makes Three provision four more vertex
   // locations on *every* instance, beyond WebGPU limits on the field crops.
   const previous=uniform(new Matrix4());
@@ -28,7 +29,7 @@ export function surfaceFrame(target) {
     const now=cameraProjectionMatrix.mul(cameraViewMatrix).mul(point), old=previous.mul(point);
     return now.xy.div(now.w.max(.01)).sub(old.xy.div(old.w.max(.01))).clamp(-2,2);
   })();
-  const graph=mrt({output, surface:pbr(vec4(normalView,roughness)),
+  const graph=mrt({output, surface:pbr(vec4(normalView,roughness),vec4(normalView,.89)),
     radiance:pbr(vec4(emissive,metalness)), motion});
   target.texture.name='output';
   const attachments=['surface','radiance','motion'].map(name=>{

@@ -59,6 +59,15 @@ test('only desktop lighting responds to small sustained misses and never cuts ca
   }
 });
 
+test('desktop lighting accepts callback jitter without exceeding its presentation cap',()=>{
+  for(const hz of [60,90,120,144]){
+    const budget=new FrameBudget();budget.reset(60);
+    let draws=0;
+    for(let i=0;i<hz*10;i++)if(budget.due(1000+1000*i/hz+(i%2?0:2),60,true,false,true))draws++;
+    assert.ok(Math.abs(draws-600)<=1,`${hz}: ${draws}`);
+  }
+});
+
 test('adaptive rendering reduces resolution under sustained load, recovers with headroom and ignores a suspended tab', () => {
   const budget=new FrameBudget();
   budget.reset(60);

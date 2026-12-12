@@ -164,8 +164,8 @@ export class NativeFrame {
     const cache=spell?this.spellMaterials:this.sceneMaterials;
     const disposers=spell?this.releaseSpellMaterials:this.releaseMaterials;
     if(!cache.has(source)){
-      const mapped=source.userData.cragsTerrain ? cragsTerrainMaterial(source) :
-        source.userData.steppe ? steppeMaterial(source) : greywolfMaterial(source,object,!!this.surfaces) ?? combatMaterial(source,object);
+      const mapped=source.userData.cragsTerrain ? cragsTerrainMaterial(source,!!this.surfaces) :
+        source.userData.steppe ? steppeMaterial(source,!!this.surfaces) : greywolfMaterial(source,object,!!this.surfaces) ?? combatMaterial(source,object);
       cache.set(source,mapped);
       if(mapped){
         if(this.surfaces && !spell && !source.transparent && mapped.fragmentNode)surfaceFragment(mapped);
@@ -200,7 +200,7 @@ export class NativeFrame {
 
   // Existing controllers update the original material's uniform boxes every tick.
   // Substitute draw materials only while building/submitting the native render list.
-  private submit<T>(scene: Scene, fn: () => T, holdUntilCompiled=false, spell=false, deferCues=false) {
+  private submit<T>(scene: Scene, fn: () => T, holdUntilCompiled=false, spell=false, deferCues=false, camera?:PerspectiveCamera) {
     const restore: [Mesh, Mesh['material']][] = [];
     const geometries:[Mesh,Mesh['geometry']][]=[];
     const proxies:Mesh[]=[];
@@ -243,7 +243,7 @@ export class NativeFrame {
           }
         }
         if(mesh.geometry?.isBufferGeometry){
-          const geometry=particleGeometry(mesh.geometry);
+          const geometry=this.surfaces && mesh.userData.earthTile ? mesh.userData.earthTile(camera?.position) : particleGeometry(mesh.geometry);
           if(geometry!==mesh.geometry){geometries.push([mesh,mesh.geometry]);mesh.geometry=geometry;}
         }
         const materials = Array.isArray(source) ? source.map(m=>this.material(m,mesh,spell)) : this.material(source,mesh,spell);
@@ -401,7 +401,7 @@ export class NativeFrame {
           r.transparent=transparent;r.opaque=false;r.autoClear=false;
         }
         r.render(scene,camera);
-      },false,false,this.hasVisibleSpells?.()!==false);
+      },false,false,this.hasVisibleSpells?.()!==false,camera);
       r.opaque=opaque;r.autoClear=clear;
       this.depthReady=false;
       effects();

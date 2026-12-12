@@ -86,6 +86,19 @@ test('uneven terrain tiles cover every source triangle once and bound their shar
     assert.equal(mesh.material,material);
     assert.ok(mesh.castShadow && mesh.receiveShadow);
     const geom=mesh.geometry,index=geom.getIndex()!;
+    const eye=geom.boundingBox!.getCenter(new Vector3());
+    const near=mesh.userData.earthTile(eye) as BufferGeometry;
+    assert.equal(near.index!.count,index.count*3);
+    assert.equal(mesh.userData.earthTile(eye),near);
+    assert.equal(mesh.userData.earthTile(eye.clone().addScalar(200)),geom);
+    for(let i=0;i<index.count;i+=3){
+      for(let j=0;j<3;j++){
+        const corner=near.index!.getX(i*3+3*j);
+        assert.equal(near.attributes.earthRelief.getX(corner),0);
+        assert.equal(near.attributes.position.getY(corner),geom.attributes.position.getY(index.getX(i+j)));
+      }
+      assert.equal(near.attributes.earthRelief.getX(near.index!.getX(i*3+2)),1);
+    }
     assert.equal(geom.attributes.position,grid.attributes.position);
     assert.equal(geom.attributes.normal,grid.attributes.normal);
     for(let i=0;i<index.count;i+=3){
