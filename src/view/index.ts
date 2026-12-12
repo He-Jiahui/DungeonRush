@@ -36,6 +36,7 @@ import { linkNativeBatch, NativeShaderCache, PostShaderCache, warmShaderPasses }
 import type { NativeFrame } from './webgpu/frame';
 import { ContactLighting } from './webgpu/contactLighting';
 import { Film } from './webgpu/film';
+import { loadStoneGrain } from './webgpu/stoneGrain';
 import { openRenderCanvas, type CanvasUse } from './renderCanvas';
 import { isMobileDevice, readAndroidModel, recommendGraphics } from './frameBudget';
 import { finiteOr } from './util';
@@ -288,6 +289,7 @@ class View implements IView {
         this.film?.dispose();this.film=undefined;this.native.jitter=undefined;
       }
       this.native.internalScale=this.film?this.resolutionScale:1;
+      this.native.setGrain(this.film && this.settings?.textureDetail!=='compact' ? loadStoneGrain : undefined);
       this.referenceScene?.gfx.resize(this.film?1:this.resolutionScale);
     }
     this.referenceScene?.gfx.setPostEffects(postEffects,edgeAA!=='off');

@@ -11,7 +11,7 @@ async function setup() {
     target:null as unknown,getRenderTarget(){return this.target;},setRenderTarget(t:unknown){this.target=t;},
     getDrawingBufferSize:(size:{set(x:number,y:number):void})=>size.set(128,96),
     render:()=>{},dispose:()=>{}};
-  const frame=new NativeFrame(renderer,{destroy(){}});
+  const frame=new NativeFrame(renderer,{destroy(){},features:new Set(['texture-compression-bc'])});
   frame.setSurfaces(true);
   return {frame,renderer};
 }
@@ -76,5 +76,20 @@ test('near shadows conserve lamp power and retire both maps on tier change',asyn
   assert.equal(scene.children.length,2);
   assert.ok(!('shadowNode' in sun.shadow));
   assert.ok(sun.shadow.needsUpdate);
+  frame.dispose();
+});
+
+test('late optional compressed detail cannot repopulate a retired session',async()=>{
+  const {frame}=await setup();
+  let releases=0;
+  frame.setGrain(async()=>({dispose(){releases++;}}));
+  const job=frame.grainReady;
+  frame.unbind();
+  await job;
+  assert.equal(frame.grain,undefined);
+  assert.equal(releases,1);
+  frame.device.features.clear();
+  frame.setGrain(()=>assert.fail('BC5 is not supported'));
+  assert.equal(frame.grainReady,undefined);
   frame.dispose();
 });

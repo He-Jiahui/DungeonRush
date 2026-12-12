@@ -32,7 +32,7 @@ function standard(source) {
   return material;
 }
 
-function surfaceMaterial(source,u,relief) {
+function surfaceMaterial(source,u,relief,grain) {
   const material=standard(source);
   const basis=uniform(u.gwBasis.value,'mat3');
   const point=u.gwMapP.value.y>.5 ? positionWorld : positionGeometry;
@@ -46,8 +46,13 @@ function surfaceMaterial(source,u,relief) {
   const packed=a.mul(blend.x).add(b.mul(blend.y)).add(c.mul(blend.z));
   if(relief && u.gwMapP.value.y>.5 && u.gwMapP.value.w>0){
     // Project each packed XY slope into its own texture plane before blending.
-    const slope=t=>t.rg.mul(2).sub(1);
-    const dx=slope(a),dy=slope(b),dz=slope(c);
+    const slope=(t,p)=>{
+      const primary=t.rg.mul(2).sub(1);
+      if(!grain)return primary;
+      const pore=texture(grain,p.mul(1.45)).rg.mul(2).sub(1);
+      return primary.add(pore.mul(.48));
+    };
+    const dx=slope(a,point.zy),dy=slope(b,point.xz),dz=slope(c,point.xy);
     const gradient=vec3(0,dx.y,dx.x).mul(blend.x).add(vec3(dy.x,0,dy.y).mul(blend.y))
       .add(vec3(dz,0).mul(blend.z));
     const world=basis.mul(gradient), n=normalWorldGeometry;
@@ -68,7 +73,7 @@ function surfaceMaterial(source,u,relief) {
   return material;
 }
 
-function groundMaterial(source,u) {
+function groundMaterial(source,u,grain) {
   const material=standard(source), xz=positionWorld.xz;
   const rect=uniform(u.gwMaskRect.value);
   const mask=texture(u.gwMask.value,xz.sub(rect.xy).mul(rect.zw).clamp());
@@ -86,15 +91,17 @@ function groundMaterial(source,u) {
   const puddle=smoothstep(.5,.78,mask.b).mul(wet);
   material.colorNode=surface(mud.rgb,paving.rgb,turf.rgb).mul(puddle.mul(.45).oneMinus());
   material.roughnessNode=mix(packed.b,.07,puddle).clamp(.045,1);
-  material.normalNode=transformNormalToView(normalWorld.add(vec3(packed.r.mul(2).sub(1),0,packed.g.mul(2).sub(1)).mul(puddle.oneMinus())).normalize());
+  const slope=packed.rg.mul(2).sub(1);
+  const detail=grain?slope.add(texture(grain,xz.mul(1.45)).rg.mul(2).sub(1).mul(.48)):slope;
+  material.normalNode=transformNormalToView(normalWorld.add(vec3(detail.x,0,detail.y).mul(puddle.oneMinus())).normalize());
   material.aoNode=surface(mud.a,paving.a,turf.a);
   return material;
 }
 
-export function greywolfMaterial(source, object, relief=false) {
-  if(source.userData.paintedActor)return actorMaterial(source);
+export function greywolfMaterial(source, object, relief=false,grain) {
+  if(source.userData.paintedActor)return actorMaterial(source,relief);
   if(source.name==='gw_sky' || source.name==='gw_sky_env')return skyMaterial(source);
-  if(source.name==='gw_ground' && object.userData.gw?.uniforms)return groundMaterial(source,object.userData.gw.uniforms);
+  if(source.name==='gw_ground' && object.userData.gw?.uniforms)return groundMaterial(source,object.userData.gw.uniforms,grain);
   const uniforms=source.userData.gw?.uniforms;
-  if(uniforms?.gwT0 && uniforms.gwT1)return surfaceMaterial(source,uniforms,relief);
+  if(uniforms?.gwT0 && uniforms.gwT1)return surfaceMaterial(source,uniforms,relief,grain);
 }

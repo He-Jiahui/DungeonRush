@@ -62,6 +62,26 @@ export class NativeFrame {
   internalScale=1;
   jitter?: (frame:NativeFrame,camera:PerspectiveCamera)=>void;
   private surfaces?:ReturnType<typeof surfaceFrame>;
+  private grain?:import('three').CompressedTexture;
+  private grainReady?:Promise<void>;
+  setGrain(load?:()=>Promise<import('three').CompressedTexture|undefined>){
+    if(load && this.device.features.has('texture-compression-bc')){
+      if(this.grainReady)return;
+      const job=load().then(texture=>{
+        if(this.grainReady!==job){texture?.dispose();return;}
+        if(!texture){this.grainReady=undefined;return;}
+        this.grain=texture;
+        for(const release of this.releaseMaterials)release();
+      });
+      this.grainReady=job;
+    }else{
+      this.grainReady=undefined;
+      if(this.grain){
+        for(const release of this.releaseMaterials)release();
+        this.grain.dispose();this.grain=undefined;
+      }
+    }
+  }
   private shadows?:ReturnType<typeof nearShadows>;
   private syncShadows(scene?:Scene){
     const sun=this.surfaces && this.graphics.shadows ? scene?.getObjectByName('sun') as DirectionalLight|undefined : undefined;
@@ -165,7 +185,7 @@ export class NativeFrame {
     const disposers=spell?this.releaseSpellMaterials:this.releaseMaterials;
     if(!cache.has(source)){
       const mapped=source.userData.cragsTerrain ? cragsTerrainMaterial(source,!!this.surfaces) :
-        source.userData.steppe ? steppeMaterial(source,!!this.surfaces) : greywolfMaterial(source,object,!!this.surfaces) ?? combatMaterial(source,object);
+        source.userData.steppe ? steppeMaterial(source,!!this.surfaces) : greywolfMaterial(source,object,!!this.surfaces,this.grain) ?? combatMaterial(source,object);
       cache.set(source,mapped);
       if(mapped){
         if(this.surfaces && !spell && !source.transparent && mapped.fragmentNode)surfaceFragment(mapped);
@@ -264,6 +284,7 @@ export class NativeFrame {
     }
   }
   async prepare(scene: Scene, camera: PerspectiveCamera, samples:readonly Object3D[] = [],scenePass?:RenderTarget) {
+    if(this.grainReady)await this.grainReady;
     if(!scenePass)this.syncShadows(scene);
     const target = scenePass??this.world;
     if(!scenePass)this.resizeTarget(target);
@@ -490,6 +511,7 @@ export class NativeFrame {
     return this.submit(scene,()=>generator.fromScene(scene,0,.1,100,{size}));
   }
   unbind() {
+    this.setGrain();
     this.syncShadows();
     this.setSurfaces(false);
     this.multisamplePack?.material.dispose();
