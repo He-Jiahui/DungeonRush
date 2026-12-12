@@ -6,6 +6,10 @@ import { askValues } from './workbench';
 import { moduleEditor } from './moduleEditor';
 import { emitterModules, stageNames } from './emitterStack';
 import { gradientEditor } from './gradientEditor';
+import { particleMasks } from '../view/vfx/materialMasks';
+import { setKey } from '../timeline/automation';
+import { sampleCurve, type CurveKey } from './curve';
+const pages = new Map<string,string>();
 const layersByAsset = new Map<string, number>();
 const fieldNames = {
   rate: '每秒生成',
@@ -25,9 +29,52 @@ export function fxEditor(
   fx.layers.forEach((l, i) =>
     selectLayer.add(new Option(`${i + 1} · ${l.emitter ? '粒子发射器' : l.asset}`, String(i))),
   );
-  const title = document.createElement('h3');
-  title.textContent = '发射器模块';
-  root.append(title, selectLayer, panel);
+  const nav=document.createElement('nav'),timeline=document.createElement('section'),params=document.createElement('section'),
+    timing=document.createElement('section');
+  nav.className='axis-sections';
+  timeline.append(timing);
+  const sections={'粒子系统':panel,'时间轴':timeline,'参数管理':params};
+  function show(name:string) {
+    pages.set(fx.id,name);
+    for(const [key,el] of Object.entries(sections)) el.hidden=key!==name;
+    for(const btn of nav.children)btn.ariaPressed=String(btn.textContent===name);
+  }
+  for(const key of Object.keys(sections))nav.append(command(key,()=>show(key)));
+  root.append(nav,selectLayer,panel,timeline,params);
+  show(pages.get(fx.id)??'粒子系统');
+  const time=()=>document.querySelector<HTMLInputElement>('#objControls input[type=range]')?.valueAsNumber??0;
+  function record(host:HTMLElement,label:string,keys:CurveKey[],toLocal:(t:number)=>number,write:()=>void) {
+    const row=document.createElement('label'), n=document.createElement('input');
+    row.dataset.envelope=label;
+    n.type='number';n.step='any';n.min='0';n.disabled=true;n.ariaLabel=label+' · 录制值';
+    const set=(t:number)=>{if(document.activeElement!==n)n.value=String(+sampleCurve(keys,toLocal(t)).toFixed(5));};
+    const save=()=>{
+      if(!n.checkValidity()||!Number.isFinite(n.valueAsNumber))return;
+      setKey(keys,toLocal(time()),n.valueAsNumber);
+      write();
+      row.nextElementSibling?.dispatchEvent(new Event('dr-curve-update'));
+    };
+    const diamond=command('◇',()=>{
+      n.disabled=!n.disabled;
+      diamond.ariaPressed=String(!n.disabled);
+      diamond.textContent=n.disabled?'◇':'◆';
+      if(!n.disabled)save();
+    });
+    diamond.className='keyframe';diamond.ariaLabel='录制关键帧 · '+label;
+    diamond.title='开启后按预览时间录制 · 粒子按第一个粒子的生命进度取样';
+    row.addEventListener('dr-fx-time',e=>set((e as CustomEvent<number>).detail));
+    n.onchange=save;
+    n.onkeydown=e=>{if(e.key==='Enter')n.blur();};
+    row.append(label,n,diamond);
+    host.append(row);set(time());
+  }
+  function number(host:HTMLElement,label:string,value:number,save:(n:number)=>void,min=-Infinity) {
+    const row=document.createElement('label'),n=document.createElement('input');
+    row.textContent=label;n.ariaLabel=label;n.type='number';n.step='any';n.value=String(value);
+    if(Number.isFinite(min))n.min=String(min);
+    n.onchange=()=>{if(n.checkValidity()&&Number.isFinite(n.valueAsNumber))save(n.valueAsNumber);};
+    row.append(n);host.append(row);return n;
+  }
   selectLayer.ariaLabel = '选择发射器';
   selectLayer.addEventListener('dr-add-module',event=>{
     const type=(event as CustomEvent<keyof typeof emitterModules>).detail;
@@ -40,7 +87,18 @@ export function fxEditor(
     layersByAsset.set(fx.id, selectLayer.selectedIndex);
     const l = fx.layers[selectLayer.selectedIndex];
     panel.replaceChildren();
+    timing.replaceChildren();
     if (!l) return;
+    for(const [key,label] of [['at','层起点 / 秒'],['duration','层时长 / 秒'],['trim','裁入 / 秒'],['speed','层播放速度']] as const)
+      number(timing,label,l[key],v=>{
+        l[key]=v;fx.duration=Math.max(fx.duration,l.at+l.duration);refresh(true);
+      },key==='speed'||key==='duration'?.001:0);
+    const i=selectLayer.selectedIndex;
+    const reorder=(index:number)=>{fx.layers.splice(i,1);fx.layers.splice(index,0,l);layersByAsset.set(fx.id,index);refresh(true);};
+    timing.append(command('复制层',()=>{fx.layers.splice(i+1,0,structuredClone(l));layersByAsset.set(fx.id,i+1);refresh(true);}));
+    if(i>0)timing.append(command('上移',()=>reorder(i-1)));
+    if(i+1<fx.layers.length)timing.append(command('下移',()=>reorder(i+1)));
+    if(fx.layers.length>1)timing.append(command('删除层',()=>{fx.layers.splice(i,1);refresh(true);}));
     const mute = command(l.muted ? '启用层' : '静音层', () => {
       l.muted = !l.muted;
       draw();
@@ -189,6 +247,16 @@ export function fxEditor(
         .get(field === 'burst' || field === 'rate' ? 'spawn' : field === 'gravity' ? 'update' : 'initialize')!
         .append(row);
     }
+    for(const [i,v] of em.velocity.entries())
+      number(groups.get('initialize')!,'初速度 '+'XYZ'[i],v,n=>{em.velocity[i]=n;refresh(false);}).disabled=!!l.velocityParameter;
+    const texture=document.createElement('select');
+    texture.ariaLabel='粒子贴图';
+    texture.add(new Option('柔边圆点',''));
+    for(const key of particleMasks)texture.add(new Option(key,'builtin:'+key));
+    if(em.texture&&![...texture.options].some(o=>o.value===em.texture))texture.add(new Option(em.texture,em.texture));
+    texture.value=em.texture;
+    texture.onchange=()=>{em.texture=texture.value;refresh(false);};
+    groups.get('render')!.append('粒子贴图 ',texture);
     gradientEditor(groups.get('render')!, em.curve, () => refresh(false));
     for (const [k, name] of [
       ['alpha', '透明度'],
@@ -196,6 +264,11 @@ export function fxEditor(
       ['speed', '速度倍率'],
     ] as const) {
       const curve = em.envelopes?.[k] ?? em.curve.map((c) => ({ x: c.t, y: k === 'speed' ? 1 : c[k] }));
+      record(groups.get(k==='speed'?'update':'render')!,name,curve,
+        t=>Math.max(0,Math.min(1,((t-l.at)*l.speed+l.trim)/em.life)),()=>{
+          (em.envelopes??={})[k]=curve;
+          refresh(false);
+        });
       curveEditor(
         groups.get(k === 'speed' ? 'update' : 'render')!,
         curve,
@@ -229,13 +302,26 @@ export function fxEditor(
   }
   selectLayer.onchange = draw;
   draw();
-  const envelopes=document.createElement('details'),heading=document.createElement('summary');heading.textContent='系统参数包络';envelopes.append(heading);root.append(envelopes);
+  const envelopes=document.createElement('details'),heading=document.createElement('summary');heading.textContent='系统参数包络';envelopes.open=true;envelopes.append(heading);timeline.append(envelopes);
   for(const [key,label] of [['gain','整体强度'],['scale','整体缩放']] as const){
     const end=fx.duration+fx.tail,curve=structuredClone(fx.envelopes?.[key]??[{x:0,y:1},{x:end,y:1}]);
+    record(envelopes,label,curve,t=>Math.min(t,end),()=>{(fx.envelopes??={})[key]=curve;refresh(false);});
     curveEditor(envelopes,curve,label+' × 时间（秒）',{x:[0,Math.max(end,...curve.map(c=>c.x))],y:[0,Math.max(3,...curve.map(c=>c.y))]},
       ()=>{(fx.envelopes??={})[key]=curve;refresh(false);});
   }
-  root.append(
+  for(const p of fx.parameters??[]) {
+    const edit=command('编辑参数',()=>askValues('修改暴露参数',
+      [['名称',p.name],['默认值',String(p.value)],['最小值',String(p.min)],['最大值',String(p.max)],['说明',p.description]],
+      ([name,v,lo,hi,description])=>{
+        const value=Number(v),min=Number(lo),max=Number(hi);
+        if(!name.trim()||![value,min,max].every(Number.isFinite)||min>value||max<value)throw Error('检查名称、范围及默认值');
+        Object.assign(p,{name,value,min,max,description});refresh(true);
+      }));
+    const n=number(params,p.name,p.value,v=>{p.value=v;refresh(false);},p.min);
+    n.max=String(p.max);n.title=p.description+' · '+p.min+' – '+p.max;
+    params.append(edit);
+  }
+  params.append(
     command('注册参数', () =>
       askValues(
         '暴露数值参数',
@@ -267,6 +353,7 @@ export function fxEditor(
   );
   root.append(
     command('＋ 发射器', () => {
+      show('粒子系统');
       fx.layers.push({
         asset: 'particles',
         at: 0,
@@ -284,7 +371,7 @@ export function fxEditor(
     ['boolean', '布尔'],
     ['color', '颜色'],
   ] as const)
-    root.append(
+    params.append(
       command('注册' + label, () =>
         askValues(
           '注册' + label + '参数',
@@ -309,7 +396,7 @@ export function fxEditor(
     const row = document.createElement('label');
     row.textContent = a.name;
     row.title = a.description;
-    root.append(row);
+    params.append(row);
     if (Array.isArray(a.value)) {
       const v = a.value;
       v.forEach((x, i) => {

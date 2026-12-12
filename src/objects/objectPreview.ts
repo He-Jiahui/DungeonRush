@@ -83,7 +83,7 @@ export class ObjectPreview {
         if(solo!==undefined&&draft.layers[solo])draft.layers.forEach((l,i)=>{l.muted=i!==solo;});
         const duration = await stage.load(o.id, draft);
         if (revision !== this.revision) return;
-        this.controls.innerHTML = `<button>播放</button><input type="range" min="0" step="0.01" aria-label="特效预览时间"><output></output>`;
+        this.controls.innerHTML = `<button>播放</button><input type="range" min="0" step="any" aria-label="特效预览时间"><output></output>`;
         const play = this.controls.querySelector('button')!, range = this.controls.querySelector('input')!,
           time = this.controls.querySelector('output')!;
         range.max = String(duration);
@@ -92,6 +92,8 @@ export class ObjectPreview {
           at = s;
           this.fxTimes.set(o.id,s);
           range.value = String(s);
+          document.getElementById('objectProperties')?.querySelectorAll('[data-envelope]').forEach(row=>
+            row.dispatchEvent(new CustomEvent('dr-fx-time',{detail:s})));
           time.textContent = `${s.toFixed(2)} / ${duration.toFixed(2)} s`;
           stage.seek(s);
         };
@@ -115,6 +117,13 @@ export class ObjectPreview {
           const requested = Number(range.value);
           this.frame = requestAnimationFrame(() => seek(requested));
         };
+        for(const dir of [-1,1]) {
+          const step=document.createElement('button');
+          step.textContent=dir<0?'◀│':'│▶';
+          step.ariaLabel=dir<0?'特效上一帧':'特效下一帧';
+          step.onclick=()=>{stop();seek(Math.min(duration,Math.max(0,(Math.round(60*at)+dir)/60)));};
+          this.controls.insertBefore(step,range);
+        }
         seek(Math.min(duration,this.fxTimes.get(o.id)??Math.min(duration*.35,.36)));
       }
       this.host.dataset.previewId = o.id;

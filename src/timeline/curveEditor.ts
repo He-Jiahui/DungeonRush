@@ -166,5 +166,6 @@ export function curveEditor(
     }
   };
   plot.title = '拖动控制点 · 双击空白处添加关键帧';
+  box.addEventListener('dr-curve-update',draw);
   draw();
 }

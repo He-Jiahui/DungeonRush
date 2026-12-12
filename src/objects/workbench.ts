@@ -544,14 +544,21 @@ function draw() {
   const pane = $('objectProperties');
   pane.replaceChildren();
   if (o.kind === 'unit' || o.kind === 'fx') void viewport.show(o);
-  objectFields(pane, o, () => {
+  const basics = o.kind==='fx'?document.createElement('details'):pane;
+  if(basics!==pane) {
+    const summary=document.createElement('summary');
+    summary.textContent='系统属性与变换';
+    basics.append(summary);
+    pane.append(basics);
+  }
+  objectFields(basics, o, () => {
     changed();
     $('objTitle').textContent = o.name;
     if (o.kind === 'unit' || o.kind === 'fx') {
       try { checkObjects([o]); drawStrip(o); void viewport.show(o); } catch (e) { message(String(e)); }
     }
   }, {
-    skip: ['version', 'id', 'kind', 'player', 'base', 'axis','layers','parameters','attributes','modules','model','motions','abilities','loadout','growth','contributions','stats','socketBones','npc','profession'],
+    skip: ['version', 'id', 'kind', 'player', 'base', 'axis','layers','parameters','attributes','modules','envelopes','model','motions','abilities','loadout','growth','contributions','stats','socketBones','npc','profession','animation','lifecycle'],
     choices: (k) =>
       k === 'model'
         ? [...units().values()].filter((u) => u.player === (o as UnitObject).player).map((u) => u.id)
@@ -573,26 +580,11 @@ function draw() {
       changed();
       draw();
     });
-    button(pane, '添加变换帧', () => {
+    button(basics, '添加变换帧', () => {
       o.frames.push({ ...structuredClone(o.frames.at(-1) ?? frame()), t: (o.frames.at(-1)?.t ?? 0) + 0.25 });
       changed();
       draw();
     });
-    for (const [i, l] of o.layers.entries()) {
-      if (l.emitter)
-        button(pane, `第 ${i + 1} 层添加曲线点`, () => {
-          const cr = l.emitter!.curve;
-          cr.splice(Math.max(0, cr.length - 1), 0, { ...cr[0], t: (cr.at(-2)?.t ?? 0) / 2 + 0.5 });
-          changed();
-          draw();
-        });
-      if (o.layers.length > 1)
-        button(pane, `移除第 ${i + 1} 层`, () => {
-          o.layers.splice(i, 1);
-          changed();
-          draw();
-        });
-    }
   } else if (o.kind === 'unit') {
     (o.player?playerInspector:npcInspector)(pane,o,()=>{changed();draw();});
     button(pane,'属性与成长曲线',()=>unitStatsPage(o,changed));

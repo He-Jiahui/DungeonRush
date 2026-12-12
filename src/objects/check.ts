@@ -72,9 +72,17 @@ export function checkObjects(rows: GameObject[], models:ImportedModel[]=activePr
       if (l.asset === 'particles') {
         const e = l.emitter;
         if (!e || !e.curve.length) throw Error('发射器需要生命周期曲线');
-        for(const curve of Object.values(e.envelopes??{}))checkCurve(curve);
+        for(const [key,curve] of Object.entries(e.envelopes??{})){
+          checkCurve(curve);
+          if(!['alpha','size','speed'].includes(key)||curve[0].x<0||curve.at(-1)!.x>1)
+            throw Error('粒子包络时间应为 0 到 1 之间的生命进度');
+        }
+        if(!Array.isArray(e.velocity)||e.velocity.length!==3||!e.velocity.every(Number.isFinite))
+          throw Error('初始速度需要三个有限分量');
+        for(const [id,type] of [[l.enabledParameter,'boolean'],[l.velocityParameter,'vector'],[l.colorParameter,'color']])
+          if(id&&!o.attributes?.some(a=>a.id===id&&a.type===type))throw Error('粒子绑定参数类型不匹配 '+id);
         for(const id of Object.values(e.modules??{}))if(!o.modules?.some(m=>m.id===id))throw Error('找不到粒子模块');
-        for(const id of Object.values(e.bindings??{}))if(!params.has(id))throw Error('发射器引用了未知参数 '+id);
+        for(const id of Object.values(e.bindings??{}))if(!o.parameters?.some(p=>p.id===id))throw Error('发射器引用了未知数值参数 '+id);
         num(e.rate, '发射率', 0);
         num(e.life, '粒子寿命', 0.001);
         num(e.burst, '喷发数量', 0);
