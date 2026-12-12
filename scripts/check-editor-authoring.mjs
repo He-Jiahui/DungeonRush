@@ -59,6 +59,25 @@ try {
   const id = await p.locator('#skillId').textContent();
   assert.ok(id.startsWith('custom.skill.'));
   console.log('cloned', id);
+  const spell = p.locator('.block[data-key="source"]');
+  const parameter = name => p.locator('#fields').getByLabel(name, {exact:true});
+  await spell.click();
+  assert.equal(await parameter('冷却 / 秒').count(), 0);
+  for (const [name,value] of [['时长 / 秒','0.65'], ['播放数量','3'], ['起始间隔 / 秒','0.2']]) {
+    await parameter(name).fill(value);
+    await parameter(name).press('Enter');
+  }
+  await spell.click({ button:'right' });
+  await p.locator('#objectMenu').getByText('删除所选片段').click();
+  assert.equal(await spell.count(), 0);
+  await p.locator('#undo').click();
+  assert.equal(await spell.count(), 1);
+  const recovery = p.locator('.block[data-key="recovery-span"]');
+  await recovery.click();
+  p.once('dialog', d => d.accept());
+  await p.keyboard.press('Delete');
+  assert.equal(await recovery.count(), 0);
+  await p.locator('#undo').click();
   await filter.selectOption('motion');
   await search.fill('idle');
   const motion = p.locator('.drawer-grid [data-asset="motion/idle"]');
@@ -146,6 +165,8 @@ try {
   await p.waitForFunction(() => document.querySelector('#status').textContent.includes('已保存'));
   const data = JSON.parse(await readFile(file));
   const a = data.objects.find((o) => o.id === id).axis;
+  assert.equal(a.source, null);
+  assert.equal(a.clips.filter(c=>c.asset==='avatar/earth').length, 1);
   assert.ok(a.clips.find((c) => c.key === mkey));
   assert.ok(a.clips.find((c) => c.key === k && c.asset === 'ring'));
   assert.ok(a.windows.length);
@@ -163,6 +184,10 @@ try {
   await p.locator('#outlineRows summary').first().waitFor();
   await p.locator('#drawerToggle').click();
   await open('skill', id);
+  await spell.click();
+  assert.equal(await parameter('时长 / 秒').inputValue(), '0.65');
+  assert.equal(await parameter('播放数量').inputValue(), '3');
+  assert.equal(await parameter('起始间隔 / 秒').inputValue(), '0.2');
   await p.locator('#scrub').fill('48');
   await p.waitForFunction(() => document.querySelector('#log').textContent.includes('damage'));
   console.log(

@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { axes, applyAxis, clipTime, eventTime } from '../../src/timeline/axis';
-import { editPhase, moveAxisItems, trimAxisItem } from '../../src/timeline/timingEdits';
+import { axes, applyAxis, clipSpan, clipTime, eventTime, liveClips, trackOf } from '../../src/timeline/axis';
+import { editPhase, moveAxisItems, setClipDuration, trimAxisItem } from '../../src/timeline/timingEdits';
+import { editorAxis, editTracks, removeItems, removeLane, removePhase, splitRepeats } from '../../src/timeline/trackEdits';
 import { validateAxis } from '../../src/timeline/validate';
 import { installContent } from '../../src/content';
 import { getAbility } from '../../src/core/registry';
@@ -111,5 +112,103 @@ test('group moves preserve spacing, shift pulse-bound keys once, and reject inco
   close(a.channel!.interval, 16 * F);
   close(c.at, 2 * F);
   close(clipTime(a, c), start + 4 * F);
+  validateAxis(a);
+});
+
+test('legacy spells retain native playback until edited, then round-trip as a single independent clip', () => {
+  const original = axes.get('tank.slam')!;
+  const draft = editTracks(structuredClone(original), a => { a.recovery += F; });
+  assert.deepEqual(draft.source, original.source);
+  assert.deepEqual(draft.tracks, original.tracks);
+  assert.deepEqual(draft.clips, original.clips);
+  const view = editorAxis(draft);
+  const spell = view.clips.at(-1)!;
+  assert.equal(spell.asset, 'avatar/earth');
+  assert.equal(trackOf(view, view.clips[0])?.id, 'fx');
+  const changed = editTracks(draft, a => {
+    const c = a.clips.at(-1)!;
+    setClipDuration(c, 2.75);
+    close(c.speed*c.duration, spell.speed*spell.duration);
+    c.count = 3;
+    c.interval = .25;
+    c.yawStep = -30;
+    moveAxisItems(a, c.key, new Set(), .45, 'fx');
+    trimAxisItem(a, c.key, 'right', .25);
+    close(clipSpan(c), 3.5);
+  });
+  const saved = JSON.parse(JSON.stringify(changed));
+  validateAxis(saved);
+  assert.equal(saved.source, null);
+  assert.equal(editorAxis(saved).clips.length, original.clips.length + 1);
+  assert.equal(saved.clips.at(-1)?.track, 'fx');
+  let n = 0;
+  splitRepeats(saved, spell.key, () => 'copy-' + ++n);
+  const parts = saved.clips.slice(-3);
+  assert.deepEqual(parts.map(c => c.yaw), [0,-30,-60]);
+  parts.forEach((c,i) => close(c.at, .45 + i*.25));
+  parts[0].offset[0] = 7;
+  assert.equal(parts[1].offset[0], 0);
+  removeItems(saved, new Set(parts.map(c => c.key)));
+  assert.deepEqual(saved.clips, original.clips);
+  validateAxis(saved);
+});
+
+test('delete and mute handle the original spell lane, implicit tracks and dangling event bindings', () => {
+  const original = axes.get('tank.slam')!;
+  const view = editorAxis(original);
+  const { key, track } = view.clips.at(-1)!;
+  for (const remove of [false,true]) {
+    const a = editTracks(structuredClone(original), draft => {
+      if (remove) removeLane(draft, track!);
+      else removeItems(draft, new Set([key]));
+    });
+    assert.equal(a.source, null);
+    assert.deepEqual(a.clips, original.clips);
+    assert.equal(a.tracks?.some(t => t.id === track), !remove);
+    validateAxis(a);
+  }
+  const muted = editTracks(structuredClone(original), a => { a.tracks!.at(-1)!.muted = true; });
+  assert.equal(muted.source, null);
+  assert.deepEqual(liveClips(muted),original.clips);
+  const implicit = structuredClone(original);
+  implicit.events = implicit.events.filter(e => !e.presentation);
+  delete implicit.tracks;
+  implicit.clips[0].event = implicit.events[0].key;
+  const cleared = editTracks(implicit, a => removeLane(a,'battle'));
+  assert.equal(cleared.clips[0].event, undefined);
+  assert.deepEqual(cleared.source, original.source);
+  validateAxis(cleared);
+});
+
+test('removing action phases keeps their surviving events, windows and cancellation settings valid', () => {
+  const a = fixture();
+  a.clips[0].trigger = 'pulse';
+  removePhase(a, 'channel-span');
+  assert.equal(a.channel, undefined);
+  assert.equal(a.clips.length, 0);
+  validateAxis(a);
+  removePhase(a, 'recovery-span');
+  assert.equal(a.recovery, 0);
+  assert.equal(a.motion!.link, 0);
+  assert.equal(a.windows!.length, 0);
+  validateAxis(a);
+  removePhase(a,'windup-span');
+  assert.equal(a.windup, 0);
+  assert.equal(a.events.length, 2);
+  assert.ok(a.events.every(k => k.phase === 'release' && k.at === 0));
+  validateAxis(a);
+});
+
+test('a release effect can cross into windup and move between FX and presentation tracks', () => {
+  const a = fixture();
+  a.tracks!.push({kind:'presentation', id:'pres', name:'Presentation'});
+  const clip = a.clips[0];
+  moveAxisItems(a, clip.key, new Set(), -10*F, 'pres');
+  close(clipTime(a,clip), 20*F);
+  assert.equal(clip.trigger,'start');
+  assert.equal(clip.presentation,true);
+  assert.equal(trackOf(a,clip)?.id,'pres');
+  moveAxisItems(a, clip.key, new Set(), 0, 'fx');
+  assert.equal(trackOf(a,clip)?.id,'fx');
   validateAxis(a);
 });

@@ -8,6 +8,8 @@ import {
   type SkillAxis,
   type TimingWindow,
 } from './axis';
+import { fxObject } from '../objects/catalog';
+import { spells } from './assets';
 
 const frame = 1 / 60;
 const snap = (s: number) => Math.round(s * 60) / 60;
@@ -21,12 +23,15 @@ const channelEnd = (a: SkillAxis) => a.windup + (a.channel?.duration ?? 0);
 function minimumPhase(a: SkillAxis, phase: BattleKey['phase']) {
   return Math.max(0, ...a.events.filter((e) => e.phase === phase).map((e) => e.at));
 }
-function fitRecovery(a: SkillAxis) {
-  const minimum = Math.max(
+export function minimumRecovery(a: SkillAxis) {
+  return Math.max(
     minimumPhase(a, 'recovery'),
     minimumPhase(a, 'release') - (a.channel?.duration ?? 0),
     ...(a.windows ?? []).map((w) => w.at + w.duration - channelEnd(a)),
   );
+}
+function fitRecovery(a: SkillAxis) {
+  const minimum = minimumRecovery(a);
   if (a.recovery + 1e-9 < minimum) a.recovery = atLeast(minimum, minimum);
 }
 function setRelease(a: SkillAxis, t: number) {
@@ -90,6 +95,15 @@ export function editPhase(a: SkillAxis, key: string, edge: Edge, delta: number) 
   }
 }
 
+/** Fit a one-shot source to its new slot. Procedural parts already normalize to clip duration. */
+export function setClipDuration(clip: AxisClip, duration: number) {
+  if (clip.kind === 'fx') {
+    const fx = fxObject(clip.asset);
+    if (fx ? !fx.loop : spells.has(clip.asset)) clip.speed *= clip.duration / duration;
+  }
+  clip.duration = duration;
+}
+
 export function trimAxisItem(a: SkillAxis, key: string, edge: 'left' | 'right', delta: number) {
   const event=a.events.find(e=>e.key===key);
   if(event&&!event.eventAsset&&(event.effect.type==='hitVolume'||event.effect.type==='summon')){
@@ -102,7 +116,13 @@ export function trimAxisItem(a: SkillAxis, key: string, edge: 'left' | 'right', 
   }
   const item = a.clips.find((c) => c.key === key) ?? a.windows?.find((w) => w.key === key);
   if (!item) return;
-  if (edge === 'right') item.duration = atLeast(item.duration + delta, frame);
+  // The bar covers all repeats. Changing a trim edge must not move every following start.
+  if ('asset' in item && (item.count ?? 1) > 1) item.interval ??= item.duration;
+  if (edge === 'right') {
+    const duration = atLeast(item.duration + delta, frame);
+    if ('asset' in item) setClipDuration(item, duration);
+    else item.duration = duration;
+  }
   else {
     const bound = Math.max(-item.at, 'asset' in item ? -item.trim / item.speed : -Infinity);
     const shift =
@@ -136,7 +156,9 @@ export function moveAxisItems(
     anchor = items.find((i) => i.key === primary);
   if (!anchor) return;
   const target = axisTracks(a).find((t) => t.id === destination);
-  if (destination && (!target || target.kind !== itemKind(anchor)))
+  const compatible = (item: Item) => target && (target.kind === itemKind(item) ||
+    ('asset' in item && item.kind === 'fx' && (target.kind === 'fx' || target.kind === 'presentation')));
+  if (destination && !compatible(anchor))
     throw Error('请选择与片段类型相同的目标轨道');
   const movesPulse = !!a.channel && items.some((i) => 'phase' in i && i.phase === 'pulse');
   const lower = Math.max(
@@ -144,6 +166,7 @@ export function moveAxisItems(
       if ('phase' in i)
         return i.phase === 'pulse' && a.channel ? frame - a.channel.interval : -eventTime(a, i);
       if (movesPulse && 'asset' in i && i.trigger === 'pulse') return -Infinity;
+      if ('asset' in i && i.kind === 'fx' && i.trigger === 'release' && !i.event) return -a.windup - i.at;
       return -i.at;
     }),
   );
@@ -152,11 +175,20 @@ export function moveAxisItems(
   for (const item of items) {
     if (shift) {
       if ('phase' in item) repositionEvent(a, item, eventTime(a, item) + shift);
-      else if (!(movesPulse && 'asset' in item && item.trigger === 'pulse'))
+      else if ('asset' in item && item.kind === 'fx' && item.trigger === 'release' && !item.event && item.at + shift < -1e-9) {
+        // Crossing the release marker explicitly places the effect in the windup.
+        item.trigger = 'start';
+        item.at = Math.max(0, a.windup + item.at + shift);
+      } else if (!(movesPulse && 'asset' in item && item.trigger === 'pulse'))
         item.at = Math.max(0, item.at + shift);
     }
-    if (target && target.kind === itemKind(item) && trackOf(a, item)?.id !== target.id)
+    if (target && compatible(item) && trackOf(a, item)?.id !== target.id) {
       item.track = target.id;
+      if ('asset' in item && item.kind === 'fx') {
+        if (target.kind === 'presentation') item.presentation = true;
+        else delete item.presentation;
+      }
+    }
   }
   fitRecovery(a);
 }

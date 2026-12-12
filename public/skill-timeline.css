@@ -586,6 +586,38 @@ code {
 .inspector label input {
   min-height: 20px;
 }
+#fields .scrub-value {
+  display: grid;
+  grid-template-columns: minmax(22px, 1fr) minmax(70px, 46%);
+  min-width: 0;
+}
+#fields .scrub-value input {
+  margin: 0;
+  min-width: 0;
+}
+#fields .scrub-value input[type=number] {
+  font: 11px Consolas, monospace;
+  text-align: right;
+  padding: 2px 3px;
+}
+.axis-sections {
+  display: flex;
+  gap: 4px;
+  margin: 5px 0;
+}
+.axis-sections button {
+  flex: 1;
+  padding: 3px;
+}
+.axis-sections [aria-pressed=true] {
+  background: var(--selected);
+  color: white;
+}
+.clip-span {
+  display: block;
+  padding: 4px 0;
+  color: #a9c5dd;
+}
 #objectProperties label:has(> select:nth-child(2)) {
   grid-template-columns: 36% minmax(38px, 1fr) minmax(56px, 1fr);
 }
@@ -736,6 +768,47 @@ code {
   padding: 0 4px;
   line-height: 14px;
 }
+.lane:not([data-row=ruler]) > span { cursor: pointer; }
+.lane:not([data-row=ruler]) > span:hover { background: #343e49; }
+.release-marker {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-left: 2px solid #ffc872;
+  pointer-events: none;
+}
+.repeat-start {
+  position: absolute;
+  bottom: 0;
+  height: 6px;
+  border-left: 2px solid #e7d7ff;
+  pointer-events: none;
+}
+.lane[data-row=presets] .block {
+  min-width: 112px;
+  cursor: pointer;
+  background: #363b42;
+  border: 1px dashed #758294;
+}
+.lane[data-row=phases] .block {
+  background: #3c5165;
+  border-color: #779ebf;
+}
+.lane .block.resizable {
+  cursor: grab;
+  min-width: 20px;
+}
+.lane .block.resizable::before,
+.lane .block.resizable::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 5px;
+  cursor: ew-resize;
+}
+.lane .block.resizable::before { left: 0; }
+.lane .block.resizable::after { right: 0; }
 .lane[data-kind] > span {
   border-left: 3px solid var(--lane-color);
 }

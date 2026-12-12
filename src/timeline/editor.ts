@@ -12,7 +12,8 @@ import {allStatuses,getStatus,hasStatusDef} from '../core/registry';
 import {statusName} from '../ui/content';
 import {statusAssets,readStatusAsset,storeStatusAsset} from '../objects/statusLibrary';
 import { installFlowPanel } from './flowPanel';
-import { editPhase, moveAxisItems, trimAxisItem, type Edge } from './timingEdits';
+import { editPhase, minimumRecovery, moveAxisItems, setClipDuration, trimAxisItem, type Edge } from './timingEdits';
+import { editorAxis, editTracks, laneKeys, removeItems, removeLane, removePhase, splitRepeats } from './trackEdits';
 import { detailsFilter, installEditorMenus, installOutline } from './editorChrome';
 import {skillProperties} from './skillProperties';
 import {installContextMenus} from './contextMenus';
@@ -76,8 +77,8 @@ import {
 } from '../objects/workbench';
 import { authored, fxObject, sourceDuration } from '../objects/catalog';
 import { recipe, selectionNames, schools, shape as makeShape } from '../objects/recipes';
-import { anchors, axes, clipTime, eventTime, type SkillAxis, type AxisClip, type BattleKey } from './axis';
-import { motionAssets, parts, spells, compatibleMotion } from './assets';
+import { anchors, axes, clipSpan, clipTime, eventTime, maxFxCount, type SkillAxis, type AxisClip, type BattleKey } from './axis';
+import { motionAssets, parts, compatibleMotion } from './assets';
 import { validateAxis } from './validate';
 import { category, definition, modelForSkill, Preview, type Scenario } from './preview';
 import { createCanvasView } from '../view';
@@ -106,7 +107,7 @@ const sockets = {
 const snap = (s: number) => Math.max(0, Math.round(s * 60) / 60);
 const pretty = (v: unknown) => JSON.stringify(v, null, 2) + '\n';
 let axis = structuredClone(axes.get(currentAsset('skill','tank.slam'))!),
-  selected = 'timing',
+  selected = 'skill',
   asset = 'slash',
   frame = 0,
   playing = false,
@@ -153,7 +154,7 @@ function changeSkill(id: string) {
   axis = structuredClone(drafts.get(id) ?? baseline.get(id)!);
   preview.formation=formations.get(id);
   const saved = skillViews.get(id);
-  selected = saved?.selected ?? 'timing';
+  selected = saved?.selected ?? 'skill';
   undo = saved?.undo ?? [];
   redo = saved?.redo ?? [];
   frame = saved?.frame ?? 0;
@@ -180,22 +181,24 @@ function load() {
     if (previewAxis === axis && !playing) seek(frame);
   }, 180);
 }
-function edit(fn: (a: SkillAxis) => void) {
-  const next = structuredClone(axis);
+function edit(fn: (a: SkillAxis) => void, replace = false) {
+  let next = structuredClone(axis);
   const linked=new Map<string,{id:string;payload:string}>();
   for(const e of next.events){
     const asset=e.eventAsset&&battles.get(e.eventAsset.id);
     if(asset){e.effect=structuredClone(asset.effect);linked.set(e.key,{id:asset.id,payload:JSON.stringify(asset.effect)});}
   }
-  fn(next);
+  if (replace) fn(next);
+  else next = editTracks(next, fn);
   for(const e of next.events){
     const before=linked.get(e.key);
     if(before&&e.eventAsset?.id===before.id&&JSON.stringify(e.effect)!==before.payload)delete e.eventAsset;
   }
   if (next.motion) {
     if (next.recovery !== axis.recovery) {
-      next.motion.link = Math.min(next.motion.link, Math.round(next.recovery * 60));
-      next.motion.dodge = Math.min(next.motion.dodge, Math.round(next.recovery * 60));
+      const last = Math.floor(next.recovery * 60 + 1e-8);
+      next.motion.link = Math.min(next.motion.link, last);
+      next.motion.dodge = Math.min(next.motion.dodge, last);
     }
     next.motion.windup = next.windup * 60;
     next.motion.recover = next.recovery * 60;
@@ -213,6 +216,7 @@ function edit(fn: (a: SkillAxis) => void) {
 function history(from: SkillAxis[], to: SkillAxis[]) {
   const a = from.pop();
   if (a) {
+    multi.clear();
     to.push(axis);
     axis = a;
     drafts.set(a.id, a);
@@ -242,7 +246,7 @@ function endTime() {
     current.windup + (current.channel?.interval ?? 0) + .2,
     (current.motion?.buffer ?? 0) / 60 + .2,
     ...current.events.map(e=>eventTime(current,e)+(eventSpan(e)??0)+.2),
-    ...current.clips.map((c) => clipTime(current, c) + c.duration + 0.2),
+    ...current.clips.map((c) => clipTime(current, c) + clipSpan(c) + 0.2),
   );
 }
 function stop() {
@@ -529,10 +533,11 @@ function insert(a: SkillAxis, k: string, t: number, track?: string, kind = selec
 }
 function add(k: string, t = frame / 60, target?: AxisTrack, kind = (target?.kind ?? select('kind').value) as TrackKind) {
   if (!k) return;
-  const lanes = axisTracks(axis);
+  const lanes = axisTracks(editorAxis(axis));
   const lane = (target&&lanes.find(l=>l.id===target.id)) ?? lanes.find((v) => v.id === activeLane && v.kind === kind) ?? lanes.find((v) => v.kind === kind);
   if (lane && lane.kind !== kind) return status('请选择同类型素材', true);
   edit((a) => {
+    multi.clear();
     const created = { id: unique(), name: trackKindNames[kind], kind };
     if (!lane) (a.tracks ??= axisTracks(a)).push(created);
     activeLane = (lane ?? created).id;
@@ -557,12 +562,36 @@ function solo() {
   stop();
   play();
 }
+const presetLabels = { cast: '蓄力', release: '释放', impact: '命中' };
+const phaseLabels = { 'windup-span': '前摇', 'channel-span': '引导', 'recovery-span': '后摇' };
+function isItem(a: SkillAxis, key: string) {
+  return a.clips.some(c => c.key === key) || a.events.some(e => e.key === key) ||
+    !!a.windows?.some(w => w.key === key);
+}
+function selectKey(key: string, group = false) {
+  if (!group) multi.clear();
+  selected = key;
+  fields();
+  el('lanes').querySelectorAll<HTMLElement>('.block').forEach(b =>
+    b.classList.toggle('sel', b.dataset.key === selected || multi.has(b.dataset.key!)));
+}
+function deleteTrack(lane: AxisTrack) {
+  const count = laneKeys(editorAxis(axis), lane.id).size;
+  if (count && !confirm(`同时删除「${lane.name}」中的 ${count} 个片段？`)) return;
+  edit(a => {
+    removeLane(a, lane.id);
+    multi.clear();
+    selected = 'skill';
+    activeLane = '';
+  });
+}
 function lanes() {
   const root = el('lanes'),
     end = endTime();
   root.replaceChildren();
   input('scrub').max = String(Math.ceil(end * 60));
-  const definitions = axisTracks(axis);
+  const view = editorAxis(axis);
+  const definitions = axisTracks(view);
   function pickClip(lane: AxisTrack, time: number) {
     chooseAsset(`插入${trackKindNames[lane.kind]} · ${Math.round(time*60)} F`,
       choicesFor(lane.kind).map(([id,name]) => ({kind:lane.kind==='timing'?'battle':lane.kind==='presentation'?'fx':lane.kind,id,name})),r => add(r.id,time,lane));
@@ -573,6 +602,8 @@ function lanes() {
       edit((a) => {
         (a.tracks ??= axisTracks(a)).push(next);
         activeLane = next.id;
+        multi.clear();
+        selected = 'track:' + next.id;
       });
       root.querySelector('.active-lane')?.scrollIntoView({block: 'nearest'});
     });
@@ -590,20 +621,7 @@ function lanes() {
     actions.push([lane.muted ? '启用轨道' : '静音轨道', () => edit((a) => {
       a.tracks = axisTracks(a).map((l) => l.id === lane.id ? { ...l, muted: !l.muted } : l);
     })]);
-    const members = [...axis.clips, ...axis.events,...axis.windows??[]].filter((i) => trackOf(axis, i)?.id === lane.id);
-    actions.push(['删除轨道', () => {
-      if (members.length && !confirm(`同时删除「${lane.name}」中的 ${members.length} 个片段？`)) return;
-      edit((a) => {
-        const removed = new Set(members.map((i) => i.key));
-        a.events = a.events.filter((i) => !removed.has(i.key));
-        if(a.windows)a.windows=a.windows.filter(i=>!removed.has(i.key));
-        a.clips = a.clips.filter((i) => !removed.has(i.key));
-        for (const c of a.clips) if (c.event && removed.has(c.event)) delete c.event;
-        a.tracks = axisTracks(a).filter((l) => l.id !== lane.id);
-        if (removed.has(selected)) selected = 'timing';
-        activeLane = '';
-      });
-    }]);
+    actions.push(['删除轨道', () => deleteTrack(lane)]);
     return actions;
   }
   el('addTrack').onclick = () => trackActions()[0][1]();
@@ -635,9 +653,12 @@ function lanes() {
       root.querySelector('.active-lane')?.classList.remove('active-lane');
       wrap.classList.add('active-lane');
     });
-    if(lane)label.onclick=ev=>{if(ev.target===label){selected='track:'+lane.id;fields();}};
+    if (lane || id !== 'ruler') label.onclick = ev => {
+      if (ev.target === label) selectKey(lane ? 'track:' + lane.id : id);
+    };
     track.onpointerdown = (e) => {
       if (e.button === 0 && e.target === track) {
+        selectKey(lane ? 'track:' + lane.id : id === 'ruler' ? 'skill' : id);
         stop();
         seek(((e.clientX - track.getBoundingClientRect().left) / track.clientWidth) * end * 60);
       }
@@ -684,8 +705,8 @@ function lanes() {
   function block(track: HTMLElement, key: string, label: string, t: number, d: number, drag = true) {
     const ends = tracks.get(track) ?? [];
     tracks.set(track, ends);
-    const minSec = (42 / Math.max(1, track.clientWidth)) * end;
-    let index = ends.findIndex((last) => last + 0.012 <= t);
+    const minSec = ((drag ? 23 : 114) / Math.max(1, track.clientWidth)) * end;
+    let index = ends.findIndex((last) => last <= t + 1e-8);
     if (index < 0) index = ends.length;
     ends[index] = t + Math.max(minSec, d);
     const b = document.createElement('button');
@@ -693,24 +714,33 @@ function lanes() {
     b.textContent = label;
     b.title = label + ` · ${t.toFixed(3)} s`;
     b.dataset.key = key;
-    const authoredClip = axis.clips.find((c) => c.key === key);
+    const authoredClip = view.clips.find((c) => c.key === key);
+    const authoredItem = authoredClip ?? axis.events.find(event=>event.key===key) ?? axis.windows?.find(w=>w.key===key);
+    const phaseBar = !authoredItem && Object.hasOwn(phaseLabels, key);
+    if (authoredClip || phaseBar) b.title += ` · ${Number(d.toFixed(4))} 秒 · 拖动两端调整时长`;
+    if (authoredClip?.count && authoredClip.count > 1) {
+      const gap = authoredClip.interval ?? authoredClip.duration;
+      b.title += ` · ${authoredClip.count} 次，间隔 ${+gap.toFixed(4)} 秒`;
+      for (let i = 1; gap > 0 && i < authoredClip.count; i++) {
+        const mark = document.createElement('span');
+        mark.className = 'repeat-start';
+        mark.style.left = `${(i * gap / d) * 100}%`;
+        b.append(mark);
+      }
+    }
     const battleEvent=axis.events.find(event=>event.key===key);
     if(battleEvent&&!eventSpan(battleEvent))b.dataset.point='';
     if(battleEvent?.phase==='pulse')b.title+=' · 水平拖动调整引导脉冲间隔';
     b.oncontextmenu = (ev) => {
       ev.stopPropagation();
-      selected = key;
-      fields();
+      selectKey(key, multi.has(key));
       const actions: [string, () => void][] = [
         [
-          '编辑',
-          () => {
-            if (authoredClip?.kind === 'fx') openObject('fx', authoredClip.asset);
-            else fields();
-          },
+          '编辑片段', () => fields(),
         ],
       ];
       if (authoredClip) {
+        if (authoredClip.kind === 'fx') actions.push(['打开特效资产', () => openObject('fx', authoredClip.asset)]);
         actions.push(
           [
             '加速',
@@ -744,13 +774,11 @@ function lanes() {
         );
       }
       const at=Math.max(0,(ev.clientX-track.getBoundingClientRect().left)/track.clientWidth*end);
-      if(authoredClip||axis.events.some(k=>k.key===key)||axis.windows?.some(w=>w.key===key)){
-        actions.push(['复制所选片段',()=>el('copy').click()],['删除所选片段',()=>el('del').click()]);
-      }
-      menu(ev, [...actions, ...trackActions(definitions.find((l) => l.id === track.parentElement?.dataset.row),at)]);
+      if (authoredItem) actions.push(['复制所选片段',()=>el('copy').click()]);
+      actions.push(['删除所选片段',()=>el('del').click()]);
+      const lane = authoredItem && trackOf(view, authoredItem);
+      menu(ev, lane ? [...actions, ...trackActions(lane,at)] : actions);
     };
-    const authoredItem = authoredClip ?? battleEvent ?? axis.windows?.find(w=>w.key===key);
-    const phaseBar = !authoredItem && key.endsWith('-span');
     const resizable = battleEvent&&eventSpan(battleEvent)&&!battleEvent.eventAsset || !!authoredClip || authoredItem && 'kind' in authoredItem && authoredItem.kind==='timing' || phaseBar;
     if (resizable) b.classList.add('resizable');
     if(phaseBar)b.classList.add('phase-span');
@@ -761,17 +789,16 @@ function lanes() {
     track.append(b);
     if(authoredClip)b.ondblclick=()=>openAsset({kind:authoredClip.kind,id:authoredClip.asset});
     b.onclick = (ev) => {
-      if(ev.ctrlKey||ev.shiftKey){
-        if(!multi.size&&selected!==key)multi.add(selected);
+      if(authoredItem && (ev.ctrlKey||ev.metaKey||ev.shiftKey)){
+        if(!multi.size&&selected!==key && isItem(view, selected))multi.add(selected);
         if(multi.has(key)){multi.delete(key);selected=[...multi].at(-1)??key;}
         else{multi.add(key);selected=key;}
       }else {multi.clear();selected=key;}
-      fields();
+      selectKey(selected, true);
       if (preview) {
         preview.selectedEvent = selected;
         preview.seek(frame);
       }
-      root.querySelectorAll<HTMLElement>('.block').forEach(x=>x.classList.toggle('sel',x.dataset.key===selected||multi.has(x.dataset.key!)));
     };
     b.onpointerdown = (e) => {
       if (!drag || e.button !== 0) return;
@@ -798,57 +825,79 @@ function lanes() {
             if(!authoredItem)editPhase(a,key,edge,delta);
             else if(edge!=='body')trimAxisItem(a,key,edge,delta);
             else moveAxisItems(a,key,multi.has(key)?multi:new Set(),delta,dest);
+            if (!multi.has(key)) multi.clear();
             selected=key;
           });
         }catch(error){report(error);}
       };
     };
   }
-  const timing = row('timing', '战斗时序');
+  const timing = row('phases', '施法阶段');
   if(axis.windup>0)block(timing,'windup-span','前摇',0,axis.windup);
-  block(timing, 'timing', '释放', axis.windup, 0.09);
-  if(axis.channel){
-    block(timing,'channel-span','引导',axis.windup,axis.channel.duration);
-    block(timing,'pulse-step','脉冲间隔',axis.windup+axis.channel.interval,0.09);
-  }
+  if(axis.channel)block(timing,'channel-span','引导',axis.windup,axis.channel.duration);
   if(axis.recovery>0)block(timing,'recovery-span','后摇',axis.windup+(axis.channel?.duration??0),axis.recovery);
-  block(timing, 'end', '后摇结束', axis.windup + (axis.channel?.duration ?? 0) + axis.recovery, 0.1);
-  if (axis.motion) {
-    block(timing,'buffer-span','输入缓存时长',0,axis.motion.buffer/60);
-    for (const k of ['link', 'dodge'] as const)
-      block(
-        timing,
-        k,
-        k === 'link' ? '连击' : '闪避',
-        axis.windup + (axis.channel?.duration ?? 0) + axis.motion[k] / 60,
-        0.08,
-      );
+  const marker = document.createElement('span');
+  marker.className = 'release-marker';
+  marker.style.left = `${axis.windup / end * 100}%`;
+  marker.title = `释放 · ${Math.round(axis.windup * 60)} 帧`;
+  timing.append(marker);
+  const native = row('presets', '动作与预设');
+  if (axis.motion || axis.visual.anim)
+    block(native, 'base', axis.motion?.clip ?? axis.visual.anim!, 0, axis.windup + axis.recovery + (axis.channel?.duration ?? 0), false);
+  for (const key of Object.keys(presetLabels) as (keyof typeof presetLabels)[]) {
+    const name = axis.visual[key];
+    if (name && name !== 'none') block(native, 'preset:' + key, presetLabels[key] + ' · ' + name,
+      key === 'cast' ? 0 : axis.windup, key === 'cast' ? axis.windup : 0, false);
   }
-  const m = row('presentation', '基础演出'), f = m;
-  block(m, 'base', axis.motion?.clip ?? axis.visual.anim ?? '默认动作', 0, axis.windup + axis.recovery, false);
-  if (axis.visual.cast) block(f, 'visual', axis.visual.cast, 0, axis.windup, false);
-  if (axis.visual.release) block(f, 'visual', axis.visual.release, axis.windup, 0.12, false);
-  if (axis.source) block(f, 'source', axis.source.family + '/' + axis.source.key, axis.windup, 0.32, false);
-  for (const lane of definitions) {
+  // Keep the spell row in place after its first edit turns it into a persisted lane.
+  const spellLane = view !== axis ? definitions.at(-1) : definitions.find(t => /^source-fx-*$/.test(t.id));
+  for (const lane of spellLane ? [spellLane, ...definitions.filter(t => t !== spellLane)] : definitions) {
     const track = row(lane.id, lane.name + (lane.muted ? ' · 静音' : ''), lane);
-    for (const c of axis.clips) if (trackOf(axis, c)?.id === lane.id)
-      block(track, c.key, c.asset, clipTime(axis, c), c.duration);
+    for (const c of view.clips) if (trackOf(view, c)?.id === lane.id)
+      block(track, c.key, (c.count ?? 1) > 1 ? `×${c.count} · ${c.asset}` : c.asset, clipTime(axis, c), clipSpan(c));
     for (const k of axis.events) if (trackOf(axis, k)?.id === lane.id)
       block(track, k.key,k.effect.type==='summon'?'生成单位':k.effect.type==='hitVolume'?'命中判定':k.effect.type,eventTime(axis,k),eventSpan(k)??.12);
     for(const w of axis.windows??[])if(trackOf(axis,w)?.id===lane.id)block(track,w.key,windowLabels[w.action],w.at,w.duration);
   }
   clock();
 }
+let lastSelection = '', showSkillRules = false;
+const summaryTabs = { skill: '技能属性', phases: '施法阶段', presets: '动作与预设' };
 function fields() {
   const panel = el('fields');
+  const view = editorAxis(axis);
+  const selectedTrack = selected.startsWith('track:') ? axisTracks(view).find(t => t.id === selected.slice(6)) : undefined;
+  const c = view.clips.find(v => v.key === selected);
+  const e = axis.events.find(v => v.key === selected);
+  const window = axis.windows?.find(w => w.key === selected);
+  const item = c ?? e;
+  const phase = Object.hasOwn(phaseLabels, selected) ? selected as keyof typeof phaseLabels : undefined;
+  const preset = selected.startsWith('preset:') ? selected.slice(7) as keyof typeof presetLabels : undefined;
+  const deletable = !!(selectedTrack || item || window || phase || preset || selected === 'base');
+  el<HTMLButtonElement>('copy').disabled = !item && !window;
+  const del = el<HTMLButtonElement>('del');
+  del.disabled = !deletable;
+  del.textContent = selectedTrack ? '删除轨道' : phase ? '删除阶段' : '删除片段';
+  del.title = '删除选中项 (Delete)';
+  if (lastSelection !== axis.id + '/' + selected) {
+    panel.parentElement!.scrollTop = 0;
+    lastSelection = axis.id + '/' + selected;
+  }
   panel.replaceChildren();
-  skillProperties(panel,axis,definition(axis.id),edit);
-  const selectedTrack=selected.startsWith('track:')?axisTracks(axis).find(t=>t.id===selected.slice(6)):undefined;
+  const tabs = document.createElement('nav');
+  tabs.className = 'axis-sections';
+  for (const [id, label] of Object.entries(summaryTabs)) {
+    const tab = command(label, () => selectKey(id));
+    tab.setAttribute('aria-pressed', String(id === selected));
+    tabs.append(tab);
+  }
+  panel.append(tabs);
   if(selectedTrack){
     title('轨道属性 · '+selectedTrack.name);
     button(panel,'编辑名称与颜色',()=>trackDialog(selectedTrack,false,t=>edit(a=>{a.tracks=axisTracks(a).map(v=>v.id===t.id?t:v);})));
     button(panel,selectedTrack.muted?'启用轨道':'静音轨道',()=>edit(a=>{a.tracks=axisTracks(a).map(v=>v.id===selectedTrack.id?{...v,muted:!v.muted}:v);}));
-    el<HTMLButtonElement>('copy').disabled=el<HTMLButtonElement>('del').disabled=true;return;
+    button(panel, '删除轨道', () => deleteTrack(selectedTrack));
+    return;
   }
   function title(t: string) {
     const h = document.createElement('h3');
@@ -875,17 +924,43 @@ function fields() {
       if (s.checkValidity()) commit(s.value);
     };
   }
-  function num(t: string, v: number, set: (a: SkillAxis, n: number) => void) {
-    const row=document.createElement('label'),control=document.createElement('span'),slider=document.createElement('input'),value=document.createElement('output');
-    slider.type='range';slider.ariaLabel=t;const integral=/帧|数量|弹数|穿透|次数/.test(t),signed=/偏移|朝向|角度|重力/.test(t);
-    const ceiling=/原作特效强度/.test(t)?1:/度/.test(t)&&! /速度|强度/.test(t)?360:Math.max(integral?60:2,Math.ceil(Math.abs(v)*2));
-    slider.min=String(Math.min(v,signed?-ceiling:0));slider.max=String(Math.max(v,ceiling));slider.step=integral?'1':'any';slider.value=String(v);
-    const number=()=>integral?Math.round(Number(slider.value)):Math.round(Number(slider.value)*1000)/1000;
-    value.textContent=String(v);slider.oninput=()=>{value.textContent=String(number());};slider.onchange=()=>edit(a=>set(a,number()));
-    control.className='scrub-value';control.append(slider,value);row.append(t,control);panel.append(row);
+  function num(t: string, v: number, set: (a: SkillAxis, n: number) => void,
+    min = /偏移|朝向|角度|重力/.test(t) ? -Infinity : Math.min(0,v), max = Infinity) {
+    const row = document.createElement('label'), control = document.createElement('span');
+    const slider = document.createElement('input'), value = document.createElement('input');
+    const integral = /帧|数量|弹数|穿透|次数/.test(t);
+    const ceiling = Math.max(integral ? 60 : /度$/.test(t) ? 360 : 2, Math.ceil(Math.abs(v)*2));
+    slider.type = 'range';
+    slider.ariaLabel = '拖动调整' + t;
+    slider.min = String(Number.isFinite(min) ? min : -ceiling);
+    slider.max = String(Number.isFinite(max) ? max : ceiling);
+    slider.step = integral ? '1' : 'any';
+    slider.value = String(v);
+    value.type = 'number';
+    value.required = true;
+    value.ariaLabel = t;
+    value.step = slider.step;
+    if (Number.isFinite(min)) value.min = String(min);
+    if (Number.isFinite(max)) value.max = String(max);
+    const initial = String(+v.toFixed(6));
+    value.value = initial;
+    slider.oninput = () => { value.value = String(+Number(slider.value).toFixed(4)); };
+    value.onkeydown = ev => {
+      if (ev.key === 'Escape') { value.value = initial; slider.value = String(v); }
+      if (ev.key === 'Enter') value.blur();
+    };
+    slider.onchange = value.onchange = () => {
+      if (!value.checkValidity() || !Number.isFinite(value.valueAsNumber)) {
+        status(t + ' · ' + value.validationMessage, true);
+        value.value = initial;
+        slider.value = String(v);
+      } else if (value.value !== initial) edit(a => set(a, value.valueAsNumber));
+    };
+    control.className = 'scrub-value';
+    control.append(slider, value);
+    row.append(t, control);
+    panel.append(row);
   }
-  const c = axis.clips.find((v) => v.key === selected),
-    e = axis.events.find((v) => v.key === selected);
   const clip = (a: SkillAxis) => a.clips.find((v) => v.key === selected)!;
   const event = (a: SkillAxis) => a.events.find((v) => v.key === selected)!;
   function reference(label: string, kind: 'fx' | 'motion', id: string, choices: [string,string][], replace: (key: string) => void) {
@@ -898,10 +973,7 @@ function fields() {
       incompatible:kind==='motion'?'此动作的骨架与技能施放单位不兼容':'此字段需要兼容的特效资产',
     });
   }
-  const item = c ?? e;
-  const window=axis.windows?.find(w=>w.key===selected);
   if(window) {
-    el<HTMLButtonElement>('copy').disabled=el<HTMLButtonElement>('del').disabled=false;
     title(windowLabels[window.action]);
     field('所属轨道',trackOf(axis,window)?.id??'',axisTracks(axis).filter(t=>t.kind==='timing').map(t=>[t.id,t.name]),id=>edit(a=>{
       a.windows!.find(w=>w.key===selected)!.track=id;activeLane=id;
@@ -913,15 +985,10 @@ function fields() {
       });
     return;
   }
-  function spellReference() {
-    reference('完整法术', 'fx', axis.source ? axis.source.family + '/' + axis.source.key : '',
-      [['', '关闭'], ...entries([...spells.keys()])], (id) => edit((a) => {
-        a.source = id ? { ...spells.get(id)! } : null;
-      }));
-  }
-  if (item) field('所属轨道', trackOf(axis, item)?.id ?? '',
-    axisTracks(axis).filter((t) => t.kind === itemKind(item)).map((t) => [t.id, t.name]),
-    (id) => edit((a) => { (c ? clip(a) : event(a)).track = id; activeLane = id; }));
+  if (item) field('所属轨道', trackOf(view, item)?.id ?? '',
+    axisTracks(view).filter(t => t.kind === itemKind(item) ||
+      c?.kind === 'fx' && (t.kind === 'fx' || t.kind === 'presentation')).map(t => [t.id, t.name]),
+    id => edit(a => { moveAxisItems(a, selected, new Set(), 0, id); activeLane = id; }));
   if (c) {
     if(c.kind==='motion'){
       field('动作层',c.poseLayer??'full',[['full','全身覆盖'],['upper','上半身覆盖'],['additive','叠加动作']],s=>edit(a=>{clip(a).poseLayer=s as AxisClip['poseLayer'];}));
@@ -932,9 +999,44 @@ function fields() {
         d.append(command('应用遮罩',()=>{edit(a=>{clip(a).bones=[...checked];});d.close();}));
       });
     }
-    reference('片段资产', c.kind, c.asset, choicesFor(c.kind), (id) => edit((a) => { clip(a).asset = id; }));
+    reference('片段资产', c.kind, c.asset, choicesFor(c.kind), (id) => edit((a) => {
+      const next = clip(a);
+      if (next.asset === id) return;
+      next.asset = id;
+      delete next.parameters;
+      delete next.attributes;
+    }));
+    title('播放时间');
+    field('触发', c.trigger, Object.entries(triggers).filter(([id]) =>
+      id === 'start' || id === 'release' || c.kind === 'fx' && (id !== 'pulse' || axis.channel || c.trigger === id)),
+      s => edit(a => {
+        clip(a).trigger = s as AxisClip['trigger'];
+        if (s === 'start' || s === 'release') delete clip(a).event;
+      }));
+    num(c.trigger === 'start' ? '开始 / 秒' : '延迟 / 秒', c.at, (a,v) => { clip(a).at = v; });
+    num('时长 / 秒', c.duration, (a,v) => setClipDuration(clip(a), v), .000001);
+    if (c.kind === 'fx') {
+      num('播放数量', c.count ?? 1, (a,v) => { clip(a).count = v; }, 1, maxFxCount);
+      if ((c.count ?? 1) > 1) {
+        num('起始间隔 / 秒', c.interval ?? c.duration, (a,v) => { clip(a).interval = v; });
+        num('每次旋转 / 度', c.yawStep ?? 0, (a,v) => { clip(a).yawStep = v; }, -Infinity);
+        button(panel, '拆分为独立片段', () => edit(a => { multi.clear(); splitRepeats(a, c.key, unique); }));
+      }
+    }
+    const span = document.createElement('small');
+    span.className = 'clip-span';
+    span.textContent = `预计 ${+clipTime(axis,c).toFixed(4)} – ${+(clipTime(axis,c)+clipSpan(c)).toFixed(4)} 秒 · ${Math.round(clipSpan(c)*60)} 帧`;
+    panel.append(span);
+    num('素材起点 / 秒', c.trim, (a,v) => { clip(a).trim = v; });
+    num('播放速度', c.speed, (a,v) => { clip(a).speed = v; }, .000001);
+    if (c.kind === 'fx') {
+      title('外观与位置');
+      num('特效强度', c.gain ?? 1, (a,v) => { clip(a).gain = v; });
+      num('大小', c.scale, (a,v) => { clip(a).scale = v; }, .000001);
+      num('朝向 / 度', c.yaw, (a,v) => { clip(a).yaw = v; });
+    } else num('混合 / 秒', c.blend, (a,v) => { clip(a).blend = v; });
     if(c.kind==='fx')for(const p of fxObject(c.asset)?.parameters??[])
-      num(`${p.name} (${p.min}–${p.max})`,c.parameters?.[p.id]??p.value,(a,v)=>{(clip(a).parameters??={})[p.id]=Math.min(p.max,Math.max(p.min,v));});
+      num(`${p.name} (${p.min}–${p.max})`,c.parameters?.[p.id]??p.value,(a,v)=>{(clip(a).parameters??={})[p.id]=v;},p.min,p.max);
     if(c.kind==='fx')for(const p of fxObject(c.asset)?.attributes??[]){
       const value=c.attributes?.[p.id]??p.value;
       if(Array.isArray(value))value.forEach((v,i)=>num(`${p.name} ${'XYZ'[i]}`,v,(a,n)=>{const next=[...value] as [number,number,number];next[i]=n;(clip(a).attributes??={})[p.id]=next;}));
@@ -951,15 +1053,6 @@ function fields() {
         ],
         (s) => edit((a) => (clip(a).transition = s as AxisClip['transition'])),
       );
-    field(
-      '触发',
-      c.trigger,
-      c.kind === 'motion' ? Object.entries(triggers).slice(0, 2) : Object.entries(triggers),
-      (s) =>
-        edit((a) => {
-          clip(a).trigger = s as AxisClip['trigger'];
-        }),
-    );
     if (c.kind === 'fx') {
       field(
         '跟随挂点',
@@ -970,7 +1063,7 @@ function fields() {
             clip(a).anchor = s as AxisClip['anchor'];
           }),
       );
-      field(
+      if (c.trigger !== 'start' && c.trigger !== 'release' || c.event) field(
         '来源事件',
         c.event ?? '',
         [['', '全部事件'], ...axis.events.map((k): [string, string] => [k.key, k.key + ' · ' + k.effect.type])],
@@ -979,20 +1072,6 @@ function fields() {
             clip(a).event = s || undefined;
           }),
       );
-    }
-    for (const [k, t] of [
-      ['at', '延迟 / 秒'],
-      ['duration', '时长 / 秒'],
-      ['trim', '素材起点 / 秒'],
-      ['speed', '播放速度'],
-      ...(c.kind === 'motion'
-        ? [['blend', '混合 / 秒']]
-        : [
-            ['scale', '大小'],
-            ['yaw', '朝向 / 度'],
-          ]),
-    ] as [keyof Pick<AxisClip, 'at' | 'duration' | 'trim' | 'speed' | 'blend' | 'scale' | 'yaw'>, string][]) {
-      num(t, c[k], (a, n) => (clip(a)[k] = n));
     }
     if (c.kind === 'fx')
       for (let i = 0; i < 3; i++) num('偏移 ' + 'XYZ'[i], c.offset[i], (a, n) => (clip(a).offset[i] = n));
@@ -1184,47 +1263,75 @@ function fields() {
     };
     details.append(summary, area, apply);
     panel.append(details);
-  } else if (['source', 'visual', 'base'].includes(selected)) {
-    title('基础演出');
-    spellReference();
-    if (axis.source)
-      field(
-        '法术位置',
-        axis.source.placement,
-        [
-          ['self', '自身'],
-          ['ground', '地面'],
-          ['target', '目标'],
-          ['line', '面向'],
-        ],
-        (s) => edit((a) => (a.source!.placement = s)),
-      );
-    if (axis.motion)
-      reference(
-        '武器动作',
-        'motion',
-        axis.motion.clip,
-        entries([...new Set([...baseline.values()].flatMap((a) => (a.motion ? [a.motion.clip] : [])))]),
-        (s) => edit((a) => (a.motion!.clip = s as NonNullable<SkillAxis['motion']>['clip'])),
-      );
-    for (const [k, t, names] of [
-      ['anim', '姿势', Object.keys(CLIPS)],
-      ['cast', '蓄力', [...CORE_CASTS, ...CLASS_CASTS]],
-      ['release', '释放', [...CORE_RELEASES, ...CLASS_RELEASES]],
-      ['impact', '命中', [...new Set([...baseline.values()].map((a) => a.visual.impact ?? 'none'))]],
-    ] as const)
-      field(t, axis.visual[k] ?? '', [['', '自动'], ...entries(names)], (s) =>
-        edit((a) => (a.visual[k] = s || undefined)),
-      );
+  } else if (selected === 'presets' || selected === 'base' || preset) {
+    if (!preset) {
+      title('动作');
+      if (axis.motion) {
+        reference('武器动作', 'motion', axis.motion.clip,
+          entries([...new Set([...baseline.values()].flatMap(a => a.motion ? [a.motion.clip] : []))]),
+          s => edit(a => { a.motion!.clip = s as NonNullable<SkillAxis['motion']>['clip']; }));
+        num('动作接触点', axis.motion.contact, (a,n) => { a.motion!.contact = n; }, 0, .999999);
+        const last = Math.floor(axis.recovery * 60 + 1e-8);
+        num('连击 / 帧', axis.motion.link, (a,n) => { a.motion!.link = n; }, 0, last);
+        num('闪避 / 帧', axis.motion.dodge, (a,n) => { a.motion!.dodge = n; }, 0, last);
+        num('输入缓冲 / 帧', axis.motion.buffer, (a,n) => { a.motion!.buffer = n; });
+      }
+      field('姿势', axis.visual.anim ?? '', [['', '自动'], ...entries(Object.keys(CLIPS))],
+        s => edit(a => { a.visual.anim = s || undefined; }));
+    }
+    if (selected !== 'base') {
+      title('默认反馈');
+      for (const [k, names] of [
+        ['cast', [...CORE_CASTS, ...CLASS_CASTS]],
+        ['release', [...CORE_RELEASES, ...CLASS_RELEASES]],
+        ['impact', [...new Set([...baseline.values()].map(a => a.visual.impact ?? 'none'))]],
+      ] as const) {
+        if (preset && preset !== k) continue;
+        field(presetLabels[k], axis.visual[k] ?? '',
+          [['', '自动'], ['none', '关闭'], ...entries(names.filter(n => n !== 'none'))],
+          s => edit(a => { a.visual[k] = s || undefined; if (s === 'none' || !s) selected = 'presets'; }));
+      }
+      if (preset) button(panel, '替换为可调特效片段…', () => {
+        chooseAsset('选择替换特效', choicesFor('fx').map(([id,name]) => ({kind:'fx',id,name})), r => edit(a => {
+          const lane = axisTracks(a).find(t => t.kind === 'fx' && !t.muted);
+          activeLane = lane?.id ?? unique();
+          if (!lane) (a.tracks ??= axisTracks(a)).push({ id: activeLane, kind: 'fx', name: '特效' });
+          a.visual[preset] = 'none';
+          selected = insert(a, r.id, 0, activeLane, 'fx');
+          a.clips.at(-1)!.trigger = preset === 'cast' ? 'start' : preset === 'impact' ? 'hit' : 'release';
+        }));
+      });
+    }
+  } else if (phase || selected === 'phases') {
+    title(phase ? phaseLabels[phase] : '施法阶段');
+    if (!phase || phase === 'windup-span')
+      num('前摇 / 秒', axis.windup, (a,n) => { a.windup = n; }, Math.max(0, ...axis.events.filter(k=>k.phase==='windup').map(k=>k.at)));
+    if (axis.channel && (!phase || phase === 'channel-span')) {
+      const earliestEnd = Math.max(.000001, ...axis.events.filter(k=>k.phase==='channel').map(k=>k.at),
+        ...axis.events.filter(k=>k.phase==='release').map(k=>k.at-axis.recovery),
+        ...(axis.windows ?? []).map(w => w.at + w.duration - axis.windup - axis.recovery));
+      num('引导 / 秒', axis.channel.duration, (a,n) => { a.channel!.duration = n; }, earliestEnd);
+      num('脉冲间隔 / 秒', axis.channel.interval, (a,n) => { a.channel!.interval = n; }, .000001);
+    }
+    if (!phase || phase === 'recovery-span')
+      num('后摇 / 秒', axis.recovery, (a,n) => { a.recovery = n; }, minimumRecovery(axis));
+    if (!phase && !axis.channel)
+      button(panel, '添加引导阶段', () => edit(a => { a.channel = { duration: 3, interval: 1 }; selected = 'channel-span'; }));
   } else {
-    spellReference();
-    title('施法与取消窗口');
+    skillProperties(panel, axis, definition(axis.id), edit);
+    button(panel, '在当前帧插入特效…', () => chooseAsset('选择特效',
+      choicesFor('fx').map(([id,name]) => ({kind:'fx',id,name})), r => add(r.id,frame/60,undefined,'fx')));
+    const rules = document.createElement('details'), summary = document.createElement('summary');
+    summary.textContent = '冷却、资源与施放方式';
+    rules.open = showSkillRules;
+    rules.ontoggle = () => { if (rules.isConnected) showSkillRules = rules.open; };
+    rules.append(summary);
+    panel.append(rules);
     if (axis.rules) {
       num('冷却 / 秒', axis.rules.cooldown, (a, n) => (a.rules!.cooldown = n));
       num('资源消耗', axis.rules.cost ?? 0, (a, n) => (a.rules!.cost = n));
       num('释放回复', axis.rules.gain ?? 0, (a, n) => (a.rules!.gain = n));
     }
-    num('原作特效强度', axis.sourceGain ?? 1, (a, n) => (a.sourceGain = n));
     field(
       '施放方式',
       axis.targeting ?? definition(axis.id).targeting,
@@ -1237,39 +1344,10 @@ function fields() {
       ],
       (s) => edit((a) => (a.targeting = s as SkillAxis['targeting'])),
     );
-    num('最大施法距离', axis.range ?? definition(axis.id).range, (a, n) => (a.range = n));
-    if (!axis.channel)
-      button(panel, '添加引导阶段', () => edit((a) => (a.channel = { duration: 3, interval: 1 })));
-    num('释放 / 秒', axis.windup, (a, n) => (a.windup = n));
-    num('后摇 / 秒', axis.recovery, (a, n) => (a.recovery = n));
-    if (axis.channel) {
-      button(panel,'删除引导阶段',()=>edit(a=>{
-        const removed=new Set(a.events.filter(k=>k.phase==='channel'||k.phase==='pulse').map(k=>k.key));
-        a.events=a.events.filter(k=>!removed.has(k.key));a.clips=a.clips.filter(c=>c.trigger!=='pulse'&&(!c.event||!removed.has(c.event)));
-        const end=Math.max(a.windup+a.recovery,...a.events.filter(k=>k.phase==='release').map(k=>a.windup+k.at),...(a.windows??[]).map(w=>w.at+w.duration));
-        a.recovery=Math.max(a.recovery,end-a.windup);delete a.channel;selected='timing';
-      }));
-      num('引导 / 秒', axis.channel.duration, (a, n) => (a.channel!.duration = n));
-      num('脉冲间隔 / 秒', axis.channel.interval, (a, n) => (a.channel!.interval = n));
-    }
-    if (axis.motion) {
-      for (const [k, t] of [
-        ['link', '连击 / 帧'],
-        ['dodge', '闪避 / 帧'],
-        ['buffer', '输入缓冲 / 帧'],
-        ['contact', '动作接触点'],
-      ] as const)
-        num(t, axis.motion[k], (a, n) => (a.motion![k] = n));
-    }
-    const b = document.createElement('button');
-    b.textContent = '编辑基础演出';
-    b.onclick = () => {
-      selected = 'visual';
-      fields();
-    };
-    panel.append(b);
+    if ((axis.targeting ?? definition(axis.id).targeting) !== 'none') num('最大施法距离', axis.range ?? definition(axis.id).range, (a, n) => (a.range = n));
+    while (rules.nextSibling) rules.append(rules.nextSibling);
   }
-  el<HTMLButtonElement>('copy').disabled = el<HTMLButtonElement>('del').disabled = !c && !e;
+  if (deletable) button(panel, del.textContent!, () => del.click());
 }
 function render() {
   el('skillId').textContent = axis.id;
@@ -1290,16 +1368,28 @@ el('copy').onclick = () =>
     }
     selected=remap.get(selected)??selected;multi=new Set(remap.values());
   });
-el('del').onclick = () =>
-  edit((a) => {
-    const removing=new Set([...multi,selected]);
-    a.clips = a.clips.filter((c) => !removing.has(c.key));
-    a.events = a.events.filter((c) => !removing.has(c.key));
-    if(a.windows)a.windows=a.windows.filter(c=>!removing.has(c.key));
-    for (const clip of a.clips) if (clip.event && removing.has(clip.event)) delete clip.event;
+el('del').onclick = () => {
+  const view = editorAxis(axis);
+  const lane = selected.startsWith('track:') && axisTracks(view).find(t => t.id === selected.slice(6));
+  if (lane) return deleteTrack(lane);
+  const item = isItem(view, selected);
+  const phase = !item && Object.hasOwn(phaseLabels, selected);
+  if (phase) {
+    const message = selected === 'channel-span'
+      ? '删除引导和关联的引导事件、脉冲特效？'
+      : '移除此阶段并将阶段内的战斗事件移到边界？超出技能时长的取消窗口会被裁剪或移除。';
+    if (!confirm(message)) return;
+  }
+  if (!item && selected === 'base' && axis.motion && !confirm('移除武器动作及其取消设置，恢复自动姿势？')) return;
+  edit(a => {
+    if (item) removeItems(a, new Set([...multi, selected]));
+    else if (phase) removePhase(a, selected);
+    else if (selected === 'base') { delete a.motion; delete a.visual.anim; }
+    else if (selected.startsWith('preset:')) a.visual[selected.slice(7) as keyof typeof presetLabels] = 'none';
     multi.clear();
-    selected = 'timing';
+    selected = phase ? 'phases' : item ? 'skill' : 'presets';
   });
+};
 function unique() {
   return globalThis.crypto?.randomUUID?.() ?? `key-${Date.now()}-${Math.random().toString(36).slice(2)}`;
 }
@@ -1380,12 +1470,11 @@ input('file').onchange = async () => {
     validateAxis(a);
     if (a.id !== axis.id) changeSkill(a.id);
     edit((v) => {
-      delete v.channel;
-      delete v.motion;
-      delete v.tracks;
-      delete v.windows;
+      for (const k of Object.keys(v)) Reflect.deleteProperty(v, k);
       Object.assign(v, a);
-    });
+      selected = 'skill';
+      multi.clear();
+    }, true);
     select('group').value = '';
     input('find').value = '';
     skillList();
@@ -1626,7 +1715,7 @@ function openAsset(r:AssetRef, key?:string) {
   stop(); leaveModelPage();markTab(entry); assetPageHost.replaceChildren();
   if (r.kind==='skill') {
     showWorkspace('skill'); if(axis.id!==r.id)changeSkill(r.id); else {load();render();}
-    if(key){selected=key;fields();lanes();} seek(frame);
+    if(key){selectKey(key);lanes();} seek(frame);
   } else if(r.kind==='unit'||r.kind==='fx'){
     openObject(r.kind,r.id);
     if(key&&r.kind==='fx'){const layer=el('objectProperties').querySelector<HTMLSelectElement>('[aria-label="选择发射器"]');if(layer){layer.selectedIndex=Number(key);layer.dispatchEvent(new Event('change'));layer.focus();}}
@@ -1664,7 +1753,7 @@ function inspectAxis(r:AssetEntry){
   const value=drafts.get(r.id)??baseline.get(r.id)!;
   inspectData({title:r.name+' · 完整技能轴',key:'axis/'+r.id,value:structuredClone(value) as unknown as DataValue,schema:dataRoots.axis,commit:next=>{
     validateAxis(next);if(next.id!==r.id)throw Error('轴标识不匹配');openAsset(r);
-    edit(a=>{for(const k of Object.keys(a))Reflect.deleteProperty(a,k);Object.assign(a,structuredClone(next));});
+    edit(a=>{for(const k of Object.keys(a))Reflect.deleteProperty(a,k);Object.assign(a,structuredClone(next));}, true);
   }});
 }
 function inspectGameplay(r:AssetEntry){
@@ -1927,6 +2016,12 @@ el('fxHome').onclick = () => {drawer.filter('fx');openAsset({kind:'fx',id:fxIds(
 document.addEventListener('keydown',e=>{
   if(document.querySelector('dialog[open]')|| (e.target instanceof HTMLElement && e.target.matches('input,textarea,select,[contenteditable]')))return;
   if(e.ctrlKey&&e.code==='Space'){e.preventDefault();el('drawerToggle').click();}
+  else if (document.body.dataset.page === 'skill' && (e.key === 'Delete' || e.key === 'Backspace') &&
+      !e.repeat && !e.ctrlKey && !e.altKey && !e.metaKey &&
+      !(e.target instanceof Element && e.target.closest('#contentDrawer, #assetTabs, #objectMenu'))) {
+    e.preventDefault();
+    el('del').click();
+  }
   else if(['fx','unit'].includes(document.body.dataset.page!)&&e.ctrlKey&&['z','y','s'].includes(e.key.toLowerCase())){
     e.preventDefault();el(e.key.toLowerCase()==='s'?'objSave':e.key.toLowerCase()==='y'||e.shiftKey?'objRedo':'objUndo').click();
   }
