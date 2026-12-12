@@ -130,6 +130,8 @@ export function emitterPoints(count: number, texture: THREE.Texture | null = nul
   points.frustumCulled = false;
   return points;
 }
+const particleCount = (e: Emitter) => Math.min(8192, Math.ceil(e.rate * e.life) + e.burst + 1);
+
 export class AuthoredParticles {
   readonly group = new THREE.Group();
   private mesh: THREE.Points;
@@ -137,7 +139,7 @@ export class AuthoredParticles {
   private colors: THREE.BufferAttribute;
   private sizes: THREE.BufferAttribute;
   private color = new THREE.Color();
-  private second = new THREE.Color();
+  private readonly palette: THREE.Color[] = [];
   private count: number;
   private readonly local = new THREE.Vector3();
   private readonly pigment: boolean;
@@ -146,7 +148,7 @@ export class AuthoredParticles {
     private seed: number,
     masks: EffectMasks,
   ) {
-    this.count = Math.min(8192, Math.ceil(e.rate * e.life) + e.burst + 1);
+    this.count = particleCount(e);
     const mask = particleMask(e.texture);
     this.pigment = !!mask && isPigment(mask);
     if (!mask && e.texture && !textures.has(e.texture))
@@ -158,6 +160,16 @@ export class AuthoredParticles {
     this.colors = this.mesh.geometry.attributes.shade as THREE.BufferAttribute;
     this.sizes = this.mesh.geometry.attributes.diameter as THREE.BufferAttribute;
     this.group.add(this.mesh);
+    this.restart(e, seed);
+  }
+  restart(e: Emitter, seed: number) {
+    // The native material captures its mask and the quad proxy owns fixed-size attributes.
+    if (this.e.texture !== e.texture || this.count !== particleCount(e)) return false;
+    this.e = e;
+    this.seed = seed;
+    this.mesh.geometry.setDrawRange(0, 0);
+    for (let i=0; i<e.curve.length; i++) (this.palette[i] ??= new THREE.Color()).set(e.curve[i].color);
+    return true;
   }
   draw(t: number, stop: number, tint: THREE.Color, gain: number, floor: GroundFn, bounce: THREE.Color) {
     // Anchor and leaf transforms use dungeon coordinates. The scene may translate the
@@ -177,7 +189,7 @@ export class AuthoredParticles {
       const a = e.curve[k],
         b = e.curve[k + 1] ?? a,
         ratio = Math.max(0, Math.min(1, (f - a.t) / (b.t - a.t || 1)));
-      this.color.set(a.color).lerp(this.second.set(b.color), ratio).multiply(tint);
+      this.color.copy(this.palette[k]).lerp(this.palette[b === a ? k : k+1], ratio).multiply(tint);
       const n = id * 3 + this.seed;
       const travel = age*(e.envelopes?.speed?sampleCurve(e.envelopes.speed,f):1);
       this.local.set(

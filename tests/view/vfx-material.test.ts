@@ -6,6 +6,27 @@ import { AuthoredParticles } from '../../src/objects/render';
 import { EffectMasks } from '../../src/view/vfx/materialMasks';
 import { ResidueFootprints } from '../../src/view/vfx/groundResidue';
 
+test('a recycled emitter preserves its buffers but samples the new seed and palette',()=>{
+  const masks=new EffectMasks(),e={...emitter(),texture:'builtin:cinder'};
+  const slot=new AuthoredParticles(e,11,masks),white=new Color(1,1,1);
+  const mesh=slot.group.children[0] as Points;
+  const positions=mesh.geometry.attributes.position;
+  const next={...e,curve:[{t:0,color:'#23c991',size:.2,alpha:.8}]};
+  const fresh=new AuthoredParticles(next,27,masks);
+  const sample=(p:AuthoredParticles)=>p.draw(.2,.6,white,1,()=>-1,white);
+  sample(slot);
+  assert.ok(!slot.restart({...e,texture:'builtin:wisp'},23));
+  assert.ok(!slot.restart({...e,burst:e.burst+1},23));
+  assert.ok(slot.restart(next,27));
+  assert.equal(mesh.geometry.drawRange.count,0);
+  sample(slot);sample(fresh);
+  assert.equal(positions,mesh.geometry.attributes.position);
+  const reference=(fresh.group.children[0] as Points).geometry;
+  assert.equal(mesh.geometry.drawRange.count,reference.drawRange.count);
+  for(const name of ['position','shade','diameter'])assert.deepEqual(mesh.geometry.attributes[name].array,reference.attributes[name].array);
+  fresh.dispose();slot.dispose();masks.dispose();
+});
+
 test('a scaled and rotated emitter fades into its local floor while only pigment picks up ground colour',()=>{
   const masks=new EffectMasks(), white=new Color(1,1,1), bounce=new Color(.6,.7,.9);
   const floor=(x:number,z:number)=>.25*x+.2*z;

@@ -59,7 +59,9 @@ export class AxisEffects {
   private readonly pose=new THREE.Object3D();
   private readonly tint=new THREE.Color();
   readonly paintedFlights=new Set<number>();
-  private cues: Cue[] = [];
+  private readonly cues: Cue[] = [];
+  private readonly spare: AuthoredParticles[] = [];
+  private readonly expanded = new Map<AxisClip, Leaf[]>();
   private pools?: Record<'beam'|'burst'|'pillar', MeshPool>;
   private restored?: WorldView['restoredCasts'];
   private readonly pos = new THREE.Vector3();
@@ -146,7 +148,15 @@ export class AxisEffects {
           (entry.event && entry.event !== e.timelineKey) || (only && entry.key !== only)) continue;
       const rate = preview ? 1 : windupClipRate(entry, axis, e);
       if (!rate || entry.gain === 0) continue;
-      for (const instance of fxInstances(entry)) for (const leaf of expandFx(instance, resolve)) {
+      // A simultaneous pack hit fans out one authored tree across many targets.
+      // Never share draft or custom-resolver results, even within the same draw.
+      const shared = !preview && resolve === fxObject;
+      let leaves = shared ? this.expanded.get(entry) : undefined;
+      if (!leaves) {
+        leaves = fxInstances(entry).flatMap(instance => expandFx(instance, resolve));
+        if (shared) this.expanded.set(entry, leaves);
+      }
+      for (const leaf of leaves) {
         const clip = leaf.clip;
         const t = age * rate - clip.at;
         if (t >= clip.duration) continue;
@@ -197,6 +207,7 @@ export class AxisEffects {
     out.z += offset[2] * c - offset[0] * s;
   }
   update(dt: number, w: WorldView, player: number) {
+    this.expanded.clear();
     this.propagation.update(dt);
     this.paintedFlights.clear();
     if (w.restoredCasts && this.restored !== w.restoredCasts) {
@@ -262,7 +273,16 @@ export class AxisEffects {
         const source = spells.get(clip.asset);
         if (q.leaf.emitter) {
           if (!q.particles) {
-            q.particles = new AuthoredParticles(q.leaf.emitter, q.cast ?? q.actor, this.masks);
+            const seed = q.cast ?? q.actor;
+            for (let i=this.spare.length-1; i>=0; i--) {
+              const slot = this.spare[i];
+              if (!slot.restart(q.leaf.emitter, seed)) continue;
+              q.particles = slot;
+              this.spare[i] = this.spare[this.spare.length-1];
+              this.spare.pop();
+              break;
+            }
+            q.particles ??= new AuthoredParticles(q.leaf.emitter, seed, this.masks);
             this.d.parent.add(q.particles.group);
           }
           emitted++;
@@ -369,17 +389,26 @@ export class AxisEffects {
     placeLeaf(q.leaf,q.age,mesh);
   }
   private filterCues(keep: (q: Cue) => boolean) {
-    this.cues = this.cues.filter((q) => {
-      if (keep(q)) return true;
-      q.particles?.dispose();
-      return false;
-    });
+    let n=0;
+    for (const q of this.cues) {
+      if (keep(q)) this.cues[n++] = q;
+      else if (q.particles) {
+        q.particles.group.removeFromParent();
+        const cap = this.d.settings().quality==='low' ? 14 : 30;
+        if (this.spare.length < cap) this.spare.push(q.particles);
+        else q.particles.dispose();
+      }
+    }
+    this.cues.length=n;
   }
   reset() {
+    this.expanded.clear();
     this.cursors.clear();
     this.propagation.reset();
     this.paintedFlights.clear();this.surfaces.clear();this.dust?.clear();
     this.filterCues(() => false);
+    for (const slot of this.spare) slot.dispose();
+    this.spare.length=0;
     this.restored = undefined;
     for (const pool of Object.values(this.pools ?? {})) {
       pool.begin();
