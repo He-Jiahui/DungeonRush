@@ -2,7 +2,7 @@ import {unitObject} from '../objects/catalog';
 import {axes,phaseTime,clipTime,liveClips} from '../timeline/axis';
 import {compatibleMotion,hasNativeMotion,motionAssets,nativeSource} from '../timeline/assets';
 import { Quaternion, type Bone } from 'three';
-import { unzlibSync } from 'three/addons/libs/fflate.module.js';
+import { rotationSamples } from './motionSamples';
 import animalClips from '../art/beast-motion.json';
 import mixamo from '../art/mixamo-motion.json';
 import { getStatus, hasStatusDef } from '../core/registry';
@@ -36,7 +36,7 @@ function hipOffset(key:string,phase:number) {
 function blend(out:Quaternion[],key:string,phase:number,weight:number,upperOnly=false,additive=false,mask?:boolean[],carryTorso=false):void {
   if(weight<=0)return;
   const entry=library[key];let data=bank.get(entry);
-  if(!data){const bytes=unzlibSync(Uint8Array.from(atob(entry.data),v=>v.charCodeAt(0)));data=new Int16Array(bytes.buffer,bytes.byteOffset,bytes.byteLength/2);bank.set(entry,data);}
+  if(!data){data=rotationSamples(entry);bank.set(entry,data);}
   const t=clamp(phase)*(entry.frames-1),a=Math.floor(t),b=Math.min(a+1,entry.frames-1);
   if(carryTorso){
     root.fromArray(data,a*out.length*4).normalize().slerp(next.fromArray(data,b*out.length*4).normalize(),t-a);

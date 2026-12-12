@@ -2,6 +2,7 @@
 import { gzipSync } from 'node:zlib';
 import { lanDefines } from './lan-compatibility.mjs';
 import { pagesEntry } from './pages-entry.mjs';
+import { pagesMotion } from './pages-motion.mjs';
 import { iconFiles } from './icon-files.mjs';
 import { writeHdIndex } from './hd-packs.mjs';
 import { build } from 'esbuild';
@@ -43,7 +44,7 @@ const result = await build({
       if(!response.ok)throw Error('读取 project.json 失败 '+response.status);
       selectPortableProject(await response.json());
       await import('${args.path==='portable:main'?'./src/main':'./src/timeline/entry'}');` }));
-  }}]:[],
+  }}]:pages?[pagesMotion]:[],
   entryPoints: portable?{main:'portable:main','skill-timeline':'portable:editor'}:pages ? { main: 'src/main.ts' } : { main: 'src/main.ts', 'skill-timeline': 'src/timeline/entry.ts' },
   bundle: true,
   format: 'esm',
