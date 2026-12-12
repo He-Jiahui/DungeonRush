@@ -7,6 +7,7 @@ import {DecalType, DecalSystem} from './upstream/linear-extended/effects/GroundD
 import {frame} from './upstream/linear-extended/core/FrameUniforms.js';
 import type {School,WorldView} from '../../core/types';
 import type {GroundFn} from '../ground';
+import {ResidueFootprints} from './groundResidue';
 import type {AbilityLook} from '../looks';
 import type {ActorManager} from '../actors';
 
@@ -16,7 +17,6 @@ const surfaces:Record<School,number>={physical:DecalType.CRACK,fire:DecalType.SC
   storm:DecalType.ARC,arcane:DecalType.ARC,holy:DecalType.RIPPLE,nature:DecalType.FOAM,shadow:DecalType.SCORCH};
 type Burst=ReturnType<BurstSystem['spawn']>;
 type Phase='windup'|'release'|'travel'|'pulse'|'contact'|'residue'|'recovery'|'interrupt'|'armed';
-const up=new THREE.Vector3(0,1,0);
 
 /** The upstream systems own their geometry, shader programs, motion curves and pools. */
 export class ReferenceTimeline {
@@ -26,8 +26,7 @@ export class ReferenceTimeline {
   private readonly bursts:BurstSystem;
   private readonly decals:DecalSystem;
   private readonly position=new THREE.Vector3();
-  private readonly normal=new THREE.Vector3();
-  private readonly rotation=new THREE.Quaternion();
+  private readonly footprints:ResidueFootprints;
   private readonly a=new THREE.Color();
   private readonly b=new THREE.Color();
   private readonly c=new THREE.Color();
@@ -46,6 +45,7 @@ export class ReferenceTimeline {
     this.guards=new GuardBarriers(parent,this.farDepth);
     this.bursts=new BurstSystem(parent);
     this.decals=new DecalSystem(parent);
+    this.footprints=new ResidueFootprints(this.decals.geometry,ground);
   }
   shaderSamples():THREE.Object3D[] {
     const samples:THREE.Object3D[] = [this.recallBlades.mesh,this.frozen.mesh,this.guards.sample];
@@ -79,15 +79,13 @@ export class ReferenceTimeline {
   private surface(phase:Phase,x:number,z:number,kind:number,color:number,radius:number,life:number,gain:number){
     radius *= .54;
     life = Math.min(.14, life * .22);
-    const height=this.ground(x,z)+.055;
+    const height=this.ground(x,z);
     const decal=this.decals.spawn(kind,this.position.set(x,height,z),{height,radius,life,growth:.18,width:.09,
       colorA:this.a.setHex(color).multiplyScalar(.34),colorB:this.b.setHex(color),intensity:gain*.63});
     decal.mesh.layers.set(0);
     decal.mesh.renderOrder=1;
     decal.mesh.userData.timelinePhase=phase;
-    const step=Math.max(.12,radius*.25);
-    this.normal.set(this.ground(x-step,z)-this.ground(x+step,z),2*step,this.ground(x,z-step)-this.ground(x,z+step)).normalize();
-    decal.mesh.quaternion.premultiply(this.rotation.setFromUnitVectors(up,this.normal));
+    this.footprints.place(decal.mesh,decal.growth);
   }
   start(cast:number|undefined,caster:number,x:number,y:number,z:number,look:AbilityLook,seconds:number,gain:number){
     if(cast===undefined || seconds<=0 || look.timeline.stages.windup==='silent')return;
@@ -212,9 +210,9 @@ export class ReferenceTimeline {
       }
       if(orb.age+dt>=orb.life)this.returns.delete(orb);
     }
-    this.bursts.update(dt);this.decals.update(dt);
+    this.bursts.update(dt);this.decals.update(dt);this.footprints.update();
   }
-  reset(){while(this.hammers.length)this.retireHammer(this.hammers.length-1);this.guards.clear();this.frozen.clear();this.recallBlades.clear();this.charges.clear();this.flights.clear();this.returns.clear();this.bursts.clear();this.decals.clear();}
-  dispose(){this.reset();this.guards.dispose();this.frozen.dispose();this.recallBlades.dispose();this.bursts.dispose();this.decals.dispose();this.farDepth.dispose();}
+  reset(){while(this.hammers.length)this.retireHammer(this.hammers.length-1);this.guards.clear();this.frozen.clear();this.recallBlades.clear();this.charges.clear();this.flights.clear();this.returns.clear();this.bursts.clear();this.decals.clear();this.footprints.clear();}
+  dispose(){this.reset();this.guards.dispose();this.frozen.dispose();this.recallBlades.dispose();this.bursts.dispose();this.footprints.dispose();this.decals.dispose();this.farDepth.dispose();}
 }
 const upColor=new THREE.Color(0xfff0d4);

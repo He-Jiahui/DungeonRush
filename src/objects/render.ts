@@ -4,6 +4,8 @@ import type { AxisClip, SkillAxis } from '../timeline/axis';
 import { sampleCurve } from './curve';
 import {compileModule} from './particleGraph';
 import {evaluateStack} from './emitterStack';
+import { EffectMasks, isPigment, particleMask } from '../view/vfx/materialMasks';
+import type { GroundFn } from '../view/ground';
 export type Leaf = {
   clip: AxisClip;
   nodes: { fx: FxObject; origin: number; rate: number }[];
@@ -137,20 +139,31 @@ export class AuthoredParticles {
   private color = new THREE.Color();
   private second = new THREE.Color();
   private count: number;
+  private readonly local = new THREE.Vector3();
+  private readonly pigment: boolean;
   constructor(
     private e: Emitter,
     private seed: number,
+    masks: EffectMasks,
   ) {
     this.count = Math.min(8192, Math.ceil(e.rate * e.life) + e.burst + 1);
-    if (e.texture && !textures.has(e.texture))
+    const mask = particleMask(e.texture);
+    this.pigment = !!mask && isPigment(mask);
+    if (!mask && e.texture && !textures.has(e.texture))
       textures.set(e.texture, new THREE.TextureLoader().load(e.texture));
-    this.mesh = emitterPoints(this.count, textures.get(e.texture) ?? null);
+    const points = emitterPoints(this.count, mask ? masks.get(mask) : textures.get(e.texture) ?? null);
+    if (this.pigment) points.material.blending = THREE.NormalBlending;
+    this.mesh = points;
     this.pos = this.mesh.geometry.attributes.position as THREE.BufferAttribute;
     this.colors = this.mesh.geometry.attributes.shade as THREE.BufferAttribute;
     this.sizes = this.mesh.geometry.attributes.diameter as THREE.BufferAttribute;
     this.group.add(this.mesh);
   }
-  draw(t: number, stop: number, tint: THREE.Color, gain: number) {
+  draw(t: number, stop: number, tint: THREE.Color, gain: number, floor: GroundFn, bounce: THREE.Color) {
+    // Anchor and leaf transforms use dungeon coordinates. The scene may translate the
+    // entire dungeon into donor coordinates at draw time; its floor lookup does not.
+    this.group.updateMatrix();
+    const scale = Math.max(Math.abs(this.group.scale.x), Math.abs(this.group.scale.y), Math.abs(this.group.scale.z));
     const e = this.e;
     let used = 0;
     const last = e.burst + Math.floor(Math.min(t, stop) * e.rate);
@@ -167,20 +180,26 @@ export class AuthoredParticles {
       this.color.set(a.color).lerp(this.second.set(b.color), ratio).multiply(tint);
       const n = id * 3 + this.seed;
       const travel = age*(e.envelopes?.speed?sampleCurve(e.envelopes.speed,f):1);
-      this.pos.setXYZ(
-        used,
+      this.local.set(
         (e.velocity[0] + (noise(n) - 0.5) * e.spread) * travel,
         (e.velocity[1] + (noise(n + 1) - 0.5) * e.spread) * travel + (e.gravity * age * age) / 2,
         (e.velocity[2] + (noise(n + 2) - 0.5) * e.spread) * travel,
       );
+      this.pos.setXYZ(used, this.local.x, this.local.y, this.local.z);
+      this.local.applyMatrix4(this.group.matrix);
+      const size = e.envelopes?.size ? sampleCurve(e.envelopes.size,f) : a.size + (b.size-a.size)*ratio;
+      const radius = Math.max(.014, size*scale*.54);
+      const clearance = this.local.y-floor(this.local.x,this.local.z);
+      const contact = THREE.MathUtils.smoothstep(clearance, -.12*radius, radius);
+      if (this.pigment) this.color.multiply(bounce);
       this.colors.setXYZW(
         used,
         this.color.r,
         this.color.g,
         this.color.b,
-        (e.envelopes?.alpha?sampleCurve(e.envelopes.alpha,f):a.alpha + (b.alpha - a.alpha) * ratio) * gain,
+        (e.envelopes?.alpha?sampleCurve(e.envelopes.alpha,f):a.alpha + (b.alpha - a.alpha) * ratio) * gain * contact,
       );
-      this.sizes.setX(used++, e.envelopes?.size?sampleCurve(e.envelopes.size,f):a.size + (b.size - a.size) * ratio);
+      this.sizes.setX(used++, size);
     };
     if (t < e.life) for (let i = 0; i < e.burst; i++) emit(i, 0);
     if (e.rate > 0) for (let i = Math.max(e.burst, first); i < last; i++) emit(i, (i - e.burst + 1) / e.rate);

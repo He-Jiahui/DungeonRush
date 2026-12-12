@@ -1,5 +1,6 @@
 import type {ClarityGovernor} from '../clarity';
 import {PropagationLayer} from './propagationLayer';
+import {EffectMasks} from './materialMasks';
 import { AuthoredParticles, authoredSourceClip, emitterPoints, expandFx, impactClip, placeLeaf, type Leaf } from '../../objects/render';
 import { fxObject } from '../../objects/catalog';
 import {envelopeGain} from '../../objects/render';
@@ -30,7 +31,11 @@ interface Cue {
   color: number;
 }
 export class AxisEffects {
-  readonly emitterSample=emitterPoints(1);
+  private readonly masks=new EffectMasks();
+  private readonly bounce=new THREE.Color();
+  private readonly groundTint=new THREE.Color();
+  readonly emitterSample=emitterPoints(1,this.masks.get('glint'));
+  private readonly pigmentSample=emitterPoints(1,this.masks.get('splinter'));
   private propagation:PropagationLayer;
   private cues: Cue[] = [];
   private pools?: Record<keyof typeof parts, MeshPool>;
@@ -41,7 +46,12 @@ export class AxisEffects {
     private source: ReferenceCasts,
     private floor: (x: number, z: number) => number,
     private clarity?:ClarityGovernor,
-  ) {this.propagation=new PropagationLayer(d.parent,floor);}
+  ) {
+    this.propagation=new PropagationLayer(d.parent,floor,d.camera?.camera);
+    // Native pipelines include blend state. Warm the pigment and light draws at entry.
+    this.pigmentSample.material.blending=THREE.NormalBlending;
+    this.emitterSample.add(this.pigmentSample);
+  }
   handle(e: SimEvent, w: WorldView, age = 0, only?: string, preview?: AxisClip[], resolve = fxObject) {
     if(e.type==='skillLink'||e.type==='skillWave'){this.propagation.handle(e,!!this.d.settings().reduceFlash);return;}
     if (e.type === 'objectFx') {
@@ -157,6 +167,11 @@ export class AxisEffects {
     }
     for (const pool of Object.values(this.pools ?? {})) pool.begin();
     const settings=this.d.settings(),quota=settings.fxDensity==='essential'?8:settings.quality==='low'?14:30;
+    // Keep school hues recognizable. Pigment borrows a little sky and ground colour;
+    // luminous cores keep the caster's palette. The object editor uses a neutral stage.
+    const theme=w.layout?.theme;
+    if(theme)this.bounce.setHex(theme.key).lerp(this.groundTint.setHex(theme.floor),.35).multiplyScalar(.46).addScalar(.54);
+    else this.bounce.setRGB(1,1,1);
     let emitted=0;
     for (const q of this.cues) {
       const { clip } = q;
@@ -177,7 +192,7 @@ export class AxisEffects {
         const source = spells.get(clip.asset);
         if (q.leaf.emitter) {
           if (!q.particles) {
-            q.particles = new AuthoredParticles(q.leaf.emitter, q.cast ?? q.actor);
+            q.particles = new AuthoredParticles(q.leaf.emitter, q.cast ?? q.actor, this.masks);
             this.d.parent.add(q.particles.group);
           }
           emitted++;
@@ -190,7 +205,7 @@ export class AxisEffects {
             q.age * clip.speed + clip.trim,
             Math.max(0, clip.duration * clip.speed + clip.trim - q.leaf.emitter.life),
             q.tint,
-            q.gain*attenuation*envelopeGain(q.leaf,q.age),
+            q.gain*attenuation*envelopeGain(q.leaf,q.age), this.floor, this.bounce,
           );
         } else if (source && !q.launched) {
           q.launched = true;
@@ -293,6 +308,9 @@ export class AxisEffects {
   }
   dispose() {
     this.reset();
+    this.pigmentSample.geometry.dispose();
+    this.pigmentSample.material.dispose();
+    this.masks.dispose();
     this.emitterSample.geometry.dispose();
     this.emitterSample.material.dispose();
     this.propagation.dispose();
