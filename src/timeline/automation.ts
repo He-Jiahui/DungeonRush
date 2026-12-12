@@ -49,3 +49,31 @@ export function checkAutomation(c: AxisClip) {
   for (const key of ['red','green','blue','opacity','pitch','roll'] as const)
     if (c[key] !== undefined && !Number.isFinite(c[key])) throw Error('无效参数 ' + key);
 }
+
+/** Stretch key times with a speed change. The slope is measured per second. */
+export function retimeKeys(c:AxisClip,ratio:number){
+  if(!c.curves||ratio===1)return;
+  for(const keys of Object.values(c.curves))for(const p of keys){
+    p.x*=ratio;
+    if(p.slope!==undefined)p.slope/=ratio;
+  }
+}
+/** Trimming the head must keep the remaining curve in sync with the sampled frames. */
+export function trimKeys(c:AxisClip,shift:number){
+  if(!c.curves||!shift)return;
+  for(const keys of Object.values(c.curves)){
+    const value=sampleCurve(keys,shift);
+    const end=keys.findIndex(k=>k.x>shift);
+    const segment=end===-1?keys.at(-1):keys[end-1];
+    const next=keys[end];
+    let slope=0;
+    if(segment&&next&&segment.mode==='smooth'){
+      const d=next.x-segment.x,t=(shift-segment.x)/d;
+      slope=6*t*(1-t)*(next.y-segment.y)/d+(1-4*t+3*t*t)*(segment.slope??0)+(3*t*t-2*t)*(next.slope??0);
+    }
+    while(keys.length&&keys[0].x<shift-1e-8)keys.shift();
+    for(const p of keys)p.x=Math.max(0,p.x-shift);
+    if(segment&&keys[0]?.x!==0)
+      keys.unshift({x:0,y:value,mode:segment.mode,...(segment.mode==='smooth'?{slope}:{})});
+  }
+}

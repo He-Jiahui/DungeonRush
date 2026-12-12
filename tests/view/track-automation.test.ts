@@ -3,7 +3,9 @@ import assert from 'node:assert/strict';
 import { Object3D } from 'three';
 import { checkAutomation, localTime, sampleChannel, recordKey } from '../../src/timeline/automation';
 import { fxInstances } from '../../src/timeline/axis';
-import { impactClip, envelopeGain, placeLeaf } from '../../src/objects/render';
+import { impactClip, envelopeGain, placeLeaf,expandFx } from '../../src/objects/render';
+import {makeFx} from '../../src/objects/catalog';
+import {retimeKeys,trimKeys} from '../../src/timeline/automation';
 
 test('recording replaces the point at the current frame, preserves tangents, and replays per repeat',()=>{
   const c={...impactClip('slash'),duration:1,count:3,interval:.5,yawStep:45};
@@ -35,4 +37,21 @@ test('delayed layers sample scale, rotation and opacity from the parent instance
   assert.ok(Math.abs(g.rotation.x-Math.PI/4)<1e-6);
   assert.equal(envelopeGain(leaf,.25),.25);
   assert.equal(envelopeGain({...leaf,instanceStart:3.25},0),.5);
+});
+test('cropping through a smooth tangent and retiming preserves the motion after the new in point',()=>{
+  const c=impactClip('slash');
+  c.curves={scale:[{x:0,y:1,slope:1,mode:'smooth'},{x:1,y:3,slope:-.5}]};
+  const original=structuredClone(c);
+  trimKeys(c,.25);retimeKeys(c,2);
+  for(const t of [0,.25,.5,1,1.5])
+    assert.ok(Math.abs(sampleChannel(c,'scale',t)-sampleChannel(original,'scale',t/2+.25))<1e-7);
+});
+test('a short clip still emits rate particles even when the life exceeds the clip duration',()=>{
+  const fx=makeFx('short');const layer=fx.layers[0];
+  layer.duration=.4;layer.speed=2;layer.trim=.1;layer.emitter!.life=1;
+  const c=impactClip(fx.id);c.duration=.2;
+  const [short]=expandFx(c,()=>fx);
+  assert.equal(short.emissionEnd,.9);assert.equal(short.clip.duration,.2);
+  c.duration=3;
+  assert.equal(expandFx(c,()=>fx)[0].clip.duration,.9);
 });

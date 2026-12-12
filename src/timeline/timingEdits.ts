@@ -10,6 +10,7 @@ import {
 } from './axis';
 import { fxObject } from '../objects/catalog';
 import { spells } from './assets';
+import {retimeKeys,trimKeys} from './automation';
 
 const frame = 1 / 60;
 const snap = (s: number) => Math.round(s * 60) / 60;
@@ -97,6 +98,7 @@ export function editPhase(a: SkillAxis, key: string, edge: Edge, delta: number) 
 
 /** Fit a one-shot source to its new slot. Procedural parts already normalize to clip duration. */
 export function setClipDuration(clip: AxisClip, duration: number) {
+  retimeKeys(clip,duration/clip.duration);
   if (clip.kind === 'fx') {
     const fx = fxObject(clip.asset);
     if (fx ? !fx.loop : spells.has(clip.asset)) clip.speed *= clip.duration / duration;
@@ -132,7 +134,10 @@ export function trimAxisItem(a: SkillAxis, key: string, edge: 'left' | 'right', 
       ) / 60;
     item.at = Math.max(0, item.at + shift);
     item.duration = Math.max(frame, item.duration - shift);
-    if ('asset' in item) item.trim = Math.max(0, item.trim + shift * item.speed);
+    if ('asset' in item) {
+      trimKeys(item,shift);
+      item.trim = Math.max(0, item.trim + shift * item.speed);
+    }
   }
   fitRecovery(a);
 }

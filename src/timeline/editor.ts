@@ -19,6 +19,7 @@ import {skillProperties} from './skillProperties';
 import { jsonSheet } from './jsonSheet';
 import {channelNames, localTime, recordKey, sampleChannel, type Channel} from './automation';
 import {automationControls, drawCurveTrack} from './curveTrack';
+import {retimeKeys,trimKeys} from './automation';
 import { currentObject, editObjectJSON } from '../objects/workbench';
 import {installContextMenus} from './contextMenus';
 import {battles,storeBattle,eraseBattle} from '../objects/battleAssets';
@@ -778,6 +779,7 @@ function lanes() {
               speedValue(authoredClip.speed, (v) =>
                 edit((a) => {
                   const c = a.clips.find((x) => x.key === key)!;
+                  retimeKeys(c,c.speed/v);
                   c.duration = (c.duration * c.speed) / v;
                   c.speed = v;
                 }),
@@ -789,6 +791,7 @@ function lanes() {
               trimValues(authoredClip.trim, authoredClip.duration, authoredClip.speed, (t, d) =>
                 edit((a) => {
                   const c = a.clips.find((x) => x.key === key)!;
+                  trimKeys(c,(t-c.trim)/c.speed);
                   c.trim = t;
                   c.duration = d;
                 }),

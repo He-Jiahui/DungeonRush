@@ -244,7 +244,7 @@ export class AxisEffects {
           placeLeaf(q.leaf, q.age, g);
           q.particles.draw(
             q.age * clip.speed + clip.trim,
-            Math.max(0, clip.duration * clip.speed + clip.trim - q.leaf.emitter.life),
+            q.leaf.emissionEnd??(clip.duration*clip.speed+clip.trim),
             q.tint,
             q.gain*attenuation*envelopeGain(q.leaf,q.age), this.floor, this.bounce,
           );

@@ -9,6 +9,7 @@ import { EffectMasks, isPigment, particleMask } from '../view/vfx/materialMasks'
 import type { GroundFn } from '../view/ground';
 export type Leaf = {
   instanceStart?: number;
+  emissionEnd?:number;
   clip: AxisClip;
   nodes: { fx: FxObject; origin: number; rate: number }[];
   emitter?: Emitter;
@@ -34,10 +35,10 @@ export function authoredSourceClip(axis: SkillAxis): AxisClip | undefined {
 /** Intersect child playback windows with the parent trim and convert back into cast seconds. */
 export function expandFx(clip: AxisClip, resolve = fxObject): Leaf[] {
   const out: Leaf[] = [];
-  function visit(c: AxisClip, nodes: Leaf['nodes'], seen: Set<string>, raw = false, emitter?: Emitter) {
+  function visit(c: AxisClip, nodes: Leaf['nodes'], seen: Set<string>, raw = false, emitter?: Emitter,emissionEnd?:number) {
     const fx = raw ? undefined : resolve(c.asset);
     if (!fx || emitter) {
-      out.push({ clip: c, nodes, emitter, instanceStart: clip.at });
+      out.push({ clip: c, nodes, emitter, instanceStart: clip.at,emissionEnd });
       return;
     }
     if (seen.has(fx.id) || fx.duration <= 0) return;
@@ -71,7 +72,7 @@ export function expandFx(clip: AxisClip, resolve = fxObject): Leaf[] {
         }
         const begin = cycle * fx.duration + l.at;
         const left = Math.max(c.trim, begin),
-          right = Math.min(end, begin + l.duration + (emitter?.life ?? 0));
+          right = Math.min(end, begin + l.duration + (emitter?.life ?? 0)/l.speed);
         if (right <= left) continue;
         const origin = c.at + (cycle * fx.duration - c.trim) / c.speed;
         visit(
@@ -87,6 +88,7 @@ export function expandFx(clip: AxisClip, resolve = fxObject): Leaf[] {
           path,
           l.asset.startsWith('native:'),
           emitter && evaluateStack(emitter),
+          emitter?l.trim+l.duration*l.speed:undefined,
         );
       }
   }
