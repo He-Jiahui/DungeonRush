@@ -244,22 +244,26 @@ export class ParticleSystem {
     }
   }
 
-  /** Count a conservative projected rectangle for every additive quad before submission.
-   * Rotation preserves area. The shader bounds velocity stretch by 8. Offscreen/overlapping pixels
-   * can be counted more than once; this number is an upper bound, never a sampled luminance. */
+  /** Test the camera-facing quad before spending screen coverage. Partially visible quads
+   * keep their full area in the budget so overlap cannot underestimate the bright area. */
   limitCoverage(camera: THREE.PerspectiveCamera, g: { admitCoverage(share: number): boolean }) {
     const A = this.a.array,
       B = this.b.array,
       D = this.d.array,
       E = this.e.array,
-      now = Number(this.time.value);
-    const scale = (camera.projectionMatrix.elements[0] * camera.projectionMatrix.elements[5]) / 2.4;
+      now = Math.fround(this.time.value);
+    const projection = camera.projectionMatrix.elements;
+    const scale = projection[0] * projection[5] / 2.4;
     let dirty = false;
-    for (const rank of [5, 6])
+    let anyVisible = false;
+    // Confirmations precede decoration. Urgent hits bypass the brightness cap,
+    // including after reusing a ring slot that previously failed admission.
+    for (const decoration of [false, true])
       for (const i of this.alive) {
-        if (this.classes[i] !== rank) continue;
+        const rank = this.classes[i];
+        if ((rank >= 6) !== decoration) continue;
         const k = i * 4,
-          age = now - A[k + 3],
+          age = Math.fround(now - A[k + 3]),
           life = B[k + 3];
         if (age > life || !life) {
           this.alive.delete(i);
@@ -271,13 +275,20 @@ export class ParticleSystem {
           .set(A[k] + B[k] * f, A[k + 1] + B[k + 1] * f - 0.5 * D[k + 1] * age * age, A[k + 2] + B[k + 2] * f)
           .applyMatrix4(camera.matrixWorldInverse).z;
         const size = D[k] * (1 + ((D[k + 3] - 1) * age) / life);
-        const area = depth < camera.near ? 0 : (size * size * (E[i * 2] > 0 ? 8 : 1) * scale) / (depth * depth);
-        const vis = g.admitCoverage(area) ? 1 : 0;
+        const stretch = E[i * 2] > 0 ? 8 : 1;
+        // Half-diagonal bounds either orientation of the stretched quad in eye space.
+        const radius = Math.abs(size) * (stretch === 1 ? Math.SQRT1_2 : Math.sqrt(65) / 2);
+        const inView = age >= 0 && depth >= camera.near && depth <= camera.far
+          && Math.abs(projection[0] * this.point.x - projection[8] * depth) <= depth + projection[0] * radius
+          && Math.abs(projection[5] * this.point.y - projection[9] * depth) <= depth + projection[5] * radius;
+        const vis = inView && (rank < 5 || g.admitCoverage(size * size * stretch * scale / (depth * depth))) ? 1 : 0;
+        if (vis) anyVisible = true;
         if (this.visible.array[i] !== vis) {
           this.visible.setX(i, vis);
           dirty = true;
         }
       }
+    this.mesh.visible = anyVisible;
     if (dirty) this.visible.needsUpdate = true;
   }
   /** Update the draw range and upload the slots written since the last flush. */

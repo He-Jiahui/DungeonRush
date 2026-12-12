@@ -2957,6 +2957,7 @@ export class FxSystem {
       ...pools.map(pool => pool.meshes[0]), ...this.cfx.shaderSamples(), ...this.d.decals.shaderSamples(),
       ...this.nativeTimeline.shaderSamples(), this.axisEffects.emitterSample, this.signatures.shaderSample,
     ];
+    if (!this.d.add.mesh.visible) samples.push(this.d.add.mesh);
     if (!this.d.native) samples.push(...this.referenceCasts.shaderSamples());
     const projectile = this.projFree.at(-1);
     if (projectile) samples.push(projectile.group);
