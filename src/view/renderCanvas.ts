@@ -1,4 +1,5 @@
 import type { NativeFrame } from './webgpu/frame';
+import { prepareShadowTargets } from './shaderWarmup';
 
 export type RenderBackend = 'webgpu' | 'webgl2';
 
@@ -36,6 +37,7 @@ export async function openWebGPUFrame(canvas: HTMLCanvasElement): Promise<Native
     native = await openNativeFrame(canvas);
     const backend = native.renderer.backend;
     if (!('isWebGPUBackend' in backend) || !backend.isWebGPUBackend) throw new Error('Expected native WebGPU');
+    prepareShadowTargets(native.renderer);
     // Three configures the swap chain lazily. Check it before entering the hub.
     native.renderer.clear();
     return native;

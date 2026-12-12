@@ -5,6 +5,30 @@ interface PipelineBackend {
   createRenderPipeline(object: unknown, links?: Promise<void>[] | null): void;
 }
 
+interface TargetTextures {
+  has(target: object): boolean;
+  updateRenderTarget(target: object): void;
+  updateTexture(texture: {name: string; isDepthTexture?: boolean; renderTarget?: object}, options?: unknown): void;
+}
+
+// r185 may bind shadow depth before drawing its first shadow pass. This also
+// happens *after* compileAsync for the idle spell light on the first cast.
+// Register both attachments together or the first draw replaces the GPUTexture
+// while earlier bind groups still reference it. Scope this to one renderer.
+export function prepareShadowTargets(renderer: object) {
+  const textures = (renderer as {_textures?: TargetTextures})._textures;
+  if (!textures) return;
+  const update = textures.updateTexture;
+  textures.updateTexture = (texture, options) => {
+    if (texture.isDepthTexture && texture.name === 'ShadowDepthTexture' &&
+        texture.renderTarget && !textures.has(texture.renderTarget)) {
+      // updateRenderTarget registers the target before updating both attachments.
+      return textures.updateRenderTarget(texture.renderTarget);
+    }
+    return update.call(textures, texture, options);
+  };
+}
+
 /** Only inside NativeFrame.enqueueWarm, for one isolated compileAsync call.
  * The shipped r185 renderer waits after every render object. Let the backend
  * link up to eight independent pipelines before the next wait. Synchronous

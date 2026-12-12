@@ -1,8 +1,35 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { DirectionalLight, InstancedMesh, Mesh, NoBlending, PerspectiveCamera, Scene, ShaderMaterial, type WebGLRenderer } from 'three';
-import { linkNativeBatch, NativeShaderCache, PostShaderCache, warmShaderPasses } from '../../src/view/shaderWarmup';
+import { linkNativeBatch, NativeShaderCache, PostShaderCache, prepareShadowTargets, warmShaderPasses } from '../../src/view/shaderWarmup';
 import { GreyWolfScene } from '../../src/view/scenes/greywolf';
+
+test('shadow depth is allocated as an attachment before binding, including a late first spell cast', () => {
+  const calls: string[] = [];
+  const targets = new Set<object>();
+  const textures = {
+    has: (target: object) => targets.has(target),
+    updateTexture(texture: {name: string}, options?: {sampleCount: number}) {
+      assert.equal(this, textures);
+      calls.push(texture.name + ':' + (options?.sampleCount ?? 'sample'));
+    },
+    updateRenderTarget(target: {depthTexture: {name: string}}) {
+      targets.add(target);
+      this.updateTexture(target.depthTexture, {sampleCount: 1});
+    },
+  };
+  prepareShadowTargets({_textures: textures});
+  textures.updateTexture({name: 'regular'}, {sampleCount: 4});
+  for (const name of ['sun', 'spell']) {
+    const target = {name};
+    const texture = {name: 'ShadowDepthTexture', isDepthTexture: true, renderTarget: target};
+    Object.assign(target, {depthTexture: texture});
+    textures.updateTexture(texture);
+    textures.updateTexture(texture);
+  }
+  assert.deepEqual(calls, ['regular:4', 'ShadowDepthTexture:1', 'ShadowDepthTexture:sample',
+    'ShadowDepthTexture:1', 'ShadowDepthTexture:sample']);
+});
 
 test('native links drain in bounded batches and restore the backend on failure', async () => {
   const done: number[] = [];

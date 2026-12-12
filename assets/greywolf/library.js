@@ -35659,7 +35659,9 @@ function createGfx(opts) {
       if (sun.castShadow === enabled && renderer.shadowMap.enabled === enabled) return;
       sun.castShadow = renderer.shadowMap.enabled = enabled;
       sun.shadow.needsUpdate = enabled;
-      if (!enabled && sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; }
+      // WebGPU shadow nodes retain the depth texture in compiled bind groups.
+      // Keep its target alive (and at one size) until this scene is retired.
+      if (!opts.native && !enabled && sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; }
     },
     shaderPasses(keep) {
       const world = {root: scene, scene, camera, target: () => post.sceneTarget};
@@ -35797,7 +35799,7 @@ function createGfx(opts) {
       const prevType = Q.shadowType;
       Object.assign(Q, q, lightLayout);
       const size = Math.min(Q.shadow, caps.maxTextureSize);
-      if (sun.shadow.mapSize.x !== size) {
+      if ((!opts.native || !sun.shadow.map) && sun.shadow.mapSize.x !== size) {
         sun.shadow.mapSize.set(size, size);
         if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; }
       }
@@ -35853,7 +35855,7 @@ function createGfx(opts) {
       let sm = sun.shadow.mapSize.x;
       fit.update(sunDir, camera, sm, Q.shadowSpan);
       const smWant = Math.min(smMax, Math.max(1024, Math.ceil(fit.span / 0.03 / 256) * 256));
-      if (smWant !== sm) {
+      if ((!opts.native || !sun.shadow.map) && smWant !== sm) {
         sm = smWant; sun.shadow.mapSize.set(sm, sm);
         if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; }
         fit.update(sunDir, camera, sm, Q.shadowSpan);
@@ -35927,6 +35929,7 @@ function createGfx(opts) {
       if (heightRT) { heightRT.depthTexture.dispose(); heightRT.dispose(); }
       if (mats.dispose) mats.dispose();
       noiseTex.dispose(); heightMat.dispose(); shadowDbgMat.dispose();
+      if (opts.native) sun.dispose();
       if (!opts.native) renderer.shadowMap.render = smRender;
       if (!opts.renderer) renderer.dispose();
     },

@@ -239,7 +239,7 @@ class View implements IView {
       r.shadowMap.enabled = q.shadows;
     }
     this.key.castShadow = q.shadows;
-    if (this.key.shadow.mapSize.x !== q.shadowMapSize) {
+    if ((!this.native || !this.key.shadow.map) && this.key.shadow.mapSize.x !== q.shadowMapSize) {
       this.key.shadow.mapSize.set(q.shadowMapSize, q.shadowMapSize);
       this.key.shadow.map?.dispose();
       this.key.shadow.map = null;
