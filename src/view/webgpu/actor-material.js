@@ -23,9 +23,10 @@ class ActorLighting extends PhysicalLightingModel {
       const half=positionViewDirection.add(light.lightDirection).normalize();
       const along=dot(bitangentView,half).clamp(-1,1);
       const lobe=along.mul(along).oneMinus().pow(16).mul(strands).mul(.23);
-      const sheen=dot(half,normalView).abs().oneMinus().pow(2).mul(weave).mul(.45);
+      // Cloth fibres return the dye, not an extra white lamp on every fold.
+      const sheen=dot(half,normalView).abs().oneMinus().pow(2).mul(weave).mul(.12);
       const visible=nl.add(.14).clamp();
-      light.reflectedLight.directSpecular.addAssign(light.lightColor.mul(visible).mul(lobe.add(sheen)));
+      light.reflectedLight.directSpecular.addAssign(light.lightColor.mul(visible).mul(diffuseColor.rgb.mul(sheen).add(lobe)));
       const scatter=dot(light.lightDirection,positionViewDirection).negate().clamp().pow(3);
       light.reflectedLight.directDiffuse.addAssign(light.lightColor.mul(vec3(.18,.041,.017)).mul(skinWrap).mul(scatter));
     }
@@ -42,7 +43,7 @@ class ActorLighting extends PhysicalLightingModel {
     if(builder.material.glaze){
       const rim=facing.clamp().oneMinus();
       const { glaze, weave, strands, skinWrap }=builder.material;
-      const reflectance=glaze.mul(.31).add(weave.mul(.095)).add(strands.mul(.15));
+      const reflectance=diffuseColor.rgb.mul(weave).mul(.045).add(glaze.mul(.31)).add(strands.mul(.15));
       const canopy=mix(vec3(.48,.25,.12),vec3(.59,.83,1),sky);
       const side=smoothstep(.12,.92,normalView.x.mul(.38).add(normalView.y).add(.43));
       const stripe=side.mul(.58).add(.18).mul(rim.pow(1.35).add(.18));
@@ -53,6 +54,7 @@ class ActorLighting extends PhysicalLightingModel {
 }
 
 class ActorMaterial extends MeshStandardNodeMaterial {
+  isPaintedActor=true;
   setupLightingModel() { return new ActorLighting(); }
 
   setupDiffuseColor(builder) {
@@ -61,6 +63,12 @@ class ActorMaterial extends MeshStandardNodeMaterial {
     const ice = this.surface.y.equal(OVERLAY.frozen);
     const coating = ice.select(vec3(.54, .76, .90), vec3(.31, .31, .31));
     diffuseColor.rgb.assign(mix(diffuseColor.rgb, coating, this.cover));
+    if(this.weave){
+      // Light returning through dyed yarn crosses the pigment twice. Keep
+      // bright thread and covered (ice/stone) pixels out of the absorption.
+      const dye=diffuseColor.rgb.clamp();
+      diffuseColor.rgb.mulAssign(mix(vec3(1),dye.pow(.16),this.weave));
+    }
   }
 }
 
@@ -90,10 +98,9 @@ export function actorMaterial(source,detailed=false) {
       const loose=smoothstep(lag.w.sub(.045),lag.w.add(.11),positionGeometry.y).oneMinus();
       m.positionNode=positionLocal.add(lag.xyz.mul(hair.select(loose,0)));
     }
-    m.glaze=plate.or(chain).select(1,.10).mul(cover.oneMinus());
+    m.glaze=plate.or(chain).select(1,0).mul(cover.oneMinus());
     m.strands=hair.select(1,0).mul(cover.oneMinus());
     m.weave=fabric.select(1,0).mul(cover.oneMinus());
-    m.fuzz=m.fuzz.mul(1.65);
     m.skinWrap=skin.select(1,0).mul(cover.oneMinus());
   }
   let rough = plate.or(chain).select(chain.select(.61, .49).sub(polished),

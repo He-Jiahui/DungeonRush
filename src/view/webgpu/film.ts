@@ -23,6 +23,7 @@ struct Histogram { bins:array<atomic<u32>,64> }
 @group(0) @binding(6) var history:texture_2d<f32>;
 @group(0) @binding(7) var bilinear:sampler;
 @group(0) @binding(8) var<storage,read> ev:f32;
+@group(0) @binding(9) var material:texture_2d<f32>;
 fn luma(c:vec3f)->f32{return dot(c,vec3f(.2126,.7152,.0722));}
 @compute @workgroup_size(8,8)
 fn meter(@builtin(global_invocation_id) id:vec3u){
@@ -94,7 +95,9 @@ fn tap(uv:vec2f)->vec3f{return textureSampleLevel(image,bilinear,uv,0.).rgb;}
     light.r+=tap(uv+offset).r-c.r;light.b+=tap(uv-offset).b-c.b;
   }
   let y=max(0.,luma(light));
-  let balance=mix(settings.toe.rgb,settings.shoulder.rgb,smoothstep(.02,.44,y));
+  // The actor shader already supplies its own sky and ground illuminants.
+  let painted=textureLoad(material,p,0).a<0.;
+  let balance=select(mix(settings.toe.rgb,settings.shoulder.rgb,smoothstep(.02,.44,y)),vec3f(1.),painted);
   let vignette=1.-settings.shoulder.w*smoothstep(.28,1.82,r2);
   let noise=fract(52.982*fract(dot(frag.xy+settings.time.y,vec2f(.06711,.005837))))-.5;
   let graded=max(vec3f(0.),mix(vec3f(y),light,1.075)*balance*ev*vignette);
@@ -120,7 +123,7 @@ async function compile(d:GPUDevice){
   return Promise.all([compute('meter'),compute('adapt'),render('develop'),render('finish')] as const);
 }
 
-function resources(d:GPUDevice, pipelines:Awaited<ReturnType<typeof compile>>,color:GPUTexture,depth:GPUTexture,velocity:GPUTexture){
+function resources(d:GPUDevice, pipelines:Awaited<ReturnType<typeof compile>>,color:GPUTexture,depth:GPUTexture,velocity:GPUTexture,material:GPUTexture){
   const {width,height}=color;
   const history=[0,1].map(()=>d.createTexture({label:'Linear history',size:[width,height],format:'rgba16float',
     usage:GPUTextureUsage.RENDER_ATTACHMENT|GPUTextureUsage.TEXTURE_BINDING}));
@@ -130,7 +133,7 @@ function resources(d:GPUDevice, pipelines:Awaited<ReturnType<typeof compile>>,co
   const [meter,adapt,develop,finish]=pipelines;
   const output=color.createView(),sampler=d.createSampler({magFilter:'linear',minFilter:'linear'});
   const table:GPUBindingResource[]=[output,{buffer:counts},{buffer:exposure},{buffer:uniforms},depth.createView(),velocity.createView(),
-    output,sampler,{buffer:exposure}];
+    output,sampler,{buffer:exposure},material.createView()];
   const group=(pipeline:GPUComputePipeline|GPURenderPipeline,...keys:number[])=>d.createBindGroup({layout:pipeline.getBindGroupLayout(0),
     entries:keys.map(binding=>({binding,resource:table[binding]}))});
   const bins=group(meter,0,1),adjust=group(adapt,1,2,3);
@@ -138,10 +141,10 @@ function resources(d:GPUDevice, pipelines:Awaited<ReturnType<typeof compile>>,co
     table[0]=output;table[6]=history[1-i].createView();
     const accumulate=group(develop,0,3,4,5,6,7);
     const view=table[0]=h.createView();
-    return {view,accumulate,grade:group(finish,0,3,7,8)};
+    return {view,accumulate,grade:group(finish,0,3,7,8,9)};
   });
   let next=0;
-  return {color,depth,velocity,draw(data:Float32Array<ArrayBuffer>){
+  return {color,depth,velocity,material,draw(data:Float32Array<ArrayBuffer>){
     d.queue.writeBuffer(uniforms,0,data);
     const encoder=d.createCommandEncoder();encoder.clearBuffer(counts);
     const compute=encoder.beginComputePass({label:'Trimmed luminance'});
@@ -191,15 +194,15 @@ export class Film {
     const gain=contactGain(frame.shaftFrame),world=frame.world, motion=frame.surfaceTextures?.[2];
     if(!gain || !this.pipelines || !world.depthTexture || !motion || camera.reversedDepth)return this.history.reset();
     const gpu=(t:Texture)=>this.access.get(t).texture;
-    const color=gpu(world.texture),velocity=gpu(motion),depth=gpu(world.depthTexture);
-    if(!color || !depth || !velocity || color.sampleCount!==1)return this.history.reset();
-    if(this.active?.color!==color || this.active.velocity!==velocity || this.active.depth!==depth){
-      this.dispose();this.active=resources(this.access.device,this.pipelines,color,depth,velocity);
+    const color=gpu(world.texture),velocity=gpu(motion),depth=gpu(world.depthTexture),material=gpu(frame.surfaceTextures![0]);
+    if(!color || !depth || !velocity || !material || color.sampleCount!==1)return this.history.reset();
+    if(this.active?.color!==color || this.active.velocity!==velocity || this.active.depth!==depth || this.active.material!==material){
+      this.dispose();this.active=resources(this.access.device,this.pipelines,color,depth,velocity,material);
     }
     this.history.update(camera,gain,this.lens);
     const now=performance.now();
     this.data.set([this.lens[4],this.lens[5],color.width,color.height]);
-    this.data.set([frame.graphics.edgeAA==='auto'?this.lens[11]:0,this.motion?cast*gain:0,gain,.23+.48*(1-frame.internalScale),
+    this.data.set([frame.graphics.edgeAA==='auto'?this.lens[11]:0,this.motion?cast*gain:0,gain,.35+.36*(1-frame.internalScale),
       1-Math.exp(-Math.min(now-this.last,80)*.0017),this.index%16,Number(frame.graphics.edgeAA==='auto'),Number(this.motion)],12);
     this.last=now;
     this.active.draw(this.data);

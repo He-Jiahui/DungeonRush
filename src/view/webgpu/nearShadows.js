@@ -16,7 +16,7 @@ export function nearShadows(scene,sun){
   sun.shadow.shadowNode=mix(nearNode,farNode,blend);
   const basis=new Matrix4(), axis=new Vector3(), focus=new Vector3(), projected=new Vector3();
   const fire=scene.getObjectByName('fire0');
-  const spot=fire?.isPointLight ? new SpotLight(0xffffff,0,8,1.22,.38) : null;
+  const spot=fire?.isPointLight ? new SpotLight(0xffffff,0,8,1.42,.22) : null;
   if(spot){
     spot.name='Brazier pool';spot.castShadow=true;
     spot.shadow.mapSize.set(384,384);spot.shadow.autoUpdate=false;
@@ -51,7 +51,8 @@ export function nearShadows(scene,sun){
         spot.shadow.needsUpdate=true;deadline=now+1000/15;
       }
       spot.color.copy(fire.color);
-      spot.intensity=original*.55;
+      // A downward shadow cone cannot replace the sideways light on actors.
+      spot.intensity=original*.28;
       fire.intensity=original-spot.intensity;
     },
     restore(){if(spot)fire.intensity=original;},

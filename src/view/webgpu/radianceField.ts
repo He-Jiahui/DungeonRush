@@ -146,10 +146,12 @@ fn mist(point:vec3f,cell:vec2i)->vec4f {
       let d=textureLoad(sunlight,vec2i(uv*vec2f(textureDimensions(sunlight))),0);
       air+=lens.tint.rgb*select(0.,phase*lens.tint.w,d>at.z+.0005);
     }
-    air+=min(field(v),vec3f(1.5))*.28;
+    // Only strongly lit cells scatter appreciably. Low-frequency probe fill
+    // and a constant sky term both leak through walls in an enclosed room.
+    air+=max(min(field(v),vec3f(1.5))-.5,vec3f(0.))*.11;
   }
   let density=(1.-exp(-segment*.0038))*smoothstep(0.,9.,segment);
-  return vec4f(air/6.+vec3f(.045,.058,.087),1.)*density;
+  return vec4f(air/6.,1.)*density;
 }
 fn glossyRay(center:vec3f,normal:vec3f,dir:vec3f,rough:f32)->vec4f {
   if(rough>.84 || center.z < -22.) {return vec4f(0.);}

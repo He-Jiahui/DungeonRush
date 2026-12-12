@@ -155,7 +155,9 @@ struct Sample { @location(0) light: vec4f, @location(1) geometry: vec4f }
   let peak = max(base.r,max(base.g,base.b));
   let strength = lens.gain*(1.-smoothstep(22.,36.,z))*(1.-smoothstep(.7,2.,peak));
   var shadow = min(.33,occlusion*.135);
-  var bounce = incoming * .021 * sqrt(clamp(base,vec3f(.025),vec3f(1.)));
+  // Use the directly lit receiver as a conservative reflectance proxy. A
+  // square root disproportionately lights dark grout and weak dye channels.
+  var bounce = incoming * .021 * min(base,vec3f(1.));
   ${physical?`let s = textureLoad(material,p,0);
   let e = textureLoad(radiance,p,0);
   if (dot(s.xyz,s.xyz)>.8) {
@@ -163,28 +165,36 @@ struct Sample { @location(0) light: vec4f, @location(1) geometry: vec4f }
     let facing = clamp(dot(s.xyz,eye),0.,1.);
     let sky = clamp(dot(s.xyz,lens.up.xyz)*.5+.5,0.,1.);
     let grazing = pow(1.-facing,3.);
-    let gloss = 1.-s.a;
+    let actor = s.a<0.;
+    let rough = abs(s.a);
+    let gloss = 1.-rough;
     let exposed = smoothstep(-.25,.6,dot(reflect(-eye,s.xyz),lens.up.xyz));
     let cavity = 1.-(1.-min(.58,occlusion*.32))*(1.-sunContact(center,n)*.55);
     // Replace a fraction of the uniform fill with hemispheric diffuse and a
     // broad reflected sky lobe. Avoid tinting emitters or adding to black chrome.
     let mask = 1.-smoothstep(.04,.6,max(e.x,max(e.y,e.z)));
-    let loss = (.12+.32*(1.-sky)) * (1.-e.a);
+    let loss = (.17+.27*(1.-sky)) * (1.-e.a);
     shadow = mask*(loss+(1.-loss)*cavity);
     let f = mix(vec3f(.04),base,e.a);
     let fresnel = f+(1.-f)*grazing;
     let tint = vec3f(.51,.72,1.);
     let dir=reflect(-eye,s.xyz);
-    let ray=glossyRay(center,n,dir,s.a);
+    let ray=glossyRay(center,n,dir,rough);
     let local=field(center+n*.66);
     let reflected=field(center+dir*2.+n*.25);
     let environment=tint*(.035+.27*gloss*gloss)*exposed;
     let glossy=mix(environment+reflected,ray.rgb,ray.a);
-    let sheen=fresnel*glossy*(.58+gloss*.7);
-    let diffuse=sqrt(min(base,vec3f(1.)))*(local*.49+min(incoming,vec3f(2.))*.083)*(1.-e.a);
-    bounce = mask*(bounce + (1.-cavity)*(sheen + diffuse + base*sky*sky*.14));
+    let visibility=smoothstep(.012,.095,peak);
+    let sheen=fresnel*glossy*(.025+gloss*gloss*gloss)*visibility*select(1.,e.a,actor);
+    // Bound the broad lobe close to the flame. The forward shader has
+    // already integrated the direct light (including the actor's wrap).
+    let irradiance=local/(1.+local)+min(incoming,vec3f(2.))*.083;
+    let energy=mix(.92,.10,sky);
+    let diffuse=min(base,vec3f(1.))*irradiance*(1.-e.a)*select(energy,.28,actor);
+    bounce = mask*(bounce + (1.-cavity)*(sheen + diffuse + base*sky*sky*.045));
   }
-  let fog=mist(center,cell);
+  // Do not put a second layer of unshadowed air over dark architecture.
+  let fog=mist(center,cell)*smoothstep(.01,.08,peak);
   shadow+=fog.a*(1.-shadow);
   bounce=bounce*(1.-fog.a)+fog.rgb;`:`
   // Standalone worlds own their MRTs and atmosphere. Use the measured tangent

@@ -29,7 +29,9 @@ export function surfaceFrame(target) {
     const now=cameraProjectionMatrix.mul(cameraViewMatrix).mul(point), old=previous.mul(point);
     return now.xy.div(now.w.max(.01)).sub(old.xy.div(old.w.max(.01))).clamp(-2,2);
   })();
-  const graph=mrt({output, surface:pbr(vec4(normalView,roughness),vec4(normalView,.89)),
+  // A negative roughness tags dyed actors without spending another attachment.
+  const finish=Fn(({material})=>material.isPaintedActor ? roughness.negate() : roughness)();
+  const graph=mrt({output, surface:pbr(vec4(normalView,finish),vec4(normalView,.89)),
     radiance:pbr(vec4(emissive,metalness)), motion});
   target.texture.name='output';
   const attachments=['surface','radiance','motion'].map(name=>{
