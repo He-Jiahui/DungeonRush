@@ -41,6 +41,13 @@ try {
       };
       await el('tab-skills').click();
       await skillsPane(page, 'class');
+      if (width === 390) {
+        await page.setViewportSize({width:320, height:568});
+        const roster = page.locator('.dr-spellbook .dr-roles');
+        assert.ok(await roster.evaluate(e => e.clientHeight > 0 && e.scrollHeight <= e.clientHeight + 1 && e.scrollWidth <= e.clientWidth + 1));
+        await shot('small-roster');
+        await page.setViewportSize({width, height});
+      }
       await el('class-snarewright').click();
       await skillsPane(page, 'book');
       const jaw = 'snare.gripjaw', recoil = 'snare.recoil';

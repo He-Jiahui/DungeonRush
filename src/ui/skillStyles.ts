@@ -129,6 +129,15 @@ export const SKILL_CSS = String.raw`
  .dr-spellbook .dr-role-card .dr-role-badge{width:1.82em;height:1.82em}
  .dr-spellbook .dr-pool summary{padding-block:.26em}
 }
+@media(max-width:500px) and (max-height:720px){
+ .dr-spellbook>.dr-roles{padding:.4em}
+ .dr-spellbook .dr-seat{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.2em}
+ .dr-spellbook .dr-seat-head{grid-column:1/-1}
+ .dr-spellbook .dr-role-card{grid-template-columns:auto minmax(0,1fr);min-height:38px;gap:0 .35em}
+ .dr-spellbook .dr-role-card .dr-role-badge{grid-row:span 2}
+ .dr-spellbook .dr-role-card .dr-role-lvl{display:flex;flex-direction:row;align-items:center;gap:.45em;min-width:0}
+ .dr-spellbook .dr-role-card .dr-mini-bar{flex:1;min-width:0}
+}
 @media(max-width:500px) and (max-height:620px){
  .dr-spellbook>.dr-class-panel{gap:.32em;padding:.35em}
  .dr-spellbook .dr-class-head{padding:.22em;min-height:0}
