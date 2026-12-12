@@ -83,6 +83,7 @@ export class CharacterMotion {
   private flinchClip:MotionClip='hitBack';
   private releaseTime=0;
   private recoverySeen=false;
+  private channelExit=false;
   private swingDuration=.24;
   private movingWeight=0;
   private runWeight=0;
@@ -103,7 +104,7 @@ export class CharacterMotion {
     this.rider=rig.look==='mounted';
     this.style=rig.look==='skeleton'?'undead':rig.archetype==='golem'||rig.look==='minotaur'?'brute':'default';
   }
-  onStart():void {this.released=false;this.releasedLook=undefined;this.pulseTime=Infinity;this.gesture='ready';}
+  onStart():void {this.channelExit=false;this.released=false;this.releasedLook=undefined;this.pulseTime=Infinity;this.gesture='ready';}
   onPulse(id:string):void {
     this.pulseAbility=id;
     this.pulseTime=0;
@@ -214,7 +215,11 @@ export class CharacterMotion {
       upper=strike==='bow'?'aim':strike;phase=strike==='bow'?progress:progress*impact;
     }else if(a?.phase==='channel'){
       this.released=false;
+      this.channelExit=true;
       this.gesture='channel';upper=channelMotion(strike);phase=(a.t/library[upper].duration)%1;
+    }else if(a?.phase==='recovery'&&this.channelExit){
+      // Ease from the last channel sample to locomotion, without replaying the original impact.
+      this.gesture='recovery';
     }else if(this.released||a?.phase==='recovery'){
       const progress=a?.phase==='recovery'?clamp(a.t/Math.max(.001,a.duration)):clamp(this.releaseTime/this.swingDuration);
       this.recoverySeen=a?.phase==='recovery';
