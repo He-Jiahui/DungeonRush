@@ -1,5 +1,5 @@
 ﻿import * as THREE from 'three';
-import { gunzipSync } from 'three/addons/libs/fflate.module.js';
+import { decodeMaterial } from '../warmupWorkers';
 import type { Settings } from '../../core/types';
 
 interface BakedSet {
@@ -102,23 +102,7 @@ export class GreyWolfMaterials {
   private async decode(key: string, size: number) {
     const response = await fetch(`./hd/greywolf-materials/${key}.gz`, {signal:this.controller.signal});
     if (!response.ok) throw Error(`Material ${key} returned HTTP ${response.status}`);
-    const packed = new Uint8Array(await response.arrayBuffer());
-    const bytes = packed[0] !== 0x1f || packed[1] !== 0x8b ? packed : typeof DecompressionStream === 'function'
-      ? new Uint8Array(await new Response(new Blob([packed]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer())
-      : gunzipSync(packed);
-    const stride = size * 4, length = size * stride;
-    if (bytes.length !== length * 2) throw Error(`Incomplete material ${key}`);
-    let slice = performance.now();
-    for (let row = 0; row < 2 * size; row++) {
-      const end = (row + 1) * stride;
-      for (let i = end - stride + 4; i < end; i++) bytes[i] += bytes[i-4];
-      if (row % 64 === 0 && performance.now() - slice > 5) {
-        await new Promise(resolve => setTimeout(resolve, 0));
-        slice = performance.now();
-        if (this.controller.signal.aborted) return;
-      }
-    }
-    return bytes;
+    return decodeMaterial(response,key,size,this.controller.signal);
   }
 
   async ready() { await Promise.all(this.pending); }

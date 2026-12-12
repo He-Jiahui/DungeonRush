@@ -21,6 +21,7 @@ import { DungeonView } from './dungeon';
 import { EntryScene } from './entryScene';
 import { playerObjectivePos } from '../run/beats/interact';
 import { FxSystem } from './fx';
+import { prefetchSpellPrograms } from './vfx/referenceCasts';
 import {trackHostRaster} from './vfx/hostRasterState';
 import { LightRig, SHADOW_HALF } from './lightrig';
 import { LookCache } from './looks';
@@ -290,6 +291,7 @@ class View implements IView {
       this.render(0,0,1);
       this.firstFrame = Promise.resolve(this.native?.waitForSubmittedWork()).then(() => {
         if (entry !== this.entry) return;
+        if (this.native) prefetchSpellPrograms(this.native, session.world);
         // Give the player time to dismiss the intro and act before synchronous
         // world construction, especially on WebGL where the first draw can stall.
         this.entryTimer = setTimeout(() => {
