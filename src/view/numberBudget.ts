@@ -78,8 +78,11 @@ export class NumberBudget {
     this.starts = [];
   }
   flush(now: number) {
-    this.entries = this.entries.filter((e) => e.expires > now);
-    this.starts = this.starts.filter((t) => now - t < 0.25 - 1e-8);
+    let live = 0;
+    for (const e of this.entries) if (e.expires > now) this.entries[live++] = e;
+    this.entries.length = live;
+    while (this.starts.length && now - this.starts[0] >= 0.25 - 1e-8) this.starts.shift();
+    if (!this.queue.length) return;
     const groups = new Map<string, NumberHit[]>();
     for (const h of this.queue) {
       if (h.mode === 'key' && !h.crit && !h.det && !h.killed && !(h.large && (h.heal || h.received))) continue;

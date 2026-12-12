@@ -1309,12 +1309,13 @@ export class FxSystem {
 
   private number(ev: Extract<SimEvent, { type: 'damage' | 'heal' }>, target: ReplicatedEntity) {
     const cfg = this.d.settings();
-    if (!cfg.showDamageNumbers) return;
+    if (!cfg.showDamageNumbers || cfg.numberMode === 'off') return;
     const heal = ev.type === 'heal', amount = ev.amount;
     if (!amount) return;
     const mine = ev.srcId === this.playerId,
       received = target.id === this.playerId,
       large = ev.crit || (amount >= 0.1 * target.stats.maxHp && (heal || received));
+    if (!mine && !received && (cfg.numberMode ?? 'mine') === 'mine') return;
     const world = this.world!,
       dot =
         (heal ? ev.hot : ev.dot) ||

@@ -61,7 +61,9 @@ export function createAudio(engine: SourceAudio = createEngine(),
           const source=sourceCue(action.key);
           const started=engine.play(source, options);
           observePlay?.(action, source, started);
-          if (action.castOwner !== undefined && action.hold && action.hold > 0) {
+          // The optional charge bed takes 300 ms to fade in. Don't synthesize
+          // a 1.75 s loop for a short windup; the attack cue still plays above.
+          if (action.castOwner !== undefined && action.hold !== undefined && action.hold >= .3) {
             stopCast(action.castOwner);
             const handle = engine.loop('heal_loop', { ...options, gain: options.gain * 0.24 });
             charging.set(action.castOwner, handle);
