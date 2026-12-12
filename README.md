@@ -17,6 +17,12 @@ npm run dev          # esbuild watch + dev server → http://localhost:5173
 
 On another device on the same LAN, open the `Network` URL printed by `npm run dev`.
 
+DungeonRush tries WebGPU by default and falls back to WebGL 2 if initialization fails.
+WebGL 2 can cause stuttering and lower frame rates in dungeons.
+Use localhost or HTTPS for WebGPU. The hub's display settings show the active renderer
+and let you restart with the other backend. You can also open `?backend=webgpu` or
+`?backend=webgl2` directly. The choice stays in the URL, so opening the base URL tries WebGPU again.
+
 For multiplayer on a private LAN, run `npm run serve`. Open the printed `#rooms` link on the host and share
 the `Network` link for its Wi-Fi adapter with other players. The server builds the matching client in memory
 and listens on port 4173 by default. If it is busy, use the port printed in the terminal.

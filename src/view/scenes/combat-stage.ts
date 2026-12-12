@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { StandaloneGraphics, StandaloneScene } from './standalone';
+import { launchBackend } from '../renderCanvas';
 import {assets_combat_stages_navigation as stages} from '../../objects/gameplayResources';
 
 interface SourceApp {
@@ -131,7 +132,7 @@ export function combatStage(id:string,content:THREE.Scene,renderer:THREE.WebGLRe
     if(!r.ok)throw Error(`${r.status} ${html.pathname}`);
     template=await r.text();
     if(abort.signal.aborted)return;
-    if(!navigator.gpu || new URLSearchParams(location.search).get('backend')==='webgl2')backend='webgl2';
+    if(!navigator.gpu || launchBackend(location.search)==='webgl2')backend='webgl2';
     boot();
   }).catch(fail);
   return {

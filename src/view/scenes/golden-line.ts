@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import {assets_golden_line_navigation as site} from '../../objects/gameplayResources';
 import type { NativeFrame } from '../webgpu/frame';
+import { launchBackend } from '../renderCanvas';
 import type { DungeonLayout } from '../../core/types';
 import type { StandaloneGraphics, StandaloneScene } from './standalone';
 import { CanvasFxaa } from './canvas-fxaa';
@@ -179,7 +180,7 @@ export function createGoldenLineScene(layout:DungeonLayout, content:THREE.Scene,
     frame.style.visibility='hidden';
   }
   async function open() {
-    if(!navigator.gpu)throw Error('WebGPU unavailable');
+    if(!navigator.gpu || launchBackend(location.search)==='webgl2')throw Error('WebGPU unavailable or disabled');
     const root=new URL('hd/golden-line/',document.baseURI);
     let ride: Backdrop;
     if (frame instanceof HTMLIFrameElement) {

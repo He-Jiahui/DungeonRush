@@ -249,7 +249,9 @@ export function buildPlay(ctx: UiCtx, state: HubState, refresh: () => void, goTa
   h('span', { class: 'dr-start-title' }, frameIcon('play'), tr('play.enterTheDungeon')),
   h('small', null, tr('play.depth', { name: className(cls), value: (dungeon ? dungeonName(dungeon) : ''), depth: state.depth })));
 
+  const webgl = document.getElementById('game')?.dataset.renderer === 'webgl2';
   const launch = h('footer', { class: 'dr-launch dr-game-frame' },
+    webgl && h('strong', { class: 'dr-webgl-warning', role: 'status' }, tr('settings.webglWarning')),
     h('div', { class: 'dr-launch-label' }, frameIcon('seal'), h('span', null, tr('play.sealDepth'))), stepper, start);
   const identity = h('figure', { class: 'dr-hero-card', ...plate('plate.banner') },
     portrait(cls.key, active.index, 'dr-hero-portrait'),

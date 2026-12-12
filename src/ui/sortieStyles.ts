@@ -59,6 +59,11 @@ export const SORTIE_CSS = String.raw`
 .dr-seat-options button{border-radius:2px;padding:.22em;line-height:1.1;min-height:2.4em}.dr-bench-option{display:flex;align-items:center;gap:.35em;font-size:.83em}.dr-bench-option>.dr-composed{width:2em;height:2em}.dr-seat-gear{font-size:.85em}
 .dr-party-bench>.dr-field-note{margin:.55em 0}.dr-lan-entry{width:100%;border-radius:2px}.dr-party-bench>small{display:block;margin-top:.5em}
 .dr-sortie>.dr-launch{grid-area:launch;display:flex;align-items:center;justify-content:flex-end;gap:.85em;padding:.4em .7em;overflow:visible;background:linear-gradient(90deg,#181f25,#302b24 50%,#181c21)}
+.dr-webgl-warning{margin-right:auto;color:#ffbe76;font-size:.93em;line-height:1.25}
+@media(max-width:900px){
+ .dr-sortie>.dr-launch:has(.dr-webgl-warning){flex-wrap:wrap}
+ .dr-webgl-warning{flex-basis:100%;text-align:center}
+}
 .dr-launch-label{display:inline-flex;align-items:center;gap:.45em;color:#f3d9a4;font:700 1.12em var(--font-display)}.dr-launch-label .dr-frame-icon{font-size:1.3em}.dr-launch .dr-step{font-size:1.05em;width:2.4em;min-height:2.4em;border-radius:3px}.dr-launch .dr-depth b{font-size:1.6em}.dr-launch .dr-start{position:static;margin:0 0 0 1.2em;width:min(32em,48%);min-height:2.9em;padding:.36em .65em;line-height:1.2;letter-spacing:.035em;border:1px solid #e6bf77;box-shadow:inset 0 0 0 2px #483921,0 1px 0 #070b0f;border-radius:3px;background:linear-gradient(#715431,#49341e);color:#fff1cf}.dr-launch .dr-start:hover:not(:disabled){background:linear-gradient(#8d683a,#583f24)}.dr-start-title{font:700 1.1em var(--font-display);text-transform:none}.dr-start small{color:#e4cfaa;opacity:1}
 .dr .dr-tip{color:#eee6d7;background:linear-gradient(#1b232cf7,#0e141bf7);border-color:#ba9c66}.dr-tip .dr-tip-title{color:#ffdf9c}
 /* Portrait and role pip share one socket, leaving the bar and the unit's name the rest of the row. */
