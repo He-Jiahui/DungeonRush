@@ -36,24 +36,24 @@
       "models/tpose.fbx": "c518458ed82923931903ea4405d5b0e04df1e9e0d4d49a535b2c4442df5c0aeb",
       "models/weapons/Rifle.glb": "97c7263fa5ca942e407e8b95c10c77fdceab8bc394cb60b7f262196aecb29c75",
       "models/weapons/sword.glb": "417d4e7ba3eb11c2224e7c775a7f101b0281cab3ed9c3ae688690c84c642b47a",
-      "textures/leafs/LeafSet024_1K-JPG_Color.jpg": "f5c6cbf36de217af8ae06cf5d7badd035e04c341594aa618abacc2a9d8dbb8c8",
+      "textures/leafs/LeafSet024_1K-JPG_Color.jpg": "b4f81cf050bbec00da34b51f5d31a6beefa5dde3910b7fe4f4838fce4db8e600",
       "textures/leafs/LeafSet024_1K-JPG_Displacement.jpg": "43e3439d99811fdb7e1b210fc61659fa51de7f21dc0de373c2db36a95e7ce398",
-      "textures/leafs/LeafSet024_1K-JPG_NormalGL.jpg": "b184bc151c22381c1b9e377de496fd4e55bd1dcfbbe5717cbbdb0fc7456add12",
+      "textures/leafs/LeafSet024_1K-JPG_NormalGL.jpg": "b172f818596d287b791743dd0e13da0d4bb0a78aa312a1851d055f6789e86de0",
       "textures/leafs/LeafSet024_1K-JPG_Opacity.jpg": "1b8e15edfc3b28f7f7607097499768cc7110345a3611d9b75d4bf70c54faef0b",
-      "textures/leafs/LeafSet024_1K-JPG_Roughness.jpg": "b68cb9e409bfeffec98ee27e01ebc1aa1beda07ffe0c144a17892d9fbc6e28ab",
-      "textures/moon/Moon_002_ambientOcclusion.png": "32f1f95d2bec2304402ac63f3aed3da2711cf265637203ce97b77f9c4570f6c5",
-      "textures/moon/Moon_002_basecolor.png": "3bb160c52453d1848262828c964506251e7a4e6c4892e48bf013e5a95cf81858",
-      "textures/moon/Moon_002_height.png": "ee543410fa385bb1e840626aee0d8a424daa6f364dbb1f8c11db4bbe84cd1357",
-      "textures/moon/Moon_002_normal.png": "9976b90fbbfb225d3bb3906eebd39bd90f947bd00563c54662bcee4b07c89ac3",
-      "textures/moon/Moon_002_roughness.png": "a4302f55b1393e247f35c8e706c61f836482ebdc9242b1f72c68d1bdf1203f02",
-      "textures/stone/ao.jpg": "405ab1943485560bc01cd0c6c10065195adf7ef9c554f9b24914c3311751dde6",
-      "textures/stone/color.jpg": "1dca8a336518ce0adca4b5cbe2ab30819c8769388f1c15278082a99f022c615a",
-      "textures/stone/normal.jpg": "8fd1d22eb6c7b6e4a374196c0de791f724538b8b86eb9c7a946fec1f5834cb94",
-      "textures/stone/roughness.jpg": "f37850f72994458994716d084683d80611528d1685264bde3071569e8ca53489",
-      "textures/terrain/ao.jpg": "65d0133735424d6fa95c75ab609220c61a24c7e98181eaf11a2681b8fa6f1407",
-      "textures/terrain/color.jpg": "22650b378d43e7f62bf32c23aebf39a735c5e978ac27fac39827e142e6bd9ddf",
-      "textures/terrain/normal.jpg": "bacada95d04b753497e2ce3d76513f6276ae65ab9e71c49cdd18c1bb2328009f",
-      "textures/terrain/roughness.jpg": "09ba24fddb8241670d053a22e62ae6f304c2d0b9c21f6d75e06cf3a26b0795fb"
+      "textures/leafs/LeafSet024_1K-JPG_Roughness.jpg": "4f6eec72fecd980b80bfa3390f95f360899119e572165de3862731a6270f3d71",
+      "textures/moon/Moon_002_ambientOcclusion.png": "cf90ea1aa5d80dcee4dfe42611bd6d9c108f97bdf79143a9f010f666b8018727",
+      "textures/moon/Moon_002_basecolor.png": "b2bc8e90906c94c53a8504000c7dfa1def8b7928a80d0bdd24c568de90b3cdff",
+      "textures/moon/Moon_002_height.png": "590a196a9faa93bd66493a1750569e6f3cef4086a5d69c2d47e1feb29e170743",
+      "textures/moon/Moon_002_normal.png": "3766a6d0b1afb8ccf0b5ffe1e2923f4798c21f009202003de9f9b83398623481",
+      "textures/moon/Moon_002_roughness.png": "646318b9bd8ff028fd203139becc60de112397da38b22522ed9da488234b50ea",
+      "textures/stone/ao.jpg": "fc4ff28e363998c90cc0a914bab6bf294a132fb9109c84a120858413035d409d",
+      "textures/stone/color.jpg": "d72848c7dd7a3059f33afdd45f0d3e8867be93b9eaecdd61b217f271e4d5283e",
+      "textures/stone/normal.jpg": "e3fc117f64c6b1917ddf99eec82d4f14bb1ea088de23391c81e77e4ecf204d0e",
+      "textures/stone/roughness.jpg": "98462c102c9558faa0d14b8b26ec9415c706d16639277c8042ada58bcb12bedf",
+      "textures/terrain/ao.jpg": "d286dbcbf392e352655418db3dbe02f04e57b51f2a6f43aa6aa04962223fbda7",
+      "textures/terrain/color.jpg": "600b1ecf1f98b4e184d414755621739e619885458de159549f853ab52befceac",
+      "textures/terrain/normal.jpg": "efb7cf61889dd5827e61bd8fcecdcd54ca4fd27fb7e1fe44e8ae3c0f3b23cfea",
+      "textures/terrain/roughness.jpg": "04018625e0be0ffbaef6c8ec518bac9de0eedfdce8c23680b146eb2bfd0d0d83"
     }
   },
   "bending-yard": {
@@ -74,16 +74,16 @@
       "models/cast1.fbx": "d842a82b31708a5154da8a4ef44f9f3df132353c4a0bbdfa9d9ea9afb6963d62",
       "models/cast2.fbx": "c67b70ee9da204f4fe29b2976708220f42dab6dfb252c5f9f462cad1fa879b0a",
       "models/cast3.fbx": "10c70ac13f7bcde18a2930de3436521eebdb3de92b2a1800fe3ff9015907b8a8",
-      "models/diffuse.png": "77c2133a2a5e551a1276b6426bad1bb79b12da79d49d9fb007eca8fef325872d",
+      "models/diffuse.png": "245252e5d06cc630b96d73c9016376a9b8e297b0892ad91e288ed77b0addfa32",
       "models/drone.glb": "0a76415a6ea716f5b4524828f51d67a89674c3bb95328a10d2b431d3193b1193",
       "models/dummy.fbx": "bd3eba58303b363118f06897b79b2b072eb3ddae5f144e0b514d0a7ea14a817e",
       "models/Idle.fbx": "045744f253bb9feca0d5fc18f08895647e6b0af19eac68b916a128796215ea6a",
       "models/monowheelArmyBot.glb": "5f36fc08b97de1e22ddd0588f83deef9529eb55d94aac8ee4d235d512d087324",
       "models/phoenix_bird.glb": "cb68b7f4827d6f7bee47ca7b8bb882437b9945d00c974338e55a720f53b5d6f0",
-      "textures/cathedral/ao.jpg": "405ab1943485560bc01cd0c6c10065195adf7ef9c554f9b24914c3311751dde6",
-      "textures/cathedral/color.jpg": "1dca8a336518ce0adca4b5cbe2ab30819c8769388f1c15278082a99f022c615a",
-      "textures/cathedral/normal.jpg": "8fd1d22eb6c7b6e4a374196c0de791f724538b8b86eb9c7a946fec1f5834cb94",
-      "textures/cathedral/roughness.jpg": "f37850f72994458994716d084683d80611528d1685264bde3071569e8ca53489"
+      "textures/cathedral/ao.jpg": "fc4ff28e363998c90cc0a914bab6bf294a132fb9109c84a120858413035d409d",
+      "textures/cathedral/color.jpg": "d72848c7dd7a3059f33afdd45f0d3e8867be93b9eaecdd61b217f271e4d5283e",
+      "textures/cathedral/normal.jpg": "e3fc117f64c6b1917ddf99eec82d4f14bb1ea088de23391c81e77e4ecf204d0e",
+      "textures/cathedral/roughness.jpg": "98462c102c9558faa0d14b8b26ec9415c706d16639277c8042ada58bcb12bedf"
     }
   },
   "ritual-circle": {
@@ -95,13 +95,13 @@
       "models/cast1.fbx": "d842a82b31708a5154da8a4ef44f9f3df132353c4a0bbdfa9d9ea9afb6963d62",
       "models/cast2.fbx": "c67b70ee9da204f4fe29b2976708220f42dab6dfb252c5f9f462cad1fa879b0a",
       "models/cast3.fbx": "10c70ac13f7bcde18a2930de3436521eebdb3de92b2a1800fe3ff9015907b8a8",
-      "models/diffuse.png": "77c2133a2a5e551a1276b6426bad1bb79b12da79d49d9fb007eca8fef325872d",
+      "models/diffuse.png": "245252e5d06cc630b96d73c9016376a9b8e297b0892ad91e288ed77b0addfa32",
       "models/dummy.fbx": "bd3eba58303b363118f06897b79b2b072eb3ddae5f144e0b514d0a7ea14a817e",
       "models/Idle.fbx": "045744f253bb9feca0d5fc18f08895647e6b0af19eac68b916a128796215ea6a",
-      "textures/cathedral/ao.jpg": "405ab1943485560bc01cd0c6c10065195adf7ef9c554f9b24914c3311751dde6",
-      "textures/cathedral/color.jpg": "1dca8a336518ce0adca4b5cbe2ab30819c8769388f1c15278082a99f022c615a",
-      "textures/cathedral/normal.jpg": "8fd1d22eb6c7b6e4a374196c0de791f724538b8b86eb9c7a946fec1f5834cb94",
-      "textures/cathedral/roughness.jpg": "f37850f72994458994716d084683d80611528d1685264bde3071569e8ca53489"
+      "textures/cathedral/ao.jpg": "fc4ff28e363998c90cc0a914bab6bf294a132fb9109c84a120858413035d409d",
+      "textures/cathedral/color.jpg": "d72848c7dd7a3059f33afdd45f0d3e8867be93b9eaecdd61b217f271e4d5283e",
+      "textures/cathedral/normal.jpg": "e3fc117f64c6b1917ddf99eec82d4f14bb1ea088de23391c81e77e4ecf204d0e",
+      "textures/cathedral/roughness.jpg": "98462c102c9558faa0d14b8b26ec9415c706d16639277c8042ada58bcb12bedf"
     }
   }
 }

@@ -5,6 +5,7 @@ import { build } from 'esbuild';
 import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
 import { resolve, dirname } from 'node:path';
 import { createHash } from 'node:crypto';
+import { execFileSync } from 'node:child_process';
 import { flatGeometryPlugin } from '../reference-fx/flat-geometry.mjs';
 
 const projects={
@@ -33,7 +34,10 @@ for(const [id,project] of Object.entries(projects)) {
       const name=subdir+entry.name;
       if(entry.isDirectory()){if(name!=='mediapipe')await scan(`${name}/`);continue;}
       if(!/\.(?:fbx|glb|hdr|jpg|jpeg|webp|png|mp3|ogg|wav)$/i.test(name))continue;
-      const bytes=await readFile(`${root}/public/${name}`),hash=createHash('sha256').update(bytes).digest('hex');
+      let bytes=await readFile(`${root}/public/${name}`);
+      if(bytes.length>=256000 && /\.(png|jpe?g)$/i.test(name))
+        bytes=execFileSync(process.env.PYTHON||'python3',['scripts/scene-bake/combat-textures.py',name],{input:bytes});
+      const hash=createHash('sha256').update(bytes).digest('hex');
       const ext=name.split('.').at(-1).toLowerCase(),target=`scenes/combat-apps/data/${hash.slice(0,20)}.${ext}`;
       if(!packed.has(target)){
         await mkdir(dirname('public/'+target),{recursive:true});await writeFile('public/'+target,bytes);
