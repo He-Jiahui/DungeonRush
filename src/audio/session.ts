@@ -47,12 +47,22 @@ export function musicInputs(session: ISessionView | null, manual: MusicState): M
   }
   const run = session.run;
   let threat = 0;
-  for (const e of session.world.entities) if (e.alive && e.team === 'hostile' && e.inCombat) threat += threatWeight(e.tier);
+  const player = session.player.pos;
+  let nearest: Vec2 | null = null, distanceSq = 13 * 13;
+  for (const e of session.world.entities) {
+    if (!e.alive || e.team !== 'hostile') continue;
+    if (e.inCombat) threat += threatWeight(e.tier);
+    else if (!threat && run.phase === 'active') {
+      const d = (e.pos.x - player.x) ** 2 + (e.pos.z - player.z) ** 2;
+      if (d < distanceSq) { nearest = e.pos; distanceSq = d; }
+    }
+  }
   return {
     hasSession: true,
     manual,
     phase: run.phase,
     threat,
+    nearby: !threat && nearest !== null && session.world.lineOfSight(player, nearest),
     bossActive: run.bossId !== null,
     bossPhase: run.bossPhase,
     bossPhases: run.bossPhases,
