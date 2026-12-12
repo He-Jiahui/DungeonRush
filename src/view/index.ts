@@ -435,10 +435,6 @@ class View implements IView {
   }
 
   prewarmLoadout(ids: readonly string[], dungeonId?: string, companionIds: readonly string[] = []) {
-    if (this.native && dungeonId?.startsWith('scene.')) {
-      ids = [...ids, ...companionIds];
-      companionIds = [];
-    }
     const samples = this.native ? spellSamplesFor(dungeonId) : 0;
     const key = [samples, ...new Set(ids.slice().sort()), '/', ...new Set(companionIds.slice().sort())].join('|');
     if (this.session || key === this.hubLoadout || !(this.renderer || this.native)) return;

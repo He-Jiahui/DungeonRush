@@ -11,7 +11,7 @@ import { FxSystem } from '../../src/view/fx';
 import { ReferenceCasts, referenceBindings, sourceForAbility } from '../../src/view/vfx/referenceCasts';
 installContent();
 
-test('WebGL arenas keep the other four kits off the foreground loading path', () => {
+test('arena entry waits only for the local kit, including on native WebGPU', () => {
   const members = [1, 2, 3, 4, 5].map(id => ({id, loadout: {primary: 'spell' + id}}));
   const world = {layout: {dungeonId: 'scene.bending-yard', theme: {}}, party: () => members};
   const requests: string[][][] = [];
@@ -26,7 +26,7 @@ test('WebGL arenas keep the other four kits off the foreground loading path', ()
   bind(true);
   assert.deepEqual(requests, [
     [['spell3'], ['spell1', 'spell2', 'spell4', 'spell5']],
-    [['spell1', 'spell2', 'spell3', 'spell4', 'spell5'], []],
+    [['spell3'], ['spell1', 'spell2', 'spell4', 'spell5']],
   ]);
 });
 
