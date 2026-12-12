@@ -47,7 +47,7 @@ export function statusPage(host:HTMLElement,id:string,onChange:(name:string)=>vo
       const box=card(op.mode==='continuous'?'持续修改':'间歇触发',()=>ops.splice(i,1));
       if(op.mode==='continuous'){
         choose(box,'目标属性',stats,op.stat,v=>op.stat=v as StatKey);
-        choose(box,'运算',[['add','加算'],['multiply','乘算']],op.operation,v=>op.operation=v as typeof op.operation);
+        choose(box,'运算',[['add','加算'],['multiply','乘算'],['divide','除算'],['override','覆盖最终值']],op.operation,v=>op.operation=v as typeof op.operation);
       }else{
         number(box,'间隔（秒）',op.interval,v=>op.interval=v,1/60);
         choose(box,'效果',[['damage','伤害'],['heal','治疗'],['resource','修改资源'],['skill','触发技能释放效果'],['status','施加状态']],op.action,v=>{op.action=v as typeof op.action;if(v==='skill')op.skill??=allAbilities()[0]?.id;if(v==='status')op.status??=id;});

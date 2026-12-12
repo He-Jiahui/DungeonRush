@@ -1,4 +1,5 @@
 import {checkPlayerSettings} from './playerSettings';
+import {checkMachine} from './stateMachine';
 import {checkNpc} from './npcBehavior';
 import { authored, objectKey, fxObject, partTimes, captured, type GameObject, type FxObject } from './catalog';
 import { hasEnemy, hasAbility, hasClass, hasBrain } from '../core/registry';
@@ -125,7 +126,12 @@ export function checkObjects(rows: GameObject[], models:ImportedModel[]=activePr
         if (!hasAbility(id) && !map.has('skill/' + id)) throw Error('未知技能 ' + id);
       for (const [k, v] of Object.entries(o.stats)) num(v, k);
       num(o.radius, '半径', 0.01);
-      for (const id of Object.values(o.motions)) {
+      if(o.lifecycle){
+        if(o.player)throw Error('主控单位不能配置敌人生命周期');
+        checkMachine(o.lifecycle,'lifecycle',o.abilities);
+      }
+      if(o.animation)checkMachine(o.animation,'animation',o.abilities);
+      for (const id of [...Object.values(o.motions),...o.animation?.states.flatMap(s=>s.motion?[s.motion.id]:[])??[]]) {
         const native = !imported && compatibleMotion(id,o.visual.archetype,enemyLooks.get(source),nativeMotions);
         const embedded = imported?.motions.some(m=>m.id===id);
         const baked = motions.some(m=>sourceModel(m.target,modelDefs)===source&&m.id===id);

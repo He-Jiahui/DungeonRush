@@ -1,5 +1,5 @@
-import {behaviorBrain} from '../objects/npcBehavior';
-import {modifierAmount,type StatusModifier} from '../objects/statusAsset';
+import {behaviorBrain,lifecycleBrain} from '../objects/npcBehavior';
+import {modifierAmount,continuousMod,type StatusModifier} from '../objects/statusAsset';
 import {clearFlow,graphHit} from '../timeline/flows';
 import {unitObject} from '../objects/catalog';
 import {applyGrowth} from '../objects/curve';
@@ -417,7 +417,7 @@ export class World implements IWorld {
     base.power *= dmgMult;
     base = applyStatMods(base, opts.extraMods ?? []);
     const e = this.baseEntity('enemy', opts.summonTeam??'hostile', def.id, def.name, base, pos, opts.yaw ?? 0, def.radius*(opts.tags?.includes('rank.great')?1.35:1));
-    const npc=unitObject(defId)?.npc;
+    const unit=unitObject(defId),npc=unit?.npc;
     if(npc){
       if(!npc.canBeHit)e.custom.nonHittable=true;
       if(npc.invulnerable)e.invulnerable=e.custom.unitInvulnerable=true;
@@ -463,7 +463,8 @@ export class World implements IWorld {
     if (e.stance === 'dormant') this.applyStatus(e,'st.e.dormant');
     for (const st of def.spawnStatuses ?? []) this.applyStatus(e, st, { srcId: null });
     for (const st of opts.statuses ?? []) this.applyStatus(e, st, { srcId: null });
-    if(npc?.controller==='tree'&&npc.tree)e.brain=behaviorBrain(npc.tree);
+    if(unit?.lifecycle){e.custom.authoredController=true;e.brain=lifecycleBrain(unit.lifecycle);}
+    else if(npc?.controller==='tree'&&npc.tree)e.brain=behaviorBrain(npc.tree);
     else if (npc?.controller!=='idle'&&hasBrain(def.brain)) e.brain = getBrainFactory(def.brain)(e, this, def.brainParams ?? {});
     return e;
   }
@@ -496,8 +497,7 @@ export class World implements IWorld {
           const mods=next.get(target)??[];
           if(def.mods)for(let i=0;i<status.stacks;i++)mods.push(...def.mods);
           for(const op of def.authoredModifiers??[])if(op.mode==='continuous'){
-            const value=modifierAmount(op.amount,target,status);
-            mods.push(op.operation==='add'?{stat:op.stat,add:value}:{stat:op.stat,mul:value});
+            mods.push(continuousMod(op,target,status));
           }
           if(mods.length)next.set(target,mods);
         }
@@ -507,7 +507,7 @@ export class World implements IWorld {
     const previous=this.auraBonuses;this.auraBonuses=next;
     for(const e of new Set([...previous.keys(),...next.keys()])){
       const old=previous.get(e)??[],fresh=next.get(e)??[];
-      if(old.length!==fresh.length||fresh.some((m,i)=>m.stat!==old[i].stat||m.add!==old[i].add||m.mul!==old[i].mul))this.recomputeStats(e);
+      if(old.length!==fresh.length||fresh.some((m,i)=>m.stat!==old[i].stat||m.add!==old[i].add||m.mul!==old[i].mul||m.override!==old[i].override))this.recomputeStats(e);
     }
   }
   recomputeStats(e: Entity): void {
@@ -517,8 +517,7 @@ export class World implements IWorld {
       if(s.gearMods){mods??=[];for(let i=0;i<s.stacks;i++)mods.push(...s.gearMods);}
       if(s.id==='sp.party.door-left-ajar'||s.id==='galecarver.rainpost.set'&&!s.gearSource){mods??=[];const owner=s.srcId===null?null:this.getEntity(s.srcId);mods.push({stat:'damageTakenMult',mul:1-(s.id.startsWith('sp.')?.08*powerFactor(owner,'door-left-ajar'):.10*(owner?.gearBuild?.crown??1))});}
       for(const op of def.authoredModifiers??[])if(op.mode==='continuous'){
-        const value=modifierAmount(op.amount,e,s);
-        (mods??=[]).push(op.operation==='add'?{stat:op.stat,add:value}:{stat:op.stat,mul:value});
+        (mods??=[]).push(continuousMod(op,e,s));
       }
       if (!def.mods || def.mods.length === 0) continue;
       mods ??= [];

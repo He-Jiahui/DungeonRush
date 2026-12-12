@@ -497,7 +497,7 @@ const formations=new Map<string,Formation>();
 let multi = new Set<string>();
 const windowLabels={link:'连段取消窗口',dodge:'闪避取消窗口',buffer:'输入缓冲窗口'};
 const skillViews = new Map<string,{selected:string;frame:number;undo:SkillAxis[];redo:SkillAxis[];activeLane:string;camera:ReturnType<Preview['cameraPose']>;zoom:string}>();
-function insert(a: SkillAxis, k: string, t: number, track?: string, kind = select('kind').value) {
+function insert(a: SkillAxis, k: string, t: number, track?: string, kind = select('kind').value, effect?:EffectDef) {
   const key = unique();
   if(kind==='timing'){
     const at=snap(t),duration=.15;
@@ -506,7 +506,7 @@ function insert(a: SkillAxis, k: string, t: number, track?: string, kind = selec
   } else if (kind === 'battle' || kind==='presentation' && ['camera','soundCue','hitPause'].includes(k)) {
     const phase = t + 1e-6 < a.windup ? 'windup' : 'release',
       at = snap(phase === 'windup' ? t : t - a.windup);
-    a.events.push({ key, phase, at, effect: newEffect(k), track, ...(kind==='presentation'?{presentation:true}:(k==='hitVolume'||k==='summon')?{}:{eventAsset:{kind:'battle' as const,id:k}}) });
+    a.events.push({ key, phase, at, effect: effect??newEffect(k), track, ...(kind==='presentation'?{presentation:true}:(effect||k==='hitVolume'||k==='summon')?{}:{eventAsset:{kind:'battle' as const,id:k}}) });
     if (phase === 'release' && at > a.recovery + (a.channel?.duration ?? 0))
       a.recovery = snap(at - (a.channel?.duration ?? 0) + 0.1);
   } else {
@@ -676,6 +676,7 @@ function lanes() {
       track.dataset.dropKind=lane.kind;
       track.addEventListener('dr-drag-probe',e=>{
         const ref=(e as CustomEvent<AssetRef>).detail;
+        if(ref.kind==='status'&&lane.kind==='battle'&&hasStatusDef(ref.id))e.preventDefault();
         if(ref.kind==='unit'&&lane.kind==='battle'&&unitCatalog().get(ref.id)?.player===false)e.preventDefault();
         if((ref.kind===lane.kind||ref.kind==='fx'&&lane.kind==='presentation')&&choicesFor(lane.kind).some(([id])=>id===ref.id))e.preventDefault();
       });
@@ -687,6 +688,15 @@ function lanes() {
       e.preventDefault();
       const ref = dropRef(e);
       if (!ref || !lane) return;
+      if(ref.kind==='status'&&lane.kind==='battle'&&hasStatusDef(ref.id)){
+        const at=Math.max(0,(e.clientX-track.getBoundingClientRect().left)/track.clientWidth*end);
+        edit(a=>{
+          const positive=getStatus(ref.id).kind==='buff';
+          selected=insert(a,'status',at,lane.id,'battle',{type:'status',status:ref.id,
+            shape:positive?{kind:'circle',at:'self',radius:.1}:{kind:'target'},affects:positive?'self':'enemies'});
+        });
+        return;
+      }
       if(ref.kind==='unit'&&lane.kind==='battle'&&unitCatalog().get(ref.id)?.player===false){
         const at=Math.max(0,(e.clientX-track.getBoundingClientRect().left)/track.clientWidth*end);
         edit(a=>{selected=insert(a,'summon',at,lane.id,'battle');const event=a.events.find(k=>k.key===selected)!;if(event.effect.type==='summon')event.effect.enemyId=ref.id;});return;

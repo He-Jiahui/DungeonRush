@@ -1,5 +1,42 @@
 ﻿import type {Brain,Entity,IWorld} from '../core/types';
 import {vdist,yawTo} from '../core/math';
+import {stepMachine,type Machine,type Cursor} from './stateMachine';
+
+/** Only the simulation owns boss decisions. Each spawned unit gets a fresh cursor. */
+export function lifecycleBrain(machine:Machine):Brain {
+  let cursor:Cursor|undefined,nextCast=0;
+  return {update(self,w,dt){
+    self.intent.move={x:0,z:0};
+    if(!self.inCombat){cursor=undefined;self.custom.phase=1;return;}
+    let target:Entity|undefined,distance=Infinity;
+    for(const enemy of w.enemiesOf(self)){
+      const d=vdist(self.pos,enemy.pos);
+      if(d<distance||d===distance&&enemy.id<(target?.id??Infinity)){distance=d;target=enemy;}
+    }
+    cursor=stepMachine(machine,cursor,{hp:self.hp/self.stats.maxHp,casting:!!self.action,distance:target?distance:undefined},dt);
+    const index=machine.states.findIndex(s=>s.id===cursor!.id),state=machine.states[index];
+    if(cursor.entered){
+      nextCast=0;
+      self.custom.phase=index+1;
+      self.custom.lifecycle=state.id;
+      if(self.tier==='boss'||self.tier==='miniboss')
+        w.emit({type:'bossPhase',id:self.id,phase:index+1,of:machine.states.length,defId:self.defId});
+    }
+    if(self.action)return;
+    self.targetId=self.intent.targetId=target?.id??null;
+    if(target){
+      self.intent.aimYaw=yawTo(self.pos,target.pos);
+      self.intent.aimPoint={...target.pos};
+      if(state.approach!==undefined&&distance>state.approach)
+        self.intent.move={x:(target.pos.x-self.pos.x)/distance,z:(target.pos.z-self.pos.z)/distance};
+    }
+    if(state.skill&&w.time+1e-8>=nextCast&&w.tryUseAbility(self,state.skill.id,
+      target?{targetId:target.id,point:target.pos,yaw:self.intent.aimYaw}:undefined)){
+      self.intent.move={x:0,z:0};
+      nextCast=state.interval?w.time+state.interval:Infinity;
+    }
+  }};
+}
 
 export type BehaviorNode=
   | {kind:'selector'|'sequence';children:BehaviorNode[]}

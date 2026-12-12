@@ -67,6 +67,8 @@ export function assetLinks(axes: SkillAxis[], units: UnitObject[], effects: FxOb
     if(u.base!==u.id)link(owner,'unit',u.base,'继承模板');
     for(const [i,spec] of Object.entries(u.profession?.specs??{}))for(const id of [...spec.pool??[],...Object.values(spec.kit??{})])link(owner,'skill',id,'专精 '+i+' · 技能');
     behaviorSkills(u.npc?.tree,n=>link(owner,'skill',n.skill,'行为树施法','行为树'));
+    for(const s of u.lifecycle?.states??[])if(s.skill)link(owner,'skill',s.skill.id,'阶段 · '+s.name,s.id);
+    for(const s of u.animation?.states??[])if(s.motion)link(owner,'motion',s.motion.id,'动画 · '+s.name,s.id);
     link(owner, 'model', u.model, '单位模型','模型');
     for (const [slot, id] of Object.entries(u.motions)) link(owner, 'motion', id, slot,slot);
     for (const id of u.abilities) link(owner, 'skill', id, '单位技能','skill/'+id);

@@ -793,6 +793,19 @@ code {
   z-index: 3;
 }
 .curve-lane[hidden] { display:none }
+.machine-editor {width:min(970px,94vw);padding:12px;color:#efefef;background:#202124;border:1px solid #555}
+.machine-editor::backdrop {background:#0009}
+.machine-editor>div {display:grid;grid-template-columns:1fr minmax(335px,40%);gap:10px;margin:10px 0}
+.machine-editor>div>section {min-width:0;overflow:auto;height:55vh;padding:8px;background:#161719}
+.machine-editor :is(header,footer) {display:flex;align-items:center;flex-wrap:wrap;gap:6px}
+.machine-editor label {display:flex;gap:4px;align-items:center;justify-content:space-between;margin:5px 0}
+.machine-editor input[type=number] {width:80px}
+.machine-editor article {padding:9px;margin-bottom:9px;border-left:3px solid #497ab2;background:#23272b}
+.machine-editor article button:not(:first-child) {display:block;margin:5px 0 0 20px}
+.machine-editor article.running {border-color:#9ee195;background:#203b30}
+.machine-editor .traversed {color:#acd879}
+.machine-editor output {display:block;margin-top:8px;color:#f4c78a}
+.machine-editor button[aria-pressed=true] {background:#30587b}
 .curve-lane .track { height:46px }
 .automation-plot { position:absolute;top:0;height:46px;touch-action:none;cursor:crosshair;background:#1931489c }
 #fields .scrub-value:has(.keyframe) {grid-template-columns:minmax(22px,1fr) minmax(55px,39%) 22px}

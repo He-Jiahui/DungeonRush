@@ -107,7 +107,7 @@ export interface Stats extends Partial<Record<Exclude<import('../data/gear/attri
 }
 export type StatKey = keyof Stats;
 /** final = (base + Σ add) × Π mul. For statuses the mod applies once per stack. */
-export interface StatMod { stat: StatKey; add?: number; mul?: number }
+export interface StatMod { stat: StatKey; add?: number; mul?: number; override?:number }
 
 /** amount = base + power×casterPower + targetMaxHpPct×target.maxHp + casterMaxHpPct×caster.maxHp + targetMissingHpPct×(target.maxHp−target.hp) */
 export interface Scaling {

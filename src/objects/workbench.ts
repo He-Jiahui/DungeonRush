@@ -1,3 +1,4 @@
+import {statePage} from './statePage';
 import {
   captured,accents,
   partTimes,
@@ -588,6 +589,8 @@ function draw() {
   } else if (o.kind === 'unit') {
     (o.player?playerInspector:npcInspector)(pane,o,()=>{changed();draw();});
     button(pane,'属性与成长曲线',()=>unitStatsPage(o,changed));
+    button(pane,'动作动画状态机',()=>statePage(o,'animation',modelMotions(o),()=>{changed();draw();}));
+    if(!o.player)button(pane,'敌人生命周期',()=>statePage(o,'lifecycle',skills,()=>{changed();draw();}));
     const slot=(label:string,kind:'skill'|'model'|'motion',id:string,choices:[string,string][],assign:(id:string)=>void)=>{
       const set=(value:string)=>{assign(value);changed();draw();};
       assetReference(pane,{label,kind,id,choices,replace:set,compact:true,incompatible:kind==='motion'?'动作骨架与当前单位模型不兼容':`当前单位不能引用该${label}`});

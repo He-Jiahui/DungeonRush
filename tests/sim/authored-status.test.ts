@@ -5,6 +5,19 @@ import {checkStatusAssets,constantMagnitude,type StatusAsset} from '../../src/ob
 import {installStatusAssets,readStatusAsset,storeStatusAsset} from '../../src/objects/statusLibrary';
 import {getStatus} from '../../src/core/registry';
 
+test('divide, override and expiration restore earlier continuous modifiers in order',()=>{
+  resetContent();const {world}=arena(),e=dummy(world,10,10);
+  const base=e.baseStats.moveSpeed;
+  status({id:'test.slow',duration:2,authoredModifiers:[
+    {mode:'continuous',operation:'divide',stat:'moveSpeed',amount:constantMagnitude(2)}]});
+  status({id:'test.root',duration:1,authoredModifiers:[
+    {mode:'continuous',operation:'override',stat:'moveSpeed',amount:constantMagnitude(0)}]});
+  world.applyStatus(e,'test.slow');assert.equal(e.stats.moveSpeed,base/2);
+  world.applyStatus(e,'test.root');assert.equal(e.stats.moveSpeed,0);
+  run(world,1.05);assert.equal(e.stats.moveSpeed,base/2);
+  run(world,1);assert.equal(e.stats.moveSpeed,base);
+});
+
 test('continuous modifiers use base attributes, layers, time and the holder level curve and expire cleanly',()=>{
   resetContent();const {world}=arena(),e=dummy(world,10,10);e.level=11;
   const base=e.baseStats.poise;

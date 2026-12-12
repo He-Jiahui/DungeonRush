@@ -19,7 +19,7 @@ export function replaceReferences(p: ProjectConfig, from: AssetRef, to: string) 
     if(source){
       const target=p.models?.find(m=>m.id===sourceModel(to,records));
       const used=new Set([...p.axes.flatMap(a=>a.clips.filter(c=>c.kind==='motion').map(c=>c.asset)),
-        ...p.objects.flatMap(o=>o.kind==='unit'?Object.values(o.motions):o.kind==='skill'?o.axis.clips.filter(c=>c.kind==='motion').map(c=>c.asset):[]),...(p.motions??[]).map(m=>m.source)]);
+        ...p.objects.flatMap(o=>o.kind==='unit'?[...Object.values(o.motions),...o.animation?.states.flatMap(s=>s.motion?[s.motion.id]:[])??[]]:o.kind==='skill'?o.axis.clips.filter(c=>c.kind==='motion').map(c=>c.asset):[]),...(p.motions??[]).map(m=>m.source)]);
       for(const clip of source.motions.filter(c=>used.has(c.id))){
         const compatible=target?.motions.filter(m=>m.name===clip.name);
         if(compatible?.length!==1)throw Error(`「${clip.name}」仍被引用。请先在引用位置指定目标骨架上兼容的动作。`);
@@ -32,6 +32,7 @@ export function replaceReferences(p: ProjectConfig, from: AssetRef, to: string) 
     if(!v||typeof v!=='object')return;const value=v as Record<string,unknown>;
     for(const [k,child] of Object.entries(value)){
       if(k==='impactFx'&&typeof child==='string')value[k]=swap('fx',child);
+      else if(k==='status'&&typeof child==='string')value[k]=swap('status',child);
       else if(k==='enemyId'&&typeof child==='string')value[k]=swap('unit',child);else event(child);
     }
   }
@@ -85,7 +86,10 @@ export function replaceReferences(p: ProjectConfig, from: AssetRef, to: string) 
   }
   p.axes.forEach(axis);
   for(const s of p.worldContent?.scenes??[]){for(const w of s.waves)for(const m of w.members)m.unit=swap('unit',m.unit);for(const waves of Object.values(s.arenas??{}))for(const w of waves)if(w.lead)w.lead=swap('unit',w.lead);}
-  for(const s of p.statuses??[])for(const m of s.authoredModifiers??[])if(m.mode==='periodic'&&m.action==='skill'&&m.skill)m.skill=swap('skill',m.skill);
+  for(const s of p.statuses??[])for(const m of s.authoredModifiers??[])if(m.mode==='periodic'){
+    if(m.action==='skill'&&m.skill)m.skill=swap('skill',m.skill);
+    if(m.action==='status'&&m.status)m.status=swap('status',m.status);
+  }
   for(const previous of p.replacements??[])previous.to.id=swap(previous.to.kind,previous.to.id);
   for(const previous of p.equipmentReplacements??[])previous.to.id=swap('gear',previous.to.id);
   for(const item of p.battleAssets?.items??[])event(item.effect);
@@ -109,6 +113,8 @@ export function replaceReferences(p: ProjectConfig, from: AssetRef, to: string) 
       o.model = swap('model', o.model);
       for(const spec of Object.values(o.profession?.specs??{})){if(spec.pool)spec.pool=spec.pool.map(id=>swap('skill',id));if(spec.kit)for(const [k,id] of Object.entries(spec.kit))Object.assign(spec.kit,{[k]:swap('skill',id)});}
       behaviorSkills(o.npc?.tree,node=>node.skill=swap('skill',node.skill));
+      for(const s of o.lifecycle?.states??[])if(s.skill)s.skill.id=swap('skill',s.skill.id);
+      for(const s of o.animation?.states??[])if(s.motion)s.motion.id=swap('motion',s.motion.id);
       o.abilities = o.abilities.map((v) => swap('skill', v));
       for (const [k, v] of Object.entries(o.motions)) o.motions[k] = swap('motion', v);
       if (o.loadout)
