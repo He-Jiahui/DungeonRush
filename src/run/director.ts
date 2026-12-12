@@ -258,7 +258,7 @@ class RunDirector implements IRunDirector {
       result: null,
     };
     if(stage){this.state.scaling.hpMult*=stage.hp;this.state.scaling.dmgMult*=stage.damage;}
-    if(scene?.rules.length)this.sceneEncounter=new SceneEncounter(world,scene,{x:0,z:0},depth,this.state.scaling,()=>this.complete());
+    if(scene?.rules.length||scene?.placements?.length)this.sceneEncounter=new SceneEncounter(world,scene,{x:0,z:0},depth,this.state.scaling,()=>this.complete());
     world.bloodKinship = this.state.affixes.some((a) => a.id === 'affix.kinship');
     this.affixes = createAffixRuntime(
       this.state.affixes.map((a) => a.id),

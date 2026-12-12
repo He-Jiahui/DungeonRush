@@ -85,7 +85,16 @@ export function replaceReferences(p: ProjectConfig, from: AssetRef, to: string) 
     }
   }
   p.axes.forEach(axis);
-  for(const s of p.worldContent?.scenes??[]){for(const w of s.waves)for(const m of w.members)m.unit=swap('unit',m.unit);for(const waves of Object.values(s.arenas??{}))for(const w of waves)if(w.lead)w.lead=swap('unit',w.lead);}
+  for(const s of p.worldContent?.scenes??[]){
+    for(const point of s.placements??[])point.unit.id=swap('unit',point.unit.id);
+    for(const w of s.waves)for(const m of w.members)m.unit=swap('unit',m.unit);
+    for(const waves of Object.values(s.arenas??{}))for(const w of waves)if(w.lead)w.lead=swap('unit',w.lead);
+    for(const r of s.rules)for(const a of r.actions)if(a.kind==='status')a.status=swap('status',a.status);
+  }
+  for(const d of p.worldContent?.dungeons??[]){
+    d.stages=d.stages.map(k=>swap('scene',k));
+    for(const penalty of d.penalties)penalty.status=swap('status',penalty.status);
+  }
   for(const s of p.statuses??[])for(const m of s.authoredModifiers??[])if(m.mode==='periodic'){
     if(m.action==='skill'&&m.skill)m.skill=swap('skill',m.skill);
     if(m.action==='status'&&m.status)m.status=swap('status',m.status);

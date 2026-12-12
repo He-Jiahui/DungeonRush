@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
 import { mkdirSync, writeFileSync } from 'node:fs';
+import {join} from 'node:path';
 import { WebSocket, WebSocketServer } from 'ws';
 import { createSession } from '../src/game/session';
 import { RunHost } from '../src/server/runHost';
@@ -152,8 +153,9 @@ try{
     rows.push({dungeonId,seed:242,ticks,peers:replicas.length,packetsPerPeer:packets,counts,settlements,solo});
     console.log(dungeonId,'solo and party settled; identical party events across local/host and',packets,'snapshots per client');
   }
-  mkdirSync('.cache/quality',{recursive:true});
-  writeFileSync('.cache/quality/timeline-lan.json',JSON.stringify(rows,null,2));
+  const report=process.env.DR_REPORT||'.cache/quality';
+  mkdirSync(report,{recursive:true});
+  writeFileSync(join(report,'timeline-lan.json'),JSON.stringify(rows,null,2));
 }finally{
   for(const {client,sender} of sockets){client.terminate();sender.terminate();}
   server.close();

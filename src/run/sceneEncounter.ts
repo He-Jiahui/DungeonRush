@@ -9,7 +9,10 @@ export class SceneEncounter {
   update(dt:number){
     if(this.done)return;const previous=this.elapsed;this.elapsed+=dt;
     const start=!this.started;this.started=true;const events:SceneEvent[]=[];
-    if(start)events.push({kind:'start'});
+    if(start){
+      for(const p of this.scene.placements??[])if(p.onStart)this.spawnAt(p);
+      events.push({kind:'start'});
+    }
     for(const [id,ids] of this.live){if(![...ids].some(i=>this.world.getEntity(i)?.alive)){this.live.delete(id);this.cleared.add(id);events.push({kind:'clear',wave:id});}}
     const party=this.world.party().filter(e=>e.kind==='player'&&e.alive);
     for(const r of this.scene.regions){const inside=party.some(e=>Math.abs(e.pos.x-this.offset.x-r.x)<=r.width/2&&Math.abs(e.pos.z-this.offset.z-r.z)<=r.length/2);
@@ -22,12 +25,22 @@ export class SceneEncounter {
       this.fired.add(rule.id);
       for(const a of rule.actions){
         if(a.kind==='flag')this.flags.set(a.name,a.value);
-        if(a.kind==='spawn')this.spawn(this.scene.waves.find(w=>w.id===a.wave)!);
+        if(a.kind==='spawn'){
+          const point=this.scene.placements?.find(p=>p.id===a.wave);
+          if(point)this.spawnAt(point);else this.spawn(this.scene.waves.find(w=>w.id===a.wave)!);
+        }
         if(a.kind==='status')for(const member of this.world.party())this.world.applyStatus(member,a.status,{srcId:member.id});
         if(a.kind==='door')this.world.setDoorOpen(this.doorPrefix+a.door,a.open);
         if(a.kind==='advance'){this.done=true;this.advance();break;}
       }
     }
+  }
+  private spawnAt(p:NonNullable<SceneAsset['placements']>[number]){
+    const pos={x:p.x+this.offset.x,z:p.z+this.offset.z};
+    const e=this.world.spawnEnemy(p.unit.id,this.world.nearestWalkable(pos,.6),{...this.scaling,inCombat:p.inCombat,yaw:p.yaw*Math.PI/180});
+    this.cleared.delete(p.id);
+    const ids=this.live.get(p.id)??new Set<number>();
+    ids.add(e.id);this.live.set(p.id,ids);
   }
   private spawn(wave:SceneWave){
     const r=this.scene.regions.find(r=>r.id===wave.region)!;this.cleared.delete(wave.id);const ids=this.live.get(wave.id)??new Set<number>();this.live.set(wave.id,ids);

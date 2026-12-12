@@ -10,7 +10,30 @@ import {listDungeons} from '../../src/run';
 import {baseScaling} from '../../src/run/scaling';
 import {createSession} from '../../src/game/session';
 import {sceneAsset,nativeSceneId,validateWorldContent,type DungeonAsset,type SceneAsset} from '../../src/objects/worldContent';
+import {SceneEncounter} from '../../src/run/sceneEncounter';
+import {arena} from './helpers';
 installContent();
+test('placed units honor map offsets, facing, delayed activation and cleanup',()=>{
+  const scene=structuredClone(sceneAsset(nativeSceneId('dg.emberfall')));
+  const unit={kind:'unit' as const,id:'mob.ember.crusher'};
+  scene.placements=[
+    {id:'gate',name:'Gate',unit,x:4,z:6,yaw:90,inCombat:false,onStart:true},
+    {id:'late',name:'Late',unit,x:8,z:6,yaw:0,inCombat:true,onStart:false}];
+  scene.rules=[{id:'arrive',name:'Reinforce',once:true,event:{kind:'clear',wave:'gate'},conditions:[],actions:[{kind:'spawn',wave:'late'}]}];
+  const worldContent={scenes:[scene],dungeons:[]};
+  validateWorldContent(worldContent,hasEnemy,hasStatusDef);
+  const {world}=arena();
+  const encounter=new SceneEncounter(world,JSON.parse(JSON.stringify(scene)),{x:1,z:1},1,{hpMult:1,dmgMult:1},()=>{});
+  encounter.update(.1);assert.equal(encounter.enemies.length,1);
+  const guard=encounter.enemies[0];
+  assert.deepEqual(guard.pos,{x:5,z:7});assert.equal(guard.yaw,Math.PI/2);
+  assert.equal(guard.inCombat,false);world.despawn(guard.id);
+  encounter.update(.1);assert.equal(encounter.enemies.length,1);
+  assert.equal(encounter.enemies[0].inCombat,true);
+  encounter.dispose();assert.equal(encounter.enemies.length,0);
+  scene.placements[0].unit.id='broken.unit';
+  assert.throws(()=>validateWorldContent(worldContent,hasEnemy,hasStatusDef),/放置单位/);
+});
 test('registered campaign preserves the party across two real maps, applies difficulty and resolves ordered region ECA and wave-clear progression',()=>{
   const previous=activeProject,first=structuredClone(sceneAsset(nativeSceneId('dg.emberfall'))),second=structuredClone(sceneAsset(nativeSceneId('dg.moonwake')));
   first.id='qa.campaign.first';first.name='Entry encounter';second.id='qa.campaign.last';

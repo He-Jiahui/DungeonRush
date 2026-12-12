@@ -793,6 +793,9 @@ code {
   z-index: 3;
 }
 .curve-lane[hidden] { display:none }
+.world-editor .scene-map canvas {width:auto;margin:auto;max-width:100%;height:auto;image-rendering:auto}
+.world-editor .scene-map canvas[data-drag-state=compatible] {outline:2px solid #7ccc9d}
+.world-editor .scene-map small {display:block;line-height:1.5;margin:5px 0}
 .machine-editor {width:min(970px,94vw);padding:12px;color:#efefef;background:#202124;border:1px solid #555}
 .machine-editor::backdrop {background:#0009}
 .machine-editor>div {display:grid;grid-template-columns:1fr minmax(335px,40%);gap:10px;margin:10px 0}

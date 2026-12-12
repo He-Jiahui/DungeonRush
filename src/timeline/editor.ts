@@ -582,6 +582,18 @@ function selectKey(key: string, group = false) {
   el('lanes').querySelectorAll<HTMLElement>('.curve-lane').forEach(row=>row.hidden=row.dataset.clip!==key);
   el('lanes').querySelectorAll<HTMLElement>('.block').forEach(b =>
     b.classList.toggle('sel', b.dataset.key === selected || multi.has(b.dataset.key!)));
+  revealSelection();
+}
+function revealSelection(){
+  const host=el('lanes');
+  const block=host.querySelector<HTMLElement>('.block.sel[data-key="'+CSS.escape(selected)+'"]');
+  if(!block)return;
+  const box=host.getBoundingClientRect(),rect=block.getBoundingClientRect();
+  const rows=[...host.querySelectorAll<HTMLElement>('.curve-lane:not([hidden])')];
+  const focus=rows.find(r=>r.dataset.row==='curve-'+expanded)??rows[0];
+  const bottom=Math.max(rect.bottom,focus?.getBoundingClientRect().bottom??0);
+  if(rect.top<box.top)host.scrollTop+=rect.top-box.top-5;
+  else if(bottom>box.bottom)host.scrollTop+=Math.min(rect.top-box.top-5,bottom-box.bottom+8);
 }
 function deleteTrack(lane: AxisTrack) {
   const count = laneKeys(editorAxis(axis), lane.id).size;
@@ -1467,6 +1479,7 @@ function render() {
   el('name').textContent = axis.display?.name??abilityName({...definition(axis.id),display:undefined});
   fields();
   lanes();
+  revealSelection();
   el<HTMLButtonElement>('undo').disabled = !undo.length;
   el<HTMLButtonElement>('redo').disabled = !redo.length;
 }
@@ -2204,6 +2217,9 @@ document.addEventListener('keydown',e=>{
   }
   else if(document.body.dataset.page==='gear'&&e.ctrlKey&&['z','y','s'].includes(e.key.toLowerCase())){
     e.preventDefault();el(e.key.toLowerCase()==='s'?'save':e.key.toLowerCase()==='y'||e.shiftKey?'gearRedo':'gearUndo').click();
+  }
+  else if(['scene','dungeon'].includes(document.body.dataset.page!)&&e.ctrlKey&&['z','y','s'].includes(e.key.toLowerCase())){
+    e.preventDefault();el(e.key.toLowerCase()==='s'?'save':e.key.toLowerCase()==='y'||e.shiftKey?'worldRedo':'worldUndo').click();
   }
   else if(document.body.dataset.page==='battle'&&e.ctrlKey&&['z','y','s'].includes(e.key.toLowerCase())){
     e.preventDefault();el(e.key.toLowerCase()==='s'?'save':e.key.toLowerCase()==='y'||e.shiftKey?'battleRedo':'battleUndo').click();
