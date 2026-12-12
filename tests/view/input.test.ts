@@ -52,6 +52,30 @@ function rig() {
 }
 const key = (t: FakeTarget, type: 'keydown' | 'keyup', code: string, repeat = false) => t.fire(type, { code, repeat });
 
+test('acknowledge consumed taps before a tick without generating another press', () => {
+  const {input,win,canvas,tick} = rig();
+  input.capture();
+  canvas.fire('mousedown',{button:0});
+  win.fire('mouseup',{button:0});
+  key(win,'keydown','KeyQ');
+  tick(180);
+  assert.equal(input.recentPress('basic'),false);
+  assert.deepEqual(input.consume().pressed,['basic','a1']);
+  assert.ok(input.recentPress('basic') && input.recentPress('a1'));
+  tick(99);
+  assert.deepEqual(input.consume().pressed,[]);
+  assert.ok(input.recentPress('basic'));
+  tick(1);
+  input.consume();
+  assert.equal(input.recentPress('basic'),false);
+  assert.equal(input.recentPress('a1'),false);
+  canvas.fire('mousedown',{button:0});
+  input.consume();
+  assert.ok(input.recentPress('basic'));
+  win.fire('blur');
+  assert.equal(input.recentPress('basic'),false);
+});
+
 test('a tap records release before the remaining mouse movement in the same frame', () => {
   const {input,win,doc}=rig();
   input.capture();
@@ -74,6 +98,7 @@ test('gamepad release is a single skill edge and disconnect cancels a hold',()=>
   pads.push(pad);input.consume();
   buttons[2]={pressed:true,value:1};tick(16);
   assert.equal(input.consume().slotEdges?.[0]?.down,true);
+  assert.ok(input.recentPress('a1'));
   buttons[2]={pressed:false,value:0};tick(16);
   assert.deepEqual(input.consume().slotEdges,[{slot:'a1',down:false,dx:0,dy:0}]);
   buttons[2]={pressed:true,value:1};tick(16);input.consume();

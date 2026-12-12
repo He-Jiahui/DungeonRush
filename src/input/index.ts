@@ -31,6 +31,7 @@ export interface InputEnv {
 }
 
 const SLOTS = EQUIPPED_SLOTS;
+const PRESS_CUE_MS = 100;
 const isSlot = (a: Action): a is SlotKey => (SLOTS as readonly string[]).includes(a);
 const isMove = (a: Action): a is MoveAction => a === 'forward' || a === 'back' || a === 'left' || a === 'right';
 
@@ -78,7 +79,8 @@ export class Input implements IInput {
   private lockLostAt = -1e9;
   private padEngaged = false;
   private padPrev: boolean[] = [];
-  private lastPadT = -1;
+  private sampleMs = -1;
+  private readonly pressUntil = new Map<SlotKey, number>();
   private lastDevice: 'kbm' | 'pad' = 'kbm';
   private layout: { get(code: string): string | undefined } | null = null;
   private readonly stick = { x: 0, y: 0 };
@@ -273,6 +275,7 @@ export class Input implements IInput {
   }
 
   private resetHeld(): void {
+    this.pressUntil.clear();
     this.slotEdges.length = this.pressed.length = 0;
     this.moveOrder.forward = this.moveOrder.back = this.moveOrder.left = this.moveOrder.right = 0;
     this.keySlots.clear();
@@ -293,8 +296,8 @@ export class Input implements IInput {
     const env = this.env;
     if (!env) return { x: 0, y: 0 };
     const now = env.now();
-    const dt = this.lastPadT < 0 ? 0 : Math.min(0.1, Math.max(0, (now - this.lastPadT) / 1000));
-    this.lastPadT = now;
+    const dt = this.sampleMs < 0 ? 0 : Math.min(0.1, Math.max(0, (now - this.sampleMs) / 1000));
+    this.sampleMs = now;
     let pad: PadLike | null = null;
     for (const p of env.getGamepads()) {
       if (p && p.connected && p.mapping === 'standard') {
@@ -387,8 +390,14 @@ export class Input implements IInput {
       lockTarget: this.lockTarget,
       interact: this.interact,
     };
+    // Start at consumption so even a complete tap between slow frames is visible once.
+    for (const slot of state.pressed) this.pressUntil.set(slot, this.sampleMs + PRESS_CUE_MS);
     this.clearEdges();
     return state;
+  }
+
+  recentPress(slot: SlotKey): boolean {
+    return this.sampleMs < (this.pressUntil.get(slot) ?? -1);
   }
 
   actionLabel(action: InputAction): string {

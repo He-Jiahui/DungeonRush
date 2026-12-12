@@ -2070,6 +2070,8 @@ export interface IInput {
   release(): void;
   /** read and clear edge-triggered state */
   consume(): ControlState;
+  /** Local button acknowledgement only. Does not imply a cast or server acceptance. */
+  recentPress?(slot: SlotKey): boolean;
   /** human-readable key label for a slot, e.g. 'LMB', 'Q', 'Space' */
   label(slot: SlotKey): string;
   /** human-readable label for a non-ability control, e.g. 'W A S D', 'Mouse', 'Wheel', 'Tab', 'Esc' */
