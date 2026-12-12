@@ -1,6 +1,6 @@
 import { fxObject } from '../objects/catalog';
 import schema from './axis-schema.json';
-import { axes, trackOf, type SkillAxis } from './axis';
+import { axes, maxFxCount, trackOf, type SkillAxis } from './axis';
 import { motionAssets, parts, spells } from './assets';
 import {activeProject,type ImportedModel} from '../objects/project';
 import {checkCurve} from '../objects/curve';
@@ -206,6 +206,12 @@ export function validateAxis(
       throw Error(`${c.key} 素材不存在`);
     if (c.duration <= 0 || c.speed <= 0 || c.scale <= 0 || c.trim < 0 || c.blend < 0)
       throw Error(`${c.key} 播放参数无效`);
+    if (c.count !== undefined || c.interval !== undefined || c.yawStep !== undefined || c.gain !== undefined) {
+      const count = c.count ?? 1;
+      if (c.kind !== 'fx' || !Number.isInteger(count) || count < 1 || count > maxFxCount ||
+          (c.interval ?? 0) < 0 || (c.gain ?? 1) < 0)
+        throw Error(`${c.key} 特效数量须为 1–${maxFxCount} 的整数，间隔和强度不能为负`);
+    }
     if (c.kind === 'motion' && !['start', 'release'].includes(c.trigger))
       throw Error(`${c.key} 动作需要绑定起手或释放`);
     if (c.event && !a.events.some((k) => k.key === c.event)) throw Error(`${c.key} 找不到来源事件 ${c.event}`);

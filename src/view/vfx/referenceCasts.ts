@@ -348,6 +348,7 @@ export class ReferenceCasts {
       for (const cast of this.casts) {
         if (cast.actor !== ev.id || ('abilityId' in ev && ev.abilityId !== cast.id)) continue;
         if ('abilityId' in ev && ev.castId !== undefined && cast.castId !== ev.castId) continue;
+        if (cast.layer && ev.type === 'abilityEnd') continue;
         if(cast.layer && ev.type==='interrupted'){this.remove(cast);continue;}
         if (!cast.released || (cast.channel && ev.type !== 'abilityEnd')) this.remove(cast);
         else if (cast.channel) {

@@ -1,4 +1,4 @@
-import { axes, clipTrigger, liveClips, windupClipRate } from '../timeline/axis';
+import { axes, clipSpan, clipTrigger, liveClips, windupClipRate } from '../timeline/axis';
 import type { IWorld, RestoredCast, SimEvent } from './types';
 import { castDuration, contactTail } from './castDuration';
 
@@ -21,7 +21,7 @@ export function castHistory(world: IWorld) {
 
 class CastHistory {
   private entries: Entry[] = [];
-  private layers: { cue: RestoredCast; actor: number; at: number; start: number; end: number }[] = [];
+  private layers: { cue: RestoredCast; actor: number; at: number; end: number }[] = [];
   private observeLayers(event: SimEvent) {
     const now = this.world.time;
     if (event.type === 'wipe') {
@@ -35,16 +35,12 @@ class CastHistory {
       if (
         event.type !== 'interrupted' &&
         event.type !== 'death' &&
-        event.type !== 'despawn' &&
-        event.type !== 'abilityEnd'
+        event.type !== 'despawn'
       )
         return true;
       if (event.id !== c.actor || (event.castId !== undefined && event.castId !== c.cue.event.castId))
         return true;
-      return (
-        ['damage', 'heal', 'projectileSpawn'].includes(c.cue.event.type) ||
-        (event.type === 'abilityEnd' && c.start <= now)
-      );
+      return ['damage', 'heal', 'projectileSpawn'].includes(c.cue.event.type);
     });
     if (
       event.type !== 'abilityStart' &&
@@ -71,8 +67,7 @@ class CastHistory {
       this.layers.push({
         actor,
         at: now,
-        start: now + clip.at / rate,
-        end: now + (clip.at + clip.duration) / rate,
+        end: now + (clip.at + clipSpan(clip)) / rate,
         cue: { event: structuredClone(event), clipKey: clip.key, age: 0 },
       });
     }
