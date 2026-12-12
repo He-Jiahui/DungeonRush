@@ -54,6 +54,13 @@ export interface AxisClip {
   interval?: number;
   yawStep?: number;
   gain?: number;
+  curves?: import('./automation').ClipCurves;
+  opacity?: number;
+  red?: number;
+  green?: number;
+  blue?: number;
+  pitch?: number;
+  roll?: number;
   attributes?: Record<string,[number,number,number]|string|boolean>;
   poseLayer?: 'full'|'upper'|'additive';
   bones?: string[];
@@ -86,6 +93,8 @@ export function fxInstances(clip: AxisClip): AxisClip[] {
   const { count, interval = clip.duration, yawStep = 0, ...base } = clip;
   return Array.from({ length: Math.min(maxFxCount, count) }, (_, i) => ({
     ...base, at: clip.at + i * interval, yaw: clip.yaw + i * yawStep,
+    ...(base.curves?.yaw && yawStep ? {curves:{...base.curves,
+      yaw:base.curves.yaw.map(k=>({...k,y:k.y+i*yawStep}))}} : {}),
   }));
 }
 export type SkillRules = Pick<AbilityDef, 'name' | 'description' | 'cooldown'> &

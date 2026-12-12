@@ -2,11 +2,13 @@
 import { fxObject, sourceDuration, transformAt, type FxObject, type Emitter } from './catalog';
 import type { AxisClip, SkillAxis } from '../timeline/axis';
 import { sampleCurve } from './curve';
+import { sampleChannel } from '../timeline/automation';
 import {compileModule} from './particleGraph';
 import {evaluateStack} from './emitterStack';
 import { EffectMasks, isPigment, particleMask } from '../view/vfx/materialMasks';
 import type { GroundFn } from '../view/ground';
 export type Leaf = {
+  instanceStart?: number;
   clip: AxisClip;
   nodes: { fx: FxObject; origin: number; rate: number }[];
   emitter?: Emitter;
@@ -35,7 +37,7 @@ export function expandFx(clip: AxisClip, resolve = fxObject): Leaf[] {
   function visit(c: AxisClip, nodes: Leaf['nodes'], seen: Set<string>, raw = false, emitter?: Emitter) {
     const fx = raw ? undefined : resolve(c.asset);
     if (!fx || emitter) {
-      out.push({ clip: c, nodes, emitter });
+      out.push({ clip: c, nodes, emitter, instanceStart: clip.at });
       return;
     }
     if (seen.has(fx.id) || fx.duration <= 0) return;
@@ -92,6 +94,10 @@ export function expandFx(clip: AxisClip, resolve = fxObject): Leaf[] {
   return out;
 }
 export function placeLeaf(leaf: Leaf, age: number, g: THREE.Object3D) {
+  const c = leaf.clip, at = c.at + age - (leaf.instanceStart ?? c.at);
+  g.scale.multiplyScalar(Math.max(0, sampleChannel(c,'scale',at)));
+  if (c.pitch || c.curves?.pitch) g.rotateX(sampleChannel(c,'pitch',at)*Math.PI/180);
+  if (c.roll || c.curves?.roll) g.rotateZ(sampleChannel(c,'roll',at)*Math.PI/180);
   for (const n of leaf.nodes) {
     const time=(leaf.clip.at+age-n.origin)*n.rate;
     const f = transformAt(n.fx.frames,time);
@@ -104,7 +110,8 @@ export function placeLeaf(leaf: Leaf, age: number, g: THREE.Object3D) {
   }
 }
 export function envelopeGain(leaf:Leaf,age:number){
-  let gain=1;
+  const c = leaf.clip, at = c.at + age - (leaf.instanceStart ?? c.at);
+  let gain = Math.max(0,sampleChannel(c,'gain',at)) * Math.min(1,Math.max(0,sampleChannel(c,'opacity',at)));
   for(const n of leaf.nodes)if(n.fx.envelopes?.gain)gain*=Math.max(0,sampleCurve(n.fx.envelopes.gain,(leaf.clip.at+age-n.origin)*n.rate));
   return gain;
 }

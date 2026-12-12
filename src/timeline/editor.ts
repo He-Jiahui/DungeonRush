@@ -17,6 +17,8 @@ import { editorAxis, editTracks, laneKeys, removeItems, removeLane, removePhase,
 import { detailsFilter, installEditorMenus, installOutline } from './editorChrome';
 import {skillProperties} from './skillProperties';
 import { jsonSheet } from './jsonSheet';
+import {channelNames, localTime, recordKey, sampleChannel, type Channel} from './automation';
+import {automationControls, drawCurveTrack} from './curveTrack';
 import { currentObject, editObjectJSON } from '../objects/workbench';
 import {installContextMenus} from './contextMenus';
 import {battles,storeBattle,eraseBattle} from '../objects/battleAssets';
@@ -310,6 +312,7 @@ function tick(now: number) {
   if (playing) playbackRequest = requestAnimationFrame(tick);
 }
 function clock() {
+  updateAnimatedFields();
   if(activeFlow?.edges){
     const debug=preview.graphFrame;
     for(const b of document.querySelectorAll<HTMLElement>('.flow-graph [data-state]'))b.classList.toggle('running',b.dataset.state===debug?.state);
@@ -565,6 +568,8 @@ function solo() {
   play();
 }
 const presetLabels = { cast: '蓄力', release: '释放', impact: '命中' };
+let armed: Channel | undefined, expanded: Channel | undefined;
+let updateAnimatedFields = () => {};
 const phaseLabels = { 'windup-span': '前摇', 'channel-span': '引导', 'recovery-span': '后摇' };
 function isItem(a: SkillAxis, key: string) {
   return a.clips.some(c => c.key === key) || a.events.some(e => e.key === key) ||
@@ -574,6 +579,7 @@ function selectKey(key: string, group = false) {
   if (!group) multi.clear();
   selected = key;
   fields();
+  el('lanes').querySelectorAll<HTMLElement>('.curve-lane').forEach(row=>row.hidden=row.dataset.clip!==key);
   el('lanes').querySelectorAll<HTMLElement>('.block').forEach(b =>
     b.classList.toggle('sel', b.dataset.key === selected || multi.has(b.dataset.key!)));
 }
@@ -660,7 +666,7 @@ function lanes() {
     };
     track.onpointerdown = (e) => {
       if (e.button === 0 && e.target === track) {
-        selectKey(lane ? 'track:' + lane.id : id === 'ruler' ? 'skill' : id);
+        if(id!=='ruler' && !id.startsWith('curve-')) selectKey(lane ? 'track:' + lane.id : id);
         stop();
         seek(((e.clientX - track.getBoundingClientRect().left) / track.clientWidth) * end * 60);
       }
@@ -673,7 +679,7 @@ function lanes() {
         if(ref.kind==='unit'&&lane.kind==='battle'&&unitCatalog().get(ref.id)?.player===false)e.preventDefault();
         if((ref.kind===lane.kind||ref.kind==='fx'&&lane.kind==='presentation')&&choicesFor(lane.kind).some(([id])=>id===ref.id))e.preventDefault();
       });
-      const plus = command('＋', () => pickClip(lane,frame/60));
+      const plus = command('＋片段', () => pickClip(lane,frame/60));
       plus.title = `插入${lane.name}片段`; label.append(plus);
       track.ondblclick = ev => { if (ev.target === track) pickClip(lane,(ev.clientX-track.getBoundingClientRect().left)/track.clientWidth*end); };
     }
@@ -777,11 +783,11 @@ function lanes() {
       }
       const at=Math.max(0,(ev.clientX-track.getBoundingClientRect().left)/track.clientWidth*end);
       if (authoredItem) actions.push(['复制所选片段',()=>el('copy').click()]);
-      actions.push(['删除所选片段',()=>el('del').click()]);
+      if (!el<HTMLButtonElement>('del').disabled) actions.push(['删除所选片段',()=>el('del').click()]);
       const lane = authoredItem && trackOf(view, authoredItem);
       menu(ev, lane ? [...actions, ...trackActions(lane,at)] : actions);
     };
-    const resizable = battleEvent&&eventSpan(battleEvent)&&!battleEvent.eventAsset || !!authoredClip || authoredItem && 'kind' in authoredItem && authoredItem.kind==='timing' || phaseBar;
+    const resizable = battleEvent&&eventSpan(battleEvent)&&!battleEvent.eventAsset || !!authoredClip || authoredItem && 'kind' in authoredItem && authoredItem.kind==='timing' || phaseBar || key==='buffer-span';
     if (resizable) b.classList.add('resizable');
     if(phaseBar)b.classList.add('phase-span');
     b.style.left = `${(t / end) * 100}%`;
@@ -842,7 +848,27 @@ function lanes() {
   marker.className = 'release-marker';
   marker.style.left = `${axis.windup / end * 100}%`;
   marker.title = `释放 · ${Math.round(axis.windup * 60)} 帧`;
+  marker.ariaLabel = marker.title;
+  marker.onpointerdown = e => {
+    if (e.button !== 0) return;
+    marker.setPointerCapture(e.pointerId);
+    marker.onpointermove = v => { marker.style.transform = 'translateX('+(v.clientX-e.clientX)+'px)'; };
+    marker.onpointercancel = () => {marker.onpointermove=null;marker.style.transform='';};
+    marker.onpointerup = v => {
+      marker.onpointermove=null;
+      marker.style.transform='';
+      const delta=(v.clientX-e.clientX)*end/timing.clientWidth;
+      if(Math.abs(delta*60)>=.5)edit(a=>{editPhase(a,'timing','body',delta);multi.clear();selected='phases';});
+      else selectKey('phases');
+    };
+  };
   timing.append(marker);
+  if (axis.motion) {
+    const cancels = row('cancels', '输入与取消');
+    block(cancels,'buffer-span','输入缓冲',0,axis.motion.buffer/60);
+    for (const k of ['link','dodge'] as const)
+      block(cancels,k,k==='link'?'连段':'闪避',axis.windup+(axis.channel?.duration??0)+axis.motion[k]/60,0);
+  }
   const native = row('presets', '动作与预设');
   if (axis.motion || axis.visual.anim)
     block(native, 'base', axis.motion?.clip ?? axis.visual.anim!, 0, axis.windup + axis.recovery + (axis.channel?.duration ?? 0), false);
@@ -860,6 +886,21 @@ function lanes() {
     for (const k of axis.events) if (trackOf(axis, k)?.id === lane.id)
       block(track, k.key,k.effect.type==='summon'?'生成单位':k.effect.type==='hitVolume'?'命中判定':k.effect.type,eventTime(axis,k),eventSpan(k)??.12);
     for(const w of axis.windows??[])if(trackOf(axis,w)?.id===lane.id)block(track,w.key,windowLabels[w.action],w.at,w.duration);
+    for(const focus of view.clips.filter(c=>trackOf(view,c)?.id===lane.id)) {
+    if (focus.curves) for (const channel of Object.keys(focus.curves) as Channel[]) {
+      const keys=focus.curves[channel];
+      if (!keys?.length) continue;
+      const line = row('curve-'+channel,'◆ '+channelNames[channel]);
+      line.parentElement!.classList.add('curve-lane');
+      line.parentElement!.dataset.clip=focus.key;
+      line.parentElement!.hidden=selected!==focus.key;
+      const label=line.previousElementSibling as HTMLElement;
+      label.onclick=()=>{expanded=channel;fields();el('fields').querySelector('.automation-controls')?.scrollIntoView({block:'nearest'});};
+      drawCurveTrack(line, keys, clipTime(view,focus), focus.duration, end,
+        t=>{stop();seek(Math.round(t*60));},
+        points=>edit(a=>{a.clips.find(c=>c.key===focus.key)!.curves![channel]=points;}));
+    }
+    }
   }
   clock();
 }
@@ -873,6 +914,7 @@ function fields() {
   const e = axis.events.find(v => v.key === selected);
   const window = axis.windows?.find(w => w.key === selected);
   const item = c ?? e;
+  const cancel = !item && axis.motion && ['buffer-span','link','dodge','cancels'].includes(selected);
   const phase = Object.hasOwn(phaseLabels, selected) ? selected as keyof typeof phaseLabels : undefined;
   const preset = selected.startsWith('preset:') ? selected.slice(7) as keyof typeof presetLabels : undefined;
   const deletable = !!(selectedTrack || item || window || phase || preset || selected === 'base');
@@ -882,10 +924,13 @@ function fields() {
   del.textContent = selectedTrack ? '删除轨道' : phase ? '删除阶段' : '删除片段';
   del.title = '删除选中项 (Delete)';
   if (lastSelection !== axis.id + '/' + selected) {
+    armed=expanded=undefined;
     panel.parentElement!.scrollTop = 0;
     lastSelection = axis.id + '/' + selected;
   }
   panel.replaceChildren();
+  const animated: (()=>void)[] = [];
+  updateAnimatedFields = () => animated.forEach(fn=>fn());
   const tabs = document.createElement('nav');
   tabs.className = 'axis-sections';
   for (const [id, label] of Object.entries(summaryTabs)) {
@@ -893,7 +938,24 @@ function fields() {
     tab.setAttribute('aria-pressed', String(id === selected));
     tabs.append(tab);
   }
+  const detailTitle = document.querySelector<HTMLElement>('main > .inspector > h2')!;
+  const lane = selectedTrack ?? (item || window ? trackOf(view,(item ?? window)!) : undefined);
+  detailTitle.textContent = lane ? '轨道详情 · '+lane.name : phase ? '阶段详情 · '+phaseLabels[phase] :
+    cancel ? '输入与取消' : preset || selected==='base' ? '演出详情' : '技能详情';
+  if (lane && !selectedTrack) {
+    tabs.append(command('轨道属性',()=>selectKey('track:'+lane.id)),
+      command('复制',()=>el('copy').click()),command('删除',()=>del.click()));
+    tabs.append(command('技能属性',()=>selectKey('skill')));
+    tabs.replaceChildren(...[...tabs.children].slice(-4));
+  }
   panel.append(tabs);
+  if (cancel && axis.motion) {
+    const last = Math.floor(axis.recovery*60+1e-8);
+    if (selected==='cancels'||selected==='buffer-span') num('输入缓冲 / 帧',axis.motion.buffer,(a,v)=>{a.motion!.buffer=v;});
+    if (selected==='cancels'||selected==='link') num('连击 / 帧',axis.motion.link,(a,v)=>{a.motion!.link=v;},0,last);
+    if (selected==='cancels'||selected==='dodge') num('闪避 / 帧',axis.motion.dodge,(a,v)=>{a.motion!.dodge=v;},0,last);
+    return;
+  }
   if(selectedTrack){
     title('轨道属性 · '+selectedTrack.name);
     button(panel,'编辑名称与颜色',()=>trackDialog(selectedTrack,false,t=>edit(a=>{a.tracks=axisTracks(a).map(v=>v.id===t.id?t:v);})));
@@ -927,7 +989,7 @@ function fields() {
     };
   }
   function num(t: string, v: number, set: (a: SkillAxis, n: number) => void,
-    min = /偏移|朝向|角度|重力/.test(t) ? -Infinity : Math.min(0,v), max = Infinity) {
+    min = /偏移|朝向|角度|重力/.test(t) ? -Infinity : Math.min(0,v), max = Infinity, channel?:Channel) {
     const row = document.createElement('label'), control = document.createElement('span');
     const slider = document.createElement('input'), value = document.createElement('input');
     const integral = /帧|数量|弹数|穿透|次数/.test(t);
@@ -944,7 +1006,7 @@ function fields() {
     value.step = slider.step;
     if (Number.isFinite(min)) value.min = String(min);
     if (Number.isFinite(max)) value.max = String(max);
-    const initial = String(+v.toFixed(6));
+    let initial = String(+v.toFixed(6));
     value.value = initial;
     slider.oninput = () => { value.value = String(+Number(slider.value).toFixed(4)); };
     value.onkeydown = ev => {
@@ -956,12 +1018,49 @@ function fields() {
         status(t + ' · ' + value.validationMessage, true);
         value.value = initial;
         slider.value = String(v);
-      } else if (value.value !== initial) edit(a => set(a, value.valueAsNumber));
+      } else if (value.value !== initial) {
+        const n=value.valueAsNumber;
+        if(channel && c && armed===channel) {
+          stop();
+          expanded=channel;
+          edit(a=>recordKey(clip(a),channel,localTime(c,frame/60-clipTime(axis,c)),n));
+        } else edit(a=>set(a,n));
+      }
     };
     control.className = 'scrub-value';
     control.append(slider, value);
     row.append(t, control);
     panel.append(row);
+    if (!channel || !c) return;
+    const keys=c.curves?.[channel];
+    const time=()=>localTime(c,frame/60-clipTime(axis,c));
+    const insert=()=>{stop();edit(a=>recordKey(clip(a),channel,time(),sampleChannel(c,channel,time())));};
+    const arm=()=>{
+      expanded=channel;
+      armed=armed===channel?undefined:channel;
+      if(armed)insert();else fields();
+    };
+    const diamond=command(keys?'◆':'◇',arm);
+    diamond.className='keyframe';
+    diamond.ariaLabel='关键帧 · '+t;
+    diamond.title='开启或停止录制 · 录制时调整数值会写入当前帧';
+    diamond.ariaPressed=String(armed===channel);
+    control.append(diamond);
+    if (!keys) return;
+    slider.disabled=value.disabled=armed!==channel;
+    const sync=()=>{
+      if (document.activeElement===value || slider.matches(':active'))return;
+      initial=String(+sampleChannel(c,channel,time()).toFixed(6));
+      slider.value=value.value=initial;
+      diamond.classList.toggle('at-key',keys.some(k=>Math.abs(k.x-time())<1/120));
+    };
+    animated.push(sync);
+    sync();
+    if (expanded===channel) automationControls(panel,t,keys,c.duration,min,max,armed===channel,
+      points=>edit(a=>{clip(a).curves![channel]=points;}),arm,insert,()=>{
+        armed=expanded=undefined;
+        edit(a=>{const curves=clip(a).curves!;delete curves[channel];if(!Object.keys(curves).length)delete clip(a).curves;});
+      });
   }
   const clip = (a: SkillAxis) => a.clips.find((v) => v.key === selected)!;
   const event = (a: SkillAxis) => a.events.find((v) => v.key === selected)!;
@@ -1033,9 +1132,14 @@ function fields() {
     num('播放速度', c.speed, (a,v) => { clip(a).speed = v; }, .000001);
     if (c.kind === 'fx') {
       title('外观与位置');
-      num('特效强度', c.gain ?? 1, (a,v) => { clip(a).gain = v; });
-      num('大小', c.scale, (a,v) => { clip(a).scale = v; }, .000001);
-      num('朝向 / 度', c.yaw, (a,v) => { clip(a).yaw = v; });
+      num('特效强度', c.gain ?? 1, (a,v) => { clip(a).gain = v; },0,Infinity,'gain');
+      num('大小', c.scale, (a,v) => { clip(a).scale = v; }, .000001,Infinity,'scale');
+      num('朝向 / 度', c.yaw, (a,v) => { clip(a).yaw = v; },-Infinity,Infinity,'yaw');
+      for(const key of ['opacity','red','green','blue','pitch','roll'] as const) {
+        const angle = key==='pitch'||key==='roll';
+        num(channelNames[key], c[key] ?? (angle?0:1), (a,v)=>{clip(a)[key]=v;},
+          angle?-Infinity:0,angle?Infinity:1,key);
+      }
     } else num('混合 / 秒', c.blend, (a,v) => { clip(a).blend = v; });
     if(c.kind==='fx')for(const p of fxObject(c.asset)?.parameters??[])
       num(`${p.name} (${p.min}–${p.max})`,c.parameters?.[p.id]??p.value,(a,v)=>{(clip(a).parameters??={})[p.id]=v;},p.min,p.max);
@@ -1076,7 +1180,7 @@ function fields() {
       );
     }
     if (c.kind === 'fx')
-      for (let i = 0; i < 3; i++) num('偏移 ' + 'XYZ'[i], c.offset[i], (a, n) => (clip(a).offset[i] = n));
+      for (let i = 0; i < 3; i++) num('偏移 ' + 'XYZ'[i], c.offset[i], (a, n) => (clip(a).offset[i] = n),-Infinity,Infinity,'xyz'[i] as Channel);
   } else if (e) {
     title(e.effect.type);
     field('阶段', e.phase, Object.entries(phases), (s) =>
@@ -1273,10 +1377,7 @@ function fields() {
           entries([...new Set([...baseline.values()].flatMap(a => a.motion ? [a.motion.clip] : []))]),
           s => edit(a => { a.motion!.clip = s as NonNullable<SkillAxis['motion']>['clip']; }));
         num('动作接触点', axis.motion.contact, (a,n) => { a.motion!.contact = n; }, 0, .999999);
-        const last = Math.floor(axis.recovery * 60 + 1e-8);
-        num('连击 / 帧', axis.motion.link, (a,n) => { a.motion!.link = n; }, 0, last);
-        num('闪避 / 帧', axis.motion.dodge, (a,n) => { a.motion!.dodge = n; }, 0, last);
-        num('输入缓冲 / 帧', axis.motion.buffer, (a,n) => { a.motion!.buffer = n; });
+        button(panel,'编辑输入与取消',()=>selectKey('cancels'));
       }
       field('姿势', axis.visual.anim ?? '', [['', '自动'], ...entries(Object.keys(CLIPS))],
         s => edit(a => { a.visual.anim = s || undefined; }));

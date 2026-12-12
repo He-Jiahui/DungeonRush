@@ -13,12 +13,16 @@ import {envelopeGain} from '../../objects/render';
 import * as THREE from 'three';
 import { axes, clipTrigger, fxInstances, liveClips, windupClipRate, type AxisClip } from '../../timeline/axis';
 import { parts, spells } from '../../timeline/assets';
+import { sampleChannel } from '../../timeline/automation';
 import { beamPool, pillarPool, shellPool, type MeshPool } from '../fxpools';
 import type { FxDeps } from '../fx';
 import type { SimEvent, WorldView, Vec2 } from '../../core/types';
 import type { ReferenceCasts } from './referenceCasts';
 
 interface Cue {
+  /** Nested leaves keep the parent instance's local clock, including delayed starts. */
+  origin: number;
+  baseTint: THREE.Color;
   leaf: Leaf;
   particles?: AuthoredParticles;
   tint: THREE.Color;
@@ -135,18 +139,20 @@ export class AxisEffects {
       if (entry.kind !== 'fx' || entry.trigger !== trigger ||
           (entry.event && entry.event !== e.timelineKey) || (only && entry.key !== only)) continue;
       const rate = windupClipRate(entry, axis, e);
-      if (!rate || entry.gain === 0) continue;
+      if (!rate || entry.gain === 0 && !entry.curves?.gain) continue;
       for (const instance of fxInstances(entry)) for (const leaf of expandFx(instance, resolve)) {
         const clip = leaf.clip;
         const t = age * rate - clip.at;
         if (t >= clip.duration) continue;
         this.cues.push({
           leaf,
-          tint: leaf.nodes.reduce(
+          origin: clip.at - instance.at,
+          tint: new THREE.Color(),
+          baseTint: leaf.nodes.reduce(
             (color, n) => color.multiply(new THREE.Color(n.fx.tint)),
             new THREE.Color(0xffffff),
           ),
-          gain: leaf.nodes.reduce((k, n) => k * n.fx.brightness * n.fx.opacity, entry.gain ?? 1),
+          gain: leaf.nodes.reduce((k, n) => k * n.fx.brightness * n.fx.opacity, 1),
           id,
           actor,
           target,
@@ -168,7 +174,7 @@ export class AxisEffects {
     }
   }
   private position(q: Cue, w: WorldView, out: THREE.Vector3) {
-    const { anchor, offset } = q.clip,
+    const { anchor } = q.clip,
       body = this.d.actors.get(q.actor);
     const target = q.target === undefined ? undefined : this.d.actors.get(q.target);
     const shot = q.shot === undefined ? undefined : w.projectiles.find((p) => p.id === q.shot);
@@ -182,9 +188,10 @@ export class AxisEffects {
     else if (anchor === 'target' && target) out.set(target.x, target.chestY(), target.z);
     const c = Math.cos(q.yaw),
       s = Math.sin(q.yaw);
-    out.x += offset[0] * c + offset[2] * s;
-    out.y += offset[1];
-    out.z += offset[2] * c - offset[0] * s;
+    const t = q.age + q.origin, x = sampleChannel(q.clip,'x',t), z = sampleChannel(q.clip,'z',t);
+    out.x += x * c + z * s;
+    out.y += sampleChannel(q.clip,'y',t);
+    out.z += z * c - x * s;
   }
   update(dt: number, w: WorldView, player: number) {
     this.propagation.update(dt);
@@ -219,7 +226,10 @@ export class AxisEffects {
         if((secondary && (warning===0||settings.fxDensity==='essential')) || (q.leaf.emitter&&emitted>=quota)){
           if(q.particles)q.particles.group.visible=false;q.age+=dt*q.rate;continue;
         }
-        const yaw = q.yaw + (clip.yaw * Math.PI) / 180;
+        const time = q.age + q.origin;
+        const yaw = q.yaw + sampleChannel(clip,'yaw',time) * Math.PI / 180;
+        q.tint.setRGB(Math.max(0,sampleChannel(clip,'red',time)),Math.max(0,sampleChannel(clip,'green',time)),
+          Math.max(0,sampleChannel(clip,'blue',time))).multiply(q.baseTint);
         const source = spells.get(clip.asset);
         if (q.leaf.emitter) {
           if (!q.particles) {
@@ -230,7 +240,7 @@ export class AxisEffects {
           const g = q.particles.group;g.visible=true;
           g.position.copy(this.pos);
           g.rotation.set(0, yaw, 0);
-          g.scale.setScalar(clip.scale);
+          g.scale.setScalar(1);
           placeLeaf(q.leaf, q.age, g);
           q.particles.draw(
             q.age * clip.speed + clip.trim,
@@ -262,7 +272,7 @@ export class AxisEffects {
               duration: clip.duration,
               speed: clip.speed,
               age: clip.trim,
-              scale: clip.scale,
+              scale: 1,
               place: (g) => {
                 this.position(q, w, g.position);
                 g.rotation.set(0, yaw, 0);
@@ -283,7 +293,7 @@ export class AxisEffects {
     for (const pool of Object.values(this.pools ?? {})) pool.end();
   }
   private draw(q:Cue,yaw:number,gain:number,warning:number) {
-    const clip=q.clip,kind=clip.asset,k=clip.scale;
+    const clip=q.clip,kind=clip.asset,k=1;
     const t=THREE.MathUtils.clamp((q.age*clip.speed+clip.trim)/clip.duration,0,1);
     const settings=this.d.settings();
     if(isCastSurface(kind)){

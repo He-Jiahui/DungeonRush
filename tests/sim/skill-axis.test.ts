@@ -1,4 +1,5 @@
 import { validateAxis } from '../../src/timeline/validate';
+import { editTracks } from '../../src/timeline/trackEdits';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { axes, applyAxis, liveClips, type SkillAxis } from '../../src/timeline/axis';
@@ -15,6 +16,9 @@ test('all registered and room skills load round-trippable editable axes', async 
     const a = JSON.parse(JSON.stringify(axes.get(def.id)));
     validateAxis(a);
     const compiled = applyAxis(def, a);
+    const roundTrip=JSON.parse(JSON.stringify(editTracks(structuredClone(a),()=>{})));
+    assert.deepEqual(roundTrip,a,def.id);
+    assert.deepEqual(applyAxis(def,roundTrip),applyAxis(def,axes.get(def.id)),def.id);
     assert.equal(compiled.castTime, a.windup, def.id);
     assert.equal(compiled.recovery, a.recovery, def.id);
     assert.deepEqual(

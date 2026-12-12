@@ -782,6 +782,27 @@ code {
   border-left: 2px solid #ffc872;
   pointer-events: none;
 }
+.release-marker::before {
+  content: '';
+  position: absolute;
+  left: -6px;
+  border: 5px solid transparent;
+  border-top: 8px solid #ffc872;
+  pointer-events: auto;
+  cursor: ew-resize;
+  z-index: 3;
+}
+.curve-lane[hidden] { display:none }
+.curve-lane .track { height:46px }
+.automation-plot { position:absolute;top:0;height:46px;touch-action:none;cursor:crosshair;background:#1931489c }
+#fields .scrub-value:has(.keyframe) {grid-template-columns:minmax(22px,1fr) minmax(55px,39%) 22px}
+button.keyframe {padding:0;width:22px;height:22px;color:#9fbcd5}
+button.keyframe.at-key {color:#ffbf5b}
+button.keyframe[aria-pressed=true],.automation-controls button[aria-pressed=true] {background:#882d30;color:white}
+.automation-controls {padding:5px;background:#1b1c1e;border-left:2px solid #599edd}
+.automation-controls>div,.curve-point {display:flex;gap:4px;flex-wrap:wrap;align-items:center}
+.curve-point :is(input,select) {width:62px!important;min-width:0;flex:1}
+.lane[data-row=cancels] .block {min-width:35px;border-left:2px solid #dca760}
 .repeat-start {
   position: absolute;
   bottom: 0;
