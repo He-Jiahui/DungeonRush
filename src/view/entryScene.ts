@@ -19,7 +19,7 @@ export function entryTerrain(layout: DungeonLayout, ground: GroundFn, compact = 
   const stride = Math.ceil(cols*cell/16)+1;
   function batch(x:number,z:number,wall:boolean,detailOnly=false) {
     const chunk = Math.floor((z-origin.z)/16)*stride + Math.floor((x-origin.x)/16);
-    const key = compact ? 3*chunk+(detailOnly ? 2 : Number(wall)) : 0;
+    const key = compact ? 3*chunk+(detailOnly ? 2 : Number(wall)) : Number(detailOnly);
     let data = batches.get(key);
     if (!data) {
       const surface = !compact ? undefined : wall ? 'golden-brick' : meadow ? undefined : paving;
@@ -89,7 +89,7 @@ export function entryTerrain(layout: DungeonLayout, ground: GroundFn, compact = 
     tint.copy(floor).lerp(moss, meadow ? .27+.23*Math.sin(x*.25+z*.17) : noise*.05);
     face(tint,shade, x,a,z, x,b,z+cell, x+cell,e,z+cell, x+cell,d,z);
     if (meadow) {
-      if (compact) current=batch(x,z,false,true);
+      current=batch(x,z,false,true);
       for (let j = 0; j < 4; j++) {
         const px = x + hash2(i,j)*cell, pz = z + hash2(j,i)*cell, py = ground(px,pz);
         const h = .09 + noise*.19;
@@ -116,7 +116,7 @@ export function entryTerrain(layout: DungeonLayout, ground: GroundFn, compact = 
     geometry.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));
     geometry.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
     if (surface) geometry.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
-    terrain.patch(geometry,surface,detailOnly);
+    terrain.patch(geometry,surface,compact && detailOnly,detailOnly);
   }
   return terrain;
 }
@@ -131,21 +131,46 @@ class EntryCues {
   readonly mesh = new THREE.Mesh(new THREE.BufferGeometry(),new THREE.MeshBasicMaterial({
     vertexColors:true,side:THREE.DoubleSide,transparent:true,opacity:.85,depthWrite:false,toneMapped:false,
   }));
-  constructor(private ground:GroundFn) {
+  constructor(private layout:DungeonLayout, private ground:GroundFn) {
     this.mesh.frustumCulled=false;
     this.mesh.geometry.setAttribute('position',this.positions);
     this.mesh.geometry.setAttribute('color',this.colors);
   }
-  private point(x:number, z:number, y = this.ground(x,z)+.065) {
+  private point(x:number, z:number, y:number) {
     this.positions.setXYZ(this.count,x,y,z);
     this.colors.setXYZ(this.count++,this.color.r,this.color.g,this.color.b);
   }
   private edge(x:number,z:number,xx:number,zz:number,width=.055) {
-    if (this.count+6 > this.positions.count) return;
-    const scale = width / Math.max(.001,Math.hypot(x-xx,z-zz));
-    const dx = (z-zz)*scale, dz = (xx-x)*scale;
-    this.point(x-dx,z-dz);this.point(x+dx,z+dz);this.point(xx+dx,zz+dz);
-    this.point(x-dx,z-dz);this.point(xx+dx,zz+dz);this.point(xx-dx,zz-dz);
+    const {origin,cell,cols,rows,tiles,solid}=this.layout;
+    const vx=xx-x,vz=zz-z, scale=width/Math.max(.001,Math.hypot(vx,vz));
+    const dx=-vz*scale,dz=vx*scale;
+    // Split long sides at cell borders and at the same a-e diagonal used by
+    // entryTerrain. Never stretch a cone edge from one side of a gap to the other.
+    const gx=(x-origin.x)/cell,gz=(z-origin.z)/cell;
+    const cuts=[0,1];
+    const split=(start:number,delta:number)=>{
+      const end=start+delta;
+      for(let i=Math.floor(Math.min(start,end))+1;i<Math.max(start,end);i++) cuts.push((i-start)/delta);
+    };
+    split(gx,vx/cell);split(gz,vz/cell);split(gx-gz,(vx-vz)/cell);
+    cuts.sort((a,b)=>a-b);
+    for(let i=1;i<cuts.length;i++) {
+      if (this.count+6>this.positions.count) return;
+      const t=cuts[i-1],u=cuts[i],mid=(t+u)/2;
+      if (u-t<1e-6) continue;
+      const c=Math.floor(gx+mid*vx/cell),r=Math.floor(gz+mid*vz/cell),index=r*cols+c;
+      if (c<0 || r<0 || c>=cols || r>=rows || tiles[index]!==1 || solid[index]) continue;
+      const left=origin.x+c*cell,top=origin.z+r*cell;
+      const a=this.ground(left,top),e=this.ground(left+cell,top+cell);
+      const b=this.ground(left,top+cell),d=this.ground(left+cell,top);
+      const project=(f:number,sign:number)=>{
+        const px=x+vx*f+dx*sign,pz=z+vz*f+dz*sign;
+        const s=(px-left)/cell,h=(pz-top)/cell;
+        this.point(px,pz,a+(s<h ? (b-a)*h+(e-b)*s : (d-a)*s+(e-d)*h)+.012);
+      };
+      project(t,-1);project(t,1);project(u,1);
+      project(t,-1);project(u,1);project(u,-1);
+    }
   }
   shape(shape:ResolvedShape,color:number) {
     const {kind,pos:{x,z},yaw} = shape;
@@ -154,10 +179,7 @@ class EntryCues {
       const s = Math.sin(yaw), c = Math.cos(yaw), half = (shape.width??1)/2, length = shape.length??0;
       for (const sign of [-1,1]) {
         const dx = c*half*sign, dz = -s*half*sign;
-        for (let i=0; i<length; i++) {
-          const end = Math.min(i+1,length);
-          this.edge(x+dx+s*i,z+dz+c*i,x+dx+s*end,z+dz+c*end);
-        }
+        this.edge(x+dx,z+dz,x+dx+s*length,z+dz+c*length);
         const t = sign>0 ? length : 0;
         this.edge(x-dx+s*t,z-dz+c*t,x+dx+s*t,z+dz+c*t);
       }
@@ -211,7 +233,7 @@ export class EntryScene {
   constructor(private session:ISessionView, readonly compact = false) {
     const layout = session.world.layout;
     this.ground=groundOf(layout);
-    this.cues=new EntryCues(this.ground);
+    this.cues=new EntryCues(layout,this.ground);
     this.terrain=entryTerrain(layout,this.ground,compact);
     const haze = layout.dungeonId==='scene.golden-line' ? 0xd6a064 : layout.theme.sky?.horizon ?? layout.theme.fog;
     this.scene.background=new THREE.Color(haze);

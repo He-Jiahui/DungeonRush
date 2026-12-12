@@ -23,6 +23,7 @@ export class TerrainLod extends THREE.Group {
   private readonly plain = new THREE.MeshBasicMaterial({
     vertexColors:true,side:THREE.DoubleSide,toneMapped:false,
   });
+  private readonly blades = this.plain.clone();
   private readonly loaded = new Map<Asset,THREE.MeshBasicMaterial>();
   private readonly pending = new Map<Asset,{controller:AbortController;lastSeen:number}>();
   private readonly missing = new Set<Asset>();
@@ -36,12 +37,14 @@ export class TerrainLod extends THREE.Group {
 
   constructor(sky?:Sky, private readonly load = requestTexture) {
     super();
+    this.blades.depthWrite=false;
     this.sky = sky;
   }
 
-  patch(geometry:THREE.BufferGeometry,surface?:Surface,detailOnly=false) {
+  patch(geometry:THREE.BufferGeometry,surface?:Surface,detailOnly=false,grass=false) {
     geometry.computeBoundingBox();
-    const mesh = new THREE.Mesh(geometry,this.plain);
+    const mesh = new THREE.Mesh(geometry,grass ? this.blades : this.plain);
+    if (grass) mesh.renderOrder=1000;
     this.add(mesh);
     mesh.visible = !detailOnly;
     this.patches.push({mesh,surface,detailOnly,near:false});
@@ -127,6 +130,7 @@ export class TerrainLod extends THREE.Group {
     for (const {mesh} of this.patches) mesh.geometry.dispose();
     this.dome?.geometry.dispose();
     this.plain.dispose();
+    this.blades.dispose();
     for (const material of this.loaded.values()) {
       material.map?.dispose();
       material.map?.image.close();

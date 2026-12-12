@@ -8,6 +8,7 @@ import type { DungeonLayout, ResolvedShape } from '../core/types';
 import { DEG } from '../core/math';
 import { type GroundFn, STAIR_MIN_FLIGHT, STAIR_RISER, groundUnder, groundY, isFlatGround } from './ground';
 import { GLSL_NOISE, finiteOr } from './util';
+import { ProjectionPatches, TerrainReceiver } from './terrainReceiver';
 
 /** decal shape kinds (shader uKind) */
 export const DK = { circle: 0, ring: 1, cone: 2, line: 3 } as const;
@@ -618,6 +619,46 @@ export function floorVariesUnder(L: DungeonLayout, box: Box): boolean {
   return false;
 }
 
+/** An uninterrupted flat floor is already an exact planar receiver. */
+function needsProjection(L: DungeonLayout, box: Box) {
+  const { origin, cell, cols, rows, tiles, solid } = L;
+  const c0 = Math.floor((box.x0-origin.x)/cell), c1 = Math.ceil((box.x1-origin.x)/cell);
+  const r0 = Math.floor((box.z0-origin.z)/cell), r1 = Math.ceil((box.z1-origin.z)/cell);
+  if (c0<0 || r0<0 || c1>cols || r1>rows) return true;
+  for (let r=r0; r<r1; r++) for (let c=c0; c<c1; c++) {
+    const i = r*cols+c;
+    if (tiles[i]!==1 || solid[i]) return true;
+  }
+  return floorVariesUnder(L, box);
+}
+
+/** Model the actual top faces separately, without joining stair risers, voids
+ * or walls into a ramp. Shape clipping remains in the world-XZ decal shader. */
+function floorTriangles(L: DungeonLayout, box: Box) {
+  const { origin, cell, cols, rows, tiles, solid } = L;
+  const c0 = Math.max(0, Math.floor((box.x0-origin.x)/cell)), c1 = Math.min(cols, Math.ceil((box.x1-origin.x)/cell));
+  const r0 = Math.max(0, Math.floor((box.z0-origin.z)/cell)), r1 = Math.min(rows, Math.ceil((box.z1-origin.z)/cell));
+  const stairs = L.theme.style==='citadel' ? floorModel(L) : null;
+  const out:number[] = [];
+  for (let r=r0; r<r1; r++) for (let c=c0; c<c1; c++) {
+    const i = r*cols+c;
+    if (tiles[i]!==1 || solid[i]) continue;
+    const x=origin.x+c*cell, z=origin.z+r*cell;
+    const axis = stairs?.axis[i] ?? -1, count = stairs?.n[i] || 1;
+    for (let j=0; j<count; j++) {
+      const x0=x+(axis===0 ? cell*j/count : 0), x1=x+(axis===0 ? cell*(j+1)/count : cell);
+      const z0=z+(axis===1 ? cell*j/count : 0), z1=z+(axis===1 ? cell*(j+1)/count : cell);
+      const y=stairs ? drawnFloorAt(L,(x0+x1)/2,(z0+z1)/2) : undefined;
+      // Sample inside this cell so a cliff edge uses its own level on each side.
+      const inset=cell*1e-6;
+      const a=y??groundY(L,x0+inset,z0+inset), b=y??groundY(L,x0+inset,z1-inset);
+      const d=y??groundY(L,x1-inset,z0+inset), e=y??groundY(L,x1-inset,z1-inset);
+      out.push(x0,a,z0, x0,b,z1, x1,e,z1, x0,a,z0, x1,e,z1, x1,d,z0);
+    }
+  }
+  return out;
+}
+
 /**
  * A world-aligned lattice over part of a layout. stride 1: vertices every half cell (cell centres, edge midpoints and
  * corners); stride n >= 2: cell centres every (n - 1) cells, for the rare decals too big for the fine lattice.
@@ -940,11 +981,12 @@ export class DecalSlot {
     yaw = finiteOr(yaw, 0);
     const g = this.pool.ground;
     const L = this.pool.layout;
-    // raised floors whose height changes under the shape: the surface follows them (stairs, dais rings, terraces)
-    const entry =
-      this.pool.conform && !isFlatGround(g) && L && L.elevation
-        ? this.pool.conformFor(L, kind, x, z, yaw, r, rectBox(r, x, z, yaw, this.box))
-        : null;
+    const project = this.mesh.userData.afterSourceSpells || this.style === DS.zone;
+    const receiver = L && this.pool.conform ? TerrainReceiver.for(L) : undefined;
+    const box = rectBox(r, x, z, yaw, this.box);
+    const entry = !this.pool.conform || !L ? null
+      : receiver || project ? this.pool.projectFor(L, box, receiver)
+      : !isFlatGround(g) && L.elevation ? this.pool.conformFor(L, kind, x, z, yaw, r, box) : null;
     if (entry) {
       if (!this.conformed) {
         this.mesh.position.set(0, 0, 0);
@@ -953,11 +995,13 @@ export class DecalSlot {
       this.conformed = true;
       this.mesh.geometry = entry.geo;
       this.bounds.copy(entry.geo.boundingSphere!);
-      this.bounds.center.y += this.lift;
+      // Exact receiver triangles only need a small separation from their own depth.
+      const lift = receiver ? this.lift * .15 : this.lift;
+      this.bounds.center.y += lift;
       this.u.uConform.value = 1;
       (this.u.uCenter.value as THREE.Vector2).set(x, z);
       this.u.uYaw.value = yaw;
-      this.u.uLift.value = this.lift;
+      this.u.uLift.value = lift;
       return this;
     }
     if (this.conformed) {
@@ -1116,6 +1160,7 @@ export class DecalPool {
   conform = true;
   private frame = 0;
   private readonly entries: ConformEntry[] = [];
+  private floor?: ProjectionPatches;
   /** the layout the kept patches were built for */
   private entriesFor: DungeonLayout | null = null;
   constructor(private readonly parent: THREE.Object3D, capacity: number, time: THREE.IUniform) {
@@ -1168,10 +1213,19 @@ export class DecalPool {
     this.frame++;
     // patches belong to one layout: a new run (or teardown) releases the previous run's buffers and its floor model
     if (this.entriesFor !== this.layout) {
+      this.floor?.clear();
+      this.floor = undefined;
       for (const e of this.entries) e.dispose();
       this.entries.length = 0;
       this.entriesFor = this.layout;
     }
+  }
+
+  projectFor(L: DungeonLayout, box: Box, receiver?: TerrainReceiver) {
+    if (receiver) return receiver.patches.patch(box, this.frame);
+    if (!needsProjection(L, box)) return null;
+    this.floor ??= new ProjectionPatches(bounds => floorTriangles(L, bounds));
+    return this.floor.patch(box, this.frame);
   }
 
   /**
@@ -1260,6 +1314,7 @@ export class DecalPool {
   }
   dispose(): void {
     for (const mesh of this.warmMeshes ?? []) mesh.material.dispose();
+    this.floor?.clear();
     this.geo.dispose();
     this.base.dispose();
     for (const e of this.entries) e.dispose();
