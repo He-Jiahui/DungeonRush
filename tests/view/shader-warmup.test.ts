@@ -1,7 +1,48 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { DirectionalLight, InstancedMesh, Mesh, NoBlending, PerspectiveCamera, Scene, ShaderMaterial, type WebGLRenderer } from 'three';
-import { PostShaderCache, warmShaderPasses } from '../../src/view/shaderWarmup';
+import { NativeShaderCache, PostShaderCache, warmShaderPasses } from '../../src/view/shaderWarmup';
+
+test('native entries retain only linked render pipelines and release shared stages on rotation', () => {
+  const cache = new NativeShaderCache();
+  const vertexProgram = {usedTimes: 0};
+  const make = (key: string) => {
+    vertexProgram.usedTimes++;
+    return {key, usedTimes: 1, vertexProgram, fragmentProgram: {usedTimes: 1}};
+  };
+  const first = make('first'), shared = make('shared'), pending = make('pending'), failed = make('failed');
+  type Pipeline = typeof first;
+  const caches = new Map([first, shared, pending, failed].map(p => [p.key, p]));
+  const owners = new Map<object, {pipeline?: Pipeline}>();
+  const release = (p: Pipeline) => {
+    if (--p.usedTimes === 0) caches.delete(p.key);
+    p.vertexProgram.usedTimes--;
+    p.fragmentProgram.usedTimes--;
+  };
+  const renderer = {_pipelines: {
+    caches,
+    backend: {get: (p: Pipeline) => ({pipeline: p === pending ? undefined : {}, error: p === failed})},
+    get(owner: object) { owners.set(owner, {}); return owners.get(owner)!; },
+    delete(owner: object) { release(owners.get(owner)!.pipeline!); owners.delete(owner); },
+  }};
+  cache.remember(renderer);
+  assert.equal(owners.size, 2);
+  release(first);
+  assert.equal(first.usedTimes, 1);
+  assert.equal(vertexProgram.usedTimes, 5);
+  cache.remember(renderer);
+  assert.equal(caches.has(first.key), false);
+  assert.equal(shared.usedTimes, 2);
+  assert.equal(shared.fragmentProgram.usedTimes, 2);
+  assert.equal(vertexProgram.usedTimes, 4);
+  for (let i = 0; i < 300; i++) caches.set(String(i), make(String(i)));
+  cache.remember(renderer);
+  assert.equal(owners.size, 256);
+  cache.remember({}); // A renderer with a different pipeline API uses its normal cache.
+  cache.clear();
+  assert.equal(owners.size, 0);
+  assert.equal(vertexProgram.usedTimes, caches.size);
+});
 
 test('native entry collects Grey Wolf surface variants and restores culling before linking finishes', async () => {
   const modulePath = '../../public/hd/fx-native/frame.mjs';

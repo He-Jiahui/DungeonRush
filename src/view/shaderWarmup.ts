@@ -1,5 +1,55 @@
 import { Group, Scene, ShaderMaterial, type Camera, type Mesh, type Object3D, type WebGLRenderer, type WebGLRenderTarget } from 'three';
 
+interface NativePipeline {
+  usedTimes: number;
+  vertexProgram?: {usedTimes: number};
+  fragmentProgram?: {usedTimes: number};
+}
+
+// The shipped r185 renderer releases a pipeline and both shader stages when its
+// last render object goes away. Keep one extra owner, with no scene resources.
+interface NativePipelines {
+  caches: Map<string, NativePipeline>;
+  get(owner: object): {pipeline?: NativePipeline};
+  delete(owner: object): void;
+  backend: {get(pipeline: NativePipeline): {pipeline?: unknown; error?: boolean}};
+}
+
+export class NativeShaderCache {
+  private readonly owners: object[] = [];
+  private pipelines?: NativePipelines;
+
+  /** Rotate after a successful entry draw. Drop old pins first so variants
+   * unused by the new scene cannot be pinned again just by being cached. */
+  remember(renderer: object) {
+    this.clear();
+    const pipelines = (renderer as {_pipelines?: NativePipelines})._pipelines;
+    if (!(pipelines?.caches instanceof Map) || !pipelines.backend?.get || !pipelines.get || !pipelines.delete) return;
+    this.pipelines = pipelines;
+    // Prefer recent world and post passes over already resident spell samples.
+    for (const pipeline of Array.from(pipelines.caches.values()).reverse()) {
+      const {vertexProgram, fragmentProgram} = pipeline;
+      if (!vertexProgram || !fragmentProgram || !(pipeline.usedTimes > 0)) continue;
+      const linked = pipelines.backend.get(pipeline);
+      if (!linked.pipeline || linked.error) continue;
+      const owner = {};
+      pipelines.get(owner).pipeline = pipeline;
+      pipeline.usedTimes++;
+      vertexProgram.usedTimes++;
+      fragmentProgram.usedTimes++;
+      this.owners.push(owner);
+      if (this.owners.length === 256) break;
+    }
+  }
+
+  clear() {
+    // Use Three's normal release path, including shared-stage reference counts.
+    for (const owner of this.owners) this.pipelines!.delete(owner);
+    this.owners.length = 0;
+    this.pipelines = undefined;
+  }
+}
+
 /** One material holds each linked fullscreen variant across dungeon changes.
  * Pass uniforms and their textures remain owned by the active compositor. */
 export class PostShaderCache {

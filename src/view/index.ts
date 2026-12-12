@@ -30,7 +30,7 @@ import { QuarksLayer } from './quarksLayer';
 import { qualityProfile, type QualityProfile } from './quality';
 import { RigLibrary } from './rig';
 import { ScreenOverlay } from './screen';
-import { PostShaderCache } from './shaderWarmup';
+import { NativeShaderCache, PostShaderCache } from './shaderWarmup';
 import type { NativeFrame } from './webgpu/frame';
 import { openRenderCanvas } from './renderCanvas';
 import { readAndroidModel, recommendGraphics } from './frameBudget';
@@ -65,6 +65,7 @@ class View implements IView {
   private readonly key = new THREE.DirectionalLight(0xffffff, 1.8);
   private readonly lights = new LightRig(this.hemi, this.key);
   private readonly postShaders = new PostShaderCache();
+  private readonly nativeShaders = new NativeShaderCache();
   private readonly keyDir = KEY_DIR.clone();
   private readonly lightRot = new THREE.Matrix4();
   private readonly lightInv = new THREE.Matrix4();
@@ -368,6 +369,8 @@ class View implements IView {
     // The entry draw submits the first shadow and compositor work to the GPU.
     // Keep simulation under the loading dialog until that frame has finished.
     await this.native?.waitForSubmittedWork();
+    if (current() && this.native && this.referenceScene && !this.editorScene)
+      this.nativeShaders.remember(this.native.renderer);
   }
 
   prewarmLoadout(ids: readonly string[], dungeonId?: string) {
@@ -756,6 +759,7 @@ class View implements IView {
     this.hubLoadout = '';
     this.teardownSession();
     this.postShaders.clear();
+    this.nativeShaders.clear();
     this.fx?.dispose();
     this.quarks?.dispose();
     this.quarks = null;
