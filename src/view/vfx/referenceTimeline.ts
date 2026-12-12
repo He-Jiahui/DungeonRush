@@ -92,8 +92,11 @@ export class ReferenceTimeline {
   }
   start(cast:number|undefined,caster:number,x:number,y:number,z:number,look:AbilityLook,seconds:number,gain:number){
     if(cast===undefined || seconds<=0 || look.timeline.stages.windup==='silent')return;
-    const size=look.timeline.size;
-    const handle=this.burst('windup',x,y,z,modes[look.school],look.color,.18,size*.35,seconds+.1,gain*.90);
+    // The wind-up marks the hand, while the release and the floor tell carry range.
+    // A quick jab and a long ritual should not inflate the same body-sized shell.
+    const buildup=THREE.MathUtils.smoothstep(seconds,.10,1.15);
+    const radius=Math.min(.13+look.timeline.size*.044+.16*buildup,look.timeline.ultimate?.55:.42);
+    const handle=this.burst('windup',x,y,z,modes[look.school],look.color,.07,radius,seconds+.1,gain*(.49+.21*buildup));
     this.charges.set(cast,{caster,handle,height:y-this.ground(x,z)});
   }
   stop(cast:number|undefined){
@@ -191,8 +194,9 @@ export class ReferenceTimeline {
       const e=world.getEntity(caster),action=e?.action;
       if(!e || action?.castId!==id || action.phase!=='windup'){this.stop(id);continue;}
       const socket=actors.get(caster)?.castPoint(this.position);
-      handle.mesh.position.set((socket?.x??e.pos.x)+.28*Math.sin(action.yaw),
-        (socket?.y??this.ground(e.pos.x,e.pos.z)+height)+.17,(socket?.z??e.pos.z)+.28*Math.cos(action.yaw));
+      const lift=.06+.045*THREE.MathUtils.smoothstep(action.t,0,action.duration);
+      handle.mesh.position.set((socket?.x??e.pos.x)+.11*Math.sin(action.yaw),
+        (socket?.y??this.ground(e.pos.x,e.pos.z)+height)+lift,(socket?.z??e.pos.z)+.11*Math.cos(action.yaw));
       // The source shader dissolves late in its lifetime. Hold the charge together until real release.
       handle.life=Math.max(.05,action.duration);
       handle.age=Math.max(0,action.t*.43-dt);

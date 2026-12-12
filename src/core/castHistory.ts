@@ -1,4 +1,6 @@
-import { axes, clipSpan, clipTrigger, liveClips, windupClipRate } from '../timeline/axis';
+import { axes, clipSpan, clipTrigger, windupClipRate } from '../timeline/axis';
+import { viewMontage } from '../montage/catalog';
+import { viewFx } from '../montage/sampling';
 import type { IWorld, RestoredCast, SimEvent } from './types';
 import { castDuration, contactTail } from './castDuration';
 
@@ -59,7 +61,8 @@ class CastHistory {
     const trigger = clipTrigger(event);
     if (!trigger) return;
     const axis = axes.get(id);
-    for (const clip of axis ? liveClips(axis) : []) {
+    const m = viewMontage(id);
+    for (const clip of m ? viewFx(m).events : []) {
       if (clip.kind !== 'fx' || clip.trigger !== trigger || (clip.event && clip.event !== event.timelineKey))
         continue;
       const rate = windupClipRate(clip, axis, event);

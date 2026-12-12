@@ -1,7 +1,8 @@
-import { activeProject } from '../objects/project';
-import rows from '../data/skill-axes';
+import { axes } from '../montage/catalog';
+export { axes, applyAxis } from '../montage/catalog';
+export { effectKeys } from '../montage/upgrade';
 import {battles} from '../objects/battleAssets';
-import type { AbilityDef, ActionState, EffectDef, SimEvent, VfxSpec } from '../core/types';
+import type { AbilityDef, EffectDef, SimEvent, VfxSpec } from '../core/types';
 import type { WeaponAction } from '../core/weaponAction';
 
 export type Phase = 'windup' | 'release' | 'channel' | 'recovery' | 'pulse';
@@ -18,7 +19,15 @@ export interface AxisTrack {
   color?: string;
   muted?: boolean;
 }
+/** Optional presentation lane, anchored to settled damage rather than the release clock. */
+export interface HitFeedback {
+  holdMs?: number;
+  shake?: number;
+  sound?: 'stone' | 'metal' | 'body' | 'spirit' | 'off';
+  number?: 'bold' | 'quiet';
+}
 export interface BattleKey {
+  feedback?: HitFeedback;
   eventAsset?:{kind:'battle';id:string};
   presentation?: boolean;
   key: string;
@@ -124,6 +133,8 @@ export type SkillRules = Pick<AbilityDef, 'name' | 'description' | 'cooldown'> &
     >
   >;
 export interface SkillAxis {
+  /** Lossless source for a projected v2 editor document. Never serialized as part of v1. */
+  montage?: import('../montage/model').SkillMontage;
   display?:{name?:string;description?:string;iconAsset?:string};
   powerEnvelope?:import('../objects/curve').CurveKey[];
   sourceGain?: number;
@@ -175,55 +186,25 @@ export function liveEvents(axis: SkillAxis): BattleKey[] {
     return {...k,effect:structuredClone(asset.effect)};
   });
 }
-export const axes = new Map(rows.map((axis) => [axis.id, axis]));
-for (const axis of activeProject.axes) {
-  const base = axes.get(axis.id);
-  axes.set(axis.id, { ...axis, rules: axis.rules ?? base?.rules, flows: axis.flows ?? base?.flows });
+export function simulationKey(key: BattleKey): BattleKey {
+  if (!key.feedback) return key;
+  const { feedback, ...rules } = key;
+  return rules;
 }
-export const effectKeys = new WeakMap<object, string>();
-export function applyAxis(def: AbilityDef, axis = axes.get(def.id)): AbilityDef {
-  if (!axis) return def;
-  const release: EffectDef[] = [],
-    pulses: EffectDef[] = [],
-    timed: BattleKey[] = [];
-  for (const key of liveEvents(axis)) {
-    effectKeys.set(key.effect, key.key);
-    if (key.phase === 'release' && key.at === 0) release.push(key.effect);
-    else if (key.phase === 'pulse') pulses.push(key.effect);
-    else timed.push(key);
+
+// Editor drafts replace the axis on edit/undo. Don't retain drafts or scan the lane per victim.
+const feedbackIndex = new WeakMap<SkillAxis, Map<string, HitFeedback>>();
+export function feedbackFor(hit: { abilityId?: string; timelineKey?: string }): HitFeedback | undefined {
+  if (!hit.abilityId || !hit.timelineKey) return;
+  const axis = axes.get(hit.abilityId);
+  if (!axis) return;
+  let index = feedbackIndex.get(axis);
+  if (!index) {
+    index = new Map();
+    for (const key of axis.events) if (key.feedback) index.set(key.key, key.feedback);
+    feedbackIndex.set(axis, index);
   }
-  return {
-    ...def,
-    ...axis.rules,
-    flows: axis.flows,
-    ...(axis.display ? {display:axis.display} : {}),
-    ...(axis.powerEnvelope?{powerEnvelope:axis.powerEnvelope}:{}),
-    timingWindows: axis.windows?.filter(w=>!trackOf(axis,w)?.muted),
-    ...(axis.targeting ? { targeting: axis.targeting } : {}),
-    ...(axis.range !== undefined ? { range: axis.range } : {}),
-    castTime: axis.windup,
-    recovery: axis.recovery,
-    channel: axis.channel,
-    motion: axis.motion && { ...axis.motion, windup: axis.windup * 60, recover: axis.recovery * 60 },
-    vfx: axis.visual,
-    effects: release,
-    channelEffects: pulses.length || def.channelEffects ? pulses : undefined,
-    timedEffects: timed.length ? timed : undefined,
-  };
-}
-export function phaseTime(action: ActionState, axis: SkillAxis): number {
-  const duration =
-    action.phase === 'windup'
-      ? axis.windup
-      : action.phase === 'channel'
-        ? (axis.channel?.duration ?? 0)
-        : axis.recovery;
-  const elapsed = action.duration > 0 ? Math.min(1, action.t / action.duration) * duration : duration;
-  return (
-    elapsed +
-    (action.phase === 'windup' ? 0 : axis.windup) +
-    (action.phase === 'recovery' ? (axis.channel?.duration ?? 0) : 0)
-  );
+  return index.get(hit.timelineKey);
 }
 export function eventTime(axis: SkillAxis, key: BattleKey): number {
   return (

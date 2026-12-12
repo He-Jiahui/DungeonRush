@@ -79,7 +79,7 @@ export function registerKeystoneGuardians(originals:BossScript[]) {
     registerAbilities(abilities);
     if(!isSourceDungeon(dungeon)){
       const boss=getEnemy(r.base), script=originals.find(s=>s.id===r.base)!;
-      boss.abilities.push(abilities[0].id);
+      if (!boss.abilities.includes(abilities[0].id)) boss.abilities.push(abilities[0].id);
       // Give the native boss a new positional opener after each transition.
       for(const phase of script.phases.slice(1)) {
         if(!phase.deck.some(card=>card.ability===abilities[0].id))

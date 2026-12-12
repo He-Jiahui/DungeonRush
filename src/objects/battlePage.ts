@@ -1,6 +1,7 @@
 import {summonInspector} from '../timeline/summonInspector';
 import {volumeEditor} from '../timeline/volumeEditor';
-import { battles, storeBattle, type BattleAsset } from './battleAssets';
+import { battles, battleCatalog, storeBattle, type BattleAsset } from './battleAssets';
+import {fieldTable} from '../editor/fieldTable';
 import { command } from '../timeline/contentBrowser';
 import { objectFields } from './workbench';
 
@@ -46,6 +47,7 @@ export function battlePage(host: HTMLElement, id: string, onChange: () => void, 
     undo.disabled = !state.undo.length;
     redo.disabled = !state.redo.length;
     tools.append(name, undo, redo, command('插入当前技能', insert));
+    tools.after(fieldTable('effect','战斗效果',draft.effect,battleCatalog({items:[],removed:[]}).get(id)?.effect,v=>{draft.effect=v;edit();}));
     if(draft.effect.type==='summon'){summonInspector(host.querySelector('[data-battle-fields]')!,draft.effect,v=>{draft.effect=v;edit();});return;}
     if(draft.effect.type==='hitVolume'){volumeEditor(host.querySelector('[data-battle-fields]')!,draft.effect,v=>{draft.effect=v;edit();});return;}
     objectFields(host.querySelector('[data-battle-fields]')!, draft.effect, edit, {

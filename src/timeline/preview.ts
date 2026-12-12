@@ -1,4 +1,6 @@
 import { effectPayloads } from '../core/effectPayloads';
+import { replaceDefinition } from '../montage/compile';
+import {montageTime} from '../montage/sampling';
 import { meta } from '../meta';
 import type { SkillFlow } from './flows';
 import {graphEdges,inspectFlow} from './flows';
@@ -17,7 +19,12 @@ import {
 import { createSession } from '../game/session';
 import { defaultSettings, newProfile } from '../meta/profile';
 import { roomCastById } from '../run/beats/casts';
-import { applyAxis, axes, liveEvents, type SkillAxis } from './axis';
+import { applyAxis, axes, feedbackFor, liveEvents, type HitFeedback, type SkillAxis } from './axis';
+import { createAudio, type SourceAudio } from '../../assets/greywolf/audio.js';
+import { contactLayer } from '../audio';
+import { sourceCue } from '../audio/greywolfCues';
+import { strongestContact } from '../game/feel';
+import { isHighlight } from '../game/impact';
 import { resolveShape } from '../sim/shapes';
 import { KITS } from '../data';
 import { PreviewReplay } from './replay';
@@ -45,7 +52,7 @@ export function modelForSkill(id: string) {
   return { model, player: !!k, visual: k ? allClasses().find((c) => c.key === k)!.visual :
     allEnemies().find((e) => e.id === model)!.visual };
 }
-export type Scenario = 'hit' | 'miss' | 'interrupt';
+export type Scenario = 'hit' | 'miss' | 'interrupt' | 'hold' | 'release' | 'health';
 export class Preview {
   formation?:import('./formation').Formation;
   private formationTarget?:Entity;
@@ -86,11 +93,40 @@ export class Preview {
   seed = 242;
   frame = 0;
   scenario: Scenario = 'hit';
+  scenarioValue=30;
+  get ruler(){
+    const a=this.replay?.world.getEntity(this.actor.id)?.action,m=this.axis?.montage;
+    if(m&&a&&m.sections[a.section])return {name:m.sections[a.section].name,time:montageTime(a,m)};
+  }
+  private held(){
+    if(this.scenario==='hold'||this.scenario==='release'){
+      this.actor.loadout.a1=this.axis.id;
+      this.actor.intent.held=this.simFrame<this.scenarioValue?1<<2:0;
+    }
+  }
   distance = 2.3;
   shape = true;
   selectedEvent?: string;
   quality: Settings['quality'] = 'low';
-  readonly events: { frame: number; type: string; key?: string }[] = [];
+  readonly events: { frame: number; type: string; key?: string; contact?: boolean; feedback?: HitFeedback }[] = [];
+  private audio?: SourceAudio;
+  private variation = 0;
+  private audible = false;
+  audition(enabled: boolean) {
+    this.audible = enabled;
+    if (enabled) (this.audio ??= createAudio()).unlock();
+  }
+  private playContact(events: SimEvent[]) {
+    if (!this.audible || !this.audio || this.quality === 'low') return;
+    const player = this.replay.playerId;
+    const peak = events.find((e): e is Extract<SimEvent,{type:'damage'}>=>e.type==='damage' && isHighlight(e,player));
+    const hit = peak ?? strongestContact(events,player);
+    if (!hit) return;
+    const layer = contactLayer(hit, this.replay, !!peak, this.variation);
+    if (!layer) return;
+    this.variation++;
+    this.audio.play(sourceCue(layer.key), {gain:layer.gain, pitch:layer.pitch});
+  }
   constructor(private canvas: HTMLCanvasElement, private view: IView) {
     this.navigation = viewportControls(this.camera, canvas, () => {
       this.view.setPreviewCamera?.(this.camera.position, this.navigation.target);
@@ -152,7 +188,7 @@ export class Preview {
     // The preview runs in its own page. Cache lookups in the actor graph read the same draft as the simulation.
     if(!a.display){delete def.display;delete definition(a.id).display;}
     if(!a.powerEnvelope){delete def.powerEnvelope;delete definition(a.id).powerEnvelope;}
-    Object.assign(definition(a.id), def);
+    replaceDefinition(definition(a.id), def);
     this.settings = { ...this.settings, quality: this.quality };
     this.view.applySettings(this.settings);
     const spec = ownerClass?.specs?.find((s) => s.id === route?.owner)?.index ?? 0;
@@ -238,6 +274,8 @@ export class Preview {
     if (route?.trigger === 'wounded' || route?.trigger === 'defend') this.actor.hp *= 0.45;
     this.actor.resource = Math.max(def.cost ?? 0, this.actor.stats.maxResource);
     this.frame = this.simFrame = 0;
+    if(this.scenario==='health')this.target.hp=Math.max(1,this.target.stats.maxHp*Math.min(100,this.scenarioValue)/100);
+    this.held();
     const sameArena = this.replay?.options.dungeonId === s.options.dungeonId && this.replay.options.seed === s.options.seed;
     this.replay = new PreviewReplay(s, sameArena ? this.replay.world.layout : undefined);
     this.log = [];
@@ -422,6 +460,8 @@ export class Preview {
       frame: this.simFrame,
       type: e.type,
       key: flow && 'abilityId' in e ? e.abilityId : e.timelineKey,
+      contact: e.type === 'damage' && e.amount > 0,
+      feedback: e.type === 'damage' ? feedbackFor(e) : undefined,
     });
   }
   private paintShape() {
@@ -441,7 +481,7 @@ export class Preview {
         : null,
     );
   }
-  seek(frame: number) {
+  seek(frame: number, playing = false) {
     this.lastActivity = performance.now();
     this.requestedFrame = frame;
     if (!this.visible) return;
@@ -449,6 +489,7 @@ export class Preview {
     this.flowState = this.simFlow;
     while (this.simFrame < frame) {
       this.simFrame++;
+      this.held();
       if (this.scenario === 'interrupt' && this.simFrame === Math.max(1, Math.floor(this.axis.windup * 30)))
         this.session.world.interrupt(this.actor, { force: true });
       if (this.flow) this.fireStep();
@@ -456,6 +497,7 @@ export class Preview {
       this.replay.record(events, this.flowState, this.target.id, this.log.length,this.flow?.edges?inspectFlow(this.session.world,this.actor):undefined);
     }
     this.simFlow = this.flowState;
+    const audition = playing && frame >= this.frame && frame - this.frame <= 60;
     if (frame < this.frame || frame - this.frame > 60) {
       this.frame = this.replay.restoreBefore(frame);
       this.view.rewindPreview!(this.replay);
@@ -471,6 +513,7 @@ export class Preview {
       this.frame = next;
       this.replay.show(next);
       this.view.handleEvents(this.replay.frames[next].events);
+      if (audition) this.playContact(this.replay.frames[next].events);
       this.view.render(elapsed, elapsed, 1, false);
     }
     const state = this.replay.frames[frame];

@@ -11,7 +11,10 @@ export interface TextStyle {
 }
 export const TEXT_STYLES = {
   dealt: { color: '#fff4dc', size: 1 },
+  bold: { color: '#fff9e8', size: 1 },
+  quiet: { color: '#c5d5e2', size: .84 },
   dealtCrit: { color: '#ffd23a', size: 1.55, stroke: '#4a1800' },
+  finisher: { color: '#ffdcaa', size: 1.15, stroke: '#621d11' },
   ally: { color: '#d9d2c4', size: 0.72 },
   dot: { color: '#ffb27a', size: 0.7 },
   hurt: { color: '#ff4a3a', size: 1.15, stroke: '#2a0000' },
@@ -40,6 +43,8 @@ const _ndc = new THREE.Vector3();
 
 interface Floater {
   numberId: number;
+  lane: number;
+  count: number;
   actorWord: number;
   lastText: string;
   alpha: number;
@@ -83,6 +88,8 @@ export class FloatingText {
       parent.add(sprite);
       this.pool.push({
         numberId: 0,
+        lane: 0,
+        count: 0,
         actorWord: -1,
         lastText: '',
         alpha: 1,
@@ -113,7 +120,7 @@ export class FloatingText {
     direction = 1,
     side = 0,
     actorWord = -1,
-  ): void {
+  ): Floater | undefined {
     if (!Number.isFinite(x + y + z) || this.pool.length === 0) return;
     let f = this.pool[0];
     for (const p of this.pool) {
@@ -128,9 +135,15 @@ export class FloatingText {
     f.actorWord = actorWord;
     const existing = numberId !== 0 && f.numberId === numberId;
     f.numberId = numberId;
+    f.lane = 0;
     f.direction = direction;
     f.alpha = alpha;
-    if (existing && text === f.lastText) return;
+    f.size = 0.42 * style.size;
+    if (existing) {
+      f.life = life;
+      f.maxLife = Math.max(f.maxLife, life);
+      if (text === f.lastText && f.ctx.fillStyle === style.color) return f;
+    }
     f.lastText = text;
     const ctx = f.ctx;
     ctx.clearRect(0, 0, CW, CH);
@@ -145,18 +158,15 @@ export class FloatingText {
     ctx.fillStyle = style.color;
     ctx.fillText(text, CW / 2, CH / 2 + 2, CW - 12);
     f.tex.needsUpdate = true;
-    if (existing) {
-      f.life = life;
-      return;
-    }
+    if (existing) return f;
     f.aspect = CW / CH;
-    f.size = 0.42 * style.size;
     f.maxLife = f.life = Math.max(0.2, life);
     f.vx = side * 0.55;
     f.born = this.clock;
     f.anchor.set(x, y, z);
     f.sprite.position.copy(f.anchor);
     f.sprite.visible = true;
+    return f;
   }
 
   /** text is scaled with camera distance (clamped) and kept inside the viewport, clear of the top-centre frame */
@@ -170,26 +180,38 @@ export class FloatingText {
         f.sprite.visible = false;
       }
     for (const h of this.budget.entries) {
-      const style = TEXT_STYLES[h.style as keyof typeof TEXT_STYLES];
-      const text = (h.heal ? '+' : h.received ? '−' : '') + Math.round(h.amount) + (h.n >= 3 ? ' ×' + h.n : '');
-      this.spawn(
+      const style = h.killed && !h.crit && !h.received ? TEXT_STYLES.finisher : TEXT_STYLES[h.style as keyof typeof TEXT_STYLES];
+      const size = (h.crit ? 1.2 : h.killed ? 1.1 : h.large ? 1 : h.style === 'quiet' ? .6 : .7) * h.alpha;
+      const current = this.pool.find(f => f.numberId === h.id);
+      if (current && current.count === h.n && current.size === .42 * size) {
+        current.life = h.expires - this.clock;
+        continue;
+      }
+      const text = (h.heal ? '+' : h.received ? '−' : '') + Math.round(h.amount) +
+        (h.n >= (h.tick ? 2 : 3) ? ' ×' + h.n : '') + (h.killed ? '!' : '');
+      const label = this.spawn(
         text,
         h.x,
         h.y,
         h.z,
-        { ...style, size: (h.large ? 1 : 0.7) * h.alpha },
+        { ...style, size },
         h.expires - this.clock,
         h.id,
         h.alpha,
         h.received && !h.heal ? -1 : 1,
         h.heal || h.received ? -1 : 1,
       );
+      if (label) {
+        label.count = h.n;
+        label.lane = h.lane;
+      }
     }
     camera.updateMatrixWorld();
     const halfFovTan = Math.tan((camera.fov * Math.PI) / 360);
     for (const f of this.pool) {
       if (f.life <= 0) continue;
-      f.life -= realDt;
+      // Number lifetimes are absolute budget expiries. Only free-standing callouts count down here.
+      if (!f.numberId) f.life -= realDt;
       if (f.life <= 0) {
         f.sprite.visible = false;
         continue;
@@ -225,7 +247,14 @@ export class FloatingText {
     const halfH = h / Math.max(1e-3, 2 * dist * halfFovTan);
     const halfW = (halfH * f.aspect) / Math.max(1e-3, camera.aspect);
     const xLim = Math.max(0, 1 - EDGE_MARGIN - halfW);
-    const x = Math.min(xLim, Math.max(-xLim, _ndc.x));
+    let x = Math.min(xLim, Math.max(-xLim, _ndc.x));
+    // Raising the anchor alone collapses simultaneous hits against the top HUD clamp.
+    // Spread toward the free side, keeping the ground and the target's cast bar clear.
+    if (f.lane) {
+      const step = Math.min(xLim / 2, .42 / camera.aspect);
+      const side = x + step > xLim ? -f.lane : x - step < -xLim ? f.lane : f.lane === 1 ? 1 : -1;
+      x += side * step;
+    }
     let yTop = 1 - EDGE_MARGIN - halfH;
     if (Math.abs(x) < TOP_FRAME_HALF_W + halfW) yTop = Math.min(yTop, 1 - TOP_FRAME_DEPTH - halfH);
     if (Math.abs(x) + halfW > SIDE_PANEL_X) yTop = Math.min(yTop, 1 - SIDE_PANEL_DEPTH - halfH);

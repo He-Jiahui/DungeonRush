@@ -57,6 +57,8 @@ export function signStrip(
     const phases = mechanicDecks.find(s => s.id === e.defId)?.phases ?? [];
     const all = new Set(phases.flatMap(p => p.deck.map(c => c.pattern)));
     const here = new Set(phases.flatMap(p => phaseCards(p, bandOf(depth), solo).map(c => c.pattern)));
+    // A longer encounter can rotate a reserve card into the current hand.
+    if (live) here.add(live);
     rows = rows.filter(r => !all.has(r.id) || here.has(r.id));
     for (const id of here) { const r = pattern(id); if (r && !rows.includes(r)) rows.push(r); }
   }

@@ -179,7 +179,7 @@ const server = createServer((req, res) => {
 });
 await new Promise((ok) => server.listen(0, '127.0.0.1', ok));
 const b = await chromium.launch({
-  channel: 'msedge',
+  channel: process.env.DR_BROWSER || 'msedge',
   args: ['--enable-unsafe-webgpu', '--enable-unsafe-swiftshader'],
 });
 try {

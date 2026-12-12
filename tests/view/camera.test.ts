@@ -179,6 +179,35 @@ test('the source camera takes the strongest contact direction once and respects 
   assert.equal(shakes.length,1);
 });
 
+test('source impacts keep direction through a competing cue and bound repeated impulses',()=>{
+  const rig=new CameraRig({...SETTINGS});
+  const yaw:number[]=[],shake:number[]=[],lens:number[]=[];
+  const source={kick:(_:number,y:number)=>yaw.push(y),shake:(a:number)=>shake.push(a),fovPunch:(a:number)=>lens.push(a)};
+  for(let i=0;i<240;i++){
+    rig.addImpact('large',0,1,Math.PI/2);
+    rig.addTrauma(.75);
+    rig.applySourceImpact(source,0);
+  }
+  assert.ok(yaw[0]>0 && shake.reduce((a,b)=>a+b,0)<=.80001);
+  assert.ok(lens[0]>0 && lens.reduce((a,b)=>a+b,0)<2.5);
+  rig.reset(0,{x:0,z:0});
+  rig.addImpact('small',0,1,-Math.PI/2);
+  rig.applySourceImpact(source,1/60);
+  assert.ok(yaw.at(-1)!<0);
+});
+
+test('low tier and shake attenuate orbit FOV without changing aim',()=>{
+  const run=(shake:number,quality:Settings['quality'])=>{
+    const rig=new CameraRig({...SETTINGS,shake,quality}),at={x:0,z:0};
+    rig.reset(0,at);rig.addImpact('large',0,1,1);rig.update(1/60,at,null,false);
+    assert.equal(rig.getAim(at).yaw,0);
+    return rig.camera.fov-SETTINGS.fov!;
+  };
+  const full=run(1,'high');
+  assert.ok(full>0 && Math.abs(run(.5,'high')-full*.5)<1e-6 && run(1,'low')<full);
+  assert.equal(run(0,'high'),0);
+});
+
 test('trauma decays to rest in bounded real time and stays within [0, 1]', () => {
   const rig = new CameraRig(SETTINGS);
   rig.reset(0, { x: 10, z: 10 });
@@ -215,4 +244,24 @@ test('project returns null behind the camera and CSS pixels in front of it', () 
   assert.ok(ahead && ahead.x > 0 && ahead.x < 800 && ahead.y > 0 && ahead.y < 600, JSON.stringify(ahead));
   assert.equal(rig.project({ x: 0, z: -40 }, 1), null);
   assert.equal(rig.project({ x: NaN, z: 0 }, 1), null);
+});
+
+test('a tall boss in melee gains headroom smoothly without moving the ground aim',()=>{
+  const rig = new CameraRig(SETTINGS);
+  const at = {x:0,z:0}, boss = {x:0,z:4,topY:()=>7.3};
+  rig.setSize(1280,720);
+  rig.reset(0,at);
+  rig.setPose(0,.28,6.6);
+  rig.update(1/60,at,null,false);
+  const aim = rig.getAim(at);
+  let last = rig.basePos.clone();
+  for(let frame=0;frame<90;frame++){
+    rig.update(1/60,at,null,true,boss);
+    assert.ok(last.distanceTo(rig.basePos)<.25);
+    last.copy(rig.basePos);
+  }
+  assert.ok(rig.project(boss,boss.topY())!.y>36);
+  assert.deepEqual(rig.getAim(at),aim);
+  for(let frame=0;frame<240;frame++)rig.update(1/60,at,null,false);
+  assert.ok(Math.abs(rig.basePos.distanceTo(rig.pivot)-6.6)<.01);
 });

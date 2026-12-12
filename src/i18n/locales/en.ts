@@ -1357,6 +1357,8 @@ export const en = {
   'settings.invertCameraY': "Invert camera Y",
   'settings.mouseUpLooksDown': "Mouse up looks down",
   'settings.reduceMotion': 'Reduce motion',
+  'settings.controllerRumble': 'Controller vibration',
+  'settings.controllerRumbleHint': 'Brief pulses on impact. Off when motion is reduced.',
   'settings.reduceMotionHint': 'Shorter number travel and no scale pop.',
   'settings.fxDensity': 'Combat effects',
   'settings.mode.mine': 'Mine',

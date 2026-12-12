@@ -35,9 +35,19 @@ function matches(id: number, v: unknown): boolean {
     Object.entries(n.props).every(([k, i]) => obj[k] === undefined || matches(i, obj[k]))
   );
 }
+import { validateMontage } from '../montage/validate';
+import {storedSkill,type SkillAsset} from '../montage/projection';
+import {hasNativeMotion as nativeMotion} from './assets';
+
+export function validateSkill(asset:SkillAsset,known?:Parameters<typeof validateAxis>[1]){
+  const m=storedSkill(asset);
+  if(m.version===1)return validateAxis(m,known);
+  validateMontage(m,{...known,motion:id=>nativeMotion(id)||!!known?.nativeMotions?.get(id)||
+    !!known?.motions?.some(s=>s.id===id)||!!known?.models?.some(model=>model.motions.some(s=>s.id===id))});
+}
 export function validateAxis(
   raw: unknown,
-  others?: { ids: Set<string>; fx: Set<string>; models?:ImportedModel[]; motions?:import('../objects/motionData').BakedMotion[];battle?:ReadonlyMap<string,BattleAsset>;nativeMotions?:ReadonlyMap<string,NativeMotionRecord> },
+  others?: import('../montage/validate').MontageAssets & { ids: Set<string>; fx: Set<string>; models?:ImportedModel[]; motions?:import('../objects/motionData').BakedMotion[];battle?:ReadonlyMap<string,BattleAsset>;nativeMotions?:ReadonlyMap<string,NativeMotionRecord> },
 ): asserts raw is SkillAxis {
   const a = raw as SkillAxis;
   if (!a || (!axes.has(a.id) && !others?.ids.has(a.id)) || a.version !== 1)
@@ -174,6 +184,9 @@ export function validateAxis(
   }
   if (a.range !== undefined && a.range < 0) throw Error('最大施法距离无效');
   for (const k of a.events) {
+    const {holdMs, shake} = k.feedback ?? {};
+    if (holdMs !== undefined && (holdMs < 0 || holdMs > 90)) throw Error(`${k.key} 命中停顿须在 0 至 90 毫秒之间`);
+    if (shake !== undefined && (shake < 0 || shake > 1.25)) throw Error(`${k.key} 震动倍率须在 0 至 1.25 之间`);
     const source=k.eventAsset&&(others?.battle??battles).get(k.eventAsset.id);
     if(k.eventAsset&&!source)throw Error(`片段 ${k.key} 找不到战斗事件资产 ${k.eventAsset.id}`);
     effectRules(source?.effect??k.effect,k.key);

@@ -52,3 +52,39 @@ test('AOE keeps nearest four and centroid, critical hits win when capped', () =>
   assert.equal(b.recent, 6);
   assert.equal(b.entries[0].target, 19);
 });
+
+test('a lethal follow-up promotes a rapid total without spending another start', () => {
+  const b = new NumberBudget();
+  b.submit(base, 'mine');
+  b.flush(0);
+  const first = b.entries[0];
+  b.submit({...base, killed:true, large:true, amount:1}, 'mine');
+  b.flush(.2);
+  assert.equal(b.entries[0], first);
+  assert.deepEqual([first.amount, first.n, first.killed, first.large, first.priority, b.recent], [11,2,true,true,1,1]);
+  b.flush(1.2);
+  assert.equal(b.entries.length, 1);
+});
+
+test('direct and periodic totals retain distinct rows when an older number expires', () => {
+  const b = new NumberBudget();
+  b.submit({...base, tick:true, amount:26}, 'mine');
+  b.submit({...base, amount:189}, 'mine');
+  b.flush(0);
+  assert.deepEqual(b.entries.map(e=>[e.amount,e.window,e.lane]), [[189,.25,0],[26,1,1]]);
+  b.submit({...base, tick:true, amount:26}, 'mine');
+  b.submit(base, 'mine');
+  b.flush(.75);
+  assert.deepEqual(b.entries.map(e=>[e.amount,e.n,e.lane]), [[52,2,1],[10,1,0]]);
+});
+
+test('a distant kill stays individual ahead of a 24-target centroid and the six-start cap', () => {
+  const b = new NumberBudget();
+  for (let i=0; i<24; i++) b.submit({...base, target:i, center:i, killed:i===23, large:i===23}, 'mine');
+  for (let i=0; i<24; i++) b.submit({...base, target:i, center:i, area:'field', tick:true}, 'mine');
+  b.flush(0);
+  assert.equal(b.entries[0].target, 23);
+  assert.equal(b.entries[0].killed, true);
+  assert.equal(b.entries.length, 6);
+  assert.equal(b.entries.filter(e=>!e.tick).reduce((n,e)=>n+e.amount,0), 240);
+});

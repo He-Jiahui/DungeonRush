@@ -4,7 +4,7 @@ import {detonateZone,distract,resolveFieldCount} from './fieldActions';
 import {advanceCombo, rearmTraps, returnStrike} from './followups';
 import {callPack,summonChildren} from './gathering';
 import { CRIT_ZONE } from '../core/damage';
-import { effectKeys } from '../timeline/axis';
+import { effectKeys } from '../montage/upgrade';
 import {scatter,selectedContext} from './skillPlacement';
 import { getCustomEffect, getStatus, hasStatusDef } from '../core/registry';
 import { clamp, DEG, pointInShape, TAU, vdist, yawOf, yawTo } from '../core/math';

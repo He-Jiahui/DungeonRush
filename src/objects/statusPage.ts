@@ -7,6 +7,8 @@ import {command} from '../timeline/contentBrowser';
 import {assetReference} from '../timeline/assetReference';
 import {checkStatusAssets,constantMagnitude,modifierStats,type StatusAsset,type StatusModifier} from './statusAsset';
 import {readStatusAsset,storeStatusAsset} from './statusLibrary';
+import {fieldTable} from '../editor/fieldTable';
+import {statusParent} from './statusLibrary';
 
 type OptionList=readonly (readonly [string,string])[];
 const stats:OptionList=modifierStats.map(k=>[k,statLabel(k)]);
@@ -21,6 +23,8 @@ export function statusPage(host:HTMLElement,id:string,onChange:(name:string)=>vo
     const commit=()=>{try{checkStatusAssets([draft],hasStatusDef,hasAbility);storeStatusAsset(draft);stack.undo.push(original);if(stack.undo.length>60)stack.undo.shift();stack.redo.length=0;onChange(draft.name);draw();}catch(error){root.querySelector('output')!.textContent=String(error);}};
     function move(redo:boolean){const from=redo?stack.redo:stack.undo,to=redo?stack.undo:stack.redo;const next=from.pop();if(next){to.push(original);storeStatusAsset(next);onChange(next.name);draw();}}
     const undo=command('撤销',()=>move(false)),redo=command('重做',()=>move(true));undo.disabled=!stack.undo.length;redo.disabled=!stack.redo.length;tools.append(undo,redo);
+    undo.id='statusUndo';redo.id='statusRedo';
+    props.append(fieldTable('status','状态字段',draft,statusParent(draft.base??id),v=>{for(const k of Object.keys(draft))Reflect.deleteProperty(draft,k);Object.assign(draft,v);commit();},{locked:['id']}));
     function row(parent:HTMLElement,label:string,input:HTMLElement){const line=document.createElement('label');line.append(label,input);input.ariaLabel=label;parent.append(line);}
     function choose(parent:HTMLElement,label:string,choices:OptionList,value:string,set:(v:string)=>void){const select=document.createElement('select');for(const [v,n] of choices)select.add(new Option(n,v));select.value=value;select.onchange=()=>{set(select.value);commit();};row(parent,label,select);}
     function number(parent:HTMLElement,label:string,value:number,set:(v:number)=>void,min=-Infinity,step='any'){const n=document.createElement('input');n.type='number';n.step=step;if(Number.isFinite(min))n.min=String(min);n.value=String(value);n.onchange=()=>{if(n.checkValidity()&&Number.isFinite(n.valueAsNumber)){set(n.valueAsNumber);commit();}};row(parent,label,n);}

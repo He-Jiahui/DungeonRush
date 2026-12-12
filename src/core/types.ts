@@ -658,6 +658,8 @@ export const HUD_ROLE_TAGS = [
 export type HudRoleTag = typeof HUD_ROLE_TAGS[number];
 
 export interface AbilityDef {
+  /** Non-enumerable host program. Summaries alone travel with the replicated ability kit. */
+  readonly montage?: import('../montage/compile').Program;
   display?:{name?:string;description?:string;iconAsset?:string};
   powerEnvelope?:import('../objects/curve').CurveKey[];
   timingWindows?: import('../timeline/axis').TimingWindow[];
@@ -734,6 +736,7 @@ export interface AbilityState {
 
 export type ActionPhase = 'windup' | 'channel' | 'recovery';
 export interface ActionState {
+  section: number;
   /** Blend from the preceding graph pose for this many seconds. */
   blendSeconds?:number;
   calledPackMember?:number|null;
@@ -893,6 +896,8 @@ export const SLOT_KEYS: readonly HeritageSlot[] = ['basic', 'heavy', 'a1', 'a2',
 
 /** what an entity wants to do this tick — written by input (player) or a Brain (AI), consumed by the sim */
 export interface Intent {
+  /** Continuous input in EQUIPPED_SLOTS order; absence means no held buttons. */
+  held?: number;
   cursorPoint?:Vec2;
   /** Mouse-confirmed skills and gamepad ground casts retain their point in the input buffer. */
   placements?: { abilityId: string; point: Vec2 }[];
@@ -1310,6 +1315,7 @@ export type SimEvent = { timelineKey?:string; castId?: number; simTick?: number;
   | { type: 'abilityRelease'; id: number; abilityId: string; yaw: number; pos: Vec2; aimPoint: Vec2; feel: FeelTier }
   | { type: 'strikeOutcome'; id: number; abilityId: string; pos: Vec2; outcome: 'miss' | 'block'; targetId?: number }
   | { type: 'abilityEnd'; id: number; abilityId: string }
+  | { type: 'montageDiagnostic'; id: number; abilityId: string; reason: string }
   | { type: 'abilityFailed'; id: number; abilityId: string; reason: UseCheck }
   | { type: 'interrupted'; id: number; abilityId: string; byId: number | null }
   | { type: 'staggered'; id: number; duration: number }
@@ -1694,6 +1700,7 @@ export interface Settings {
   numberMode?: 'mine'|'all'|'key'|'off';
   fxDensity?: 'full'|'focus'|'essential';
   reduceMotion?: boolean;
+  controllerRumble?: boolean;
   /** FOV degrees */
   fov: number;
 }
@@ -2077,6 +2084,7 @@ export interface ControlState {
 
 export interface IInput {
   applySettings?(settings:Settings):void;
+  feedback?(events:readonly SimEvent[],playerId:number):void;
   attach(target: HTMLElement): void;
   detach(): void;
   /** true while gameplay input is live */
@@ -2088,6 +2096,8 @@ export interface IInput {
   release(): void;
   /** read and clear edge-triggered state */
   consume(player?: ReplicatedEntity): ControlState;
+  /** Local button acknowledgement only. Does not imply a cast or server acceptance. */
+  recentPress?(slot: SlotKey): boolean;
   /** human-readable key label for a slot, e.g. 'LMB', 'Q', 'Space' */
   label(slot: SlotKey): string;
   /** human-readable label for a non-ability control, e.g. 'W A S D', 'Mouse', 'Wheel', 'Tab', 'Esc' */
@@ -2128,6 +2138,7 @@ export type SceneProgress = (
 export interface IView {
   graphicsRecommendation?(): { device: string; quality: Settings['quality']; fps: 30 | 60 | 90 };
   setResolutionScale?(scale: number): void;
+  readonly adaptiveLighting?: boolean;
   prewarmLoadout?(abilityIds: readonly string[], dungeonId?: string, companionIds?: readonly string[]): void;
   setGroundPreview?(shape: ResolvedShape | null): void;
   showLoot?(items:readonly Item[]):void;

@@ -1,4 +1,6 @@
 import type { AbilityDef, Entity, IWorld } from '../core/types';
+import type { Expr } from '../montage/model';
+import type { Logic } from '../montage/logic/interpreter';
 export type FlowTrigger = 'attack' | 'wounded' | 'interrupt' | 'defend' | 'escape' | 'encounter';
 /** A rotation belongs to one loadout or encounter phase; all IDs are standard combat abilities. */
 export interface SkillFlow {
@@ -15,7 +17,10 @@ export const flowAssetId=(root:string,flow:SkillFlow,index:number)=>flow.id??`${
 export interface FlowEdge {
   from: string;
   to: string;
-  condition: 'always'|'hit'|'miss'|'resource'|'wounded';
+  /** v1 import only */
+  condition?: 'always'|'hit'|'miss'|'resource'|'wounded';
+  when?:Expr[];
+  section?:string;
   minResource: number;
   start: number;
   end: number;
@@ -25,9 +30,19 @@ export interface FlowEdge {
   interrupt?: boolean;
 }
 export function linearEdges(f:SkillFlow):FlowEdge[] {
-  return f.steps.slice(1).map((to,i)=>({from:f.steps[i],to,condition:'always',minResource:0,start:0,end:f.window,priority:0,input:'skill'}));
+  return f.steps.slice(1).map((to,i)=>({from:f.steps[i],to,minResource:0,start:0,end:f.window,priority:0,input:'skill'}));
 }
-interface GraphCursor {flow:SkillFlow; state:string; at:number; hit:boolean; cast?:number; taken?:number}
+export function upgradeEdge({condition,...edge}:FlowEdge):FlowEdge{
+  const hit={fn:'hit',args:['']},caster={fn:'caster',args:[]};
+  if(!edge.when){
+    if(condition==='hit')edge.when=[hit];
+    if(condition==='miss')edge.when=[{fn:'not',args:[hit]}];
+    if(condition==='wounded')edge.when=[{fn:'lt',args:[{fn:'healthFraction',args:[caster]},1]}];
+    if(condition==='resource')edge.when=[{fn:'gte',args:[{fn:'resource',args:[caster]},edge.minResource]}];
+  }
+  return edge;
+}
+interface GraphCursor {flow:SkillFlow; state:string; at:number; hit:boolean; cast?:number; taken?:number;logic?:Logic}
 const graphs=new WeakMap<Entity,GraphCursor>();
 const pending=new WeakMap<Entity,{flow:SkillFlow;id:string;index:number}>();
 export function acceptGraphInput(w:IWorld,e:Entity,id:string){
@@ -45,6 +60,7 @@ function edgeStatus(edge:FlowEdge,c:GraphCursor,e:Entity,age:number){
   if(age+1e-8<edge.start)return '等待窗口开放';
   if(age>edge.end+1e-8)return '窗口已关闭';
   if(e.resource<edge.minResource)return '资源不足';
+  if(edge.when?.length&&!c.logic?.when(edge.when,c.hit))return '条件不满足';
   if(edge.condition==='hit'&&!c.hit)return '等待命中';
   if(edge.condition==='miss'&&c.hit)return '本段已命中';
   if(edge.condition==='wounded'&&e.hp>=e.stats.maxHp)return '自身未受伤';
@@ -110,11 +126,12 @@ export function flowRelease(
   e: Entity,
   def: AbilityDef,
   phase = Number(e.custom.phase) || undefined,
+  logic?:Logic,
 ) {
   const transition=pending.get(e);pending.delete(e);
   const nextGraph=transition?.id===def.id?transition.flow:undefined;
   const graph=nextGraph??def.flows?.find(f=>f.edges && f.steps[0]===def.id && acceptsFlow(e,f,phase)&&meetsTrigger(w,e,f));
-  if(graph)graphs.set(e,{flow:graph,state:def.id,at:w.time,hit:false,cast:e.action?.castId,taken:nextGraph?transition?.index:undefined});
+  if(graph)graphs.set(e,{flow:graph,state:def.id,at:w.time,hit:false,cast:e.action?.castId,taken:nextGraph?transition?.index:undefined,logic});
   else graphs.delete(e);
   const next: Active[] = [];
   for (const c of active.get(e) ?? []) {

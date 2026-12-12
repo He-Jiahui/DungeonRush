@@ -21,12 +21,19 @@ export async function readAndroidModel(nav: Navigator & DeviceNavigator):Promise
   finally { clearTimeout(timer); }
 }
 
+function isAppleTablet(userAgent: string, touchPoints: number) {
+  return /iPad/.test(userAgent) || (/Macintosh/.test(userAgent) && touchPoints>1);
+}
+
+export function isMobileDevice(userAgent: string, touchPoints: number) {
+  return isAppleTablet(userAgent,touchPoints) || /Android|iPhone|Mobile/.test(userAgent);
+}
+
 export function recommendGraphics(gpu: string, userAgent: string, cores: number, memory?: number, reportedModel='', touchPoints=0): GraphicsRecommendation {
   const androidModel = /Android[^;)]*;\s*(?:[a-z]{2}[-_][A-Z]{2};\s*)?([^;)]+?)(?:\s+Build\/[^;)]+)?[;)]/.exec(userAgent)?.[1];
-  const appleTablet = /iPad/.test(userAgent) || (/Macintosh/.test(userAgent) && touchPoints>1);
-  const mobile = appleTablet || /Android|iPhone|Mobile/.test(userAgent);
+  const mobile = isMobileDevice(userAgent,touchPoints);
   const model = reportedModel.trim() || (androidModel==='K'?'':androidModel) ||
-    (appleTablet?'iPad':/iPhone/.test(userAgent)?'iPhone':'');
+    (isAppleTablet(userAgent,touchPoints)?'iPad':/iPhone/.test(userAgent)?'iPhone':'');
   const device = [model, gpu].filter(Boolean).join(' · ');
   const low = /swiftshader|llvmpipe|software|Adreno.*\b[345]\d\d\b|Mali-[TG](?:5[12]|[47]\d\d)\b/i.test(gpu)
     || (memory !== undefined && memory <= 3) || (cores > 0 && cores <= 2);
@@ -68,7 +75,7 @@ export class FrameBudget {
     this.minimumInterval = Infinity;
   }
 
-  due(now: number, ceiling: number, adaptive: boolean, idle=false) {
+  due(now: number, ceiling: number, adaptive: boolean, idle=false, adaptiveLighting=false) {
     const dt = this.last ? now - this.last : 0;
     this.last = now;
     if(idle)this.observeDisplay(dt);
@@ -86,24 +93,31 @@ export class FrameBudget {
       if (this.elapsed >= 2000) {
         const mean = this.elapsed / this.callbacks;
         const budget = 1000 / this.fps;
-        if (mean > budget * 1.18) {
+        // Catch repeated dropped presentations before a 60 Hz desktop falls
+        // to 51 Hz. Minor misses must never force the 30 Hz fallback.
+        const sensitive=adaptiveLighting && this.fps===60;
+        const recovery=sensitive?1.02:1.08;
+        if (mean > budget * 1.18 || (sensitive && this.scale>.8 && mean > budget*1.045)) {
           this.headroom = 0;
           if (this.scale > .7) this.scale = Math.max(.7, +(this.scale - .1).toFixed(1));
           else this.fps = this.fps > 60 ? 60 : 30;
-        } else if (mean < budget * 1.08 && ++this.headroom >= 4) {
+        } else if (mean < budget * recovery && ++this.headroom >= 4) {
           // A stable 60 Hz display cannot present a 90 Hz target.
           const next = this.fps === 30 ? 60 : 90;
           if (next <= ceiling && mean < 1100 / next && this.minimumInterval < 1050 / next) this.fps = next;
           else if (this.scale < 1) this.scale = Math.min(1, +(this.scale + .1).toFixed(1));
           this.headroom = 0;
-        } else if (mean >= budget * 1.08) this.headroom = 0;
+        } else if (mean >= budget * recovery) this.headroom = 0;
         this.elapsed = this.callbacks = 0;
         this.minimumInterval = Infinity;
       }
     }
     if (!ceiling) return true;
     const interval = 1000 / this.fps;
-    if (now + .5 < this.deadline) return false;
+    // A late callback followed by a slightly early one should not discard a
+    // whole refresh. Keep the fractional deadline, including on 120/144 Hz.
+    const tolerance=adaptiveLighting && this.fps===60 ? 2.5 : .5;
+    if (now + tolerance < this.deadline) return false;
     this.deadline += interval;
     if (this.deadline <= now + .5) this.deadline = now + interval;
     return true;

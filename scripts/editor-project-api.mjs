@@ -108,7 +108,7 @@ export function projectApi({
     const overrides = new Map(stored.axes.map((a) => [a.id, a]));
     const project = {
       version: 1,
-      axes: base.axes.map((a) => {const o=overrides.get(a.id);return o?{...o,rules:o.rules??a.rules,flows:o.flows??a.flows}:a;}),
+      axes: base.axes.map((a) => {const o=overrides.get(a.id);return !o?a:o.version===2?o:{...o,rules:o.rules??a.rules??a.defaults,flows:o.flows??a.flows??a.defaults?.flows};}),
       objects: stored.objects ?? base.objects,
       ...(stored.gameplay ? {gameplay:stored.gameplay} : {}),
       ...(stored.worldContent ? {worldContent:stored.worldContent} : {}),
@@ -120,6 +120,7 @@ export function projectApi({
       ...(stored.gearPowers ? {gearPowers:stored.gearPowers} : {}),
       ...(stored.motions?.length ? {motions:stored.motions} : {}),
       ...(stored.battleAssets ? {battleAssets:stored.battleAssets} : {}),
+      ...(stored.notifyClasses ? {notifyClasses:stored.notifyClasses} : {}),
       ...(stored.modelAssets?.length ? {modelAssets:stored.modelAssets} : {}),
       ...(stored.motionAssets?.length ? {motionAssets:stored.motionAssets} : {}),
     };
@@ -218,6 +219,7 @@ export function projectApi({
             ...(candidate.gearPowers ? {gearPowers:candidate.gearPowers} : {}),
             ...(candidate.motions?.length ? {motions:candidate.motions} : {}),
             ...(candidate.battleAssets ? {battleAssets:candidate.battleAssets} : {}),
+            ...(candidate.notifyClasses ? {notifyClasses:candidate.notifyClasses} : {}),
             ...(candidate.modelAssets?.length ? {modelAssets:candidate.modelAssets} : {}),
             ...(candidate.motionAssets?.length ? {motionAssets:candidate.motionAssets} : {}),
           };

@@ -1,4 +1,4 @@
-export type AssetKind = 'skill' | 'unit' | 'fx' | 'model' | 'motion' | 'flow' | 'battle' | 'gear' | 'status' | 'scene' | 'dungeon' | 'gameplay';
+export type AssetKind = 'skill' | 'unit' | 'fx' | 'model' | 'motion' | 'flow' | 'battle' | 'gear' | 'status' | 'scene' | 'dungeon' | 'gameplay' | 'notify' | 'sound' | 'curve';
 export interface AssetRef {
   kind: AssetKind;
   id: string;
@@ -11,6 +11,7 @@ export interface AssetEntry extends AssetRef {
 }
 export const kindLabels: Record<AssetKind, string> = {
   skill: '技能',
+  notify:'通知类', sound:'音效', curve:'曲线',
   unit: '单位',
   fx: '特效',
   model: '模型',
@@ -89,7 +90,7 @@ export function chooseAsset(title: string, entries: AssetEntry[], select: (r: As
   draw();
   input.focus();
 }
-interface BrowserHooks {
+export interface BrowserHooks {
   entries: () => AssetEntry[];
   open: (r: AssetEntry) => void;
   icon: (r: AssetEntry) => HTMLElement | undefined;
@@ -299,5 +300,5 @@ export function contentBrowser(hooks: BrowserHooks) {
     scroll.scrollTop += Math.max(rowHeight * 2, scroll.clientHeight);
     renderWindow();
   };
-  return { show, locate, filter, refresh, selected: () => selected };
+  return { show, locate, filter, refresh, selected: () => selected, hooks };
 }

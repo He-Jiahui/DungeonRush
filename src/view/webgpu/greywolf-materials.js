@@ -1,5 +1,5 @@
 import { MeshBasicNodeMaterial, MeshStandardNodeMaterial } from 'three/webgpu';
-import { abs, cameraProjectionMatrix, cameraViewMatrix, clamp, dot, max, mix, normalGeometry, normalWorld, positionGeometry, positionWorld, smoothstep, texture, transformNormalToView, uniform, varying, vec2, vec3, vec4, wgslFn } from 'three/tsl';
+import { abs, cameraProjectionMatrix, cameraViewMatrix, clamp, dot, max, mix, normalGeometry, normalWorld, normalWorldGeometry, positionGeometry, positionWorld, smoothstep, texture, transformNormalToView, uniform, varying, vec2, vec3, vec4, wgslFn } from 'three/tsl';
 import { actorMaterial } from './actor-material';
 import skyModules from './generated/greywolf-sky.json';
 
@@ -32,7 +32,7 @@ function standard(source) {
   return material;
 }
 
-function surfaceMaterial(source,u) {
+function surfaceMaterial(source,u,relief,grain) {
   const material=standard(source);
   const basis=uniform(u.gwBasis.value,'mat3');
   const point=u.gwMapP.value.y>.5 ? positionWorld : positionGeometry;
@@ -40,9 +40,27 @@ function surfaceMaterial(source,u) {
   const weights=abs(normalGeometry.mul(basis)).pow(8);
   const blend=weights.div(max(dot(weights,vec3(1)),.00001));
   const sample=map=>texture(map,pos.zy).mul(blend.x).add(texture(map,pos.xz).mul(blend.y)).add(texture(map,pos.xy).mul(blend.z));
-  const albedo=sample(u.gwT0.value), packed=sample(u.gwT1.value);
+  const albedo=sample(u.gwT0.value);
+  const map=u.gwT1.value;
+  const a=texture(map,pos.zy), b=texture(map,pos.xz), c=texture(map,pos.xy);
+  const packed=a.mul(blend.x).add(b.mul(blend.y)).add(c.mul(blend.z));
+  if(relief && u.gwMapP.value.y>.5 && u.gwMapP.value.w>0){
+    // Project each packed XY slope into its own texture plane before blending.
+    const slope=(t,p)=>{
+      const primary=t.rg.mul(2).sub(1);
+      if(!grain)return primary;
+      const pore=texture(grain,p.mul(1.45)).rg.mul(2).sub(1);
+      return primary.add(pore.mul(.48));
+    };
+    const dx=slope(a,point.zy),dy=slope(b,point.xz),dz=slope(c,point.xy);
+    const gradient=vec3(0,dx.y,dx.x).mul(blend.x).add(vec3(dy.x,0,dy.y).mul(blend.y))
+      .add(vec3(dz,0).mul(blend.z));
+    const world=basis.mul(gradient), n=normalWorldGeometry;
+    const tangent=world.sub(n.mul(dot(n,world)));
+    material.normalNode=transformNormalToView(n.add(tangent.mul(Math.min(1.6,u.gwMapP.value.w*1.25))).normalize());
+  }
   const wet=uniform(u.gwWet.value).onRenderUpdate(()=>u.gwWet.value);
-  const wetness=clamp(wet.mul(u.gwWetB.value.x).mul(mix(u.gwWetA.value.z,1,smoothstep(.1,.8,normalWorld.y))),0,1);
+  const wetness=clamp(wet.mul(u.gwWetB.value.x).mul(mix(u.gwWetA.value.z,1,smoothstep(.1,.8,normalWorldGeometry.y))),0,1);
   const tint=uniform(source.color);
   const paint=source.defines?.GW_PAINT!==undefined;
   const metal=paint || source.defines?.GW_EMBER!==undefined ? uniform(0) : packed.a;
@@ -55,7 +73,7 @@ function surfaceMaterial(source,u) {
   return material;
 }
 
-function groundMaterial(source,u) {
+function groundMaterial(source,u,grain) {
   const material=standard(source), xz=positionWorld.xz;
   const rect=uniform(u.gwMaskRect.value);
   const mask=texture(u.gwMask.value,xz.sub(rect.xy).mul(rect.zw).clamp());
@@ -73,15 +91,17 @@ function groundMaterial(source,u) {
   const puddle=smoothstep(.5,.78,mask.b).mul(wet);
   material.colorNode=surface(mud.rgb,paving.rgb,turf.rgb).mul(puddle.mul(.45).oneMinus());
   material.roughnessNode=mix(packed.b,.07,puddle).clamp(.045,1);
-  material.normalNode=transformNormalToView(normalWorld.add(vec3(packed.r.mul(2).sub(1),0,packed.g.mul(2).sub(1)).mul(puddle.oneMinus())).normalize());
+  const slope=packed.rg.mul(2).sub(1);
+  const detail=grain?slope.add(texture(grain,xz.mul(1.45)).rg.mul(2).sub(1).mul(.48)):slope;
+  material.normalNode=transformNormalToView(normalWorld.add(vec3(detail.x,0,detail.y).mul(puddle.oneMinus())).normalize());
   material.aoNode=surface(mud.a,paving.a,turf.a);
   return material;
 }
 
-export function greywolfMaterial(source, object) {
-  if(source.userData.paintedActor)return actorMaterial(source);
+export function greywolfMaterial(source, object, relief=false,grain) {
+  if(source.userData.paintedActor)return actorMaterial(source,relief);
   if(source.name==='gw_sky' || source.name==='gw_sky_env')return skyMaterial(source);
-  if(source.name==='gw_ground' && object.userData.gw?.uniforms)return groundMaterial(source,object.userData.gw.uniforms);
+  if(source.name==='gw_ground' && object.userData.gw?.uniforms)return groundMaterial(source,object.userData.gw.uniforms,grain);
   const uniforms=source.userData.gw?.uniforms;
-  if(uniforms?.gwT0 && uniforms.gwT1)return surfaceMaterial(source,uniforms);
+  if(uniforms?.gwT0 && uniforms.gwT1)return surfaceMaterial(source,uniforms,relief,grain);
 }

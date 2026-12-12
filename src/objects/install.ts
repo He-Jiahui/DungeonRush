@@ -18,7 +18,9 @@ import {
   type ClassDef,
   type EnemyDef,
 } from '../core/types';
-import { axes, applyAxis } from '../timeline/axis';
+import { applyAxis, installSkill } from '../montage/catalog';
+import { replaceDefinition } from '../montage/compile';
+import {projectedSkill} from '../montage/projection';
 import {sourceModel} from './modelCatalog';
 import {applyPlayerSettings} from './playerSettings';
 import {currentAsset} from './project';
@@ -44,6 +46,8 @@ export function unitFrom(d: ClassDef | EnemyDef): UnitObject {
     sockets: { handR: [0, 0, 0], handL: [0, 0, 0], weapon: [0, 0, 0] },
   };
 }
+const nativeUnits = new Map<string,UnitObject>();
+export const unitParent=(id:string)=>nativeUnits.get(id);
 export function units() {
   const data = new Map(
     [...allClasses(), ...allEnemies()].map((d) => {
@@ -58,13 +62,15 @@ export function units() {
 export function installObject(o: GameObject) {
   if (o.kind === 'fx') return;
   if (o.kind === 'skill') {
+    o.axis=projectedSkill(o.axis);
     if(o.axis.rules)o.axis.rules={...o.axis.rules,name:o.name};
-    axes.set(o.id, o.axis);
+    installSkill(o.axis);
     const def = applyAxis({ ...structuredClone(roomCastById.get(o.base)??abilityTemplate(o.base)), id: o.id, name: o.name }, o.axis);
-    if (hasAbility(o.id)) Object.assign(abilityTemplate(o.id), def);
+    if (hasAbility(o.id)) replaceDefinition(abilityTemplate(o.id), def);
     else registerAbilities([def]);
     return;
   }
+  if(!nativeUnits.has(o.base))nativeUnits.set(o.base,unitFrom(o.player?classTemplate(o.base as ClassKey):enemyTemplate(o.base)));
   if (o.player) {
     const key = o.id as ClassKey,
       base = classTemplate(o.base as ClassKey),

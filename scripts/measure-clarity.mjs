@@ -1,13 +1,16 @@
-// A real WebGL view of a fixed five-member party, eight enemies, and two area releases per second.
-// node scripts/measure-clarity.mjs <output folder> [quality ...]
+// A fixed five-member party, eight enemies, and two area releases per second.
+// node scripts/measure-clarity.mjs <output folder> [quality ...] [--webgpu]
 import { build } from 'esbuild';
 import { chromium } from 'playwright-core';
 import { mkdir, writeFile, readFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { join } from 'node:path';
 import { serveViewArt } from './view-art-files.mjs';
+import { nativeDecalMask } from './clarity-webgpu.mjs';
+const gpu = process.argv.includes('--webgpu');
+const qualities = process.argv.slice(3).filter(q => q !== '--webgpu');
 const out = process.argv[2] ?? '.cache/clarity',
-  dir = '.cache/clarity-harness';
+  dir = gpu ? '.cache/clarity-gpu-harness' : '.cache/clarity-harness';
 await mkdir(out, { recursive: true });
 await mkdir(dir, { recursive: true });
 await build({
@@ -41,13 +44,21 @@ try {
     if (m.type() === 'error') errors.push(m.text());
   });
   page.on('pageerror', (e) => errors.push(e.message));
-  await page.goto('http://127.0.0.1:' + server.address().port + '/?backend=webgl2');
+  await page.goto('http://127.0.0.1:' + server.address().port + '/?backend=' + (gpu ? 'webgpu' : 'webgl2'));
   await page.waitForFunction(() => !!window.__viewHarness, null, { timeout: 60000 });
-  const lampProbe = await page.evaluate(() => window.__viewHarness.coverageProbe());
-  await writeFile(join(out, 'near-camera-lamps.json'), JSON.stringify(lampProbe, null, 2));
-  if (lampProbe.nearVisible || !lampProbe.litPixels || lampProbe.share > lampProbe.budget)
-    errors.push('Near camera or lamp coverage exceeded: ' + JSON.stringify(lampProbe));
-  for (const quality of process.argv.slice(3).length ? process.argv.slice(3) : ['low', 'medium', 'high'])
+  if (gpu) {
+    await page.evaluate(() => {
+      const native = window.__viewHarness.view.native;
+      if (!native) throw Error('WebGPU required');
+      native.device.addEventListener('uncapturederror', e => console.error(e.error.message));
+    });
+  } else {
+    const lampProbe = await page.evaluate(() => window.__viewHarness.coverageProbe());
+    await writeFile(join(out, 'near-camera-lamps.json'), JSON.stringify(lampProbe, null, 2));
+    if (lampProbe.nearVisible || !lampProbe.litPixels || lampProbe.share > lampProbe.budget)
+      errors.push('Near camera or lamp coverage exceeded: ' + JSON.stringify(lampProbe));
+  }
+  for (const quality of qualities.length ? qualities : ['low', 'medium', 'high'])
     for (const scene of ['emberfall', 'steppe', 'reliquary', 'moonwake', 'tallowgate', 'crags']) {
       const data = await page.evaluate(
         async ({ quality, scene }) => {
@@ -64,7 +75,7 @@ try {
             quality,
             enemyDist: 9,
           });
-          await h.sceneryReady();
+          await Promise.all([h.sceneryReady(), h.view.entryReady()]);
           const s = h.session,
             p = s.player,
             w = s.world;
@@ -145,6 +156,13 @@ try {
             const stats = h.renderInfo().vfx;
             for (const k of Object.keys(max)) max[k] = Math.max(max[k], stats[k]);
           }
+          if (h.view.native) {
+            for (let i = 0; i < 4; i++) {
+              await new Promise(requestAnimationFrame);
+              h.frames(1, 0);
+              await h.view.native.waitForSubmittedWork();
+            }
+          }
           const samples = [];
           for (const [origin, required] of [
             [at, 4.5],
@@ -162,6 +180,8 @@ try {
               samples.push([project(r - 0.1), project(r + 0.3), required, covered]);
             }
           return {
+            backend: h.canvas.dataset.renderer,
+            worldSize: h.view.native && [h.view.native.world.width, h.view.native.world.height],
             samples,
             zone: zone.id,
             quality,
@@ -177,28 +197,35 @@ try {
       const png = await page.screenshot({ path: join(out, scene + '-' + quality + '.png') });
       // Depth witness: an unlit green swatch on the *same* conformed decal geometry answers
       // whether each reference point is floor or actor/prop. It never participates in the measured frame.
-      await page.evaluate(() => {
-        const h = window.__viewHarness,
-          v = h.view,
-          restore = [];
-        for (const slot of v.decals.slots) {
-          const m = slot.mesh,
-            mat = m.material;
-          if (!m.visible || !mat.uniforms.uHostile.value || mat.uniforms.uShape.value.x !== 1.3) continue;
-          const probe = mat.clone();
-          probe.fragmentShader =
-            probe.fragmentShader.slice(0, probe.fragmentShader.indexOf('void main() {')) +
-            'void main(){gl_FragColor=vec4(0.,1.,0.,1.);}';
-          m.material = probe;
-          restore.push([m, mat, probe]);
-        }
-        v.renderer.render(v.scene, v.rig.camera);
-        for (const [m, mat, p] of restore) {
-          m.material = mat;
-          p.dispose();
-        }
-      });
-      const mask = await page.screenshot({ path: join(out, scene + '-' + quality + '-depth.png') });
+      const maskPath = join(out, scene + '-' + quality + '-depth.png');
+      let mask;
+      if (gpu) {
+        mask = Buffer.from(await page.evaluate(nativeDecalMask), 'base64');
+        await writeFile(maskPath, mask);
+      } else {
+        await page.evaluate(() => {
+          const h = window.__viewHarness,
+            v = h.view,
+            restore = [];
+          for (const slot of v.decals.slots) {
+            const m = slot.mesh,
+              mat = m.material;
+            if (!m.visible || !mat.uniforms.uHostile.value || mat.uniforms.uShape.value.x !== 1.3) continue;
+            const probe = mat.clone();
+            probe.fragmentShader =
+              probe.fragmentShader.slice(0, probe.fragmentShader.indexOf('void main() {')) +
+              'void main(){gl_FragColor=vec4(0.,1.,0.,1.);}';
+            m.material = probe;
+            restore.push([m, mat, probe]);
+          }
+          v.renderer.render(v.scene, v.rig.camera);
+          for (const [m, mat, p] of restore) {
+            m.material = mat;
+            p.dispose();
+          }
+        });
+        mask = await page.screenshot({ path: maskPath });
+      }
       const metrics = await page.evaluate(
         async ({ img, mask, samples }) => {
           const im = new Image();
@@ -217,7 +244,9 @@ try {
           };
           im.src = 'data:image/png;base64,' + mask;
           await im.decode();
-          ctx.drawImage(im, 0, 0);
+          // World depth follows internal resolution; samples use display pixels.
+          ctx.imageSmoothingEnabled = false;
+          ctx.drawImage(im, 0, 0, c.width, c.height);
           const md = ctx.getImageData(0, 0, c.width, c.height).data;
           const floor = (p) => {
             const k = 4 * (Math.round(p.y) * c.width + Math.round(p.x));

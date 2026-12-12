@@ -216,7 +216,7 @@ class EntryCues {
   }
 }
 
-type EntryActor = Pick<ActorView,'id'|'body'|'group'|'mat'|'topY'|'x'|'z'>;
+type EntryActor = Pick<ActorView,'id'|'body'|'group'|'mat'|'topY'|'x'|'z'> & {readonly importedRoot?:THREE.Object3D};
 
 /** Live terrain for the web preset and the first frames of detailed presets.
  * ActorManager owns the skeletons and geometries across scene changes. */
@@ -227,6 +227,7 @@ export class EntryScene {
   private readonly terrain:TerrainLod;
   private readonly skins = new Map<THREE.Texture|null,THREE.MeshLambertMaterial>();
   private readonly actors = new Map<EntryActor,THREE.SkinnedMesh>();
+  private readonly imported = new Map<EntryActor,Map<THREE.Mesh,THREE.Mesh>>();
   private readonly flashes:{pos:Vec2;time:number;color:number}[] = [];
   private readonly resources = new Disposer();
   private readonly updateFixtures?: ReturnType<typeof installFixtures>;
@@ -280,12 +281,31 @@ export class EntryScene {
         this.scene.add(mesh);
         this.actors.set(actor,mesh);
       }
-      mesh.visible=actor.group.visible;
+      // The compact scene has separate draw objects. Share the live skeleton and material,
+      // and copy each mesh's world transform so animated rigid attachments follow it too.
+      if(actor.importedRoot){
+        let parts=this.imported.get(actor);
+        if(!parts){
+          const copies=new Map<THREE.Mesh,THREE.Mesh>();
+          actor.importedRoot.traverse(o=>{
+            if(!(o instanceof THREE.Mesh))return;
+            const draw=o.clone(false);draw.matrixAutoUpdate=false;
+            this.scene.add(draw);copies.set(o,draw);
+          });
+          this.imported.set(actor,parts=copies);
+        }
+        for(const [source,draw] of parts){
+          draw.visible=actor.group.visible&&source.visible;
+          draw.matrix.copy(source.matrixWorld);draw.matrixWorldNeedsUpdate=true;
+          draw.morphTargetInfluences=source.morphTargetInfluences;
+        }
+      }
+      mesh.visible=actor.group.visible&&!this.imported.get(actor)?.size;
       mesh.position.copy(actor.group.position);
       mesh.quaternion.copy(actor.group.quaternion);
       mesh.scale.copy(actor.group.scale);
       const e=world.getEntity(id);
-      if (!e?.alive || !mesh.visible) continue;
+      if (!e?.alive || !actor.group.visible) continue;
       const hostile=e.team==='hostile';
       if (!this.compact && id!==playerId) {
         const hp=Math.max(0,Math.min(1,e.hp/e.stats.maxHp));
@@ -295,6 +315,7 @@ export class EntryScene {
     }
     for (const [actor,mesh] of this.actors) if (actors.get(actor.id)!==actor) {
       mesh.removeFromParent();
+      this.imported.get(actor)?.forEach(draw=>draw.removeFromParent());this.imported.delete(actor);
       this.actors.delete(actor);
     }
     const objective=playerObjectivePos(this.session);
@@ -322,6 +343,7 @@ export class EntryScene {
   dispose() {
     this.resources.dispose();
     this.actors.clear();
+    this.imported.clear();
     this.scene.clear();
     for (const skin of this.skins.values()) skin.dispose();
     this.skins.clear();

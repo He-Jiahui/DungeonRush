@@ -13,7 +13,8 @@ import {
   type FxObject,
   type UnitObject,
 } from './catalog';
-import { units, installObject } from './install';
+import { units, unitParent, installObject } from './install';
+import {fieldTable} from '../editor/fieldTable';
 import { dependencyPack, checkObjects } from './check';
 import { animatedThumb } from './fxStage';
 import { ObjectPreview } from './objectPreview';
@@ -573,7 +574,14 @@ function draw() {
             ? [...new Set([...units().values()].map((u) => u.brain))]
             : undefined,
   });
-  if (o.kind !== 'skill') drawStrip(o);
+  if (o.kind !== 'skill') {
+    const parent=o.kind==='unit'?unitParent(o.base)??units().get(o.base):makeFx(o.id,'native:'+o.id);
+    pane.append(fieldTable(o.kind,'资产字段',o,parent,v=>{
+      checkObjects([v]);for(const k of Object.keys(o))Reflect.deleteProperty(o,k);
+      Object.assign(o,v);changed();draw();
+    },{locked:['version','kind','id']}));
+    drawStrip(o);
+  }
   if (o.kind === 'fx') {
     fxEditor(pane,o,rebuild=>{changed();if(rebuild)draw();else {drawStrip(o);void viewport.show(o);}},fxIds);
     button(pane, '添加引用层', () => {
@@ -614,7 +622,7 @@ function draw() {
 }
 async function saveProject() {
   if (await hooks.saveSuite()) {
-    message('整套配置已保存到服务器');
+    message('当前资产已保存');
     return;
   }
   apply();
@@ -751,6 +759,13 @@ export function createSkill(axis: SkillAxis, open: (id: string) => void) {
         base: (authored.get('skill/' + axis.id) as any)?.base ?? axis.id,
         axis: { ...structuredClone(axis), id, display:{...axis.display,name},flows:(axis.flows??[]).map(f=>({...structuredClone(f),steps:f.steps.map(s=>s===axis.id?id:s),...(f.edges?{edges:f.edges.map(e=>({...e,from:e.from===axis.id?id:e.from,to:e.to===axis.id?id:e.to}))}:{})})),rules:axis.rules?{...axis.rules,name}:undefined },
       };
+      if(o.axis.montage){
+        const m=o.axis.montage;m.id=id;m.defaults.name=name;m.defaults.display={...m.defaults.display,name};
+        for(const f of m.defaults.flows??[]){
+          f.steps=f.steps.map(s=>s===axis.id?id:s);
+          for(const e of f.edges??[]){if(e.from===axis.id)e.from=id;if(e.to===axis.id)e.to=id;}
+        }
+      }
       checkObjects([o]);
       authored.set(objectKey(o), o);
       installObject(o);

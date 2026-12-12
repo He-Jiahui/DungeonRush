@@ -48,6 +48,7 @@ export class GreyWolfCamera {
   private readonly player={pos:new Vector3(),speed:0,stepPhase:0,alive:true,grounded:true};
   private readonly settings={fov:0};
   private first=true;
+  private preferredDistance:number;
   private editorPose = false;
   useEditorPose(camera: PerspectiveCamera) {
     this.editorPose = true;
@@ -59,6 +60,7 @@ export class GreyWolfCamera {
   constructor(lib:SourceLibrary, private readonly gfx:SourceGfx, private readonly phys:SourcePhysics,
     private readonly origin:Vector3) {
     this.cfg={...lib.CFG,camera:{...lib.CFG.camera}};
+    this.preferredDistance=this.cfg.camera.dist;
     this.source=lib.createCameraRig({cfg:this.cfg,gfx,phys,input:this.input,player:this.player,settings:this.settings});
   }
 
@@ -69,22 +71,25 @@ export class GreyWolfCamera {
     this.input.lookY=dy*scale*(settings.invertY?1:-1);
     this.source.look(0);
     this.input.lookX=this.input.lookY=0;
-    if(wheel)this.cfg.camera.dist=MathUtils.clamp(this.cfg.camera.dist*(1+wheel*.12),.6,TUNING.camera.maxDistance);
+    if(wheel)this.preferredDistance=MathUtils.clamp(this.preferredDistance*(1+wheel*.12),.6,TUNING.camera.maxDistance);
     rig.yaw=Math.atan2(-Math.sin(this.source.yaw),-Math.cos(this.source.yaw));
   }
 
   setPose(yaw:number,pitch:number,distance:number) {
     this.source.yaw=yaw+Math.PI;
     this.source.pitch=MathUtils.clamp(-pitch,this.cfg.camera.pitchMin,this.cfg.camera.pitchMax);
-    this.cfg.camera.dist=distance;
+    this.preferredDistance=distance;
   }
 
-  update(dt:number,position:Vec2,y:number,speed:number,stepPhase:number,rig:CameraRig,settings:Settings) {
+  update(dt:number,position:Vec2,y:number,speed:number,stepPhase:number,rig:CameraRig,settings:Settings,opponent?:Vec2 & {topY():number}) {
     this.player.pos.set(position.x,y,position.z).add(this.origin);
     this.player.speed=speed;
     this.player.stepPhase=stepPhase;
     this.settings.fov=settings.fov===TUNING.camera.fov?0:settings.fov;
     this.source.yaw=rig.yaw+Math.PI;
+    const cameraConfig=this.cfg.camera;
+    cameraConfig.dist=rig.frameOpponent(dt,this.preferredDistance,position,y+cameraConfig.height,
+      -this.source.pitch,this.settings.fov||cameraConfig.fov,opponent);
     if(this.first){this.source.snap();this.first=false;}
     rig.applySourceImpact(this.source,dt);
     this.source.update(dt);

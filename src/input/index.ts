@@ -1,4 +1,6 @@
 import { t as tr } from '../i18n';
+import { strongestContact, reactionWeight } from '../game/feel';
+import type { SimEvent } from '../core/types';
 import { areaSkill } from '../core/groundCast';
 import { EQUIPPED_SLOTS, type Settings } from '../core/types';
 import { bindingsFor, type BindMap } from './bindings';
@@ -16,6 +18,7 @@ interface Target {
   removeEventListener(type: string, fn: Listener, opts?: EventListenerOptions | boolean): void;
 }
 interface PadLike {
+  vibrationActuator?: Pick<GamepadHapticActuator,'playEffect'|'reset'> | null;
   connected: boolean;
   mapping: string;
   axes: readonly number[];
@@ -24,7 +27,7 @@ interface PadLike {
 /** the browser surface the input layer touches; injectable for tests */
 export interface InputEnv {
   window: Target;
-  document: Target;
+  document: Target & { readonly hidden?: boolean };
   now(): number;
   getGamepads(): readonly (PadLike | null)[];
   /** keyboard layout labels (KeyboardEvent.code → printed key), when the browser offers them */
@@ -33,6 +36,7 @@ export interface InputEnv {
 
 const DRAG_THRESHOLD = 5; // CSS pixels of travel before a left click becomes camera movement
 const SLOTS = EQUIPPED_SLOTS;
+const PRESS_CUE_MS = 100;
 const isSlot = (a: Action): a is SlotKey => (SLOTS as readonly string[]).includes(a);
 const isMove = (a: Action): a is MoveAction => a === 'forward' || a === 'back' || a === 'left' || a === 'right';
 
@@ -50,9 +54,15 @@ function browserEnv(): InputEnv {
 export class Input implements IInput {
   private bindings: BindMap = KEY_BINDINGS;
   private jump=false;
+  private rumble = false;
+  private actuator?: PadLike['vibrationActuator'];
+  private nextRumble = 0;
+  private focused = true;
   private autoArea = true;
   private cameraMode: Settings['cameraMode'] = 'auto';
-  applySettings(settings:Pick<Settings,'bindMode'|'customBinds'|'areaTargeting'|'cameraMode'>):void {
+  applySettings(settings:Pick<Settings,'bindMode'|'customBinds'|'areaTargeting'|'cameraMode'|'controllerRumble'|'reduceMotion'>):void {
+    this.rumble = !!settings.controllerRumble && !settings.reduceMotion;
+    if (!this.rumble) this.stopRumble();
     this.cameraMode = settings.cameraMode ?? 'auto';
     const auto = settings.areaTargeting !== 'manual';
     if (auto !== this.autoArea) {
@@ -65,6 +75,27 @@ export class Input implements IInput {
         Object.entries(next).every(([code, action]) => before[code] === action))) return;
     this.resetHeld();
     this.clearEdges();
+  }
+  private stopRumble(): void {
+    if (this.nextRumble) {
+      try { this.actuator?.reset().catch(()=>{}); } catch { /* disconnected */ }
+    }
+    this.nextRumble = 0;
+  }
+  feedback(events: readonly SimEvent[], playerId: number): void {
+    if (!this.rumble || !this.actuator || !this.padEngaged || this.lastDevice!=='pad' ||
+        !this.focused || !this.env || this.env.document.hidden) return;
+    const now = this.env.now();
+    if (now < this.nextRumble) return;
+    const hit = strongestContact(events,playerId);
+    if (!hit) return;
+    const weight = reactionWeight(hit,false);
+    this.nextRumble = now + 130;
+    try {
+      this.actuator.playEffect('dual-rumble',{
+        duration: Math.round(60*weight), weakMagnitude:.38*weight, strongMagnitude:.42*weight*weight,
+      }).catch(()=>{});
+    } catch { /* unsupported effect or device lost between poll and draw */ }
   }
   private env: InputEnv | null = null;
   private target: Target | null = null;
@@ -90,7 +121,8 @@ export class Input implements IInput {
   private interact = false;
   private padEngaged = false;
   private padPrev: boolean[] = [];
-  private lastPadT = -1;
+  private sampleMs = -1;
+  private readonly pressUntil = new Map<SlotKey, number>();
   private lastDevice: 'kbm' | 'pad' = 'kbm';
   private layout: { get(code: string): string | undefined } | null = null;
   private readonly stick = { x: 0, y: 0 };
@@ -127,7 +159,9 @@ export class Input implements IInput {
     this.on(w, 'contextmenu', (e) => {
       if (this.active) e.preventDefault();
     });
-    this.on(w, 'blur', () => this.resetHeld());
+    this.focused = true;
+    this.on(w, 'focus', () => {this.focused=true;});
+    this.on(w, 'blur', () => {this.focused=false;this.resetHeld();});
     this.on(d, 'visibilitychange', () => this.resetHeld());
     if (env.layoutMap) {
       env.layoutMap().then((m) => {
@@ -141,6 +175,7 @@ export class Input implements IInput {
     this.listeners.length = 0;
     this.release();
     this.env = null;
+    this.actuator = null;
     this.target = null;
     this.cursor = undefined;
   }
@@ -313,6 +348,8 @@ export class Input implements IInput {
   }
 
   private resetHeld(): void {
+    this.stopRumble();
+    this.pressUntil.clear();
     this.left = this.targeting = undefined;
     this.lookX = this.lookY = 0;
     this.slotEdges.length = this.pressed.length = 0;
@@ -335,14 +372,18 @@ export class Input implements IInput {
     const env = this.env;
     if (!env) return { x: 0, y: 0 };
     const now = env.now();
-    const dt = this.lastPadT < 0 ? 0 : Math.min(0.1, Math.max(0, (now - this.lastPadT) / 1000));
-    this.lastPadT = now;
+    const dt = this.sampleMs < 0 ? 0 : Math.min(0.1, Math.max(0, (now - this.sampleMs) / 1000));
+    this.sampleMs = now;
     let pad: PadLike | null = null;
     for (const p of env.getGamepads()) {
       if (p && p.connected && p.mapping === 'standard') {
         pad = p;
         break;
       }
+    }
+    if (this.actuator !== pad?.vibrationActuator) {
+      this.stopRumble();
+      this.actuator = pad?.vibrationActuator;
     }
     if (!pad) {
       this.padSlots.clear();
@@ -437,8 +478,14 @@ export class Input implements IInput {
       lockTarget: this.lockTarget,
       interact: this.interact,
     };
+    // Start at consumption so even a complete tap between slow frames is visible once.
+    for (const slot of state.pressed) this.pressUntil.set(slot, this.sampleMs + PRESS_CUE_MS);
     this.clearEdges();
     return state;
+  }
+
+  recentPress(slot: SlotKey): boolean {
+    return this.sampleMs < (this.pressUntil.get(slot) ?? -1);
   }
 
   actionLabel(action: InputAction): string {

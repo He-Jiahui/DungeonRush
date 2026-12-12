@@ -11,7 +11,11 @@ import { AuthoredParticles, authoredSourceClip, emitterPoints, expandFx, impactC
 import { fxObject } from '../../objects/catalog';
 import {envelopeGain} from '../../objects/render';
 import * as THREE from 'three';
-import { axes, clipTrigger, fxInstances, liveClips, windupClipRate, type AxisClip } from '../../timeline/axis';
+import { axes, clipTrigger, fxInstances, windupClipRate, type AxisClip } from '../../timeline/axis';
+import { viewMontage } from '../../montage/catalog';
+import { viewFx } from '../../montage/sampling';
+import { fxClip } from '../../montage/projection';
+import { rulerFrame, type RulerCursor } from './skillTimeline';
 import { parts, spells } from '../../timeline/assets';
 import { sampleChannel } from '../../timeline/automation';
 import { beamPool, pillarPool, shellPool, type MeshPool } from '../fxpools';
@@ -23,6 +27,7 @@ interface Cue {
   /** Nested leaves keep the parent instance's local clock, including delayed starts. */
   origin: number;
   baseTint: THREE.Color;
+  ruler?: number;
   leaf: Leaf;
   particles?: AuthoredParticles;
   tint: THREE.Color;
@@ -45,6 +50,7 @@ interface Cue {
   speed?:number;
 }
 export class AxisEffects {
+  private readonly cursors = new Map<number, RulerCursor>();
   private readonly masks=new EffectMasks();
   private readonly bounce=new THREE.Color();
   private readonly groundTint=new THREE.Color();
@@ -121,7 +127,8 @@ export class AxisEffects {
     const trigger = clipTrigger(e);
     if (!trigger) return;
     const axis = axes.get(id);
-    let clips = preview ?? (axis && liveClips(axis));
+    const m = viewMontage(id);
+    let clips = preview ?? (m && viewFx(m).events);
     if (!preview && axis && e.type === 'abilityRelease') {
       const source = authoredSourceClip(axis);
       if (source) clips = [...(clips ?? []), source];
@@ -138,7 +145,7 @@ export class AxisEffects {
       // their assets and compiling their curves for unrelated combat events.
       if (entry.kind !== 'fx' || entry.trigger !== trigger ||
           (entry.event && entry.event !== e.timelineKey) || (only && entry.key !== only)) continue;
-      const rate = windupClipRate(entry, axis, e);
+      const rate = preview ? 1 : windupClipRate(entry, axis, e);
       if (!rate || entry.gain === 0 && !entry.curves?.gain) continue;
       for (const instance of fxInstances(entry)) for (const leaf of expandFx(instance, resolve)) {
         const clip = leaf.clip;
@@ -164,7 +171,7 @@ export class AxisEffects {
           rate,
           clip,
           launched: false,
-          color: axis?.visual.color ?? this.d.looks.ability(id).color,
+          color: m?.look?.color ?? this.d.looks.ability(id).color,
           seed:hashStr(id+':'+clip.key)+(e.castId??actor),
           signatureShot:shot?.team==='party' && !!playerSignature(id),
           wake:shot && clip.anchor==='projectile' && clip.asset==='charge'?new FlightWake():undefined,
@@ -197,10 +204,30 @@ export class AxisEffects {
     this.propagation.update(dt);
     this.paintedFlights.clear();
     if (w.restoredCasts && this.restored !== w.restoredCasts) {
+      this.cursors.clear();
       this.filterCues(() => false);
       this.source.clearAuthoredLayers();
       this.restored = w.restoredCasts;
       for (const r of this.restored) if (r.clipKey) this.handle(r.event, w, r.age, r.clipKey);
+    }
+    for (const id of this.cursors.keys()) if (!w.getEntity(id)?.action) this.cursors.delete(id);
+    for (const actor of w.entities ?? []) {
+      const a = actor.action, m = a && viewMontage(a.abilityId);
+      if (!a || !m || !viewFx(m).ruler.length) continue;
+      const { cursor, cues } = rulerFrame(a, m, this.cursors.get(actor.id));
+      this.cursors.set(actor.id, cursor);
+      for (const n of cues) {
+        this.filterCues(q => q.ruler === undefined || q.actor !== actor.id || q.clip.key !== n.key);
+        const start = this.cues.length;
+        this.handle({ type:'abilityStart', id:actor.id, abilityId:a.abilityId, castId:a.castId,
+          castTime:a.duration, yaw:a.yaw, telegraph:a.telegraph, interruptible:false }, w, cursor.at,
+          undefined, [fxClip(n,0)]);
+        if (n.duration !== undefined) for (let i=start; i<this.cues.length; i++) {
+          const q=this.cues[i];
+          q.ruler=cursor.at-q.age;
+          q.rate=0;
+        }
+      }
     }
     for (const pool of Object.values(this.pools ?? {})) pool.begin();
     const settings=this.d.settings(),quota=settings.fxDensity==='essential'?8:settings.quality==='low'?14:30;
@@ -213,10 +240,19 @@ export class AxisEffects {
     let emitted=0;
     for (const q of this.cues) {
       const { clip } = q;
+      if (q.ruler !== undefined) {
+        const c = this.cursors.get(q.actor);
+        q.age = c && c.cast === q.cast ? c.at - q.ruler : clip.duration;
+      }
       if (q.shot !== undefined && !w.projectiles.some((p) => p.id === q.shot)) {
         q.age = clip.duration;
         continue;
       }
+      // If the frame straddles a short cue, sample its visible midpoint once.
+      // Advance by the original elapsed time so catch-up does not lengthen a cast.
+      const nextAge=q.age+dt*q.rate;
+      const crossed=q.age<0 && nextAge>=clip.duration;
+      if(crossed)q.age=clip.duration*.5;
       if (q.age >= 0 && q.age < clip.duration) {
         this.position(q, w, this.pos);
         const ally=q.actor!==player&&w.getEntity(q.actor)?.team==='party';
@@ -224,7 +260,7 @@ export class AxisEffects {
         const secondary=clip.key==='afterglow'||clip.key==='settle';
         const attenuation=(warning===0?.34:warning===1?.65:1)*(ally?.65:1)*(settings.reduceFlash?.55:1);
         if((secondary && (warning===0||settings.fxDensity==='essential')) || (q.leaf.emitter&&emitted>=quota)){
-          if(q.particles)q.particles.group.visible=false;q.age+=dt*q.rate;continue;
+          if(q.particles)q.particles.group.visible=false;q.age=nextAge;continue;
         }
         const time = q.age + q.origin;
         const yaw = q.yaw + sampleChannel(clip,'yaw',time) * Math.PI / 180;
@@ -282,7 +318,7 @@ export class AxisEffects {
           );
         } else if (clip.asset in parts) this.draw(q, yaw,attenuation*envelopeGain(q.leaf,q.age),warning);
       }
-      q.age += dt * q.rate;
+      q.age = nextAge;
     }
     this.filterCues((q) => q.age < q.clip.duration);
     this.surfaces.end();
@@ -296,6 +332,19 @@ export class AxisEffects {
     const clip=q.clip,kind=clip.asset,k=1;
     const t=THREE.MathUtils.clamp((q.age*clip.speed+clip.trim)/clip.duration,0,1);
     const settings=this.d.settings();
+    const life=THREE.MathUtils.clamp(q.age/clip.duration,0,1);
+    // Use the actual clip clock for fades. The source may be trimmed or played
+    // at another speed, and a windup slash can continue into a release slice.
+    if(kind==='charge'&&!q.wake){
+      const windup=clip.trigger==='start';
+      const pickup = windup ? .33 + .67 * THREE.MathUtils.smoothstep(life, 0, .32) : 1;
+      const settle = THREE.MathUtils.smoothstep(life, windup ? .88 : .56, 1);
+      gain *= pickup * (1 - settle * (windup ? .65 : 1));
+    }
+    if(clip.blend>0&&!q.wake){
+      const span=Math.min(clip.blend,clip.duration*.5);
+      gain*=THREE.MathUtils.smoothstep(Math.min(q.age,clip.duration-q.age),0,span);
+    }
     if(isCastSurface(kind)){
       const look=this.d.looks.ability(q.id),pose=this.pose;
       pose.position.copy(this.pos);pose.rotation.set(0,yaw,0);pose.scale.setScalar(k);
@@ -320,7 +369,7 @@ export class AxisEffects {
     const u=mesh.material.uniforms;
     mesh.position.copy(this.pos);mesh.rotation.set(0,yaw,0);
     u.uColor.value.setHex(q.color).multiply(q.tint).multiplyScalar(q.gain*gain);
-    u.uAlpha.value=(1-t*.8)*(settings.reduceFlash?.4:.9);
+    u.uAlpha.value=(1-t*.64)*(1-THREE.MathUtils.smoothstep(life,.58,1))*(settings.reduceFlash?.4:.9);
     if(kind==='beam')mesh.scale.set(.1*k,.1*k,3*k);
     else if(kind==='burst')mesh.scale.setScalar(k*(.15+t));
     else mesh.scale.set(.4*k,2*k,.4*k);
@@ -334,6 +383,7 @@ export class AxisEffects {
     });
   }
   reset() {
+    this.cursors.clear();
     this.propagation.reset();
     this.paintedFlights.clear();this.surfaces.clear();this.dust?.clear();
     this.filterCues(() => false);

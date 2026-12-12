@@ -46,6 +46,34 @@ function rig() {
 const mage = createSession({dungeonId:'dg.moonwake',depth:1,role:'dps',classKey:'mage',partyMode:'party',seed:242},newProfile()).player;
 const key = (t: FakeTarget, type: 'keydown' | 'keyup', code: string, repeat = false) => t.fire(type, { code, repeat });
 
+test('acknowledge consumed taps before a tick without generating another press', () => {
+  const {input,win,canvas,tick} = rig();
+  input.applySettings({bindMode:'classic',areaTargeting:'auto'});
+  input.capture();
+  canvas.fire('mousedown',{button:0,clientX:10,clientY:10});
+  win.fire('mouseup',{button:0,clientX:10,clientY:10});
+  key(win,'keydown','KeyQ');
+  tick(180);
+  assert.equal(input.recentPress('basic'),false);
+  assert.deepEqual(input.consume().pressed,['basic','a1']);
+  assert.ok(input.recentPress('basic') && input.recentPress('a1'));
+  tick(99);
+  assert.deepEqual(input.consume().pressed,[]);
+  assert.ok(input.recentPress('basic'));
+  tick(1);
+  input.consume();
+  assert.equal(input.recentPress('basic'),false);
+  assert.equal(input.recentPress('a1'),false);
+  canvas.fire('mousedown',{button:0,clientX:10,clientY:10});
+  input.consume();
+  assert.equal(input.recentPress('basic'),false);
+  win.fire('mouseup',{button:0,clientX:10,clientY:10});
+  input.consume();
+  assert.ok(input.recentPress('basic'));
+  win.fire('blur');
+  assert.equal(input.recentPress('basic'),false);
+});
+
 test('camera defaults to auto and the saved mode and drag sensitivity survive reload',()=>{
   const {input,canvas,doc,win}=rig();
   const profile = newProfile();
@@ -116,6 +144,7 @@ test('a skill key selects until a click, which snapshots its position before the
   doc.fire('mousemove',{clientX:18,clientY:5});
   const preview=input.consume();
   assert.equal(preview.targeting,'a1');
+  assert.equal(input.recentPress('a1'),false);
   assert.deepEqual(preview.pressed,[]);
   assert.equal(preview.lookX,0);
   assert.deepEqual(preview.cursor,{x:18,y:5});
@@ -125,6 +154,7 @@ test('a skill key selects until a click, which snapshots its position before the
   const frame=input.consume();
   assert.equal(frame.targeting,undefined);
   assert.deepEqual(frame.pressed,['a1']);
+  assert.ok(input.recentPress('a1'));
   assert.deepEqual(frame.slotEdges,[{slot:'a1',down:true,dx:0,dy:0,click:{x:21,y:5}}]);
   assert.deepEqual(frame.cursor,{x:40,y:6});
   assert.deepEqual(input.consume().slotEdges,[]);
@@ -137,6 +167,7 @@ test('gamepad release is a single skill edge and disconnect cancels a hold',()=>
   pads.push(pad);input.consume();
   buttons[2]={pressed:true,value:1};tick(16);
   assert.equal(input.consume().slotEdges?.[0]?.down,true);
+  assert.ok(input.recentPress('a1'));
   buttons[2]={pressed:false,value:0};tick(16);
   assert.deepEqual(input.consume().slotEdges,[{slot:'a1',down:false,dx:0,dy:0}]);
   buttons[2]={pressed:true,value:1};tick(16);input.consume();
@@ -293,6 +324,29 @@ test('detach removes every listener', () => {
   const { input, win, doc, canvas } = rig();
   input.detach();
   assert.equal(win.count() + doc.count() + canvas.count(), 0);
+});
+
+test('rumble requires opt-in and a live pad, limits bursts and tolerates unavailable hardware',()=>{
+  const {input,pads,win,tick}=rig();
+  const pulses:GamepadEffectParameters[]=[],resets:number[]=[];
+  const pad={connected:true,mapping:'standard',axes:[0,-1,0,0],buttons:[],vibrationActuator:{
+    playEffect(_type:string,params:GamepadEffectParameters){pulses.push(params);return Promise.reject(new Error('not allowed'));},
+    reset(){resets.push(1);return Promise.resolve('complete');},
+  }};
+  const hit={type:'damage',srcId:1,targetId:2,feel:'large',school:'physical',pos:{x:1,z:1},amount:10,absorbed:0,crit:false,killed:false} as const;
+  pads.push(pad);input.consume();input.feedback([hit],1);
+  input.applySettings({controllerRumble:true});
+  input.feedback([{...hit,pulseIndex:0},{...hit,dot:true},{...hit,srcId:3}],1);
+  assert.equal(pulses.length,0);
+  input.feedback([hit,{...hit,killed:true}],1);input.feedback([hit],1);
+  assert.equal(pulses.length,1);assert.equal(pulses[0].duration,72);
+  win.fire('blur');tick(200);input.feedback([hit],1);
+  assert.equal(resets.length,1);assert.equal(pulses.length,1);
+  win.fire('focus');input.applySettings({controllerRumble:true,reduceMotion:true});input.feedback([hit],1);
+  assert.equal(pulses.length,1);
+  input.applySettings({controllerRumble:true});input.feedback([hit],1);
+  pad.connected=false;input.consume();tick(200);input.feedback([hit],1);
+  assert.equal(pulses.length,2);assert.equal(resets.length,2);
 });
 
 test('gamepad: stick moves, triggers fire slots, labels follow the last device', () => {

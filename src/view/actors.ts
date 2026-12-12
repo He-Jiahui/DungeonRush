@@ -4,10 +4,11 @@ import {importedModels,instantiateModel} from '../objects/importedModel';
 import {bakedMotions} from '../objects/motionData';
 import {sourceModel} from '../objects/modelCatalog';
 import {poseBaked} from '../objects/retargetMotion';
-import {axes as importedAxes,liveClips as activeClips,clipTime as startTime,phaseTime as actionTime} from '../timeline/axis';
+import {viewMontage} from '../montage/catalog';
+import {sampleSlots,sourcePhase} from '../montage/sampling';
 import { applyPaintedSurface } from '../art/paintedSurface';
 import { characterRelief, floorBounce } from './characterRelief';
-import { addFootContacts } from './footContact';
+import { addFootContacts, FootPlacement } from './footContact';
 import { axisPose, BeastMotion, CharacterMotion,previewMotion } from './characterMotion';
 import {motionAssets} from '../timeline/assets';
 import {stepMachine,animationPhase,type Cursor} from '../objects/stateMachine';
@@ -19,6 +20,7 @@ import { patchSurface, surfaceUniforms, resolveOverlay, SKIN, OVERLAY, RIM } fro
 import * as THREE from 'three';
 import { SIM_DT, type ReplicatedEntity, type WorldView, type Settings, type Vec2 } from '../core/types';
 import { TUNING } from '../core/tuning';
+import { ContactHold, reactionWeight, type ContactFeedback } from '../game/feel';
 import { CH, CH_COUNT, CLIPS, STANCES, animate, poseArray, type Clip, type PoseIn } from './anim';
 import { getClass, hasClass } from '../core/registry';
 import { withAtmosphere } from './atmosphere';
@@ -28,6 +30,47 @@ import { HB, type RigLibrary, type RigTemplate } from './rig';
 import type { HealthBars } from './billboards';
 import type { GroundFn } from './ground';
 import { clamp01, damp, easeOutBack, easeOutCubic, finiteOr, lerpAngle, makeRadialTexture, smoothstep, wrapPi } from './util';
+
+const jointPose = new WeakMap<THREE.Bone, { rotation: THREE.Quaternion; position: THREE.Vector3 }>();
+const delta = new THREE.Quaternion();
+function sampleRig(e: ReplicatedEntity, bones: THREE.Bone[], source: string,
+  model?: Awaited<ReturnType<typeof instantiateModel>>) {
+  const a = e.action, m = a && viewMontage(a.abilityId);
+  if (!a || !m || !e.alive) return;
+  for (const sample of sampleSlots(a, m)) {
+    const { segment, track, weight } = sample;
+    const baked = bakedMotions.get(segment.asset);
+    const clip = model && importedModels.get(source)?.motions.find(s => s.id === segment.asset);
+    if (baked ? sourceModel(baked.target) !== source : !clip) continue;
+    for (const bone of bones) {
+      let prior = jointPose.get(bone);
+      if (!prior) jointPose.set(bone, prior = { rotation: new THREE.Quaternion(), position: new THREE.Vector3() });
+      prior.rotation.copy(bone.quaternion);
+      prior.position.copy(bone.position);
+    }
+    if (baked) poseBaked(baked, bones, sourcePhase(sample, baked.duration), false);
+    else if (model && clip) {
+      const action = model.action(clip.id, 0);
+      if (!action) continue;
+      action.time = sourcePhase(sample, clip.duration) * Math.max(0, clip.duration - 1e-8);
+      model.mixer.update(0);
+    }
+    for (const b of bones) {
+      const prior = jointPose.get(b)!;
+      const masked = track.bones ? !track.bones.includes(b.name) : track.slot === 'upper' &&
+        /hips|root|pelvis|leg|thigh|calf|foot|toe/i.test(b.name);
+      const w = masked ? 0 : weight;
+      if (track.slot === 'additive') {
+        delta.identity().slerp(b.quaternion, w);
+        b.quaternion.copy(prior.rotation).multiply(delta);
+        b.position.copy(prior.position);
+      } else {
+        b.quaternion.slerp(prior.rotation, 1-w);
+        b.position.lerp(prior.position, 1-w);
+      }
+    }
+  }
+}
 
 const nativeJointNames=['hips','spine','chest','head','armR','forearmR','handR','armL','forearmL','handL','thighR','shinR','thighL','shinL'];
 const TAU = Math.PI * 2;
@@ -69,6 +112,7 @@ function rimMaterial(rim: THREE.Color, uniforms: ReturnType<typeof surfaceUnifor
 }
 
 export class ActorView {
+  readonly contact = new ContactHold();
   readonly uniforms = surfaceUniforms();
   readonly bodyCeiling = { value: 100 };
   private socketOffsets?:Record<string,V3>;
@@ -126,6 +170,9 @@ export class ActorView {
   flinch = 0;
   flinchX = 0;
   flinchZ = 0;
+  private freshReaction = false;
+  private newFlash = false;
+  private flashGuard = 0;
   slump = 0;
   collapse = 0;
   downed = 0;
@@ -156,7 +203,10 @@ export class ActorView {
   /** resting arm pose of the weapon (later classes only), dense channels or null */
   private readonly stance: Float32Array | null;
   private readonly cloth: ClothMotion | undefined;
+  private placement?:FootPlacement;
+  private hair?:THREE.Vector4;
   private imported?:Awaited<ReturnType<typeof instantiateModel>>;
+  get importedRoot(){return this.imported?.root;}
   private disposed=false;
   lastStepPhase = 0;
   stepped = false;
@@ -192,6 +242,10 @@ export class ActorView {
       this.rim.setHex(own).multiplyScalar(0.55);
     } else this.rim.setHex(e.visual.glow ?? e.visual.secondary).multiplyScalar(0.18);
     this.mat = rimMaterial(this.rim, this.uniforms, this.bodyCeiling);
+    if(e.classKey==='rogue'||e.classKey==='priest'){
+      const neck=tpl.inverses[HB.head].clone().invert().elements[13];
+      this.mat.userData.paintedActor.hair=this.hair=new THREE.Vector4(0,0,0,neck);
+    }
     if (paint) this.mat.map=paint; // procedural fittings share the atlas; plain pieces already sample its white cell
     if (relief) this.mat.normalMap=relief;
     this.body = new THREE.SkinnedMesh(tpl.body, this.mat);
@@ -281,14 +335,18 @@ export class ActorView {
   }
 
   onStart(): void {
+    this.contact.clear();
     this.releaseMark = null;
     this.motion?.onStart();
     this.swingClip = null;
   }
 
   resetPreviewPose(e: ReplicatedEntity) {
+    this.contact.clear();
     this.socketOffsets = unitObject(e.classKey ?? e.defId)?.sockets;
     if (this.motion) this.motion = new CharacterMotion(this.tpl);
+    this.placement=undefined;
+    if(this.hair)this.hair.x=this.hair.y=this.hair.z=0;
     this.beastMotion = BeastMotion.forRig(this.tpl);
     this.prevX = this.currX = this.x = e.pos.x;
     this.prevZ = this.currZ = this.z = e.pos.z;
@@ -296,9 +354,13 @@ export class ActorView {
     this.swingClip = this.castLook = this.releaseMark = null;
     this.leap = undefined;
     this.charge = this.flinch = this.flash = this.dash = this.downed = this.deathT = 0;
+    this.freshReaction = false;
+    this.newFlash = false;
+    this.flashGuard = 0;
     this.gait = this.speed = this.amp = this.alt = this.animT = this.chargeTime = 0;
     this.animation=this.fadePose=undefined;
     this.poseIn.swarmYaw = undefined;
+    this.poseIn.charge = 0;
     this.cloth?.reset();
     this.collapse = this.slump = this.veil = this.veilT = this.ghostT = this.tremble = 0;
     this.fwd = this.side = this.lastStepPhase = 0;
@@ -319,10 +381,17 @@ export class ActorView {
     this.alt ^= 1;
   }
 
-  onHit(src: Vec2 | null, heavy: boolean, resist: boolean, incomingYaw?:number): void {
-    this.flash = 1;
-    const k = (heavy ? 1 : 0.65) * (resist ? 0.35 : 1);
-    this.flinch = Math.max(this.flinch, k);
+  onHit(src: Vec2 | null, hit: ContactFeedback, resist: boolean, settings: Settings): void {
+    const weight = reactionWeight(hit,resist);
+    if (!settings.reduceFlash && !this.flashGuard) {
+      this.flash = Math.max(this.flash, weight ? .45 + .36 * Math.min(1,weight) : .28);
+      this.flashGuard = .36;
+      this.newFlash = true;
+    }
+    if (!weight || settings.reduceMotion || (this.freshReaction && weight <= this.flinch)) return;
+    this.freshReaction = true;
+    this.flinch = weight;
+    const k = Math.min(1,weight), incomingYaw = hit.incomingYaw;
     if (src || incomingYaw!==undefined) {
       let dx = incomingYaw!==undefined ? Math.sin(incomingYaw) : this.x - src!.x;
       let dz = incomingYaw!==undefined ? Math.cos(incomingYaw) : this.z - src!.z;
@@ -423,6 +492,8 @@ export class ActorView {
     low = false,
     dungeon = '',
     reduceFlash = false,
+    ground?: GroundFn,
+    focusYaw?: number,
   ): void {
     this.x = this.prevX + (this.currX - this.prevX) * alpha;
     this.z = this.prevZ + (this.currZ - this.prevZ) * alpha;
@@ -437,6 +508,7 @@ export class ActorView {
       this.uniforms.uFrostReady.value = layer.ready.value;
     }
     const held = active >= 5 || e.statuses.some((s) => s.id === 'st.e.dormant');
+    const contactHeld = this.contact.holdFrame(realDt, e.action?.phase === 'windup', !!e.dashing);
     if (!held) this.animT += simDt;
     u.x = SKIN[surface?.skin ?? 'default'];
     if (active && u.y !== active) {
@@ -484,6 +556,7 @@ export class ActorView {
     this.lastStepPhase = stepPhase;
 
     // An instant action can release and end between two presented frames.
+    const firstRelease = this.releaseMark && this.releaseAge === 0;
     if (this.releaseMark && (this.releaseAge += simDt) >= .3) this.releaseMark = null;
 
     // action pose
@@ -518,7 +591,7 @@ export class ActorView {
     let spin = 0;
     if (this.swingClip) {
       const clip = this.swingClip;
-      this.swingT += simDt;
+      if (!firstRelease || !clip.contactOnRelease) this.swingT += simDt;
       const k = this.swingT / clip.swing;
       const A = poseArray(clip.A);
       const S = poseArray(clip.S);
@@ -548,8 +621,14 @@ export class ActorView {
     this.ch[CH.spin] = spin;
 
     // reactions
-    this.flinch *= Math.exp(-9 * simDt);
-    this.flash = Math.max(0, this.flash - TUNING.feel.flashDecay * realDt);
+    // Time accumulated before the draw must not consume the initial recoil.
+    if (!this.freshReaction) this.flinch *= Math.exp(-9 * simDt);
+    this.freshReaction = false;
+    if (!this.newFlash) {
+      this.flashGuard = Math.max(0,this.flashGuard-realDt);
+      this.flash = Math.max(0, this.flash - TUNING.feel.flashDecay * realDt);
+    }
+    this.newFlash = false;
     let staggered = e.stunned;
     for (const st of e.statuses) if (st.id === 'st.staggered') staggered = true;
     this.slump += ((staggered && e.alive ? 1 : 0) - this.slump) * damp(10, simDt);
@@ -588,11 +667,11 @@ export class ActorView {
     if (!held) this.chargeTime += this.charge * simDt;
     P.chargeTime = this.chargeTime;
     P.stepSeconds = simDt;
-    P.charge = this.charge;
+    if (!held) P.charge += (this.charge - P.charge) * damp(24, simDt);
     P.armed = this.weapon !== 'none';
     P.bladeRun = e.classKey === 'dps' ? clamp01((this.speed - 2) / 4) : 0;
     const machine=unitObject(this.definitionId)?.animation;
-    if(machine&&!held){
+    if(machine&&!held&&!contactHeld){
       this.animation=stepMachine(machine,this.animation,{hp:e.hp/Math.max(1,e.stats.maxHp),speed:this.speed,
         casting:!!e.action,hit:this.flinch>.1,dead:!e.alive},simDt);
       if(this.animation.entered)this.fadePose=this.animation.edge?.blend?(this.imported?.bones??this.bones)
@@ -600,7 +679,8 @@ export class ActorView {
     }
     const stateNode=machine?.states.find(s=>s.id===this.animation?.id),motionId=stateNode?.motion?.id;
     const phase=(duration:number)=>animationPhase(stateNode!,this.animation!.age,duration);
-    if (!held) {
+    const detailed=ground && !this.imported && this.tpl.archetype==='humanoid' && !low;
+    if (!held && !contactHeld) {
       animate(this.bones,this.tpl,P);
       this.beastMotion?.update(this.bones,P,this.speed,simDt,this.tpl.stride*this.scale,e.alive);
       if(this.motion){
@@ -609,7 +689,9 @@ export class ActorView {
           ? 1-smoothstep(clamp01((this.swingT-.045)/.095))
           : clip?.contactOnRelease&&a?.phase==='windup'
             ? smoothstep(clamp01(1-(a.duration-a.t)/Math.max(.001,Math.min(.12,a.duration*.4)))) : 0;
-        this.motion.update(this.bones,e,P,this.speed,simDt,clip,atContact,this.castLook??undefined);
+        const lookYaw=a?.yaw??focusYaw??yawTarget;
+        this.motion.update(this.bones,e,P,this.speed,simDt,clip,atContact,this.castLook??undefined,
+          detailed?yawError:undefined,detailed?wrapPi(lookYaw-this.yaw):0);
       }
       if(!this.imported&&motionId&&motionAssets[motionId])previewMotion(this.bones,this.tpl,motionId,phase(motionAssets[motionId].duration));
       if(!this.imported&&motionId&&bakedMotions.has(motionId)){
@@ -620,10 +702,10 @@ export class ActorView {
       axisPose(this.bones,this.tpl,e);
       if(!this.imported&&bakedMotions.size){
         const unit=unitObject(this.definitionId),state=e.action?'attack':this.flinch>.1?'hit':this.speed>2?'run':this.speed>.1?'walk':'idle';
-        const axis=e.action&&importedAxes.get(e.action.abilityId),t=axis&&e.action?actionTime(e.action,axis):0;
-        const layer=axis&&activeClips(axis).find(c=>c.kind==='motion'&&bakedMotions.has(c.asset)&&t>=startTime(axis,c)&&t<startTime(axis,c)+c.duration);
-        const motion=bakedMotions.get(layer?.asset??(motionId?'':unit?.motions[state]??''));
-        if(motion&&sourceModel(motion.target)===sourceModel(unit?.model??this.definitionId))poseBaked(motion,this.bones,layer&&axis?(layer.trim+(t-startTime(axis,layer))*layer.speed)/motion.duration:(this.animT%motion.duration)/motion.duration,false);
+        const motion=bakedMotions.get(motionId?'':unit?.motions[state]??'');
+        const source=sourceModel(unit?.model??this.definitionId);
+        if(motion&&sourceModel(motion.target)===source)poseBaked(motion,this.bones,(this.animT%motion.duration)/motion.duration,false);
+        sampleRig(e,this.bones,source);
       }
     }
 
@@ -655,6 +737,14 @@ export class ActorView {
       t.position.y += this.downed * 0.1;
     }
     if (this.tremble > 0.01) t.position.x = Math.sin(this.animT * 57) * 0.016 * this.tremble;
+    if (this.flinch > .01 && !e.dashing && this.downed < .01) {
+      // Read push along the blow, without translating the root or its telegraph.
+      const c = Math.cos(this.yaw), s = Math.sin(this.yaw);
+      const push = (vx*c-vz*s)*this.flinchX + (vx*s+vz*c)*this.flinchZ;
+      const lean = this.flinch * (low ? .65 : 1) * (e.alive ? .055 + .045*clamp01(push/6) + .035*this.slump : .14);
+      t.rotation.x += this.flinchZ * lean;
+      t.rotation.z -= this.flinchX * lean;
+    }
     const d = this.dash;
     const fl = this.flinch * 0.08;
     t.scale.set((1 - 0.12 * d) * (1 + fl * 0.5), (1 - 0.06 * d) * (1 - fl), (1 + 0.32 * d) * (1 + fl * 0.5));
@@ -664,22 +754,19 @@ export class ActorView {
     this.group.rotation.y = this.yaw;
     this.group.scale.setScalar(this.scale * spawnS);
     this.group.visible = this.fade > 0.001;
-    if(this.imported){
+    if(this.imported && !contactHeld){
       const unit=unitObject(this.definitionId),state=e.action?'attack':this.flinch>.1?'hit':this.speed>2?'run':this.speed>.1?'walk':'idle';
       const source=sourceModel(unit!.model);
       const clip=motionId??unit?.motions[state]??unit?.motions.idle??importedModels.get(source)?.motions[0]?.id;
-      const axis=e.action&&importedAxes.get(e.action.abilityId);
-      const t=axis&&e.action?actionTime(e.action,axis):0;
-      const layer=axis&&activeClips(axis).filter(c=>c.kind==='motion'&&(c.asset.startsWith(source+'/')||sourceModel(bakedMotions.get(c.asset)?.target??'')===source)&&t>=startTime(axis,c)&&t<startTime(axis,c)+c.duration).at(-1);
-      const baked=bakedMotions.get(layer?.asset??clip??'');
-      if(baked){this.imported.mixer.stopAllAction();poseBaked(baked,this.imported.bones,layer&&axis?(layer.trim+(t-startTime(axis,layer))*layer.speed)/baked.duration:motionId?phase(baked.duration):(this.animT%baked.duration)/baked.duration,false);}
-      else if(layer&&axis){const a=this.imported.action(layer.asset,e.action?.blendSeconds);if(a)a.time=layer.trim+(t-startTime(axis,layer))*layer.speed;this.imported.mixer.update(0);}
+      const baked=bakedMotions.get(clip??'');
+      if(baked){this.imported.mixer.stopAllAction();poseBaked(baked,this.imported.bones,motionId?phase(baked.duration):(this.animT%baked.duration)/baked.duration,false);}
       else if(motionId){
         const a=this.imported.action(motionId,0);
         if(a){if(!a.isRunning())a.play();const d=a.getClip().duration;a.time=Math.min(d-.000001,d*phase(d));}
         this.imported.mixer.update(0);
       }else {if(clip)this.imported.action(clip,e.action?.blendSeconds);this.imported.mixer.update(simDt);}
-      if(!layer&&this.animation)this.blendAnimation(this.imported.bones,this.animation);
+      if(this.animation)this.blendAnimation(this.imported.bones,this.animation);
+      sampleRig(e,this.imported.bones,source,this.imported);
     }
 
     // materials
@@ -709,7 +796,23 @@ export class ActorView {
       if (this.glow) this.glow.visible = !this.imported && active !== OVERLAY.petrified;
     }
     this.group.updateMatrixWorld(true);
-    if (!this.imported) this.cloth?.update(this.bones, this.group, simDt, this.gy, held);
+    const graph=this.motion?.graph;
+    if(graph && (held||contactHeld))graph.markers.length=0;
+    if(this.hair){
+      const h=this.hair;
+      if(!graph||!detailed)h.x=h.y=h.z=0;
+      else if(!held&&!contactHeld){
+        const load=clamp01(this.speed/5);
+        h.x=THREE.MathUtils.damp(h.x,.044*Math.sin(yawError)-.025*load*this.side,13,simDt);
+        h.y=THREE.MathUtils.damp(h.y,.013*load*Math.sin(2*this.gait),19,simDt);
+        h.z=THREE.MathUtils.damp(h.z,-.034*load*this.fwd,11,simDt);
+      }
+    }
+    if(detailed && ground && graph && !held && !contactHeld){
+      this.placement??=new FootPlacement(this.tpl);
+      this.placement.fit(this.bones,this.gy,ground,this.group.scale.x,simDt,graph.stance!=='free'&&this.spawnT>=1);
+    }else if(!detailed)this.placement=undefined;
+    if (!this.imported) this.cloth?.update(this.bones, this.group, simDt, this.gy, held || contactHeld);
   }
 
   private readonly poseIn: PoseIn = {
@@ -815,6 +918,7 @@ const BODY_SHADOWS = 160, CONTACT_ACTORS = 12;
 
 /** owns every entity's visual; reads the world, never writes it */
 export class ActorManager {
+  detailedMotion=false;
   readonly views = new Map<number, ActorView>();
   private readonly artOwner = new Disposer();
   private paint?:THREE.Texture;
@@ -999,7 +1103,11 @@ export class ActorManager {
       if (pose) { v.prevX = v.currX = pose.x; v.prevZ = v.currZ = pose.z; v.prevYaw = v.currYaw = pose.yaw; }
       v.gy = e.pos.y ?? this.ground(v.prevX + (v.currX - v.prevX) * a, v.prevZ + (v.currZ - v.prevZ) * a);
       const predicted=world.renderAction?.(e.id);
-      v.update(predicted?{...e,action:predicted}:e, this.looks, a, simDt, realDt, bossish,this.low,world.layout.dungeonId,reduceFlash);
+      const detailed=this.detailedMotion && e.team==='party' && !this.low;
+      const target=detailed && e.targetId!=null ? world.getEntity(e.targetId) : undefined;
+      const focus=target?.alive && target!==e ? Math.atan2(target.pos.x-e.pos.x,target.pos.z-e.pos.z) : undefined;
+      v.update(predicted?{...e,action:predicted}:e, this.looks, a, simDt, realDt, bossish,this.low,world.layout.dungeonId,reduceFlash,
+        detailed?this.ground:undefined,focus);
 
       if (e.dashing || v.uniforms.uSurface.value.y===OVERLAY.phased) {
         v.ghostT += simDt;

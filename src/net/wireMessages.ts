@@ -158,7 +158,7 @@ function writeInput(o: Output, i: Intent) {
     8 * Number(!!i.cursorPoint) +
     16 * Number(i.targetId != null) +
     32 * Number(!!i.use.length) +
-    64 * Number(!!i.placements?.length);
+    64 * Number(!!i.placements?.length) + 128 * (i.held ?? 0);
   o.u(flags);
   vec(o, i.move, 1024);
   o.signed(Math.round(Math.atan2(Math.sin(i.aimYaw), Math.cos(i.aimYaw)) * 8192));
@@ -179,7 +179,7 @@ function writeInput(o: Output, i: Intent) {
 }
 function readInput(i: Input): Intent {
   const flags = i.u();
-  if (flags > 127) throw Error('Unknown input flags');
+  if (flags > 32767) throw Error('Unknown input flags');
   const move = point(i, 1024),
     aimYaw = i.signed() / 8192,
     aimPoint = flags & 4 ? point(i, 128) : null,
@@ -205,6 +205,7 @@ function readInput(i: Input): Intent {
     use,
     ...(cursorPoint ? { cursorPoint } : {}),
     ...(flags & 1 ? { jump: true } : {}),
+    ...(flags >> 7 ? { held: flags >> 7 } : {}),
     ...(flags & 2 ? { interact: true } : {}),
     ...(placements.length ? { placements } : {}),
   };

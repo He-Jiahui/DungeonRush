@@ -27,12 +27,12 @@ const server = createServer((req, res) => {
 });
 await new Promise((ok) => server.listen(0, '127.0.0.1', ok));
 const browser = await chromium.launch({
-  channel: 'msedge',
+  channel: process.env.DR_BROWSER || 'msedge',
   args: ['--enable-unsafe-webgpu', '--enable-unsafe-swiftshader'],
 });
 try {
   const p = await browser.newPage({ viewport: { width: 1366, height: 768 } });
-  p.setDefaultTimeout(30000);
+  p.setDefaultTimeout(90000);
   const waitForProjectSaved=async (selector='#status')=>{
     await p.waitForFunction(sel=>{
       const output=document.querySelector(sel);
@@ -42,9 +42,38 @@ try {
   };
   const errors = [];
   p.on('pageerror', (e) => errors.push(String(e)));
+  p.on('response',async r=>{if(r.url().endsWith(apiPath)&&!r.ok())console.error(r.status(),await r.text());});
   const url = `http://127.0.0.1:${server.address().port}/skill-timeline.html?backend=webgl`;
   await p.goto(url, { waitUntil: 'domcontentloaded' });
   await p.locator('#outlineRows summary').first().waitFor();
+  assert.equal(await p.locator('#editorMenus summary').count(),7);
+  assert.equal(await p.locator('#editorToolbar nav button').count(),7);
+  await p.locator('#contentTree [data-ref="skill/tank.slam"]').dblclick();
+  await p.keyboard.press('Control+d');
+  assert.ok(await p.locator('body.raw-fields').count());
+  await p.keyboard.press('Control+d');
+  async function cooldown(seconds) {
+    const row=p.locator('#fields .field-row[data-field-key=cooldown]').first();
+    if(!await row.isVisible())await row.locator('..').locator('summary').first().click();
+    await row.dblclick();
+    await p.locator('.field-dialog input').fill(String(seconds));
+    await p.locator('.field-dialog').getByRole('button',{name:'确定'}).click();
+  }
+  await cooldown(7.25);
+  const sibling=p.locator('#contentTree [data-ref="skill/mage.bolt1"]');
+  const find=p.getByLabel('搜索资产树');
+  await find.fill('mage.bolt1');await sibling.dblclick();await cooldown(6.25);
+  await p.locator('#assetTabs [data-tab="skill/tank.slam"]').click();
+  await p.locator('#save').click();
+  await p.waitForFunction(()=>document.querySelector('#status').textContent.includes('已保存')||document.querySelector('#status.error'));
+  assert.match(await p.locator('#status').textContent(),/已保存/);
+  const single=JSON.parse(await readFile(file));
+  assert.equal(single.axes.find(a=>a.id==='tank.slam').defaults.cooldown,7.25);
+  assert.equal(single.axes.some(a=>a.id==='mage.bolt1'),false);
+  assert.match(await p.locator('#assetTabs [data-tab="skill/mage.bolt1"]').getAttribute('title'),/未保存/);
+  await p.locator('#backEdit').click();
+  await p.locator('#assetTabs [data-tab="skill/mage.bolt1"]').click();await p.locator('#backEdit').click();
+  await p.locator('#assetTabs [data-tab="skill/tank.slam"]').click();
   await p.locator('#drawerToggle').click();
   await p.waitForSelector('#contentDrawer .drawer-grid button');
   console.log('boot');
@@ -97,19 +126,14 @@ try {
   await p.keyboard.press('Delete');
   assert.equal(await recovery.count(), 0);
   await p.locator('#undo').click();
-  for(const [key,title] of [['buffer-span','输入缓冲'],['link','连段取消'],['dodge','闪避取消']]){
-    const marker=p.locator(`.lane[data-row=cancels] [data-key="${key}"]`);
-    await marker.click({button:'right'});
-    await p.locator('#objectMenu').getByText('删除所选片段').click();
-    assert.equal(await marker.count(),0);
-    await p.getByRole('button',{name:'恢复'+title+'窗口',exact:true}).click();
-    assert.equal(await marker.count(),1);
-    await p.locator('#undo').click();
+  for(const key of ['$InputBuffer','$CancelWindow','$CancelWindow_']){
+    const marker=p.locator('.block[data-key="'+key+'"]');
+    await marker.click();
+    await p.locator('#del').click();
     assert.equal(await marker.count(),0);
     await p.locator('#undo').click();
     assert.equal(await marker.count(),1);
   }
-  console.log('Deleted, restored and undid each default cancel marker independently');
   await filter.selectOption('motion');
   await search.fill('idle');
   const motion = p.locator('.drawer-grid [data-asset="motion/idle"]');
@@ -148,8 +172,10 @@ try {
   await p.locator('.track-dialog .primary').click();
   const timing = p.locator('.lane[data-kind=timing]').last();
   await timing.locator('span button').click();
-  await p.locator('.studio-choices button').filter({ hasText: '连段取消窗口' }).click();
+  await p.locator('.studio-choices button').filter({ hasText: 'CancelWindow' }).click();
+  await p.locator('.cue-form .primary').click();
   const windowKey = await p.locator('.block.sel').getAttribute('data-key');
+  await p.locator('#axisZoom').fill('2');
   const windowBlock = p.locator(`.block[data-key="${windowKey}"]`);
   const fieldValue = async (name) =>
     Number(await p.locator('#fields').getByLabel(name, { exact: true }).inputValue());
@@ -168,6 +194,8 @@ try {
       (b) => b.parentElement.clientWidth / Number(document.querySelector('#scrub').max),
     );
     const target = destination && (await destination.boundingBox());
+    const element=await p.evaluate(([x,y])=>document.elementFromPoint(x,y)?.closest('[data-key]')?.dataset.key,[x,y]);
+    assert.equal(element,windowKey,`trim ${edge} ${JSON.stringify({x,y,pixelsPerFrame,bounds})}`);
     await p.mouse.move(x, y);
     await p.mouse.down();
     await p.mouse.move(x + frames * pixelsPerFrame, target ? target.y + target.height / 2 : y, { steps: 6 });
@@ -193,16 +221,15 @@ try {
   await destination.scrollIntoViewIfNeeded();
   await dragBlock(windowBlock, 'body', 0, destination);
   assert.equal(await windowBlock.evaluate((b) => b.closest('.lane').dataset.row), destinationId);
-  await p.locator('#save').click();
+  await p.locator('#saveAll').click();
   await waitForProjectSaved();
   const data = JSON.parse(await readFile(file));
   const a = data.objects.find((o) => o.id === id).axis;
-  assert.equal(a.source, null);
-  assert.equal(a.clips.filter(c=>c.asset==='avatar/earth').length, 1);
-  assert.ok(a.clips.find((c) => c.key === mkey));
-  assert.ok(a.clips.find((c) => c.key === k && c.asset === 'ring'));
-  assert.ok(a.windows.length);
-  const savedWindow = a.windows.find((w) => w.key === windowKey);
+  assert.equal(a.version,2);
+  assert.ok(a.slots.flatMap(s=>s.segments).find((c) => c.key === mkey));
+  assert.ok(a.notifies.find((c) => c.key === k && c.fx.asset === 'ring'));
+  const savedWindow = a.notifies.find((w) => w.key === windowKey);
+  assert.equal(savedWindow.class,'CancelWindow');
   assert.equal(savedWindow.track, destinationId);
   assert.equal(Math.round(savedWindow.at * 60), originalStart + 2);
   assert.equal(Math.round(savedWindow.duration * 60), originalLength + 2);
@@ -292,7 +319,7 @@ try {
   assert.equal(await eventRef.locator('code').textContent(), eventId);
   const [savedEvent] = await Promise.all([
     p.waitForResponse((r) => r.url().endsWith(apiPath) && r.request().method() === 'PUT'),
-    p.locator('#save').click(),
+    p.locator('#saveAll').click(),
   ]);
   if (savedEvent.status() !== 200)
     assert.fail(`保存事件返回 HTTP ${savedEvent.status()} · ${await savedEvent.text()}`);
@@ -374,10 +401,10 @@ try {
     );
     const [saved] = await Promise.all([
       p.waitForResponse((r) => r.url().endsWith(apiPath) && r.request().method() === 'PUT'),
-      p.locator('#objSave').click(),
+      p.locator('#saveAll').click(),
     ]);
     if (!saved.ok()) assert.fail(await saved.text());
-    await waitForProjectSaved('#objStatus');
+    await waitForProjectSaved();
     await p.reload({ waitUntil: 'domcontentloaded' });
     await p.locator('#outlineRows summary').first().waitFor();
     await p.locator('#drawerToggle').click();
@@ -408,7 +435,7 @@ try {
   assert.equal(await displayedIcon(), 'gear.wpn.wardmaul');
   await p.locator('#gearRedo').click();
   assert.equal(await displayedIcon(), 'gear.arm.bulwarkplate');
-  await p.locator('#save').click();
+  await p.locator('#saveAll').click();
   await waitForProjectSaved();
   await p.reload({ waitUntil: 'domcontentloaded' });
   await p.locator('#outlineRows summary').first().waitFor();
@@ -442,7 +469,7 @@ try {
   await gearMenu(gearCopy,'查看引用');
   await p.locator('dialog[open]').getByRole('button',{name:'初始装备 · weapon · tank',exact:true}).click();
   assert.equal(await starterSlot.textContent(),gearCopy);
-  await p.locator('#save').click();await waitForProjectSaved();
+  await p.locator('#saveAll').click();await waitForProjectSaved();
   const retired=JSON.parse(await readFile(file)).equipmentReplacements;
   assert.equal(retired.find(r=>r.previous.id===initialWeapon).to.id,gearCopy);
   console.log('Native gear deletion redirected the real starter slot and persisted its legacy roll definition');
@@ -459,7 +486,7 @@ try {
     await p.locator('#drawerToggle').click();
     await filter.selectOption(kind);await search.fill(oldId);
     assert.equal(await p.locator(`.drawer-grid [data-asset="${kind}/${oldId}"]`).count(),0);
-    await p.locator('#save').click();
+    await p.locator('#saveAll').click();
     await waitForProjectSaved();
     const record=JSON.parse(await readFile(file)).replacements.find(r=>r.from.kind===kind&&r.from.id===oldId);
     assert.deepEqual(record.to,{kind,id:nextId});

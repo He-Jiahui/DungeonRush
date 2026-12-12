@@ -1,5 +1,8 @@
 import {authored} from '../objects/catalog';
-import {axes} from '../timeline/axis';
+import {activeProject} from '../objects/project';
+import {axes, simulationKey, type SkillAxis} from '../timeline/axis';
+import {montages} from '../montage/catalog';
+import type { SkillMontage } from '../montage/model';
 import {nativeExceptions} from '../mechanics/composition';
 import { encounterTempo } from '../mechanics/encounterTempo';
 import {density,asks} from '../mechanics/packs';
@@ -27,11 +30,20 @@ import { contentManifest } from '../i18n/content';
 import sourceCollisionVersion from '../../assets/greywolf/collision-version.json';
 installContent();
 // Fifty-floor scaling and the base-level equipment wire format must agree across peers.
-export const RULES_REVISION = 15;
+export const RULES_REVISION = 16;
+// A local feedback mix cannot affect an effect payload, key, mute state or deadline.
+function sharedAxis(axis: SkillAxis | SkillMontage) {
+  if (axis.version === 2) return axis.notifies.some(n => n.payload?.some(p => p.feedback))
+    ? { ...axis, notifies: axis.notifies.map(n => !n.payload ? n : { ...n,
+        payload: n.payload.map(({ feedback, ...p }) => p) }) } : axis;
+  return axis.events.some(k=>k.feedback) ? {...axis,events:axis.events.map(simulationKey)} : axis;
+}
 export const rulesFingerprint = (revision = RULES_REVISION) =>
   hashString(
     JSON.stringify([
-      revision,sourceCollisionVersion,[...axes.values()],[...authored.values()],
+      revision,sourceCollisionVersion,Array.from(montages.values(),sharedAxis),Array.from(axes.values(),sharedAxis),
+      activeProject.notifyClasses,activeProject.battleAssets,
+      Array.from(authored.values(),o=>o.kind==='skill'?{...o,axis:sharedAxis(o.axis)}:o),
       encounterTempo,
       PARTY_SEATS,
       SEAT_DEFAULTS,
@@ -62,8 +74,15 @@ export const rulesFingerprint = (revision = RULES_REVISION) =>
 declare const DUNGEONRUSH_RULES_HASH: string | undefined;
 declare const DUNGEONRUSH_CATALOG_HASH: string | undefined;
 const hash = typeof DUNGEONRUSH_RULES_HASH === 'string' ? DUNGEONRUSH_RULES_HASH : rulesFingerprint();
+// These two device preferences are never sent as network messages. Preserve the v12 catalog.
+function sharedLabels(labels: object) {
+  const shared: Record<string,unknown> = {...labels};
+  delete shared['settings.controllerRumble'];
+  delete shared['settings.controllerRumbleHint'];
+  return shared;
+}
 export const catalogFingerprint = (english: object = en) =>
-  hashString(JSON.stringify([english, zhCN, contentManifest()]))
+  hashString(JSON.stringify([sharedLabels(english), {...zhCN,ui:sharedLabels(zhCN.ui)}, contentManifest()]))
     .toString(16)
     .padStart(8, '0');
 const catalogs = typeof DUNGEONRUSH_CATALOG_HASH === 'string' ? DUNGEONRUSH_CATALOG_HASH : catalogFingerprint();

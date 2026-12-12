@@ -57,8 +57,10 @@ const server = createServer((req, res) => {
   res.on('close', () => upstream.destroy());
   req.pipe(upstream);
 });
-server.listen(port, '0.0.0.0', () => {
+const host = process.env.DR_LOOPBACK ? '127.0.0.1' : '0.0.0.0';
+server.listen(port, host, () => {
   console.log(`Local: http://localhost:${port}/skill-timeline.html`);
+  if (process.env.DR_LOOPBACK) return;
   for (const a of Object.values(networkInterfaces()).flat())
     if (a?.family === 'IPv4' && !a.internal) console.log(`Network: http://${a.address}:${port}/`);
 });

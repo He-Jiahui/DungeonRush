@@ -109,8 +109,8 @@ class Harness {
       if (s && !this.frozen) {
         this.view.look(0, 0, 0);
         this.view.getAim();
-        const scale = this.hitStop.update(dt);
-        simDt = dt * scale;
+        this.hitStop.update(dt);
+        simDt = dt;
         this.acc += simDt;
         let ticks = 0;
         while (this.acc >= SIM_DT && ticks < 8) {

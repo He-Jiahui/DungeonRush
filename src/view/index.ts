@@ -35,8 +35,12 @@ import { RigLibrary } from './rig';
 import { ScreenOverlay } from './screen';
 import { linkNativeBatch, NativeShaderCache, PostShaderCache, warmShaderPasses } from './shaderWarmup';
 import type { NativeFrame } from './webgpu/frame';
+import { ContactLighting } from './webgpu/contactLighting';
+import { Film } from './webgpu/film';
+import { loadStoneGrain } from './webgpu/stoneGrain';
+import { SpellPlumes } from './webgpu/spellPlumes';
 import { openRenderCanvas, type CanvasUse } from './renderCanvas';
-import { readAndroidModel, recommendGraphics } from './frameBudget';
+import { isMobileDevice, readAndroidModel, recommendGraphics } from './frameBudget';
 import { finiteOr } from './util';
 
 const KEY_DIR = new THREE.Vector3(0.42, 1, 0.3).normalize();
@@ -52,6 +56,9 @@ class View implements IView {
   private readonly cursorRay=new THREE.Raycaster();
   private referenceScene: GreyWolfScene | null = null;
   private standaloneScene: StandaloneScene | null = null;
+  private contacts?: ContactLighting;
+  private film?: Film;
+  private plumes?: SpellPlumes;
   private renderer: THREE.WebGLRenderer | null = null;
   private releaseRaster?:()=>void;
   private canvas: HTMLCanvasElement | null = null;
@@ -118,6 +125,7 @@ class View implements IView {
     }
     return this.hardware;
   }
+  get adaptiveLighting(){return !!this.contacts;}
   setResolutionScale(scale: number) {
     if (scale === this.resolutionScale) return;
     this.resolutionScale = scale;
@@ -260,10 +268,35 @@ class View implements IView {
     const edgeAA=this.settings?.edgeAA??'auto';
     this.standaloneScene?.setGraphics?.({quality:this.appliedQuality,shadows:enabled,postEffects,edgeAA});
     if(this.native){
+      if(this.actors)this.actors.detailedMotion=this.appliedQuality==='high' && !this.settings?.reduceMotion &&
+        !this.editorScene && !isMobileDevice(navigator.userAgent,navigator.maxTouchPoints);
       Object.assign(this.native.graphics,{shadows:enabled,postEffects,edgeAA});
       // Explicit post effects opts medium/high into the shadow march. Auto retains its device budget.
       Object.assign(this.native.shaftFrame,{quality:this.appliedQuality,postEffects:post==='on' && postEffects,
         reduceFlash:!!this.settings?.reduceFlash});
+      // Vale already resolves its own AO. Keep the mobile, reduced-effects and preview paths unchanged.
+      if (this.session && !this.editorScene && this.activeLayout?.dungeonId !== 'scene.unsung-vale' &&
+          this.q.contactPixels && postEffects && !this.settings?.reduceFlash && this.settings?.fxDensity !== 'essential' &&
+          !isMobileDevice(navigator.userAgent,navigator.maxTouchPoints)) {
+        this.native.setSurfaces(!!this.referenceScene);
+        this.contacts ??= new ContactLighting(this.native, this.native.spellSamples || 1, this.q.contactPixels);
+      } else {
+        this.native.setSurfaces(false);
+        this.contacts?.dispose();
+        this.contacts = undefined;
+      }
+      if(this.native.surfaceTextures && this.activeLayout){
+        this.film??=new Film(this.native,this.activeLayout.dungeonId);
+        this.film.motion=!this.settings?.reduceMotion;
+        this.native.jitter=(frame,camera)=>this.film?.jitter(frame,camera);
+      }else{
+        this.film?.dispose();this.film=undefined;this.native.jitter=undefined;
+      }
+      this.native.internalScale=this.film?this.resolutionScale:1;
+      if(this.film && !this.settings?.reduceMotion)this.plumes??=new SpellPlumes(this.native);
+      else {this.plumes?.dispose();this.plumes=undefined;}
+      this.native.setGrain(this.film && this.settings?.textureDetail!=='compact' ? loadStoneGrain : undefined);
+      this.referenceScene?.gfx.resize(this.film?1:this.resolutionScale);
     }
     this.referenceScene?.gfx.setPostEffects(postEffects,edgeAA!=='off');
     this.referenceScene?.gfx.setShadows(enabled);
@@ -322,17 +355,18 @@ class View implements IView {
     this.loadoutReady = this.fx?.bind(session.world, session.playerId, this.dungeon, this.dungeon.ground, this.editorScene);
     if (this.native) {
       const frame=this.native;
+      const effects=(camera:THREE.PerspectiveCamera)=>this.drawNativeLayers(frame,camera);
       if(L.dungeonId==='scene.lanterntown'){
-        this.standaloneScene=nativeLanternTown(this.scene,frame,this.appliedQuality,camera=>this.fx?.drawNativeSpells(frame,camera));
+        this.standaloneScene=nativeLanternTown(this.scene,frame,this.appliedQuality,effects);
       }else if(L.dungeonId==='scene.golden-line'){
-        this.standaloneScene=nativeGoldenLine(L,this.scene,frame,camera=>this.fx?.drawNativeSpells(frame,camera));
+        this.standaloneScene=nativeGoldenLine(L,this.scene,frame,effects);
       }else if(L.dungeonId==='scene.unsung-vale'){
-        this.standaloneScene=nativeUnsungVale(this.scene,frame,this.appliedQuality,camera=>this.fx?.drawNativeSpells(frame,camera));
+        this.standaloneScene=nativeUnsungVale(this.scene,frame,this.appliedQuality,effects);
       }else if(L.dungeonId==='scene.stonehenge-solstice'||L.dungeonId==='scene.night-watch'){
-        this.standaloneScene=nativeCastingArena(L.dungeonId==='scene.night-watch'?'night-watch':'stonehenge-solstice',this.scene,frame,camera=>this.fx?.drawNativeSpells(frame,camera));
+        this.standaloneScene=nativeCastingArena(L.dungeonId==='scene.night-watch'?'night-watch':'stonehenge-solstice',this.scene,frame,effects);
       }else if(L.dungeonId==='scene.ritual-circle'||L.dungeonId==='scene.bending-yard'||L.dungeonId==='scene.rune-court'){
         const arena=L.dungeonId==='scene.bending-yard'?'bending-yard':L.dungeonId==='scene.rune-court'?'rune-court':'ritual-circle';
-        this.standaloneScene=nativeCastingArena(arena,this.scene,frame,camera=>this.fx?.drawNativeSpells(frame,camera));
+        this.standaloneScene=nativeCastingArena(arena,this.scene,frame,effects);
       }else frame.bind(this.q.bloomStrength);
       if (!this.standaloneScene && L.dungeonId.startsWith('scene.')) {
         this.shadowAge=Infinity;
@@ -346,14 +380,14 @@ class View implements IView {
       const native=this.native;
       this.referenceScene = new GreyWolfScene(this.scene, native?.renderer ?? this.renderer!, L, this.appliedQuality,
         this.postShaders, this.fx?.shaderSamples() ?? [],native,
-        native ? camera=>this.fx?.drawNativeSpells(native,camera) : undefined,this.settings?.textureDetail);
+        native ? camera=>this.drawNativeLayers(native,camera) : undefined,this.settings?.textureDetail);
       if(native && (L.dungeonId==='dg.crags' || L.dungeonId==='dg.reliquary' || L.dungeonId==='dg.steppe')){
         const sun=this.referenceScene.gfx.scene.getObjectByName('sun') as THREE.DirectionalLight | undefined;
         if(sun?.isDirectionalLight)native.shaftSun=sun;
       }
       this.referenceScene.setReducedFlash(!!this.settings?.reduceFlash);
       this.applyRenderOptions();
-      this.referenceScene.gfx.resize(this.resolutionScale);
+      if(!native)this.referenceScene.gfx.resize(this.resolutionScale);
     }
     if (this.actors && this.bars) {
       this.bars.begin();
@@ -398,7 +432,7 @@ class View implements IView {
     let sceneReady;
     do {
       sceneReady = ready();
-      await Promise.all([assets, sceneReady, actorsReady, this.loadoutReady]);
+      await Promise.all([assets, sceneReady, actorsReady, this.loadoutReady, this.contacts?.ready, this.film?.ready, this.plumes?.ready]);
       if (!current()) return;
     } while (sceneReady !== ready());
     if (reference) reference.onLinked = undefined;
@@ -448,6 +482,11 @@ class View implements IView {
   }
 
   private teardownSession(): void {
+    this.contacts?.dispose();
+    this.contacts = undefined;
+    this.film?.dispose();this.film=undefined;
+    this.plumes?.dispose();this.plumes=undefined;
+    if(this.native){this.native.jitter=undefined;this.native.internalScale=1;}
     if (this.canvas) delete this.canvas.dataset.detail;
     this.sceneAssets = [];
     this.native?.unbind();
@@ -497,6 +536,16 @@ class View implements IView {
       if(ev.type==='wipe')this.lens.clear();
       try {
         this.fx.handle(ev);
+        if(this.plumes && ev.type==='abilityRelease' && ev.feel!=='none' &&
+          (this.settings?.fxDensity!=='focus' || ev.id===this.session.playerId) && this.session.world.getEntity(ev.id)?.team==='party'){
+          const actor=this.actors?.get(ev.id),look=this.looks.ability(ev.abilityId);
+          if(actor && look.timeline.stages.release!=='silent'){
+            const origin=actor.castPoint(_v);
+            this.plumes.pool.push(this.session.world.time,origin,ev.yaw,look.color,
+              ev.feel==='large'?1.35:ev.feel==='medium'?1:.75,look.heal?1.6:.3);
+          }
+        }
+        if(ev.type==='wipe')this.plumes?.pool.clear();
       } catch (err) {
         console.error('[view] event', ev.type, err);
       }
@@ -606,12 +655,15 @@ class View implements IView {
 
     const pv = this.actors.get(session.playerId);
     const focus = pv ? { x: pv.x, z: pv.z } : session.player.pos;
-    let boss = false;
+    let boss = false, nearest = 32;
+    let opponent: ReturnType<ActorManager['get']>;
     for (const e of world.entities) {
-      if (e.alive && (e.tier === 'boss' || e.tier === 'miniboss') && e.inCombat && Math.hypot(e.pos.x - focus.x, e.pos.z - focus.z) < 32) {
-        boss = true;
-        break;
-      }
+      if (!e.alive || !e.inCombat || (e.tier !== 'boss' && e.tier !== 'miniboss')) continue;
+      const distance = Math.hypot(e.pos.x - focus.x, e.pos.z - focus.z);
+      if (distance >= nearest) continue;
+      nearest = distance;
+      boss = true;
+      opponent = this.actors.get(e.id);
     }
     if (session.options.autoplay) {
       // attract / autoplay: nobody steers the camera, so ease it in behind where the player is heading
@@ -633,9 +685,9 @@ class View implements IView {
       if (pv) pv.group.visible = true;
     } else if(this.referenceScene?.camera) {
       const height=pv ? pv.gy+pv.tilt.position.y*pv.scale : this.dungeon!.ground(focus.x,focus.z);
-      this.referenceScene.camera.update(rdt,focus,height,pv?.speed??0,(pv?.gait??0)/Math.PI,rig,this.settings!);
+      this.referenceScene.camera.update(rdt,focus,height,pv?.speed??0,(pv?.gait??0)/Math.PI,rig,this.settings!,opponent);
       if(pv)pv.group.visible=!this.referenceScene.camera.bodyHidden;
-    } else rig.update(rdt, focus, world.layout, boss);
+    } else rig.update(rdt, focus, world.layout, boss, opponent);
     const cam = rig.finalPos;
     const heroChest=pv && !this.referenceScene?.camera?.bodyHidden
       ? {x:pv.x,y:pv.chestY(),z:pv.z} : null;
@@ -710,12 +762,22 @@ class View implements IView {
     this.lens.render(rig.camera,sdt,()=>{ if (present) this.draw(sdt); });
   }
 
+  private drawNativeLayers(frame:NativeFrame,camera:THREE.PerspectiveCamera) {
+    const scene=this.referenceScene?.gfx.scene??this.scene;
+    const launches=this.plumes?.advance(frame,this.session?.world.time??0,this.scene.position);
+    this.contacts?.draw(frame,camera,scene,launches);
+    const action=this.session?.player.action;
+    this.film?.draw(frame,camera,action?.phase==='windup' && action.duration>.6 ? Math.sin(Math.PI*Math.min(1,action.t/action.duration)):0);
+    this.plumes?.draw(frame,camera,scene);
+    this.fx?.drawNativeSpells(frame,camera);
+  }
+
   private draw(dt=0): void {
     if(this.referenceScene && this.rig){this.referenceScene.draw(this.rig.camera,dt,this.session?.run);return;}
     if(this.standaloneScene && this.rig){this.standaloneScene.draw(this.rig.camera,dt,this.session?.world.time,this.session?.player.pos);return;}
     if(this.native && this.rig){
       const frame=this.native, camera=this.rig.camera;
-      frame.draw(this.scene,camera,()=>this.fx?.drawNativeSpells(frame,camera));
+      frame.draw(this.scene,camera,()=>this.drawNativeLayers(frame,camera));
       return;
     }
     const r = this.renderer;
@@ -736,7 +798,8 @@ class View implements IView {
     if (!this.referenceScene) renderer.setPixelRatio(ratio);
     renderer.setSize(this.width, this.height, false);
     this.rig?.setSize(this.width, this.height);
-    this.referenceScene?.gfx.resize(this.resolutionScale);
+    if(this.native)this.native.internalScale=this.film?this.resolutionScale:1;
+    this.referenceScene?.gfx.resize(this.film?1:this.resolutionScale);
     this.standaloneScene?.resize(this.width,this.height);
   }
 

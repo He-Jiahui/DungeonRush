@@ -1,6 +1,8 @@
 import { command, chooseAsset, dropRef, type AssetEntry } from './contentBrowser';
 import { linearEdges, type SkillFlow, type FlowEdge } from './flows';
-export function flowGraph(host: HTMLElement, flow: SkillFlow, assets: AssetEntry[], changed: () => void) {
+import {conditions} from '../editor/triggerEditor';
+import type {SkillMontage} from '../montage/model';
+export function flowGraph(host: HTMLElement, flow: SkillFlow, assets: AssetEntry[], changed: () => void,doc:(id:string)=>SkillMontage|undefined) {
   const names = new Map(assets.map((a) => [a.id, a.name]));
   let selected = flow.steps[0],
     linking = false,
@@ -87,7 +89,6 @@ export function flowGraph(host: HTMLElement, flow: SkillFlow, assets: AssetEntry
           mutable().push({
             from: selected,
             to: id,
-            condition: 'always',
             minResource: 0,
             start: 0,
             end: flow.window,
@@ -144,11 +145,11 @@ export function flowGraph(host: HTMLElement, flow: SkillFlow, assets: AssetEntry
         input.type = 'number';
         input.step = '.01';
       }
-      input.value = String(edge[key]??0);
+      input.value = String(edge[key]??(options?'':0));
       l.append(label, input);
       detail.append(l);
       input.onchange = () => {
-        Object.assign(mutable()[edgeIndex], { [key]: options ? input.value : Number(input.value) });
+        Object.assign(mutable()[edgeIndex], { [key]: options ? input.value||undefined : Number(input.value) });
         changed();
       };
     }
@@ -156,13 +157,10 @@ export function flowGraph(host: HTMLElement, flow: SkillFlow, assets: AssetEntry
       ['*', '任意状态'],
       ...states.map((id) => [id, names.get(id) ?? id] as [string, string]),
     ]);
-    field('condition', '条件', [
-      ['always', '始终'],
-      ['hit', '已命中'],
-      ['miss', '尚未命中'],
-      ['resource', '资源充足'],
-      ['wounded', '自身受伤'],
-    ]);
+    detail.append(command('条件 · '+(edge.when?.length??0),()=>conditions(doc(edge.from),edge.when??[],value=>{
+      mutable()[edgeIndex].when=value;changed();draw();
+    })));
+    field('section','目标片段',[['','默认入口'],...(doc(edge.to)?.sections??[]).map(s=>[s.id,s.name] as [string,string])]);
     field('input', '触发方式', [
       ['skill', '目标技能输入'],
       ['repeat', '再次输入起手技能'],

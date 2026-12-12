@@ -315,7 +315,7 @@ function humanoid(bones: THREE.Bone[], tpl: RigTemplate, P: PoseIn, golem: boole
   bones[HB.cape].rotation.x = 0.08 + a * 0.6 * Math.max(0, fwdK) + Math.sin(P.t * 2.1) * 0.05 + P.flinch * 0.2;
 }
 
-function beast(bones: THREE.Bone[], P: PoseIn): void {
+function beast(bones: THREE.Bone[], P: PoseIn, look: RigTemplate['look']): void {
   const ch = P.ch;
   const a = P.amp;
   const g = P.gait;
@@ -331,12 +331,16 @@ function beast(bones: THREE.Bone[], P: PoseIn): void {
     bones[u].rotation.x = -s * a * 0.7 - crouch * 0.4 * bend;
     bones[l].rotation.x = bend * (a * (0.15 + 0.8 * Math.max(0, Math.cos(g + ph))) + crouch * 0.8);
   }
-  bones[BB.frU].rotation.x -= ch[CH.armRP] * 0.6;
-  bones[BB.flU].rotation.x -= ch[CH.armLP] * 0.6;
+  // A rider aims with the upper body. A charging animal braces on both forelegs.
+  const mounted = look === 'mounted';
+  const hoofLift = mounted ? 0 : look === 'bull' || look === 'ram' ? .085 : .22;
+  bones[BB.frU].rotation.x -= ch[CH.armRP] * hoofLift;
+  bones[BB.flU].rotation.x -= ch[CH.armLP] * hoofLift;
   const hind = bones[BB.hind];
   hind.position.y += a * 0.04 * Math.cos(2 * g) - crouch * 0.18 + Math.sin(P.t * 1.6) * 0.008;
   hind.rotation.y = Math.sin(g) * 0.08 * a + ch[CH.twist] * 0.5;
-  hind.rotation.x = ch[CH.lean] * 0.35 - ch[CH.raise] * 0.45 + P.flinch * P.flinchZ * 0.25;
+  const pitch = mounted ? 0 : THREE.MathUtils.clamp(ch[CH.lean] * .21 - ch[CH.raise] * .13, -.16, .18);
+  hind.rotation.x = pitch + P.flinch * P.flinchZ * .18;
   hind.rotation.z = -P.flinch * P.flinchX * 0.3;
   bones[BB.front].rotation.y = ch[CH.twist] * 0.5;
   bones[BB.neck].rotation.x = ch[CH.head] * 0.6 + ch[CH.lean] * 0.3 + P.slump * 0.5;
@@ -444,8 +448,8 @@ export function animate(bones: THREE.Bone[], tpl: RigTemplate, P: PoseIn): void 
   resetBones(bones, tpl);
   switch (tpl.archetype) {
     case 'beast':
-      beast(bones,P);
-      if(tpl.look==='bull') bones[BB.neck].rotation.x+=.52*P.charge+.18*P.amp;
+      beast(bones,P,tpl.look);
+      if(tpl.look==='bull') bones[BB.neck].rotation.x+=.37*P.charge+.14*P.amp;
       if(tpl.look==='mounted') {
         const r=17;
         for(const side of [HB.thL,HB.thR]) {bones[r+side].rotation.x=-.84;bones[r+side].rotation.z=side===HB.thL?.43:-.43;}
