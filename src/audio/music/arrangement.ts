@@ -59,6 +59,10 @@ export const CHARTS: Record<Score['style'], Chart> = {
 
 export const SECTIONS = ['引子', '主题', '发展', '推进', '间奏', '蓄势', '高潮', '回归'];
 const bars = new Map(Object.values(CHARTS).map(chart => [chart, chart.line.split(' ')]));
+// Durations in eighths of the bar. The first question leaves air, its sequence
+// gains a pickup, and the last answer holds over the snare lift.
+const middleRhythm = [[3,1,2,2], [2,2,1,3], [2,1,1,4], [1,2,2,1,2],
+  [1,1,2,2,2], [2,1,1,1,1,2], [1,1,1,1,1,1,2], [2,1,5]];
 
 export function arrange(score: Score, cue: Cue, bar: number, inner: number, bass: number, level: number, add: Write) {
   const chart = CHARTS[score.style], { groove, front, partner } = chart;
@@ -77,7 +81,18 @@ export function arrange(score: Score, cue: Cue, bar: number, inner: number, bass
   // A new B phrase, turnarounds, and an octave response. Keep the head identifiable across cues.
   const events: { at: number; length: number; degree: number }[] = [];
   if (bridge) {
-    for (let i = 0; i < 4; i++) events.push({ at: i * n / 4, length: n / 4, degree: score.answer[cycle % 2 * 4 + i] });
+    const [a,b,c,d,e,f,g,h] = score.answer;
+    const third = inner + 2, fifth = inner + 4;
+    const phrase = [
+      [a,b,c,d], [e,f,g,h], [third,b,c,fifth], [fifth,e,f,g,third],
+      [a,b,c,d,fifth], [third,f,g,h,g,fifth], [fifth,f,g,h,third,b,c], [e,f,inner],
+    ][cycle];
+    let at = 0;
+    for (const [i, units] of middleRhythm[cycle].entries()) {
+      const length = units * n / 8;
+      events.push({ at, length, degree: phrase[i] });
+      at += length;
+    }
   } else {
     for (let i = 0; i < tune.length; i++) {
       if (tune[i] === '-' || tune[i] === '.') continue;
@@ -91,7 +106,8 @@ export function arrange(score: Score, cue: Cue, bar: number, inner: number, bass
     if (space && i % 2 && i < events.length - 1) continue;
     const degree = alert && i % 3 === 1 ? inner + 4 : event.degree;
     const low = ['drive','oud','reese','horn','choir'].includes(lead);
-    const lift = low || degree > 8 ? 0 : 7;
+    // Keep one register per instrument so an ascending phrase can cross the ninth.
+    const lift = low ? 0 : 7;
     const vel = (i === 0 ? 1 : .84) * (calm ? .169 : alert ? .127 : .185);
     const ornament = length >= 1.5 && (bar + i) % 3 === 1 && ['whistle','viola','pipa','sitar','oud','koto'].includes(lead);
     if (ornament) add(lead, degree + lift + 1, at, .16, vel * .57, 'lead');

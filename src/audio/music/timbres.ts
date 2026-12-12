@@ -141,6 +141,12 @@ export function playTimbre(out: AudioNode, t: number, note: Note) {
       mode(f, .37, d * 1.32, f * .977, d * .39, d * .74);
       mode(f * 2.01, .24, d * 1.26, f * 2.08, d * .6, d);
       break;
+    case 'embers':
+      seat.pan.value = -.23;
+      breath(760, 440, .84, 1.17, d * .35, d * 1.13);
+      breath(3400, 1500, 1.12, .57, .008, .124);
+      mode(1438, .18, .093, 1920, d * .61, d * .6);
+      break;
     case 'rain': breath(3810, 2310, .66, .52, d * .42, d * 1.3); break;
     case 'surf': breath(470, 1480, .63, .94, d * .56, d * 1.24); break;
     case 'steam': breath(830, 5100, .87, .93, d * .27, d * .88); break;

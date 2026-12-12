@@ -4,6 +4,7 @@ import type { Cue, Note, Score } from './scores';
 import { playTimbre } from './timbres';
 import { playSample } from './sampler';
 import { playSynth } from './modern';
+import { mixedNote } from './mix';
 
 // Harmonic amplitudes, in order above the fundamental. Each section has its own attack,
 // release, stereo seat and upper partials. Inharmonic strikes are added separately.
@@ -114,14 +115,11 @@ function solo(out: AudioNode, voice: Color, t: number, { midi, duration, gain }:
 
 /** New colors share the original string bodies, room, ducking and music volume. */
 export function playBar(layer: ScoreLayer, score: Score, cue: Cue, start: number, notes: Note[]) {
-  for (const note of notes) {
+  for (const raw of notes) {
+    const note = mixedNote(raw);
     const { voice, midi, gain, duration } = note;
     const t = start + note.at;
-    if (playSample(layer.output, t, note)) {
-      // Keep the hammer and soundboard underneath the sampled electric piano.
-      if (voice === 'piano') playTimbre(layer.output, t, { ...note, gain: gain * .61 });
-      continue;
-    }
+    if (playSample(layer.output, t, note)) continue;
     switch (voice) {
       case 'hardKick': case 'bass808': case 'reese': case 'acid': case 'chop': case 'sawLead':
         playSynth(layer.output, t, note); break;

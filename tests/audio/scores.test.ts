@@ -85,6 +85,17 @@ test('every dungeon has its own melodic theme and four distinct arrangements', (
   assert.equal(tunes.size, maps.length);
 });
 
+test('the melody crosses the ninth in register and the bridge develops the answer', () => {
+  const score = SCORES['scene.unsung-vale'];
+  const theme = scoreBar(score, 'explore', 0).notes.filter(note => note.part === 'lead');
+  assert.ok(theme[2].midi > theme[1].midi && theme[2].midi > theme[3].midi);
+  for (const score of Object.values(SCORES)) {
+    const rhythm = Array.from({length: 8}, (_, i) => scoreBar(score, 'explore', 16 + i)
+      .notes.filter(note => note.part === 'lead').map(note => note.at).join(','));
+    assert.ok(new Set(rhythm).size >= 6, score.title);
+  }
+});
+
 test('all bars stay on the map grid, develop and return to the opening without a padding bar', () => {
   for (const score of Object.values(SCORES)) for (const cue of cues) {
     const length = LOOP_BARS[cue];
