@@ -1,27 +1,21 @@
-import {flowRelease,graphRequest,acceptGraphInput} from '../timeline/flows';
-import {sampleCurve} from '../objects/curve';
-import { consumeTrapReadiness } from './followups';
+import {graphRequest,acceptGraphInput} from '../timeline/flows';
+import { Playback } from '../montage/playback';
+import { programFor } from '../montage/compile';
 import {callCandidate} from './gathering';
-import {lockSelections} from './skillPlacement';
 import { areaSkill, groundPoint } from '../core/groundCast';
 import { autoAreaPoint, autoEnemy } from './autoTarget';
 import { assistHalfAngle, chooseCast } from './castAssist';
 import { warnedWardTarget } from './wardAssist';
-import { FACING_LOCK, pressureHit } from '../core/castResponse';
 import {modifiedCast as statusCast} from '../core/castModifiers';
 import {gearCast} from './gear/casts';
-import {factor} from './gear/engine';
 import {packCast} from '../mechanics/castBudget';
 import { hasAbility,getStatus } from '../core/registry';
-import { angleDiff, clamp, DEG, vdist, yawDir, yawTo } from '../core/math';
 import { EQUIPPED_SLOTS, INPUT_BUFFER } from '../core/types';
-import type { AbilityDef, AbilityState, ActionState, AimInput, EffectCtx, Entity, UseCheck, Vec2 } from '../core/types';
-import { runEffects } from './effects';
-import { beginStrike, finishStrike } from './strikeFeedback';
-import { telegraphFor } from './shapes';
+import { angleDiff, DEG, vdist, yawDir, yawTo } from '../core/math';
+import type { AbilityDef, AbilityState, ActionState, AimInput, Entity, UseCheck, Vec2 } from '../core/types';
+import { beginStrike } from './strikeFeedback';
 import type { World } from './world';
 
-const DEFAULT_COMBO_WINDOW = 1;
 function modifiedCast(e:Entity, base:AbilityDef, world?:World, target?:Entity|null) {
   const cast = statusCast(e, base, world, target);
   const gear = gearCast(e, cast.def);
@@ -29,16 +23,6 @@ function modifiedCast(e:Entity, base:AbilityDef, world?:World, target?:Entity|nu
 }
 /** a basic-chain step may cut its predecessor's recovery once this fraction of it has elapsed */
 const CHAIN_CANCEL_AT = 0.5;
-function inWindow(def: AbilityDef | undefined, action: ActionState, kind: 'link'|'dodge'|'buffer') {
-  const authored = def?.timingWindows?.filter(w=>w.action===kind);
-  if (!authored?.length || !def) return undefined;
-  const channel = def.channel?.duration ?? 0;
-  const duration = action.phase==='windup'?def.castTime:action.phase==='channel'?channel:def.recovery;
-  const at = (action.phase==='windup'?0:def.castTime+(action.phase==='recovery'?channel:0)) +
-    duration*Math.min(1,action.t/Math.max(1e-9,action.duration));
-  return authored.some(w=>at+1e-8>=w.at && at<w.at+w.duration);
-}
-
 export interface UsePlan {
   fixedPlacement?: boolean;
   preserveLock?: boolean;
@@ -60,7 +44,6 @@ export function findState(e: Entity, abilityId: string): AbilityState | undefine
 }
 
 export const effectiveCooldown = (def: AbilityDef, e: Entity): number => Math.max(0, def.cooldown) / (1 + e.stats.haste+(def.id===e.loadout.ult?e.stats.crescendo??0:def.id===e.loadout.dodge?e.stats.footwork??0:e.stats.cadence??0));
-const hasteScale = (e: Entity): number => 1 / (1 + e.stats.haste+(e.stats.brisk??0));
 
 /** requesting the root of a basic chain while the chain is live resolves to its next step */
 function resolveChain(w: World, e: Entity, abilityId: string): string {
@@ -228,15 +211,15 @@ export function checkUse(w: World, e: Entity, requested: string, aim: AimInput |
   const a = e.action;
   if (a) {
     const transition=graphRequest(w,e,requested);
-    if (a.phase === 'recovery') {
+    const player = w.rt(e).playback;
+    const allowed = def.tags?.some(tag => tag !== 'dodge' && player?.window(tag));
+    if (!allowed && a.phase === 'recovery') {
       const prev = findState(e, a.abilityId);
-      const motion=prev?.def.motion;
-      const progress=motion&&motion.recover>0?a.t*motion.recover/Math.max(a.duration,1e-9):0;
-      const chainOpen=inWindow(prev?.def,a,'link') ?? (motion?progress+1e-8>=motion.link:a.t>=a.duration*CHAIN_CANCEL_AT);
+      const chainOpen=player?.window('link') ?? a.t>=a.duration*CHAIN_CANCEL_AT;
       const chainCut = transition?.interrupt || (!!prev && prev.def.comboNext === id || !!transition) && chainOpen;
-      if(def.tags?.includes('dodge')&&!(inWindow(prev?.def,a,'dodge') ?? (!motion||progress+1e-8>=motion.dodge)))return {check:'busy',state};
+      if(def.tags?.includes('dodge') && player?.window('dodge') === false)return {check:'busy',state};
       if (!def.cancelsRecovery && !chainCut) return { check: 'busy', state };
-    } else if (!def.cancelsWindup && !transition?.interrupt) {
+    } else if (!allowed && !def.cancelsWindup && !transition?.interrupt) {
       return { check: 'busy', state };
     }
   }
@@ -253,13 +236,6 @@ export function startAbility(w: World, e: Entity, abilityId: string, aim: AimInp
   if (res.check !== 'ok' || !res.state || !res.plan) return false;
   beginAction(w, e, res.state, res.plan);
   return true;
-}
-
-function castTelegraph(def:AbilityDef,caster:Entity,yaw:number,point:Vec2,target:Entity|null){
-  const shape=telegraphFor(def,caster.team==='hostile',caster.pos,yaw,point,target);
-  if(shape?.kind==='circle' && shape.radius && caster.stats.reach && def.effects.some(e=>e.type==='damage' && e.impactField==='blast'))
-    shape.radius*=1+caster.stats.reach;
-  return shape;
 }
 
 function beginAction(w: World, e: Entity, st: AbilityState, plan: UsePlan): void {
@@ -286,22 +262,18 @@ function beginAction(w: World, e: Entity, st: AbilityState, plan: UsePlan): void
   }
   e.resource = Math.max(0, e.resource - (def.cost ?? 0));
 
-  const scaledCast = (Math.max(0, def.castTime)+(def.id==='boss.vharn.pyre'?.25*Number(e.custom.threadTokens??0):0)) * (def.id.startsWith('ai.point')?1:hasteScale(e)/Number(e.custom.beatHaste??1));
-  const pressure = e.team === 'hostile' ? pressureHit(def)?.unavoidable : undefined;
-  // The advertised preparation window survives quickening, enrage and objective haste.
-  const cast = pressure ? Math.max(1.6, st.def.castTime, scaledCast) : scaledCast;
   if (e.kind === 'player' && !plan.preserveLock && plan.target && plan.target.team !== e.team) e.targetId = plan.target.id;
-  const telegraph = castTelegraph(def,e,plan.yaw,plan.aimPoint,plan.target);
   const action: ActionState = {
     ...(transition?.blend!==undefined?{blendSeconds:transition.blend}:{}),
-    castId: trace.id, abilityId: def.id, phase: 'windup', t: 0, duration: cast, yaw: plan.yaw, aimPoint: plan.aimPoint,
-    targetId: plan.target ? plan.target.id : null, tickLeft: 0, telegraph,
+    castId: trace.id, abilityId: def.id, section: 0, phase: 'windup', t: 0, duration: 0, yaw: plan.yaw, aimPoint: plan.aimPoint,
+    targetId: plan.target ? plan.target.id : null, tickLeft: 0, telegraph: null,
   };
-  if (pressure) action.warnedIds = pressure === 'party' ? w.party().map(m => m.id) : plan.target ? [plan.target.id] : [];
   const call=def.effects.find(eff=>eff.type==='callPack' || (eff.type==='custom' && eff.id==='mw.call'));
   if(call)action.calledPackMember=callCandidate(w,e,call.type==='callPack'?call.range:30)?.id??null;
   e.action = action;
-  lockSelections(w,effectCtx(w,e,action),[...def.effects,...def.channelEffects??[],...def.timedEffects?.map(k=>k.effect)??[]],'start');
+  const player = r.playback = new Playback(w, e, def, action, st.def.castTime);
+  player.prepare();
+  const { duration: cast, telegraph } = action;
   r.fixedPlacement = !!plan.fixedPlacement;
   e.yaw = plan.yaw;
   r.actionTick = w.tick;
@@ -311,180 +283,17 @@ function beginAction(w: World, e: Entity, st: AbilityState, plan: UsePlan): void
   r.groundWarning = e.team === 'hostile' && cast >= 1 && fixedGround ? [] : null;
   w.withCast(trace, () => {
     w.emit({ type: 'abilityStart', id: e.id, abilityId: def.id, castTime: cast, telegraph, interruptible: !!def.interruptible, yaw: plan.yaw });
-    timedEffects(w,e,action,def,-Infinity,0);
-    if (cast <= 0 && e.action === action) release(w, e, st, action);
+    if (e.action === action) player.begin();
   });
 }
 
-function actionTarget(w: World, a: ActionState): Entity | null {
-  if (a.targetId === null) return null;
-  const t = w.getEntity(a.targetId);
-  return t && t.alive ? t : null;
-}
-
-function effectCtx(w: World, e: Entity, a: ActionState): EffectCtx {
-  const cast=w.rt(e).castSnapshot,def=cast?.def??findState(e,a.abilityId)?.def;
-  let amountMult=cast?.potency??1;
-  if(def?.powerEnvelope?.length){
-    const channel=def.channel?.duration??0, release=def.castTime;
-    const elapsed=a.duration>0?Math.min(1,a.t/a.duration):1;
-    const at=a.phase==='windup'?release*elapsed:a.phase==='channel'?release+channel*elapsed:release+channel+def.recovery*elapsed;
-    amountMult*=Math.max(0,sampleCurve(def.powerEnvelope,at));
-  }
-  return {
-    caster: e, abilityId: a.abilityId, origin: { x: e.pos.x, z: e.pos.z }, yaw: a.yaw,
-    aimPoint: { x: a.aimPoint.x, z: a.aimPoint.z }, target: actionTarget(w, a), amountMult,
-  };
-}
-
-function timedEffects(w:World,e:Entity,a:ActionState,def:AbilityDef,from:number,to:number){
-  if(!def.timedEffects)return;
-  const duration=a.phase==='windup'?def.castTime:a.phase==='channel'?def.channel?.duration??0:def.recovery;
-  const scale=a.duration>0?duration/a.duration:1;
-  const channelOffset=a.phase==='recovery'?(def.channel?.duration??0):0;
-  const due=def.timedEffects.flatMap(k=>{
-    const relative=k.phase==='release' && a.phase!=='windup'?k.at-channelOffset:k.phase===a.phase?k.at:NaN;
-    if(k.phase==='release' && a.phase==='recovery' && channelOffset>0 && relative<=1e-9)return [];
-    return relative>(from===-Infinity?-Infinity:from*scale+1e-9) && relative<=to*scale+1e-9?[{relative,effect:k.effect}]:[];
-  }).sort((x,y)=>x.relative-y.relative);
-  for(const {effect} of due){
-    if(!e.alive||e.action!==a)break;
-    w.withCast(w.rt(e).cast,()=>{
-      const ctx=effectCtx(w,e,a);
-      runEffects(w,[effect],ctx,w.newSerial());
-      const echo=w.rt(e).castSnapshot?.echo;
-      if(echo && e.alive && effect.type !== 'soundCue' && effect.type !== 'hitPause' && effect.type !== 'camera')runEffects(w,[effect],{...ctx,amountMult:(ctx.amountMult??1)*echo},w.newSerial());
-    });
-  }
-}
-
-function release(w: World, e: Entity, st: AbilityState, a: ActionState): void {
-  const def = w.rt(e).castSnapshot?.def??st.def;
-  const context = effectCtx(w, e, a);
-  lockSelections(w,context,[...def.effects,...def.channelEffects??[],...def.timedEffects?.map(k=>k.effect)??[]],'release');
-  // Body separation can move a caster on the release tick. A committed cone or lane lands
-  // at the last origin shown to players, even if the caster has since been nudged sideways.
-  if (e.team === 'hostile' && (a.telegraph?.kind === 'cone' || a.telegraph?.kind === 'line'))
-    context.origin = { ...a.telegraph.pos };
-  flowRelease(w,e,def);
-  w.emit({
-    type: 'abilityRelease', id: e.id, abilityId: def.id, yaw: a.yaw, pos: { ...context.origin },
-    aimPoint: { x: a.aimPoint.x, z: a.aimPoint.z }, feel: def.feel ?? 'small',
-  });
-  consumeTrapReadiness(w,e,def.id);
-  const echo = w.rt(e).castSnapshot?.echo ?? 0;
-  const strike = w.currentCast?.strike;
-  runEffects(w, def.effects, context, w.newSerial());
-  if (echo && e.alive) runEffects(w, def.effects, {...context,amountMult:(context.amountMult??1)*echo}, w.newSerial());
-  if (strike?.until === 'release') finishStrike(w, strike, e.id, def.id, context.origin);
-  if (!e.alive) return;
-  if(def.gain&&factor(e,'brimful')&&e.resource>=e.stats.maxResource)e.custom.gearBank=Math.min(30,Number(e.custom.gearBank??0)+def.gain);
-  if (def.gain) e.resource = clamp(e.resource + def.gain, 0, Math.max(0, e.stats.maxResource));
-  if(def.id===e.loadout.dodge)w.gear.signal(e,{kind:'onDodge',ability:def.id});
-  if (def.comboNext) {
-    e.comboNext = def.comboNext;
-    e.comboTimer = def.comboWindow ?? DEFAULT_COMBO_WINDOW;
-  }
-  if (e.action !== a) return;
-  a.telegraph = null;
-  if (def.channel && def.channel.duration > 0) {
-    if(def.circuit){w.rt(e).circuit={origin:{...e.pos},visited:new Set()};w.deriveFlags(e);}
-    a.phase = 'channel';
-    a.t = 0;
-    const tempo = a.warnedIds ? 1 : hasteScale(e) / Number(e.custom.beatHaste ?? 1);
-    a.duration = def.channel.duration * tempo;
-    a.tickLeft = Math.max(1e-3, def.channel.interval) * tempo;
-    timedEffects(w,e,a,def,-Infinity,0);
-    return;
-  }
-  toRecovery(w, e, def, a);
-}
-
-function toRecovery(w: World, e: Entity, def: AbilityDef, a: ActionState): void {
-  if (def.recovery > 0) {
-    a.phase = 'recovery';
-    a.t = 0;
-    a.duration = def.recovery * (def.motion ? hasteScale(e)/Number(e.custom.beatHaste??1) : 1);
-    a.telegraph = null;
-    timedEffects(w,e,a,def,-Infinity,0);
-  } else {
-    w.endAction(e);
-  }
-}
-
-/** tracking: follow the action's target (yaw, aim point) */
-function retarget(w: World, e: Entity, def: AbilityDef, a: ActionState): void {
-  const t = actionTarget(w, a);
-  if (!t || w.rt(e).fixedPlacement) return;
-  if (def.targeting === 'ground') {
-    a.aimPoint = clampGround(w, e, def, t.pos);
-    if (vdist(e.pos, a.aimPoint) > 0.05) a.yaw = yawTo(e.pos, a.aimPoint);
-  } else {
-    a.yaw = yawTo(e.pos, t.pos);
-    a.aimPoint = { x: t.pos.x, z: t.pos.z };
-  }
-  e.yaw = a.yaw;
-}
-
-export function advanceActions(w: World, dt: number): void {
+export function advanceActions(w: World, dt: number) {
   for (const e of w.entities.slice()) {
-    const a = e.action;
-    if (!a || !e.alive) continue;
+    if (!e.action || !e.alive) continue;
     const r = w.rt(e);
     if (r.actionTick === w.tick) continue;
-    const st = findState(e, a.abilityId);
-    if (!st) {
-      w.endAction(e);
-      continue;
-    }
-    const def = r.castSnapshot?.def??st.def;
-    const previous=a.t;
-    a.t += dt;
-    timedEffects(w,e,a,def,previous,Math.min(a.t,a.duration));
-    if(!e.alive || e.action!==a)continue;
-    if (a.phase === 'windup') {
-      // The previous footprint was visible over the interval that just elapsed.
-      if (r.groundWarning && a.telegraph && a.t > a.duration - 1 + 1e-9) {
-        const mark = a.telegraph;
-        const last = r.groundWarning.at(-1);
-        if (!last || mark.pos.x !== last.pos.x || mark.pos.z !== last.pos.z || mark.yaw !== last.yaw) {
-          r.groundWarning.push(mark);
-        }
-      }
-      if (def.tracking && a.duration - a.t > FACING_LOCK) retarget(w, e, def, a);
-      if (a.t >= a.duration - 1e-9) {
-        w.withCast(r.cast, () => release(w, e, st, a));
-      } else {
-        a.telegraph = castTelegraph(def,e,a.yaw,a.aimPoint,actionTarget(w,a));
-      }
-    } else if (a.phase === 'channel') {
-      if (def.tracking) retarget(w, e, def, a);
-      a.tickLeft -= dt;
-      const interval = Math.max(1e-3, def.channel?.interval ?? 1) * (a.warnedIds ? 1 : hasteScale(e) / Number(e.custom.beatHaste ?? 1));
-      while (a.tickLeft <= 1e-6 && e.action === a && e.alive) {
-        a.tickLeft += interval;
-        const index = a.pulseIndex = (a.pulseIndex ?? 0) + 1;
-        w.withChannelPulse(e, def.id, r.cast, index, () => {
-          const route = r.circuit;
-          if (def.circuit && route) {
-            const target=w.hostiles().filter(t=>t.alive&&!route.visited.has(t.id)&&vdist(t.pos,route.origin)<=def.circuit!.radius&&w.lineOfSight(e.pos,t.pos)).sort((u,v)=>vdist(e.pos,u.pos)-vdist(e.pos,v.pos)||u.id-v.id)[0];
-            if (!target || route.visited.size >= def.circuit.maxTargets) return;
-            route.visited.add(target.id);
-            a.targetId=target.id; a.yaw=yawTo(e.pos,target.pos); a.aimPoint={...target.pos};
-            w.applyEffects(e,[{type:'dash',direction:'toTarget',distance:def.circuit.radius*2,duration:0,through:true,iframes:true}],{target,yaw:a.yaw});
-          }
-          if (def.channelEffects?.length) runEffects(w,def.channelEffects,effectCtx(w,e,a),w.newSerial());
-        });
-      }
-      if (e.action === a && e.alive && a.t >= a.duration - 1e-9) {
-        if (r.cast?.strike?.until === 'channel') w.withCast(r.cast, () => finishStrike(w, r.cast?.strike, e.id, def.id, e.pos));
-        w.endCircuit(e);
-        toRecovery(w, e, def, a);
-      }
-    } else if (a.t >= a.duration - 1e-9) {
-      if (r.cast?.strike?.until === 'recovery') w.withCast(r.cast, () => finishStrike(w, r.cast?.strike, e.id, def.id, e.pos));
-      w.endAction(e);
-    }
+    if (!r.playback || !findState(e, e.action.abilityId)) w.endAction(e);
+    else r.playback.advance(dt);
   }
 }
 
@@ -499,7 +308,7 @@ export function processRequests(w: World, e: Entity, dt: number): void {
   const use = e.intent.use;
   if (use.length) {
     for (const id of use) {
-      if (e.action && inWindow(findState(e,e.action.abilityId)?.def,e.action,'buffer')===false && checkUse(w,e,id,undefined).check==='busy') continue;
+      if (e.action && r.playback?.window('buffer')===false && checkUse(w,e,id,undefined).check==='busy') continue;
       const q = r.requests.find((x) => x.abilityId === id);
       const point = e.intent.placements?.find(p => p.abilityId === id)?.point;
       let aim: AimInput | undefined = e.kind === 'player' && !e.brain ? {automatic:true} : undefined;
@@ -524,8 +333,8 @@ export function processRequests(w: World, e: Entity, dt: number): void {
     }
     q.last = res.check;
     q.age += dt;
-    const queued=res.state?.def.motion;
-    if (q.age > (queued ? queued.buffer/60 : INPUT_BUFFER) + 1e-9) {
+    const frames = res.state && programFor(res.state.def).states.find(n => n.class === 'InputBuffer' && n.params?.frames !== undefined)?.params?.frames;
+    if (q.age > (typeof frames === 'number' ? frames / 60 : INPUT_BUFFER) + 1e-9) {
       r.requests.splice(i, 1);
       if (e.kind === 'player') w.emit({ type: 'abilityFailed', id: e.id, abilityId: q.abilityId, reason: q.last });
       continue;

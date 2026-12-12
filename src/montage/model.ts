@@ -1,6 +1,6 @@
 import type { AbilityDef, ActionPhase, EffectDef, HitVolumeEffect, Vec2, VfxSpec } from '../core/types';
 import type { CurveKey } from '../objects/curve';
-import type { AxisClip, SkillAxis, SkillRules } from '../timeline/axis';
+import type { AxisClip, HitFeedback, SkillAxis, SkillRules } from '../timeline/axis';
 import type { SkillFlow } from '../timeline/flows';
 
 export type ValueType = 'number' | 'boolean' | 'text' | 'unit' | 'point' | 'group';
@@ -38,6 +38,7 @@ export interface SlotTrack {
 }
 export interface NotifyTrack { id: string; name: string; color?: string; muted?: boolean }
 export interface Payload {
+  feedback?: HitFeedback;
   key: string; effect?: EffectDef; eventAsset?: { kind: 'battle'; id: string };
   track?: string; presentation?: boolean;
 }
@@ -46,7 +47,7 @@ export interface Notify {
   /** Disambiguate a shared boundary, especially when several sections have zero length. */
   section?: string;
   on?: { event: 'hit' | 'pulse' | 'projectile'; source?: string };
-  params?: Record<string, Value>; when?: Expr[]; payload?: Payload[];
+  params?: Record<string, Value | string[]>; when?: Expr[]; payload?: Payload[];
   branches?: { when: Expr[]; to: string }[];
   volume?: Pick<HitVolumeEffect, 'layers' | 'anchor' | 'follow' | 'affects' | 'splitDamage'>;
   telegraph?: AbilityDef['telegraph'];

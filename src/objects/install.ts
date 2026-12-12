@@ -18,7 +18,8 @@ import {
   type ClassDef,
   type EnemyDef,
 } from '../core/types';
-import { axes, applyAxis } from '../timeline/axis';
+import { applyAxis, installSkill } from '../montage/catalog';
+import { replaceDefinition } from '../montage/compile';
 import {sourceModel} from './modelCatalog';
 import {applyPlayerSettings} from './playerSettings';
 import {currentAsset} from './project';
@@ -59,9 +60,9 @@ export function installObject(o: GameObject) {
   if (o.kind === 'fx') return;
   if (o.kind === 'skill') {
     if(o.axis.rules)o.axis.rules={...o.axis.rules,name:o.name};
-    axes.set(o.id, o.axis);
+    installSkill(o.axis);
     const def = applyAxis({ ...structuredClone(roomCastById.get(o.base)??abilityTemplate(o.base)), id: o.id, name: o.name }, o.axis);
-    if (hasAbility(o.id)) Object.assign(abilityTemplate(o.id), def);
+    if (hasAbility(o.id)) replaceDefinition(abilityTemplate(o.id), def);
     else registerAbilities([def]);
     return;
   }

@@ -31,7 +31,8 @@ const only = (v: Record<string, unknown>, ...keys: string[]) =>
 function intent(v: unknown): v is Intent {
   return (
     object(v) &&
-    only(v, 'move', 'aimPoint', 'aimYaw', 'cursorPoint', 'targetId', 'use','jump','interact','placements') && (v.interact===undefined||typeof v.interact==='boolean') && (v.jump===undefined||typeof v.jump==='boolean') &&
+    only(v, 'move', 'aimPoint', 'aimYaw', 'cursorPoint', 'targetId', 'use','jump','interact','placements','held') && (v.interact===undefined||typeof v.interact==='boolean') && (v.jump===undefined||typeof v.jump==='boolean') &&
+    (v.held === undefined || integer(v.held, 0, 255)) &&
     (v.cursorPoint===undefined || vec(v.cursorPoint)) && vec(v.move) &&
     finite(v.aimYaw) &&
     (v.aimPoint === null || vec(v.aimPoint)) &&
@@ -58,6 +59,7 @@ export function validatedIntent(v: unknown, p: Entity, world: IWorld): Intent | 
     aimPoint: pt && Math.hypot(pt.x - p.pos.x, pt.z - p.pos.z) <= 40 ? pt : null,
     targetId: v.targetId !== null && world.getEntity(v.targetId) ? v.targetId : null,
     use: v.use.slice(),
+    ...(v.held ? { held: v.held } : {}),
     ...(v.placements?.length ? {placements:v.placements.map(p=>({...p,point:{...p.point}}))} : {}),
     ...(v.interact?{interact:true}:{}),
     ...(v.jump?{jump:true}:{}),

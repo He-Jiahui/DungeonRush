@@ -1,5 +1,6 @@
-import { activeProject } from '../objects/project';
-import rows from '../data/skill-axes';
+import { axes } from '../montage/catalog';
+export { axes, applyAxis } from '../montage/catalog';
+export { effectKeys } from '../montage/upgrade';
 import {battles} from '../objects/battleAssets';
 import type { AbilityDef, ActionState, EffectDef, SimEvent, VfxSpec } from '../core/types';
 import type { WeaponAction } from '../core/weaponAction';
@@ -174,12 +175,6 @@ export function liveEvents(axis: SkillAxis): BattleKey[] {
     return {...k,effect:structuredClone(asset.effect)};
   });
 }
-export const axes = new Map(rows.map((axis) => [axis.id, axis]));
-for (const axis of activeProject.axes) {
-  const base = axes.get(axis.id);
-  axes.set(axis.id, { ...axis, rules: axis.rules ?? base?.rules, flows: axis.flows ?? base?.flows });
-}
-export const effectKeys = new WeakMap<object, string>();
 export function simulationKey(key: BattleKey): BattleKey {
   if (!key.feedback) return key;
   const { feedback, ...rules } = key;
@@ -199,36 +194,6 @@ export function feedbackFor(hit: { abilityId?: string; timelineKey?: string }): 
     feedbackIndex.set(axis, index);
   }
   return index.get(hit.timelineKey);
-}
-export function applyAxis(def: AbilityDef, axis = axes.get(def.id)): AbilityDef {
-  if (!axis) return def;
-  const release: EffectDef[] = [],
-    pulses: EffectDef[] = [],
-    timed: BattleKey[] = [];
-  for (const key of liveEvents(axis)) {
-    effectKeys.set(key.effect, key.key);
-    if (key.phase === 'release' && key.at === 0) release.push(key.effect);
-    else if (key.phase === 'pulse') pulses.push(key.effect);
-    else timed.push(simulationKey(key));
-  }
-  return {
-    ...def,
-    ...axis.rules,
-    flows: axis.flows,
-    ...(axis.display ? {display:axis.display} : {}),
-    ...(axis.powerEnvelope?{powerEnvelope:axis.powerEnvelope}:{}),
-    timingWindows: axis.windows?.filter(w=>!trackOf(axis,w)?.muted),
-    ...(axis.targeting ? { targeting: axis.targeting } : {}),
-    ...(axis.range !== undefined ? { range: axis.range } : {}),
-    castTime: axis.windup,
-    recovery: axis.recovery,
-    channel: axis.channel,
-    motion: axis.motion && { ...axis.motion, windup: axis.windup * 60, recover: axis.recovery * 60 },
-    vfx: axis.visual,
-    effects: release,
-    channelEffects: pulses.length || def.channelEffects ? pulses : undefined,
-    timedEffects: timed.length ? timed : undefined,
-  };
 }
 export function phaseTime(action: ActionState, axis: SkillAxis): number {
   const duration =

@@ -1,4 +1,5 @@
 import { effectPayloads } from '../core/effectPayloads';
+import { replaceDefinition } from '../montage/compile';
 import { meta } from '../meta';
 import type { SkillFlow } from './flows';
 import {graphEdges,inspectFlow} from './flows';
@@ -175,7 +176,7 @@ export class Preview {
     // The preview runs in its own page. Cache lookups in the actor graph read the same draft as the simulation.
     if(!a.display){delete def.display;delete definition(a.id).display;}
     if(!a.powerEnvelope){delete def.powerEnvelope;delete definition(a.id).powerEnvelope;}
-    Object.assign(definition(a.id), def);
+    replaceDefinition(definition(a.id), def);
     this.settings = { ...this.settings, quality: this.quality };
     this.view.applySettings(this.settings);
     const spec = ownerClass?.specs?.find((s) => s.id === route?.owner)?.index ?? 0;

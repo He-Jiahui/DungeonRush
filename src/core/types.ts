@@ -658,6 +658,8 @@ export const HUD_ROLE_TAGS = [
 export type HudRoleTag = typeof HUD_ROLE_TAGS[number];
 
 export interface AbilityDef {
+  /** Non-enumerable host program. Summaries alone travel with the replicated ability kit. */
+  readonly montage?: import('../montage/compile').Program;
   display?:{name?:string;description?:string;iconAsset?:string};
   powerEnvelope?:import('../objects/curve').CurveKey[];
   timingWindows?: import('../timeline/axis').TimingWindow[];
@@ -734,6 +736,7 @@ export interface AbilityState {
 
 export type ActionPhase = 'windup' | 'channel' | 'recovery';
 export interface ActionState {
+  section: number;
   /** Blend from the preceding graph pose for this many seconds. */
   blendSeconds?:number;
   calledPackMember?:number|null;
@@ -893,6 +896,8 @@ export const SLOT_KEYS: readonly HeritageSlot[] = ['basic', 'heavy', 'a1', 'a2',
 
 /** what an entity wants to do this tick — written by input (player) or a Brain (AI), consumed by the sim */
 export interface Intent {
+  /** Continuous input in EQUIPPED_SLOTS order; absence means no held buttons. */
+  held?: number;
   cursorPoint?:Vec2;
   /** Mouse-confirmed skills and gamepad ground casts retain their point in the input buffer. */
   placements?: { abilityId: string; point: Vec2 }[];
@@ -1310,6 +1315,7 @@ export type SimEvent = { timelineKey?:string; castId?: number; simTick?: number;
   | { type: 'abilityRelease'; id: number; abilityId: string; yaw: number; pos: Vec2; aimPoint: Vec2; feel: FeelTier }
   | { type: 'strikeOutcome'; id: number; abilityId: string; pos: Vec2; outcome: 'miss' | 'block'; targetId?: number }
   | { type: 'abilityEnd'; id: number; abilityId: string }
+  | { type: 'montageDiagnostic'; id: number; abilityId: string; reason: string }
   | { type: 'abilityFailed'; id: number; abilityId: string; reason: UseCheck }
   | { type: 'interrupted'; id: number; abilityId: string; byId: number | null }
   | { type: 'staggered'; id: number; duration: number }

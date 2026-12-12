@@ -58,7 +58,8 @@ export function summarizeMontage(base: AbilityDef, m: SkillMontage): AbilityDef 
         const phase = (n.params?.phase ?? (at < castTime ? 'windup' : 'release')) as BattleKey['phase'];
         const origin = phase === 'windup' ? 0 : phase === 'recovery' ? after : castTime;
         const offset = Number(n.params?.offset);
-        timed.push({ ...p, phase, at: origin + offset === at ? offset : at - origin });
+        const { feedback, ...rules } = p;
+        timed.push({ ...rules, phase, at: origin + offset === at ? offset : at - origin });
       }
     }
   }

@@ -1322,9 +1322,17 @@ export class World implements IWorld {
     cancelWarnings(this,e);
     const a = e.action;
     if (!a) return;
+    const runtime = this.rt(e);
+    runtime.playback?.stop();
+    runtime.playback = undefined;
     this.endCircuit(e);
     e.action = null;
     this.emit({ type: 'abilityEnd', id: e.id, abilityId: a.abilityId, castId: a.castId });
+  }
+  /** Local observers only: diagnostics never enter the replay queue or the wire. */
+  montageDiagnostic(e: Entity, reason: string) {
+    const ev: SimEvent = { type: 'montageDiagnostic', id: e.id, abilityId: e.action?.abilityId ?? '', reason };
+    for (const listener of this.listeners) listener(ev);
   }
   endCircuit(e:Entity):void {
     const r=this.rt(e);if(!r.circuit)return;const origin=r.circuit.origin;r.circuit=undefined;
@@ -1340,7 +1348,7 @@ export class World implements IWorld {
       return false;
     }
     const st = e.abilities.find((s) => s.def.id === a.abilityId);
-    if (!opts.force && !kickWindow(e, st?.def)) return false;
+    if (!opts.force && (!kickWindow(e, st?.def) || this.rt(e).playback?.interruptible() === false)) return false;
     const lockout = opts.lockout ?? (opts.force ? 0 : INTERRUPT_LOCKOUT);
     if (st && lockout > 0) st.lockout = Math.max(st.lockout, lockout);
     clearFlow(e);
@@ -1586,11 +1594,7 @@ export class World implements IWorld {
       let mult = 1;
       const a = e.action;
       if (a) {
-        if (a.phase === 'recovery') mult = party ? 0.6 : 0;
-        else {
-          const st = e.abilities.find((s) => s.def.id === a.abilityId);
-          mult = r.castSnapshot?.def.moveMult ?? st?.def.moveMult ?? (party ? 1 : 0);
-        }
+        mult = r.playback?.movement() ?? (party ? (a.phase === 'recovery' ? .6 : 1) : 0);
       }
       if (e.stunned || e.rooted) mult = 0;
       let mx = finiteOr(e.intent.move.x, 0);

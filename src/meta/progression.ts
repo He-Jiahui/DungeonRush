@@ -1,5 +1,6 @@
 import {growth} from '../data/progressionRules';
 import {effectKeys} from '../timeline/axis';
+import { bindLoadout } from '../montage/compile';
 import {unitObject} from '../objects/catalog';
 import {applyGrowth,sampleCurve} from '../objects/curve';
 import { MAX_HERO_LEVEL } from '../data/gear/budget';
@@ -376,14 +377,19 @@ function collectMods(b: Build): RankedMod[] {
 
 /** deep-cloned registry def with every matching modifier applied (the registry def is never touched) */
 export function resolveAbility(id: string, mods: readonly RankedMod[]): AbilityDef {
-  const def = cloneDeep(getAbility(id));
+  const base = getAbility(id), def = cloneDeep(base);
+  let rebuild = false;
   for (const { mod } of mods) if (mod.kind === 'addEffect' && mod.abilityId === id) {
+    rebuild = true;
     def.effects.push(cloneDeep(mod.effect));
     if (mod.hudTags) def.hudTags = [...new Set([...(def.hudTags ?? []), ...mod.hudTags])];
   }
-  for (const { mod, rank } of mods) if (mod.kind === 'ability' && mod.abilityId === id) applyAbilityMod(def, mod, rank);
+  for (const { mod, rank } of mods) if (mod.kind === 'ability' && mod.abilityId === id) {
+    applyAbilityMod(def, mod, rank);
+    if (!['cost', 'gain', 'charges', 'cooldown'].includes(mod.field)) rebuild = true;
+  }
   if(def.hudTags)def.hudTags=timingTags(def);
-  return def;
+  return bindLoadout(def, rebuild ? def : base);
 }
 
 /** Resolve pool skills as they would play when borrowed into this build. */

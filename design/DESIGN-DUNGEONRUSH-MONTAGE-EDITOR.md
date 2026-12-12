@@ -558,3 +558,8 @@ None of these can be expressed in v1. Each needs a sim test asserting its event 
   extra recovery. The `$repeat` flow stores the combo edge; `Commit` preserves explicit window
   presence, including the 14 skills with a window but no successor. Frame-based input expiry is
   a property of the queued skill, not a restriction on which inputs the current action accepts.
+- Phase 2: host programs are non-enumerable so the read model remains serializable. An unchanged
+  loadout clone (including economy adjustments) shares the program, while changed timing or payloads
+  recompile. Pulse and displacement integrate the final tick before state cleanup. A held-slot mask
+  occupies spare input flag bits in the same protocol change as the replicated section. A bounded
+  back edge exhausted without a jump continues to the next physical section.

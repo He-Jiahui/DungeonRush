@@ -3,6 +3,8 @@ import { yawTo } from '../core/math';
 import type { ReplicatedEntity, Intent, ActionState, Vec2, SimEvent } from '../core/types';
 import type { Grid } from '../sim/geometry';
 import { SNAPSHOT_WINDOW_MS } from './snapshotWindow';
+import { montages } from '../montage/catalog';
+import { sectionSpan } from '../montage/model';
 
 interface Motion {
   seq: number;
@@ -45,14 +47,18 @@ export class LocalPrediction {
       if (e.silenced && requested !== e.loadout.basic) continue;
       if (e.action && !(e.action.phase === 'recovery' ? slot.def.cancelsRecovery : slot.def.cancelsWindup))
         continue;
-      const duration = Math.max(1 / 15, slot.def.castTime / Math.max(0.25, 1 + e.stats.haste));
       const placement = intent.placements?.find(p => p.abilityId === requested)?.point;
+      const m = montages.get(id);
+      const section = m?.entry ? m.sections.findIndex(s => s.id === m.entry) : 0;
+      const block = m?.sections[section];
+      const span = m && block ? sectionSpan(m, section) / (block.rate ?? 1) : slot.def.castTime;
+      const duration = Math.max(1 / 15, block?.minSeconds ?? 0, span / (block && (!block.timeScale || block.timeScale === 'fixed') ? 1 : Math.max(.25, 1 + e.stats.haste)));
       this.pending = {
         seq,
         at: now,
         action: {
           abilityId: id,
-          phase: 'windup',
+          section, phase: block?.tag ?? 'windup',
           t: 0,
           duration,
           yaw: placement ? yawTo(e.pos, placement) : intent.aimYaw,

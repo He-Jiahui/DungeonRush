@@ -40,7 +40,7 @@ export function axisProjection(m: SkillMontage): SkillAxis {
     if (n.class === 'Fx' && n.fx) clips.push(fxClip(n, castTime));
     for (const p of n.payload ?? []) {
       const timed = timedEffects?.find(k => k.key === p.key);
-      if (timed) events.push(timed);
+      if (timed) events.push(p.feedback ? { ...timed, feedback: p.feedback } : timed);
       else if (p.effect && (n.class === 'Pulse' || n.class === 'Effects')) events.push({ ...p, effect: p.effect,
         phase: n.class === 'Pulse' ? 'pulse' : 'release', at: 0 });
     }

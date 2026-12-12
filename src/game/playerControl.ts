@@ -8,6 +8,8 @@ import { CameraFollow } from '../core/cameraControl';
 import type { AbilityDef, AimState, ControlState, ReplicatedEntity, ISessionView, SlotKey, Vec2, ResolvedShape, IView } from '../core/types';
 import { areaSkill, groundFootprint, groundPoint } from '../core/groundCast';
 
+import { EQUIPPED_SLOTS } from '../core/types';
+
 const LOCK_RANGE = 32;
 
 function placementPoint(session: ISessionView, def: AbilityDef, aim: AimState) {
@@ -69,6 +71,9 @@ export class PlayerControl {
     const point = aim.cursorPoint ?? aim.point;
     it.aimYaw = aim.cursorPoint && vdist(p.pos, point) > .05 ? yawTo(p.pos, point) : aim.yaw;
     it.aimPoint = it.cursorPoint = point;
+    const held = EQUIPPED_SLOTS.reduce((mask, slot, i) => ctl.held[slot] ? mask | (1 << i) : mask, 0);
+    if (held) it.held = held;
+    else delete it.held;
 
     if (ctl.lockTarget) this.lockId = this.pickLock(session, it.aimYaw, this.lockId);
     const locked = this.lockId !== null ? session.world.getEntity(this.lockId) : undefined;

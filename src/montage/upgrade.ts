@@ -51,7 +51,10 @@ export function upgradeAxis(a: SkillAxis, base?: AbilityDef): SkillMontage {
   const lane = (kind: string, id?: string) => id ?? a.tracks?.find(t => t.kind === kind)?.id ?? kind;
   const control = track('$control', '释放与时序');
   for (const {kind, ...t} of a.tracks ?? []) if (kind !== 'motion') m.tracks.push(t);
-  const battle = track(lane('battle'), '战斗效果');
+  const firstBattle = track(lane('battle'), '战斗效果');
+  // A single echo batch can contain keys from several different lanes. The payload
+  // filters each muted lane separately, even when the first lane itself is muted.
+  const battle = m.tracks.find(t => t.id === firstBattle)?.muted ? control : firstBattle;
   function state(cls: string, duration: number, params?: Notify['params'], at = 0) {
     const n: Notify = { key: unique('$' + cls), class: cls, at, duration, track: control, params };
     m.notifies.push(n);
@@ -60,7 +63,11 @@ export function upgradeAxis(a: SkillAxis, base?: AbilityDef): SkillMontage {
   if (moveMult !== undefined) state('MoveScale', end, { scale: moveMult });
   if (tracking !== undefined) state('Tracking', end, { enabled: tracking, lock: .2 });
   if (interruptible !== undefined) state('Interruptible', end, { enabled: interruptible });
-  if (telegraph !== undefined || start > 0) state('Telegraph', start).telegraph = telegraph;
+  if (telegraph !== undefined || start > 0) {
+    const tell = state('Telegraph', start);
+    tell.section = 'windup';
+    tell.telegraph = telegraph;
+  }
   const commit: Notify = { key: unique('$commit'), track: control, class: 'Commit', at: start, section: 'windup' };
   if (comboWindow !== undefined) commit.params = { comboWindow };
   m.notifies.push(commit);
@@ -71,6 +78,7 @@ export function upgradeAxis(a: SkillAxis, base?: AbilityDef): SkillMontage {
   for (const k of a.events) {
     const { phase, at, ...p } = k;
     const id = track(lane(k.presentation ? 'presentation' : 'battle', k.track), k.presentation ? '基础演出' : '战斗效果');
+    if (!p.track && m.tracks.find(t => t.id === id)?.muted) p.track = id;
     if (phase === 'release' && !at) release.push(p);
     else if (phase === 'pulse') pulses.push(p);
     else {

@@ -5,7 +5,7 @@
  */
 import type { AbilityDef, AffixDef, BrainFactory, ClassDef, ClassKey, CustomEffectFn, EnemyDef, StatusDef } from './types';
 import {bindGameplay,type DataGroup} from '../objects/gameplayData';
-import {applyAxis} from '../timeline/axis';
+import {registeredSkill} from '../montage/catalog';
 import {currentAsset} from '../objects/project';
 import { validateDamageCopy } from './damageContent';
 import { CLASS_KEYS } from './types';
@@ -37,7 +37,7 @@ function get<K, V>(map: Map<K, V>, kind: string, key: K): V {
   return v;
 }
 
-export const registerAbilities = (defs: AbilityDef[]): void => defs.forEach((d) => put(abilities, 'ability', d.id, applyAxis(nativeDef('ability',d.id,d))));
+export const registerAbilities = (defs: AbilityDef[]): void => defs.forEach((d) => put(abilities, 'ability', d.id, registeredSkill(nativeDef('ability',d.id,d))));
 export const registerStatuses = (defs: StatusDef[]): void => defs.forEach((d) => { validateDamageCopy(d); put(statuses, 'status', d.id, nativeDef('status',d.id,d)); });
 export const registerEnemies = (defs: EnemyDef[]): void => defs.forEach((d) => put(enemies, 'enemy', d.id, nativeDef('enemy',d.id,d)));
 export const registerBrain = (id: string, factory: BrainFactory): void => put(brains, 'brain', id, nativeDef('brain',id,{implementation:factory}).implementation);
