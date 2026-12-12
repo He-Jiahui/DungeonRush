@@ -19,7 +19,7 @@ import { meta } from './meta';
 import { affixesFor, deathLimitFor, listDungeons, oathDescription, timeLimitFor } from './run';
 import {specRole} from './core/specs';
 import { createSession } from './game/session';
-import { frameTimes, HitStop } from './game/feel';
+import { frameTimes, HitStop, PresentationBatch } from './game/feel';
 import { PlayerControl } from './game/playerControl';
 import { runSelfTests } from './game/selfTests';
 import { createCanvasView } from './view';
@@ -67,6 +67,7 @@ class App implements IApp {
   private renderReal = 0;
   private renderSim = 0;
   private renderSession: ISessionView | null = null;
+  private readonly presentation = new PresentationBatch();
   private readonly control = new PlayerControl();
 
   private _session: IGameSession | null = null;
@@ -300,16 +301,23 @@ class App implements IApp {
     this.view.setResolutionScale?.(s.resolutionScale??1);
   }
 
-  private present(real: number, sim: number, alpha: number): void {
+  private present(real: number, sim: number, alpha: number, events: SimEvent[]): void {
     const session=this.session, settings=this.profile.settings;
     if (session!==this.renderSession) {
+      this.presentation.clear();
       this.renderSession=session;
       this.renderReal=this.renderSim=0;
       this.frameBudget.reset(this.frameCeiling);
     }
     this.renderReal+=real;
     this.renderSim+=sim;
-    if (!this.frameBudget.due(performance.now(),this.frameCeiling,!!session && !this._paused && settings.frameRate==='adaptive',!session,this.view.adaptiveLighting)) return;
+    const due = this.frameBudget.due(performance.now(),this.frameCeiling,!!session && !this._paused && settings.frameRate==='adaptive',!session,this.view.adaptiveLighting);
+    const batch = this.presentation.take(events, due);
+    if (!batch) return;
+    if (session && batch.length) {
+      this.view.handleEvents(batch);
+      this.audio.handleEvents(batch, session);
+    }
     this.view.setResolutionScale?.((settings.resolutionScale??1)*this.frameBudget.scale);
     this.view.render(this.renderReal,this.renderSim,alpha);
     this.renderReal=this.renderSim=0;
@@ -346,12 +354,11 @@ class App implements IApp {
       if (ev.length) {
         observeFolio(replica,ev);
         this.hitStop.onEvents(ev, replica);
-        this.view.handleEvents(ev);
-        this.audio.handleEvents(ev, replica);
         this.ui.handleEvents(ev, replica);
       }
       const dt = frameTimes(realDt, this.hitStop.update(realDt), true);
-      if (!document.hidden) this.present(realDt, dt.presentation, 1);
+      if (!document.hidden) this.present(realDt, dt.presentation, 1, ev);
+      else this.presentation.clear();
       this.audio.update(realDt, replica);
       this.ui.update(realDt, replica);
       return;
@@ -393,8 +400,6 @@ class App implements IApp {
         if (events.length) {
           observeFolio(session,events);
           this.hitStop.onEvents(events, session);
-          this.view.handleEvents(events);
-          this.audio.handleEvents(events, session);
           this.ui.handleEvents(events, session);
           for (const ev of events) {
             if (ev.type === 'runComplete') this.onRunComplete(ev.result);
@@ -409,7 +414,8 @@ class App implements IApp {
     }
 
     const alpha = session && !this._paused ? Math.min(this.acc / SIM_DT, 1) : 1;
-    if (!document.hidden) this.present(realDt, session && !this._paused ? simDt : 0, alpha);
+    if (!document.hidden) this.present(realDt, session && !this._paused ? simDt : 0, alpha, events);
+    else this.presentation.clear();
     this.audio.update(realDt, session);
     this.ui.update(realDt, session);
   }

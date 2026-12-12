@@ -470,6 +470,7 @@ export class ActorView {
     this.lastStepPhase = stepPhase;
 
     // An instant action can release and end between two presented frames.
+    const firstRelease = this.releaseMark && this.releaseAge === 0;
     if (this.releaseMark && (this.releaseAge += simDt) >= .3) this.releaseMark = null;
 
     // action pose
@@ -504,7 +505,7 @@ export class ActorView {
     let spin = 0;
     if (this.swingClip) {
       const clip = this.swingClip;
-      this.swingT += simDt;
+      if (!firstRelease || !clip.contactOnRelease) this.swingT += simDt;
       const k = this.swingT / clip.swing;
       const A = poseArray(clip.A);
       const S = poseArray(clip.S);

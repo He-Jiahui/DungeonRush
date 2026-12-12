@@ -1,6 +1,22 @@
 import { TUNING } from '../core/tuning';
 import type { ISessionView, SimEvent } from '../core/types';
 
+/** Pair all presentation consumers at the draw boundary, even on a capped display. */
+export class PresentationBatch {
+  private pending: SimEvent[] = [];
+
+  take(events: SimEvent[], due: boolean): SimEvent[] | undefined {
+    if (due && !this.pending.length) return events;
+    for (const event of events) this.pending.push(event);
+    if (!due) return;
+    const batch = this.pending;
+    this.pending = [];
+    return batch;
+  }
+
+  clear(): void { this.pending.length = 0; }
+}
+
 /** Animation input borrowed from settled damage; never synthesize this from predicted windup. */
 export type ContactFeedback = Readonly<Pick<Extract<SimEvent, {type:'damage'}>,
   'srcId' | 'targetId' | 'incomingYaw' | 'feel' | 'crit' | 'killed' | 'simTime' | 'simTick' |

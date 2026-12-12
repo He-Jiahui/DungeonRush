@@ -1,6 +1,19 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { ContactHold, contactSeconds, frameTimes, type ContactFeedback } from '../../src/game/feel';
+import { ContactHold, contactSeconds, frameTimes, PresentationBatch, type ContactFeedback } from '../../src/game/feel';
+
+test('capped frames present one ordered batch without replaying old-session contacts', () => {
+  const frames = new PresentationBatch();
+  const a = { type: 'wipe' } as const;
+  const b = { type: 'abilityEnd', id: 1, abilityId: 'tank.slam' } as const;
+  assert.equal(frames.take([a], false), undefined);
+  assert.equal(frames.take([], false), undefined);
+  assert.deepEqual(frames.take([b], true), [a, b]);
+  assert.deepEqual(frames.take([], true), []);
+  frames.take([b], false);
+  frames.clear();
+  assert.deepEqual(frames.take([], true), []);
+});
 
 const hit: ContactFeedback = { srcId: 1, targetId: 2, amount: 10, crit: false, killed: false,
   feel: 'large', incomingYaw: .4, simTime: 2, simTick: 120, primary: true };

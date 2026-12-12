@@ -214,7 +214,9 @@ export class CharacterMotion {
     }else if(a?.phase==='channel'){
       this.gesture='channel';upper=channelMotion(strike);phase=(a.t/library[upper].duration)%1;
     }else if(this.released||a?.phase==='recovery'){
-      const progress=a?.phase==='recovery'?clamp(a.t/Math.max(.001,a.duration)):clamp(this.releaseTime/this.swingDuration);
+      // A delayed draw may receive release several ticks into recovery. Sample contact once first.
+      const progress=this.released&&this.releaseTime===0?0:
+        a?.phase==='recovery'?clamp(a.t/Math.max(.001,a.duration)):clamp(this.releaseTime/this.swingDuration);
       this.gesture=progress<.30?'release':'recovery';upper=strike;
       phase=impact+(1-impact)*progress;
       this.releaseTime+=dt;if(this.releaseTime>=this.swingDuration)this.released=false;
