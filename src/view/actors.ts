@@ -192,6 +192,7 @@ export class ActorView {
   private placement?:FootPlacement;
   private hair?:THREE.Vector4;
   private imported?:Awaited<ReturnType<typeof instantiateModel>>;
+  get importedRoot(){return this.imported?.root;}
   private disposed=false;
   lastStepPhase = 0;
   stepped = false;

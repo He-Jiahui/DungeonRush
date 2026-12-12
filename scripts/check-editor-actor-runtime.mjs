@@ -138,7 +138,7 @@ await writeFile(join(root, path), blob);
 const html = await readFile('public/index.html');
 await writeFile(join(root, 'index.html'), html);
 await writeFile(join(root, 'manifest.json'), JSON.stringify({ [path]: digest, 'index.html': hash(html) }));
-const ip =
+const ip = process.env.DR_LOOPBACK ? '127.0.0.1' :
   Object.values(networkInterfaces())
     .flat()
     .find(
@@ -178,7 +178,7 @@ const server = createServer((req, res) => {
 });
 await new Promise((ok) => server.listen(0, '127.0.0.1', ok));
 const b = await chromium.launch({
-  channel: 'msedge',
+  channel: process.env.DR_BROWSER || 'msedge',
   args: ['--enable-unsafe-webgpu', '--enable-unsafe-swiftshader'],
 });
 try {
@@ -186,7 +186,7 @@ try {
     const c = await b.newContext({ viewport: { width: 800, height: 600 } }),
       p = await c.newPage();
     const errors = [];
-    p.on('pageerror', (e) => errors.push(e.message));
+    p.on('pageerror', (e) => {errors.push(e.message);console.error(e.message);});
     p.on('console', (m) => {
       if (m.type() === 'error' && m.text().includes('Shader')) console.log(m.text().slice(0, 210));
     });
@@ -215,26 +215,33 @@ try {
       ),
       true,
     );
-    await p.waitForFunction(
-      () => !!window.scenes.map((s) => s.getObjectByName('DR_QA_imported_mesh')).find(Boolean),
-      undefined,
-      { timeout: 120000 },
-    );
     await p.evaluate(() => {
-      const mesh = window.scenes.map((s) => s.getObjectByName('DR_QA_imported_mesh')).find(Boolean);
       window.actorFrames = [];
-      mesh.onAfterRender = () => {
-        window.actorFrames.push(mesh.skeleton.bones[1].quaternion.z);
-        if (window.actorFrames.length > 600) window.actorFrames.shift();
-      };
+      window.observedActors = new Map();
     });
     await p.waitForFunction(
-      () =>
-        window.actorFrames.length >= 3 &&
-        Math.max(...window.actorFrames) - Math.min(...window.actorFrames) > 0.001,
+      () => {
+        // Scene creation can include a detached template before the live rig is bound.
+        for (const scene of window.scenes) {
+          const mesh=scene.getObjectByName('DR_QA_imported_mesh');
+          if(!mesh || window.observedActors.has(mesh))continue;
+          const frames=[];window.observedActors.set(mesh,frames);
+          const previous=mesh.onAfterRender;
+          mesh.onAfterRender = function(...args) {
+            previous.apply(this,args);
+            frames.push(mesh.skeleton.bones[1].quaternion.z);
+            if(frames.length>600)frames.shift();
+          };
+        }
+        for (const frames of window.observedActors.values()) {
+          if(frames.length>=3 && Math.max(...frames)-Math.min(...frames)>.001){window.actorFrames=frames;return true;}
+        }
+        return false;
+      },
       undefined,
       { timeout: 120000 },
-    );
+    ).catch(async error=>{console.error(await p.evaluate(()=>({ stats:window.__omGame.getStats(),
+      meshes:[...window.observedActors].map(([m,f])=>[m.id,m.visible,f.length,f.at(-1),m.skeleton.bones[1].quaternion.z]) })));throw error;});
     console.log(
       backend,
       await p.evaluate(() => ({

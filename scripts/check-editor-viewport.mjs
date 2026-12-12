@@ -6,7 +6,7 @@ import { chromium } from 'playwright-core';
 const url = new URL('skill-timeline.html', process.env.DR_EDITOR_URL ?? 'http://127.0.0.1:5173/');
 url.searchParams.set('flow', '霜印');
 url.searchParams.set('backend', 'webgl2'); // Legacy bookmarks must still use WebGPU.
-const browser = await chromium.launch({channel:'msedge', args:['--enable-unsafe-webgpu', '--enable-unsafe-swiftshader']});
+const browser = await chromium.launch({channel:process.env.DR_BROWSER || 'msedge', args:['--enable-unsafe-webgpu', '--enable-unsafe-swiftshader']});
 try {
   const page = await browser.newPage({viewport:{width:1250,height:920},deviceScaleFactor:0.8});
   const errors = [];

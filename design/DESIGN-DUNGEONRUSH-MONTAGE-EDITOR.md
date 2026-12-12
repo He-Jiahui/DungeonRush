@@ -568,3 +568,7 @@ None of these can be expressed in v1. Each needs a sim test asserting its event 
   still overlays the strike. Applying it again as a raw full-body pose broke all three. Other
   authored tracks layer in full, upper, additive order. Imported FX keep their start/release
   anchors for delayed tails and reconnect; new ruler FX use the replicated section clock.
+- Phase 4: the server still owns one ETag and one atomic project PUT. Save overlays the selected
+  record on the acknowledged snapshot; Save All publishes the whole draft to that local server.
+  A flow or curve belongs to its skill. A pending project-wide import, deletion or replacement
+  must use Save All. The drawer remains available when the docked tree folds on narrow screens.

@@ -45,6 +45,8 @@ export function unitFrom(d: ClassDef | EnemyDef): UnitObject {
     sockets: { handR: [0, 0, 0], handL: [0, 0, 0], weapon: [0, 0, 0] },
   };
 }
+const nativeUnits = new Map<string,UnitObject>();
+export const unitParent=(id:string)=>nativeUnits.get(id);
 export function units() {
   const data = new Map(
     [...allClasses(), ...allEnemies()].map((d) => {
@@ -66,6 +68,7 @@ export function installObject(o: GameObject) {
     else registerAbilities([def]);
     return;
   }
+  if(!nativeUnits.has(o.base))nativeUnits.set(o.base,unitFrom(o.player?classTemplate(o.base as ClassKey):enemyTemplate(o.base)));
   if (o.player) {
     const key = o.id as ClassKey,
       base = classTemplate(o.base as ClassKey),

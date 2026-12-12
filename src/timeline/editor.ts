@@ -1,5 +1,9 @@
 import {dataGroups,gameplayEntries,gameplayValue,overrideGameplay,fullGameplay,type DataValue} from '../objects/gameplayData';
 import {dataRoots} from '../objects/dataSchema';
+import {assetTree,installModules} from '../editor/shell';
+import {fieldAssets,fieldCommand,fieldTable} from '../editor/fieldTable';
+import {nativeClasses,type NativeClass} from '../montage/model';
+import {asMontage} from '../montage/projection';
 import {inspectData} from '../objects/dataInspector';
 import {worldContent,sceneAsset,saveWorldAsset,nativeSceneId} from '../objects/worldContent';
 import {scenePage} from '../objects/scenePage';
@@ -868,6 +872,8 @@ function fields() {
   const panel = el('fields');
   panel.replaceChildren();
   skillProperties(panel,axis,definition(axis.id),edit);
+  const native=nativeAxes.find(a=>a.id===axis.id);
+  if(axis.rules)panel.append(fieldTable('defaults','资产细节',axis.rules,native&&asMontage(native).defaults,v=>edit(a=>{a.rules={...a.rules,...v};})));
   const selectedTrack=selected.startsWith('track:')?axisTracks(axis).find(t=>t.id===selected.slice(6)):undefined;
   if(selectedTrack){
     title('轨道属性 · '+selectedTrack.name);
@@ -1386,7 +1392,7 @@ let dir: FileSystemDirectoryHandle | undefined;
 async function save() {
   const value = axis;
   try {
-    if (await saveSuite()) return;
+    if (await saveSuite(selectedAsset())) return;
     validateAxis(value);
     if (await saveSkillObject(value)) {
       status('已保存技能对象');
@@ -1422,6 +1428,7 @@ el('save').onclick = () => {
   if(['unit','fx','stats'].includes(document.body.dataset.page!)) el('objSave').click();
   else void save();
 };
+el('saveAll').onclick=()=>void saveSuite().catch(report);
 input('axisZoom').oninput=lanes;
 el('export').onclick = download;
 el('import').onclick = () => input('file').click();
@@ -1587,7 +1594,7 @@ function suite(): ProjectConfig {
   };
 }
 setupObjects({
-  saveSuite: () => saveSuite(),
+  saveSuite: () => saveSuite(selectedAsset()),
   current: () => axis,
   skill: (id) => {
     refreshObjects();
@@ -1610,6 +1617,10 @@ assetPageHost.id = 'assetPageHost'; document.body.append(assetPageHost);
 const opened = new Map<string,AssetEntry>();
 const dirtyTabs=new Set<string>();
 let tabKey='';
+function selectedAsset():AssetRef {
+  const r=opened.get(tabKey)!;
+  return r.kind==='flow'||r.kind==='curve'?{kind:'skill',id:axis.id}:r;
+}
 const unitCatalog = () => {
   const all = units();
   for (const o of projectObjects()) if (o.kind==='unit') all.set(o.id,o);
@@ -1624,7 +1635,10 @@ function assetEntries(): AssetEntry[] {
     const a=drafts.get(id)??base;
     list.push({kind:'skill',id,name:a.display?.name??(a.rules?.name!==base.rules?.name?a.rules?.name??abilityName(definition(id)):abilityName({...definition(id),display:undefined})),folder:category(id)});
     for (const [i,f] of (a.flows??[]).entries()) list.push({kind:'flow',id:flowAssetId(id,f,i),name:f.name,folder:f.owner});
+    if(a.powerEnvelope)list.push({kind:'curve',id,name:id+' · 强度',folder:'技能曲线'});
   }
+  for(const [id,[name,type]] of Object.entries(nativeClasses))list.push({kind:'notify',id,name,folder:type==='state'?'状态':'即时'});
+  for(const id of PRESETS.keys())list.push({kind:'sound',id,name:id,folder:id.split('.')[0]});
   drawerUnits=unitCatalog();drawerModels=editorModels();
   for(const u of drawerUnits.values()) {
     list.push({kind:'unit',id:u.id,name:u.name,folder:u.player?'主控单位 / 职业':u.npc?.category==='proxy'?'NPC / 技能马甲':u.npc?.category==='summon'?'NPC / 召唤物':'NPC / 敌人'});
@@ -1652,12 +1666,15 @@ function assetEntries(): AssetEntry[] {
   for(const data of gameplayEntries()){const val=gameplayValue(data.key);const name=val&&typeof val==='object'&&!Array.isArray(val)&&typeof val.name==='string'?val.name:data.id;list.push({kind:'gameplay',id:data.key,name,folder:dataGroups[data.group]});}
   return list;
 }
+let locateTree:ReturnType<typeof assetTree>|undefined;
 function markTab(r:AssetEntry) {
   tabKey=refKey(r);
   opened.set(refKey(r),r);
+  locateTree?.(r);
   paintTabs();
 }
 function paintTabs(){
+  el('dirtyCount').textContent=`已修改 ${new Set([...dirtyTabs,...[...drafts.keys()].map(id=>'skill/'+id)]).size} 个资产`;
   el('assetTabs').replaceChildren(...[...opened.values()].map(v=>{
     const container=document.createElement('span');container.className='document-tab';
     const b=command(v.name,()=>openAsset(v));b.title=v.id;b.ariaCurrent=String(refKey(v)===tabKey);b.dataset.tab=refKey(v);b.dataset.kind=v.kind;
@@ -1684,6 +1701,12 @@ function openAsset(r:AssetRef, key?:string) {
   }
   const entry = 'name' in r ? r as AssetEntry : assetEntries().find(v=>refKey(v)===refKey(r));
   if(!entry)return report('找不到资产 '+r.id);
+  if(r.kind==='sound'){inspectGameplay({...entry,kind:'gameplay',id:'audio/'+r.id});return;}
+  if(r.kind==='notify'){
+    const [name,type]=nativeClasses[r.id as NativeClass];
+    const d=dialogPage(name+' · '+r.id); d.append(type==='state'?'通知状态':type==='instant'?'即时通知':'即时通知 / 通知状态');return;
+  }
+  if(r.kind==='curve'){openAsset({kind:'skill',id:r.id});return;}
   if(r.kind==='gameplay'){
     if(r.id.startsWith('ability/')){const skill=assetEntries().find(v=>v.kind==='skill'&&v.id===r.id.slice(8));if(skill){inspectAxis(skill);return;}}
     inspectGameplay(entry);return;
@@ -1883,7 +1906,8 @@ const drawer=contentBrowser({entries:assetEntries,open:openAsset,starred:r=>star
       d.append(command('编辑属性',()=>{d.close();openAsset(r);}),command('查看引用',()=>{d.close();showLinks(r);}));
     }],['查看引用',()=>showLinks(r)]];
     if(r.kind==='gameplay'&&r.id.startsWith('ability/'))actions.push(['编辑继承模板',()=>inspectGameplay(r)]);
-    if(r.kind==='skill')actions.push(['编辑完整技能轴',()=>inspectAxis(r)]);
+    if(r.kind==='skill')actions.push(['编辑完整技能轴',()=>inspectAxis(r)],['导出依赖包',()=>packSkill(drafts.get(r.id)??baseline.get(r.id)!)]);
+    if(r.kind==='unit'||r.kind==='fx')actions.push(['导出依赖包',()=>{openAsset(r);el('objPack').click();}]);
     if(r.kind==='battle')actions.push(['编辑完整效果字段',()=>{const value=battles.get(r.id)!;inspectData({title:r.name,key:'battle/'+r.id,schema:dataRoots.effect,value:structuredClone(value.effect) as unknown as DataValue,commit:next=>{const effect=next as unknown as EffectDef;const sample={...structuredClone(axis),events:[{key:'inspect',phase:'release',at:0,effect}],tracks:undefined};validateAxis(sample);storeBattle({...value,effect});refresh();openAsset(r);}}); }]);
     if(r.kind==='scene'||r.kind==='dungeon')actions.push(['克隆',()=>{const source=r.kind==='scene'?sceneAsset(r.id):worldContent().dungeons.find(d=>d.id===r.id)!;const copy={...structuredClone(source),id:r.kind+'.'+unique(),name:source.name+' 副本'};saveWorldAsset(copy);refresh();openAsset({kind:r.kind,id:copy.id});dirtyTabs.add(r.kind+'/'+copy.id);paintTabs();}]);
     if(r.kind==='status')actions.push(['克隆',()=>{const original=readStatusAsset(r.id);const copy={...original,id:'st.custom.'+unique(),name:original.name+' 副本'};storeStatusAsset(copy);refresh();openAsset({kind:'status',id:copy.id});dirtyTabs.add('status/'+copy.id);paintTabs();}]);
@@ -1935,7 +1959,7 @@ const drawer=contentBrowser({entries:assetEntries,open:openAsset,starred:r=>star
       });
     }]);
     if((r.kind==='motion'&&(editableMotion||hasNativeMotion(r.id)))||['model','gear','skill','unit','fx'].includes(r.kind))actions.push(['删除',()=>removeAsset(r)]);
-    actions.push([starred(refKey(r))?'取消收藏':'收藏',()=>{favorite(refKey(r));refresh();}]);menu(ev,actions);
+    actions.push([starred(refKey(r))?'取消收藏':'收藏',()=>{favorite(refKey(r));refresh();document.dispatchEvent(new Event('dr-project-saved'));}]);menu(ev,actions);
   }});
 configureReferences({open:openAsset,locate:drawer.locate,icon:studioIcon,name:referenceName});
 document.addEventListener('dr-model-source',e=>{
@@ -2001,7 +2025,7 @@ document.addEventListener('keydown',e=>{
   else if(document.body.dataset.page==='battle'&&e.ctrlKey&&['z','y','s'].includes(e.key.toLowerCase())){
     e.preventDefault();el(e.key.toLowerCase()==='s'?'save':e.key.toLowerCase()==='y'||e.shiftKey?'battleRedo':'battleUndo').click();
   }
-  else if(document.body.dataset.page==='skill'&&e.ctrlKey&&['s','z','y','d'].includes(e.key.toLowerCase())){
+  else if(document.body.dataset.page==='skill'&&e.ctrlKey&&['s','z','y'].includes(e.key.toLowerCase())){
     e.preventDefault();el(({s:'save',z:e.shiftKey?'redo':'undo',y:'redo',d:'copy'} as Record<string,string>)[e.key.toLowerCase()]).click();
   }
 });
@@ -2021,6 +2045,14 @@ skillList();
 render();
 markTab({kind:'skill',id:axis.id,name:abilityName(definition(axis.id))});
 installEditorMenus();
+installModules(drawer.hooks);
+fieldAssets(assetEntries);
+locateTree=assetTree(drawer.hooks,r=>authored.has(refKey(r))||r.id.includes('.custom.')||r.id.startsWith('event.'));
+locateTree(opened.get(tabKey)!);
+el('linksHome').onclick=()=>showLinks(opened.get(tabKey)!);
+el('triggerHome').onclick=()=>drawer.filter('battle');
+el('testSkill').onclick=()=>{openAsset({kind:'skill',id:axis.id});seek(0);play();};
+for(const name of ['dr-copy','dr-paste'])document.addEventListener(name,()=>fieldCommand(name));
 installOutline(el('lanes'));
 detailsFilter(el('fields'),document.querySelector('.details-filter')!);
 drawer.show(false);
@@ -2029,13 +2061,15 @@ const saveSuite = serverPanel(
   suite,
   status,
   (data) => fileDownload('DungeonRush-project.json',{...data,gameplay:fullGameplay()}),
-  (data) => {
-    acceptSavedObjects(data.objects);
+  (data,current) => {
+    acceptSavedObjects(data.objects.filter(r=>!current||refKey(r)===refKey(current)));
     for (const saved of [...data.axes, ...data.objects.flatMap((o) => (o.kind === 'skill' ? [o.axis] : []))]) {
+      if(current&&(current.kind!=='skill'||current.id!==saved.id))continue;
       baseline.set(saved.id, saved);
       if (JSON.stringify(drafts.get(saved.id)) === JSON.stringify(saved)) drafts.delete(saved.id);
     }
     for(const r of [...opened.values()]){
+      if(current&&refKey(r)!==refKey(current))continue;
       if(r.kind==='skill' && drafts.has(r.id))continue;
       if(r.kind==='fx'||r.kind==='unit'){
         const current=projectObjects().find(o=>o.kind===r.kind&&o.id===r.id),saved=data.objects.find(o=>o.kind===r.kind&&o.id===r.id);

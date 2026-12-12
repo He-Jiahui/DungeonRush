@@ -3,7 +3,8 @@ import { writeFileSync } from 'node:fs';
 // Build a compact recursive schema from the game's discriminated effect union.
 const montage = process.argv.includes('--montage');
 const source = montage ? 'src/montage/model.ts' : 'src/timeline/axis.ts';
-const program = ts.createProgram([source], {
+const fields = 'src/editor/fieldSchema.ts';
+const program = ts.createProgram(montage ? [source,fields] : [source], {
   target: ts.ScriptTarget.ES2022,
   resolveJsonModule: true,
   moduleResolution: ts.ModuleResolutionKind.Bundler,
@@ -49,4 +50,11 @@ function visit(t) {
   return i;
 }
 visit(checker.getDeclaredTypeOfSymbol(symbol));
+if (montage) {
+  const roots = checker.getExportsOfModule(checker.getSymbolAtLocation(program.getSourceFile(fields)))
+    .find(s => s.name === 'FieldSchema');
+  const ids = Object.fromEntries(checker.getDeclaredTypeOfSymbol(roots).getProperties().map(p =>
+    [p.name,visit(checker.getNonNullableType(checker.getTypeOfSymbolAtLocation(p, file)))]));
+  writeFileSync('src/editor/fieldIds.json', JSON.stringify(ids,null,2) + '\n');
+}
 writeFileSync(montage ? 'src/montage/schema.json' : 'src/timeline/axis-schema.json', JSON.stringify(nodes) + '\n');

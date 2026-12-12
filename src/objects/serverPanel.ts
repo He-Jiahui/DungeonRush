@@ -10,11 +10,13 @@ import {
 } from './connection';
 import type { ProjectConfig } from './project';
 import {saveLocalProject} from './localProject';
+import {saveAsset} from '../editor/saveAsset';
+import type {AssetRef} from '../timeline/contentBrowser';
 export function serverPanel(
   snapshot: () => ProjectConfig,
   report: (s: string, error?: boolean) => void,
   download: (data: ProjectConfig) => void,
-  committed: (data: ProjectConfig) => void,
+  committed: (data: ProjectConfig,current?:AssetRef) => void,
 ) {
   const dialog = document.createElement('dialog');
   dialog.className = 'project-server';
@@ -44,17 +46,19 @@ export function serverPanel(
             address.value !== currentTarget().origin ||
             token.value !== currentTarget().token));
   }
-  async function save() {
+  async function save(current?:AssetRef) {
     if (pending) throw Error('正在处理服务器请求');
     pending = true;
     controls();
     try {
-      const data = snapshot();
-      show('正在保存整套配置…');
+      if(current&&!clean)throw Error('导入的项目需要先全部保存');
+      const data = structuredClone(current?saveAsset(JSON.parse(clean),snapshot(),current):snapshot());
+      show(current?'正在保存 '+current.id:'正在保存整套配置…');
       if(remoteRevision)await putProject(data);else await saveLocalProject(data);
       clean = JSON.stringify(data);
-      committed(data);
-      show(remoteRevision?'整套配置已保存到 ' + currentTarget().origin:'整套配置与模型已保存到本地项目');
+      committed(data,current);
+      document.dispatchEvent(new Event('dr-project-saved'));
+      show((current?.id??'整套配置')+' 已保存到 '+(remoteRevision?currentTarget().origin:'本地项目'));
       return true;
     } catch (e) {
       show((e as Error).message, true);
@@ -100,11 +104,6 @@ export function serverPanel(
       controls();
     }
   };
-  if (remoteRevision) {
-    document.getElementById('save')!.textContent = '保存整套配置';
-    const obj = document.getElementById('objSave');
-    if (obj) obj.textContent = '保存整套配置';
-  }
   if (connectionMessage) report(connectionMessage, !remoteRevision);
   return save;
 }

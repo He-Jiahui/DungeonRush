@@ -1,4 +1,4 @@
-import { command } from './contentBrowser';
+import { command, dialogPage } from './contentBrowser';
 
 /** The menu bar delegates to the same commands as toolbar buttons and keyboard shortcuts. */
 export function installEditorMenus() {
@@ -12,7 +12,8 @@ export function installEditorMenus() {
     [
       '文件',
       [
-        ['保存到项目', click('save', 'objSave')],
+        ['新建',click('createAsset')], ['打开',click('openAsset')],
+        ['保存', click('save')], ['全部保存',click('saveAll')],
         ['导入资产…', click('import', 'objLoad')],
         ['导出当前资产', click('export', 'objFile')],
         ['导出依赖包', click('skillPack', 'objPack')],
@@ -22,10 +23,13 @@ export function installEditorMenus() {
     [
       '编辑',
       [
-        ['撤销', click('undo', 'objUndo')],
-        ['重做', click('redo', 'objRedo')],
+        ['撤销', click('backEdit')], ['重做',click('forwardEdit')],
+        ['复制',()=>document.dispatchEvent(new Event('dr-copy'))], ['粘贴',()=>document.dispatchEvent(new Event('dr-paste'))],
       ],
     ],
+    ['视图',[['资产树',()=>document.body.classList.toggle('hide-tree')],['原始字段名',()=>document.body.classList.toggle('raw-fields')]]],
+    ['模块',[...document.querySelectorAll<HTMLButtonElement>('#editorToolbar nav button')].map((b,i)=>[b.textContent+'   F'+(i+5),click(b.id)])],
+    ['资产',[['定位资产',click('browseCurrent')],['查找引用',click('linksHome')],['测试技能',click('testSkill')]]],
     [
       '窗口',
       [
@@ -36,6 +40,7 @@ export function installEditorMenus() {
         ['连招状态机', click('flowHome')],
       ],
     ],
+    ['帮助',[['关于',()=>dialogPage('关于').append('DungeonRush · 资产编辑器')]]],
   ];
   const bar = document.getElementById('editorMenus')!;
   const close = () => bar.querySelectorAll('details[open]').forEach((node) => node.removeAttribute('open'));
@@ -44,6 +49,7 @@ export function installEditorMenus() {
       title = document.createElement('summary'),
       items = document.createElement('div');
     title.textContent = label;
+    title.accessKey='fevmawh'[bar.children.length];
     items.setAttribute('role', 'menu');
     for (const [name, run] of commands)
       items.append(
@@ -125,7 +131,7 @@ export function installOutline(lanes: HTMLElement) {
 export function detailsFilter(panel: HTMLElement, input: HTMLInputElement) {
   const filter = () => {
     const q = input.value.trim().toLowerCase();
-    for (const label of panel.querySelectorAll<HTMLElement>('label,.asset-reference')) {
+    for (const label of panel.querySelectorAll<HTMLElement>('label,.asset-reference,.field-row')) {
       label.hidden = !!q && !(label.textContent ?? '').toLowerCase().includes(q);
     }
   };

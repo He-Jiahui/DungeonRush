@@ -8,7 +8,10 @@ export const statusAssets=new Map<string,StatusAsset>();
 export function readStatusAsset(id:string):StatusAsset{
   const authored=statusAssets.get(id);
   if(authored)return structuredClone(authored);
-  const d=getStatus(id);
+  return statusFields(id,getStatus(id));
+}
+export function statusParent(id:string){const d=originals.get(id);return d&&statusFields(id,d);}
+function statusFields(id:string,d:StatusDef):StatusAsset{
   return structuredClone({id,base:id,name:d.name,description:d.description,kind:d.kind,duration:Number.isFinite(d.duration)?d.duration:null,
     maxStacks:d.maxStacks,refresh:d.refresh,mods:d.mods,hot:d.hot,dot:d.dot,aura:d.aura,auraTeam:d.auraTeam,auraRadius:d.auraRadius,tickRefresh:d.tickRefresh,authoredModifiers:d.authoredModifiers});
 }

@@ -1,0 +1,22 @@
+{
+  "montage": 0,
+  "defaults": 3,
+  "section": 89,
+  "segment": 104,
+  "slot": 98,
+  "track": 111,
+  "notify": 113,
+  "payload": 131,
+  "effect": 194,
+  "notifyClass": 639,
+  "trigger": 574,
+  "variable": 564,
+  "expression": 126,
+  "action": 578,
+  "unit": 643,
+  "fx": 755,
+  "status": 804,
+  "curve": 557,
+  "flow": 22,
+  "look": 581
+}
