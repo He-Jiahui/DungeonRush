@@ -21,7 +21,7 @@ import { encounterTempo, keystonePressure } from '../mechanics/encounterTempo';
  */
 import type { Brain, Entity, IWorld, Vec2 } from '../core/types';
 import { getEnemy, registerBrain } from '../core/registry';
-import { vcopy, vdist, yawTo } from '../core/math';
+import { angleDiff, vcopy, vdist, yawTo } from '../core/math';
 import { getNav } from '../ai/nav';
 import { Action, Condition, ReactiveSelector, Sequence, guard, type BtNode, type BtStatus } from './bt';
 import {
@@ -143,6 +143,10 @@ class BossBrain implements Brain {
   private noPartyT = 0;
   private inter: Intermission | null = null;
   private target: Entity | null = null;
+  private liningUp?: {card: DeckCard; target: Entity; until: number};
+  private planted = false;
+  private readonly shown = new Set<string>();
+  private phaseAttacks = 0;
   private lastAbility: string | null = null;
   private readonly history: string[] = [];
   private meleeStreak = 0;
@@ -210,7 +214,14 @@ class BossBrain implements Brain {
       if (this.noPartyT > NO_PARTY_RESET) world.resetHostile(self, true);
     }
     if (self.action === null && !self.stunned) this.gap -= dt;
-    const t = world.topThreat(self) ?? nearestTo(livingParty(world), self.pos);
+    const threat = world.topThreat(self) ?? nearestTo(livingParty(world), self.pos);
+    if (self.stunned || self.action || this.inter) this.liningUp = undefined;
+    if (this.liningUp && (!this.liningUp.target.alive || world.getEntity(this.liningUp.target.id) !== this.liningUp.target ||
+        (this.liningUp.card.aim === 'threat' && this.liningUp.target !== threat))) this.liningUp = undefined;
+    const committed = self.action && self.action.phase !== 'recovery' && self.action.targetId !== null
+      ? world.getEntity(self.action.targetId) : undefined;
+    const t = this.liningUp?.target ?? (committed?.alive && committed.team !== self.team ? committed : threat);
+    if (t !== this.target) this.planted = false;
     this.target = t;
     self.targetId = t ? t.id : null;
     if (t) self.intent.aimYaw = yawTo(self.pos, t.pos);
@@ -239,6 +250,8 @@ class BossBrain implements Brain {
   }
 
   private setPhase(n: number): void {
+    this.phaseAttacks = 0;
+    if (n === 1) this.shown.clear();
     this.phase = n;
     this.self.custom.phase = n;
     const bell = this.self.abilities.find(s => s.def.id === 'mech.007');
@@ -309,6 +322,8 @@ class BossBrain implements Brain {
       if (world.hasStatus(self, st)) world.removeStatus(self, st);
     }
     this.engaged = false;
+    this.liningUp = undefined;
+    this.planted = false;
     this.setPhase(1);
     this.fightTime = 0;
     this.enrageT = 0;
@@ -354,6 +369,8 @@ class BossBrain implements Brain {
     const { self, world, script } = this;
     // a committed wind-up resolves first; the recovery after it is cut short by the transition
     if (self.action) world.interrupt(self, { force: true, lockout: 0 });
+    this.liningUp = undefined;
+    this.planted = false;
     this.setPhase(this.phase + 1);
     this.introducePhase = true;
     const ps = this.phaseScript;
@@ -426,9 +443,31 @@ class BossBrain implements Brain {
     const { self, world, cands, candTargets, candWeights } = this;
     // out of sight: walk round to the target for a while; if that does not restore sight, fight from here
     if (this.script.seekSight && this.target && !world.lineOfSight(self.pos, this.target.pos) && this.sightLostT < SIGHT_PATIENCE) return 'failure';
+    if (this.liningUp) {
+      const {card, target, until} = this.liningUp;
+      const distance = vdist(self.pos, target.pos) - self.radius - target.radius;
+      if (distance <= card.reach && world.canUse(self, card.ability) === 'ok') {
+        if (world.time < until && Math.abs(angleDiff(self.yaw, self.intent.aimYaw)) > .22) return 'running';
+        this.liningUp = undefined;
+        return this.commitCard(card, target);
+      }
+      this.liningUp = undefined;
+      return 'failure';
+    }
     cands.length = 0;
     candTargets.length = 0;
-    for (const card of phaseCards(this.phaseScript, (self.custom.band ?? 1) as Band, world.partyMode === 'solo')) {
+    const band = (self.custom.band ?? 1) as Band;
+    const hand = phaseCards(this.phaseScript, band, world.partyMode === 'solo');
+    // Keep the opener and pressure lanes. After teaching the opening pair, rotate
+    // one native slot through unseen, level-appropriate attacks in longer fights.
+    const reserve = this.phaseAttacks >= 2 && this.script.phases.length >= 3
+      ? this.phaseScript.deck.find(card => !hand.includes(card) && !this.shown.has(card.ability) &&
+          (!card.minBand || card.minBand <= band) && card.weight > 0 && card.kind !== 'signature' &&
+          world.canUse(self, card.ability) === 'ok' && this.target &&
+          vdist(self.pos, this.target.pos) <= card.reach + self.radius + this.target.radius)
+      : undefined;
+    for (const activeCard of hand) {
+      const card = reserve && activeCard === hand.at(-1) ? reserve : activeCard;
       if (world.canUse(self, card.ability) !== 'ok') continue;
       const t = this.aimTarget(card.aim);
       if (!t) continue;
@@ -443,11 +482,13 @@ class BossBrain implements Brain {
     // Introduce the first playable native card in the authored teaching order. Never stall an
     // out-of-reach party or interrupt an intermission to do this; due pressure can still fire.
     const introduction = this.introducePhase ? cands.find(c => dueAt(c) === Infinity) : undefined;
+    const fresh = reserve && cands.includes(reserve) ? reserve : undefined;
     // After a mark/party pair or an answered signature, give the formation a positional
     // or threat mechanic. If none is playable, keep the pressure deadlines moving.
     const reply = this.nativeReply && cands.some(c => dueAt(c) === Infinity);
     const oldest = Math.min(...cands.map(dueAt));
-    const active = (c: DeckCard) => introduction ? c === introduction : reply ? dueAt(c) === Infinity :
+    const active = (c: DeckCard) => introduction ? c === introduction :
+      fresh && (reply || oldest > this.fightTime) ? c === fresh : reply ? dueAt(c) === Infinity :
       dueAt(c) === (oldest <= this.fightTime ? oldest : Infinity);
     const alternate = cands.some(c => active(c) && c.ability !== this.lastAbility);
     const eligible = (c: DeckCard) => active(c) && (!alternate || c.ability !== this.lastAbility);
@@ -471,18 +512,37 @@ class BossBrain implements Brain {
     }
     const card = cands[pick];
     const t = candTargets[pick];
+    const facing = yawTo(self.pos, t.pos);
+    if (Math.abs(angleDiff(self.yaw, facing)) > .38) {
+      // Turn during the gap, before committing the telegraph. Keep the same roll
+      // until the victim is lined up, moves out of reach, or becomes invalid.
+      this.liningUp = {card, target:t, until:world.time+.34};
+      self.intent.aimYaw = facing;
+      self.targetId = t.id;
+      return 'running';
+    }
+    return this.commitCard(card,t);
+  }
+
+  private commitCard(card: DeckCard, t: Entity): BtStatus {
+    const {world,self} = this;
     if (!world.tryUseAbility(self, card.ability, { yaw: yawTo(self.pos, t.pos), point: vcopy(t.pos), targetId: t.id })) return 'failure';
     // heavy blows are aimed at a guardian; against anyone else they land where the target stood when the wind-up began
     if (t.role !== 'tank' && self.action && isTankbuster(self, card.ability)) self.action.targetId = null;
+    const mark = this.script.mark ?? WEAK_LINK;
     if (card.ability === mark || card.kind === 'signature') {
       const due = this.fightTime + self.abilities.find(s => s.def.id === card.ability)!.def.cooldown;
       if (card.ability === mark) { this.markDue = due; this.previousMark = t.id; }
       else this.partyDue = due;
     }
-    const pressure = Number.isFinite(dueAt(card));
+    const pressure = card.ability === mark || card.kind === 'signature';
     this.nativeReply = pressure && (this.nativeReply || this.lastWasPressure);
     this.lastWasPressure = pressure;
-    if (card === introduction) this.introducePhase = false;
+    if (!pressure) {
+      this.introducePhase = false;
+      this.shown.add(card.ability);
+      this.phaseAttacks++;
+    }
     this.lastAbility = card.ability;
     this.history.push(card.ability);
     if (this.history.length > 3) this.history.shift();
@@ -514,7 +574,15 @@ class BossBrain implements Brain {
       this.detourPath.length = 0;
       this.restartStallWatch();
     }
-    this.moveTo(t.pos, self.radius + t.radius + 1);
+    const stop = self.radius + t.radius + 1;
+    const remaining = vdist(self.pos, t.pos) - stop;
+    // Brake on the last stride and hold a stable stance through small target corrections.
+    if (remaining <= 0) this.planted = true;
+    if (remaining > .32 || this.sightLostT > 0) this.planted = false;
+    if (!this.planted) {
+      const speed = Math.min(1, Math.max(.32, remaining / .95));
+      getNav(this.world).moveToward(self, this.world, t.pos, {stopDist:stop, speed});
+    }
     if (this.script.seekSight) this.watchStall(dt, t.pos);
     return 'running';
   }
