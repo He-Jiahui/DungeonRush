@@ -33,6 +33,13 @@ const browser = await chromium.launch({
 try {
   const p = await browser.newPage({ viewport: { width: 1366, height: 768 } });
   p.setDefaultTimeout(30000);
+  const waitForProjectSaved=async (selector='#status')=>{
+    await p.waitForFunction(sel=>{
+      const output=document.querySelector(sel);
+      return output?.textContent.includes('已保存')||output?.classList.contains('error');
+    },selector,{timeout:120000});
+    assert.match(await p.locator(selector).textContent(),/已保存/);
+  };
   const errors = [];
   p.on('pageerror', (e) => errors.push(String(e)));
   const url = `http://127.0.0.1:${server.address().port}/skill-timeline.html?backend=webgl`;
@@ -67,6 +74,18 @@ try {
     await parameter(name).fill(value);
     await parameter(name).press('Enter');
   }
+  const seekFrame=async n=>{
+    await p.locator('#scrub').evaluate((el,v)=>{el.value=String(v);el.dispatchEvent(new Event('input'));},n);
+    await p.waitForFunction(v=>document.querySelector('#time').textContent.startsWith(v+' F'),n);
+  };
+  const scaleKey=parameter('关键帧 · 大小');
+  await seekFrame(12);await scaleKey.click();
+  await seekFrame(20);await parameter('大小').fill('3');await parameter('大小').press('Enter');
+  await scaleKey.click();assert.ok(await parameter('大小').isDisabled());
+  await seekFrame(16);assert.equal(Number(await parameter('大小').inputValue()),2);
+  assert.ok(await p.locator('.curve-lane:not([hidden]) .automation-plot').isVisible());
+  await seekFrame(0);
+  console.log('Recorded scale, interpolated at the playhead and locked the animated value after recording');
   await spell.click({ button:'right' });
   await p.locator('#objectMenu').getByText('删除所选片段').click();
   assert.equal(await spell.count(), 0);
@@ -162,7 +181,7 @@ try {
   await dragBlock(windowBlock, 'body', 0, destination);
   assert.equal(await windowBlock.evaluate((b) => b.closest('.lane').dataset.row), destinationId);
   await p.locator('#save').click();
-  await p.waitForFunction(() => document.querySelector('#status').textContent.includes('已保存'));
+  await waitForProjectSaved();
   const data = JSON.parse(await readFile(file));
   const a = data.objects.find((o) => o.id === id).axis;
   assert.equal(a.source, null);
@@ -264,7 +283,7 @@ try {
   ]);
   if (savedEvent.status() !== 200)
     assert.fail(`保存事件返回 HTTP ${savedEvent.status()} · ${await savedEvent.text()}`);
-  await p.waitForFunction(() => document.querySelector('#status').textContent.includes('已保存'));
+  await waitForProjectSaved();
   await p.reload({ waitUntil: 'domcontentloaded' });
   await p.locator('#outlineRows summary').first().waitFor();
   await p.locator('#drawerToggle').click();
@@ -345,7 +364,7 @@ try {
       p.locator('#objSave').click(),
     ]);
     if (!saved.ok()) assert.fail(await saved.text());
-    await p.waitForFunction(() => document.querySelector('#objStatus').textContent.includes('已保存'));
+    await waitForProjectSaved('#objStatus');
     await p.reload({ waitUntil: 'domcontentloaded' });
     await p.locator('#outlineRows summary').first().waitFor();
     await p.locator('#drawerToggle').click();
@@ -377,7 +396,7 @@ try {
   await p.locator('#gearRedo').click();
   assert.equal(await displayedIcon(), 'gear.arm.bulwarkplate');
   await p.locator('#save').click();
-  await p.waitForFunction(() => document.querySelector('#status').textContent.includes('已保存'));
+  await waitForProjectSaved();
   await p.reload({ waitUntil: 'domcontentloaded' });
   await p.locator('#outlineRows summary').first().waitFor();
   await p.locator('#drawerToggle').click();
@@ -410,7 +429,7 @@ try {
   await gearMenu(gearCopy,'查看引用');
   await p.locator('dialog[open]').getByRole('button',{name:'初始装备 · weapon · tank',exact:true}).click();
   assert.equal(await starterSlot.textContent(),gearCopy);
-  await p.locator('#save').click();await p.waitForFunction(()=>document.querySelector('#status').textContent.includes('已保存'));
+  await p.locator('#save').click();await waitForProjectSaved();
   const retired=JSON.parse(await readFile(file)).equipmentReplacements;
   assert.equal(retired.find(r=>r.previous.id===initialWeapon).to.id,gearCopy);
   console.log('Native gear deletion redirected the real starter slot and persisted its legacy roll definition');
@@ -428,7 +447,7 @@ try {
     await filter.selectOption(kind);await search.fill(oldId);
     assert.equal(await p.locator(`.drawer-grid [data-asset="${kind}/${oldId}"]`).count(),0);
     await p.locator('#save').click();
-    await p.waitForFunction(()=>document.querySelector('#status').textContent.includes('已保存'));
+    await waitForProjectSaved();
     const record=JSON.parse(await readFile(file)).replacements.find(r=>r.from.kind===kind&&r.from.id===oldId);
     assert.deepEqual(record.to,{kind,id:nextId});
     console.log('Saved native asset replacement',kind,oldId,nextId);
