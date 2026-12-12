@@ -195,19 +195,23 @@
         },
         "public/textures/cathedral/color.jpg": {
           "file": "stone-color.jpg",
-          "sha256": "1dca8a336518ce0adca4b5cbe2ab30819c8769388f1c15278082a99f022c615a"
+          "sha256": "77f7e8a73b58ada14de86e475006cc4c70e6a745174f7f35ad14b6db36738647",
+          "sourceSha256": "1dca8a336518ce0adca4b5cbe2ab30819c8769388f1c15278082a99f022c615a"
         },
         "public/textures/cathedral/normal.jpg": {
           "file": "stone-normal.jpg",
-          "sha256": "8fd1d22eb6c7b6e4a374196c0de791f724538b8b86eb9c7a946fec1f5834cb94"
+          "sha256": "73d6c8c10b2a2d3f619a077f75c44f4e4818d1e8545a719c1dec25331b8389a6",
+          "sourceSha256": "8fd1d22eb6c7b6e4a374196c0de791f724538b8b86eb9c7a946fec1f5834cb94"
         },
         "public/textures/cathedral/roughness.jpg": {
           "file": "stone-roughness.jpg",
-          "sha256": "f37850f72994458994716d084683d80611528d1685264bde3071569e8ca53489"
+          "sha256": "86873b8e6ed6ed7b62bb69b6183225e2bd041ce4efa8b0744a08da2c5378820d",
+          "sourceSha256": "f37850f72994458994716d084683d80611528d1685264bde3071569e8ca53489"
         },
         "public/textures/cathedral/ao.jpg": {
           "file": "stone-ao.jpg",
-          "sha256": "405ab1943485560bc01cd0c6c10065195adf7ef9c554f9b24914c3311751dde6"
+          "sha256": "5bd29eba3a8805501f9d9765d19ad674c79e5e10d5bcfd087c70de8254c6b65f",
+          "sourceSha256": "405ab1943485560bc01cd0c6c10065195adf7ef9c554f9b24914c3311751dde6"
         }
       }
     },

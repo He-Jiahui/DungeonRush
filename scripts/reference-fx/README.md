@@ -25,7 +25,10 @@
 ```sh
 npm ci --prefix scripts/reference-fx
 node scripts/reference-fx/source-runtime.mjs
+python3 scripts/reference-fx/compress-textures.py
 ```
+
+重新生成原生材质或用 `bake.mjs` 烘焙冰霜地表后，运行最后一步（需 Pillow 和 NumPy）。它压缩石材和冰晶纹理，保留法线方向，并在 `sources.json` 中分别记录石材原图和发布文件的 SHA-256。已满足预算的文件不会重复编码。
 
 下列命令验证所有正式技能的可达性、联网阶段恢复和逐招 GPU 输出。浏览器检查的两台镜位和不透明挡墙位于同一个渲染目标，结果输出到 `playtest-out/native-casts/check.json`。使用 `PLAYTEST_BROWSER` 可以指定本机 Chromium 路径。
 
