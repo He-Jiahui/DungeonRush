@@ -40,7 +40,7 @@ function replaceOnce(text, from, to) {
 }
 const library = [...modules].filter(([id]) => needed.has(id)).map(([id, source]) => {
   if (id === '__m164_sky_js') source = replaceOnce(source, 'function environmentFor(name, theme) {',
-    'ENVIRONMENTS.ashwind = ashwindSky(ENVIRONMENTS.outpost);\nENVIRONMENTS.crags = cragsDawn(ENVIRONMENTS.courtyard);\nfunction environmentFor(name, theme) {');
+    'ENVIRONMENTS.ashwind = ashwindSky(ENVIRONMENTS.outpost);\nENVIRONMENTS.crags = cragsDawn(ENVIRONMENTS.courtyard);\nENVIRONMENTS.reliquary = reliquaryLight(ENVIRONMENTS.huangquan);\nfunction environmentFor(name, theme) {');
   if(id===entries.outpostHeight)source=replaceOnce(source,'return { OUTPOST_OUTER_PALISADES,','return { outpostHeight, OUTPOST_OUTER_PALISADES,');
   if(id===entries.yardHeight)source=replaceOnce(source,'return { buildCourtyard };','return { yardHeight, buildCourtyard };');
   if (id === '__m39_theme_js') {
@@ -163,5 +163,5 @@ export function sharedLibrary(theme) {
   if (!libraries.has(theme)) libraries.set(theme, createLibrary(theme));
   return libraries.get(theme);
 }`;
-writeFileSync(`${dir}/library.js`, `// Generated from Grey Wolf Contract SHA-256 ${digest} by scripts/scene-bake/greywolf.mjs.\nimport * as THREE from 'three';\nimport { ashwindSky } from './ashwind.js';\nimport { cragsDawn } from './crags-dawn.js';\nexport function createLibrary(theme) {\n${library}\nreturn {\n${Object.entries(entries).map(([name, id]) => `  ${name}: ${id}.${name},`).join('\n')}\n};\n}\n${shared}\n`);
+writeFileSync(`${dir}/library.js`, `// Generated from Grey Wolf Contract SHA-256 ${digest} by scripts/scene-bake/greywolf.mjs.\nimport * as THREE from 'three';\nimport { ashwindSky } from './ashwind.js';\nimport { cragsDawn } from './crags-dawn.js';\nimport { reliquaryLight } from './reliquary-light.js';\nexport function createLibrary(theme) {\n${library}\nreturn {\n${Object.entries(entries).map(([name, id]) => `  ${name}: ${id}.${name},`).join('\n')}\n};\n}\n${shared}\n`);
 console.log(`Extracted ${needed.size} modules from ${digest}`);

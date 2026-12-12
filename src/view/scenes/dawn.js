@@ -1,6 +1,8 @@
 // adapted from Leonxlnx/unsung-vale/src/world/arch/sites.js at 9f61b0d80b18c6cf661f72372545b3f9214fb455
 import { terrace, arcade, bench, armillary, planter, trough, lantern } from './vale-kit.js';
 import { balustrade, M } from './vale-builder.js';
+// Metres in the terrace's local frame; the same footprint addresses the offline sky mask.
+export const terraceSkyBounds={step:.32,minX:-24,minZ:-16,width:152,height:126};
 export function dawnTerrace(q) {
   terrace(q, { w: 42, d: 26, depth: 36, rail: '', detail: 1 });
   // Railing along the valley edge, left open where the lookout joins.

@@ -164,6 +164,7 @@ Shriven Crags ground (public/hd/crags-textures/gorge-*.webp): meadow, moss and a
 
 Reference ports and optional HD packs
 -------------------------------------
+The Foundry masonry response maps derive cavity and roughness from the existing Golden Line colour and normal textures.
 The Drove Road treeline additionally samples StarKnightt/golden-line at 956bb2fe3ecd.
 The Golden Line dungeon ships the self-contained WebGPU player from that revision in
 public/hd/golden-line/ as local JavaScript modules and worker programs. The adapter drives its camera and train clock from

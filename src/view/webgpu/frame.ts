@@ -8,6 +8,7 @@ import { prepareSceneObject, RenderPipeline } from './sceneObjects';
 import { greywolfMaterial } from './greywolf-materials';
 import { steppeMaterial } from './steppe-materials';
 import { cragsTerrainMaterial } from './crags-ground';
+import { finishValeStone } from './tidal-stone';
 import { combatMaterial, loadSourcePrograms, syncPipelineState } from './combat-materials';
 import { particleGeometry } from './particle-geometry';
 import { pointSpriteMesh } from './point-sprites';
@@ -149,6 +150,7 @@ export class NativeFrame {
       if(mapped){
         // The mapped nave material must retain the floor's baked damp and contact tint.
         if(source.userData.masonryWear)mapped.vertexColors=true;
+        if(source.userData.valeInterior)finishValeStone(source,mapped);
         const release=()=>{
           mapped.dispose();
           cache.delete(source);

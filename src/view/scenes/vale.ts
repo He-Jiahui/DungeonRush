@@ -11,6 +11,7 @@ import { terrainApron } from './apron';
 import { addTerrainTiles } from './terrain-tiles';
 import { cragsWay, CRAGS_LAKE_Y } from './crags-way';
 import { cragsGround } from './crags-ground';
+import { terraceContact } from './terrace-contact';
 import { valueNoise } from '../util';
 import { generateTree, buildWood, buildLeaves } from './vale-trees.js';
 import { picture, batch, pose, prewarmOnEntry } from './assets';
@@ -26,7 +27,7 @@ export function valeSurface(d: Disposer, layer: number | 'architecture', wet = f
   const m = d.add(new T.MeshStandardMaterial({ roughness: 0.86, side: T.DoubleSide }));
   const pigment = picture(d, 'vale-materials'),
     relief = picture(d, 'vale-relief', true);
-  m.userData.valeInterior = { pigment, relief, layer, wet };
+  m.userData.valeInterior = { pigment, relief, layer, wet, outdoor };
   const light = outdoor ? picture(d, 'vale-terrain-light', true) : null;
   if (light) light.flipY = false;
   const vars = 'varying vec3 vSite; varying vec3 vSiteNormal; varying float vSiteLayer;';
@@ -62,6 +63,13 @@ export function valeSurface(d: Disposer, layer: number | 'architecture', wet = f
       vec3 a=siteSample(siteAtlas,siteId,p.zy)*w.x+siteSample(siteAtlas,siteId,p.xy)*w.z+siteSample(siteAtlas,top,p.xz)*w.y;
       vec3 bx=siteSample(siteRelief,siteId,p.zy),bz=siteSample(siteRelief,siteId,p.xy),by=siteSample(siteRelief,top,p.xz);
       vec3 slopes=(vec3(0.,bx.g,bx.r)-vec3(0.,.5,.5))*w.x+(vec3(bz.r,bz.g,0.)-vec3(.5,.5,0.))*w.z+(vec3(by.r,0.,by.g)-vec3(.5,0.,.5))*w.y;
+      float microR=bx.b*w.x+bz.b*w.z+by.b*w.y;
+      ${wet ? `float waterline=.76+.11*sin(vSite.x*.64+vSite.z*.31)+.046*sin(vSite.z*1.3-vSite.x*.44);
+      float level=vSite.y-waterline-(microR-.5)*.16;
+      float damp=(1.-smoothstep(-.10,.18,level))*(.55+.45*smoothstep(.28,.76,microR));
+      float stone=(siteId==2.||siteId==6.||siteId==7.)?0.:1.;
+      float salt=(1.-smoothstep(.025,.125,abs(level-.105)))*(1.-w.y)*stone;
+      a=a*mix(vec3(1.),vec3(.53,.67,.68),damp*stone)+salt*vec3(.090,.095,.071);` : ''}
       diffuseColor.rgb*=a;`,
         )
         .replace(
@@ -78,7 +86,7 @@ export function valeSurface(d: Disposer, layer: number | 'architecture', wet = f
         .replace('#include <normal_fragment_maps>', `normal=normalize(normal+mat3(viewMatrix)*slopes*1.7);`)
         .replace(
           '#include <roughnessmap_fragment>',
-          `#include <roughnessmap_fragment>\nroughnessFactor=clamp((bx.b*w.x+bz.b*w.z+by.b*w.y)*${wet ? '.5' : '1.'},.14,1.);`,
+          `#include <roughnessmap_fragment>\nroughnessFactor=clamp(microR*${wet ? 'mix(.96,.47,damp)' : '1.'},.16,1.);${outdoor?'if(siteId==2.)roughnessFactor=.34+.47*roughnessFactor;':''}`,
         )
         .replace(
           '#include <metalnessmap_fragment>',
@@ -200,7 +208,9 @@ export function valeLandscape(l: DungeonLayout, root: T.Group, d: Disposer, time
   // the open bay in the lookout railing keeps the north exit clear.
   const dawn = new MeshBuilder();
   dawnTerrace(dawn);
-  put(dawn, 50, 0.022, 18, 0.83, Math.PI);
+  const terrace=put(dawn, 50, 0.022, 18, 0.83, Math.PI);
+  terrace.material=valeSurface(d,'architecture',false,true);
+  terrace.material.aoMap=terraceContact(terrace.geometry,d);terrace.material.vertexColors=true;
   for (const [x, z, y, yaw] of [
     [20, 60, 13, Math.PI / 2],
     [213, 99, 22, -Math.PI / 2],

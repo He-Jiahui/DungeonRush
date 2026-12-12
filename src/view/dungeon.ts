@@ -10,6 +10,7 @@ import { roadOverlays } from './roadOverlays';
 import type { RunState } from '../core/types';
 import { sealedScenery, sealedSurface } from './scenes/sealed';
 import { wearMasonry } from './scenes/masonry-floor';
+import { clearMasonryPath, illuminateMasonryFloor } from './scenes/masonry-bounce';
 import { shrineFittings } from './scenes/shrine';
 import { CITADEL_LAMP_Y, lanternTown } from './scenes/lantern';
 import { dressRoad } from './roadScenery';
@@ -260,6 +261,7 @@ export class DungeonView {
   private wallTop: ((x: number, z: number) => number) | null = null;
   /** the theme's light look (lamp / fill strengths for the torch pool and the light fx) */
   private readonly lit: LightLook;
+  private readonly updateRoof?:ReturnType<typeof sealedScenery>;
 
   constructor(
     layout: DungeonLayout,
@@ -295,7 +297,7 @@ export class DungeonView {
     } else {
       this.buildFloor(layout, anisotropy);
       this.buildWalls(layout, anisotropy);
-      sealedScenery(layout,this.root,this.d);
+      this.updateRoof=sealedScenery(layout,this.root,this.d);
     }
     this.sky = t.sky && t.style === 'citadel' ? new SkyView(layout, time, keyDir ?? new THREE.Vector3(0.42, 1, 0.3).normalize(), q.ambientCount >= 300 ? 1 : 0) : null;
     if (this.sky) this.root.add(this.sky.root);
@@ -309,7 +311,10 @@ export class DungeonView {
     this.buildPortals(layout.rooms);
     // drawn straight to the canvas (no composer) the additive fx add in display space and read much stronger
     this.buildHalos(layout.lights, time, kd, q.composer ? 1 : 0.5);
-    for (let i = 0; i < (nativeLighting ? 0 : 8); i++) {
+    // The borrowed rig draws flickering braziers. The Reliquary uses steady glass lamps
+    // and tide crystals instead; two fixed slots light the actors, pillars and vault nearby.
+    const localSlots=nativeLighting ? (layout.dungeonId==='dg.reliquary'?2:0) : 8;
+    for (let i = 0; i < localSlots; i++) {
       // over the open citadel a lantern is shaded from above: a downward spot pools its light on the paving and the
       // foot of the walls instead of washing whole facades orange (the baked lamp light follows the same cone)
       // (wide, fully soft-edged cone and a softer-than-inverse-square decay: a broad pool, not a stage spot)
@@ -434,7 +439,7 @@ export class DungeonView {
     geo.setIndex(new THREE.BufferAttribute(idx, 1));
     geo.computeBoundingSphere();
     const source = sealedSurface(L,this.d,false);
-    if(source)wearMasonry(L,geo,source);
+    if(source){wearMasonry(L,geo,source);illuminateMasonryFloor(L,geo,source,this.d);}
     const tex = source ? null : this.d.add(canvasTexture(512, drawFlagstones, anisotropy));
     // wet themes (lightLook.wetness) get a glossier floor that holds the environment's cold sheen and the torch glints
     const mat = source ?? this.d.add(new THREE.MeshStandardMaterial({ map: tex, vertexColors: true, roughness: 0.88 - 0.5 * this.lit.wetness, metalness: 0.02 }));
@@ -1496,6 +1501,7 @@ export class DungeonView {
     }
     if(run&&(run.fallenPiers||run.fallenWorks))this.updatePiers?.([...(run.fallenPiers??[]),...(run.fallenWorks??[])],run.outwardPier);
     this.animateRoad?.(realDt,camera);
+    this.updateRoof?.(camera,focus);
     const L = this.layout;
     this.flickerT += simDt;
     // doors
@@ -1515,6 +1521,8 @@ export class DungeonView {
       L.lights.forEach((l, i) => {
         if (!Number.isFinite(l.pos.x + l.pos.z)) return;
         let d = (l.pos.x - focus.x) ** 2 + (l.pos.z - focus.z) ** 2;
+        if(L.dungeonId==='dg.reliquary' && (d>(l.radius*1.5)**2 || !clearMasonryPath(L,(focus.x-L.origin.x)/L.cell,
+          (focus.z-L.origin.z)/L.cell,(l.pos.x-L.origin.x)/L.cell,(l.pos.z-L.origin.z)/L.cell)))return;
         if (this.torches.some((t) => t.index === i)) d -= 6;
         ranked.push([d, i]);
       });
@@ -1559,7 +1567,7 @@ export class DungeonView {
                 0.35 * Math.sin(this.flickerT * 11.3 + ph * 2) +
                 0.2 * Math.sin(this.flickerT * 23.7 + ph * 3));
         }
-        t.light.intensity = base * fl * t.fade;
+        t.light.intensity = base * fl * t.fade * (L.dungeonId==='dg.reliquary' && l.height===3.4 ? .70 : 1);
       } else {
         t.light.intensity = 0;
       }

@@ -38,7 +38,7 @@
   ],
   "outputs": {
     "library.js": {
-      "sha256LF": "198d25d28aed34a3e496d0806fa0f7c1bf00b7fe5b8712a6047f27bb0af34452",
+      "sha256LF": "294335eb6c448d75b7bd6e3a4fb2928e5421d2384191da6da5a8d02eb7bffb36",
       "modules": [
         {
           "path": "src/geo_kit.js",
@@ -738,7 +738,7 @@
         {
           "path": "src/sky.js",
           "sourceSha256": "be5c592f1329d915ede457131300259622f7a6d5123d635e0c60ca4a1333a4ab",
-          "outputSha256": "f9ba2a46e1332c3862ecc405bbd7efe0e9c72c202dd8dad853c3855012381318"
+          "outputSha256": "8f5c7e588b5cf844e7ef507b82476c8448fe74c908b13b7a24ec0be31843d537"
         },
         {
           "path": "src/shadows.js",
