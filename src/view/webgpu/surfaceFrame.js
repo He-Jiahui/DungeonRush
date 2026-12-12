@@ -41,5 +41,5 @@ export function surfaceFrame(target) {
     return t;
   });
   target.textures.push(...attachments);
-  return {attachments,graph,advance(camera){previous.value.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);}};
+  return {attachments,beauty:[target.texture],graph,advance(camera){previous.value.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);}};
 }

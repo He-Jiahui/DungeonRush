@@ -17,6 +17,7 @@ import { SpellGrade } from './spell-grade';
 import { dungeonOutput } from './dungeon-output';
 import { motionSkin, surfaceFrame, surfaceFragment } from './surfaceFrame';
 import { nearShadows } from './nearShadows';
+import { warningEdge } from './warningEdge';
 import type { DirectionalLight } from 'three';
 import type { ShaftFrame } from '../lighting-t840u/shaftBudget';
 
@@ -94,7 +95,7 @@ export class NativeFrame {
     if(enabled===!!this.surfaces)return;
     for(const release of this.releaseMaterials)release();
     this.worldTarget.dispose();
-    this.worldTarget.textures.length=1;
+    this.worldTarget.textures=[this.worldTarget.texture];
     this.surfaces=enabled ? surfaceFrame(this.worldTarget) : undefined;
   }
   private readonly before = new RenderTarget(1,1,{type:HalfFloatType,depthBuffer:false});
@@ -267,6 +268,10 @@ export class NativeFrame {
           if(geometry!==mesh.geometry){geometries.push([mesh,mesh.geometry]);mesh.geometry=geometry;}
         }
         const materials = Array.isArray(source) ? source.map(m=>this.material(m,mesh,spell)) : this.material(source,mesh,spell);
+        if(this.surfaces && !spell && mesh.userData.afterSourceSpells){
+          const edge=warningEdge(mesh,source,materials);
+          if(edge){mesh.add(edge);proxies.push(edge);}
+        }
         if (materials === source) return;
         restore.push([mesh,source]);
         mesh.material = materials;
@@ -302,6 +307,10 @@ export class NativeFrame {
       proxy.frustumCulled=false;
       proxy.layers.mask=camera.layers.mask;
       warm.add(proxy);
+      if(this.surfaces){
+        const edge=warningEdge(proxy,mesh.material,material,true);
+        if(edge)warm.add(edge);
+      }
     });
     let ready;
     const offscreenSurfaces:Mesh[]=[];
@@ -402,7 +411,7 @@ export class NativeFrame {
     const r=this.renderer, previous=r.getRenderTarget();
     this.resizeTarget(this.world);
     const surfaces=this.surfaces, original=r.getMRT(), opaque=r.opaque, transparent=r.transparent, clear=r.autoClear;
-    const background=scene.background;
+    const background=scene.background, attachments=this.world.textures;
     const projection=camera.projectionMatrix.elements,x=projection[8],y=projection[9];
     try {
       this.jitter?.(this,camera);
@@ -416,7 +425,9 @@ export class NativeFrame {
           r.render(scene,camera);
           surfaces.advance(camera);
           r.setMRT(null);
-          this.world.textures.length=1;
+          // r185 retains the attachment array while spell programs link asynchronously.
+          // Restoring the MRT must not grow their single-output render context.
+          this.world.textures=surfaces.beauty;
           // A color background forces a clear even with autoClear disabled.
           scene.background=null;
           r.transparent=transparent;r.opaque=false;r.autoClear=false;
@@ -435,8 +446,7 @@ export class NativeFrame {
       this.shadows?.restore();
       if(surfaces){
         scene.background=background;
-        this.world.textures.length=1;
-        this.world.textures.push(...surfaces.attachments);
+        this.world.textures=attachments;
         r.setMRT(original);r.opaque=opaque;r.transparent=transparent;r.autoClear=clear;
       }
       this.cueScene.children.length=0;r.setRenderTarget(previous);
