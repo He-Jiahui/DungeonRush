@@ -1,4 +1,5 @@
 """Pack original paint into a padded sRGB atlas. Each model keeps its source UVs."""
+from io import BytesIO
 from pathlib import Path
 from PIL import Image, ImageOps, ImageDraw
 from antiquity import texture_images
@@ -32,4 +33,14 @@ for slot,img in enumerate(paint,16):
     img = img.resize((size-4,size-4),Image.Resampling.LANCZOS)
     tile = img.resize((size,size)); tile.paste(img,(2,2))
     atlas.paste(tile,(slot%4*size,slot//4*size))
-atlas.save('public/actors/character-paint.webp',quality=84,method=6)
+# Keep the authored 2/256 inset and accessory layout. Reduce the packed sheet,
+# not individual UV islands, and leave room for the shared surface detail map.
+paint = atlas.resize((4 * 224, 8 * 224), Image.Resampling.LANCZOS)
+for quality in range(86, 73, -2):
+    encoded = BytesIO()
+    paint.save(encoded, 'WEBP', quality=quality, method=6)
+    if encoded.tell() < 256_000:
+        Path('public/actors/character-paint.webp').write_bytes(encoded.getvalue())
+        break
+else:
+    raise ValueError('Character paint exceeds the 256 KB shipping budget')
