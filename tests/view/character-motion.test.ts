@@ -41,6 +41,27 @@ test('a batched release samples the same strike pose before joining ongoing reco
   };
   assert.ok(sample(0).angleTo(sample(4/60))<1e-6);
 });
+test('recoil is directional, flash cannot rapidly retrigger and both can be disabled',()=>{
+  const {e,v,step,close}=make();
+  try {
+    const settings=newProfile().settings;
+    const hit={srcId:3,targetId:e.id,amount:10,feel:'large',killed:false,crit:false,incomingYaw:v.yaw+Math.PI/2} as const;
+    v.onHit(null,hit,false,settings);
+    v.onHit(null,{...hit,feel:'small',incomingYaw:v.yaw-Math.PI/2},false,settings);
+    step(1,5/60);
+    assert.ok(v.tilt.rotation.z<0 && v.flinch>.9 && v.flash>.7);
+    step(10);
+    v.onHit(null,{...hit,incomingYaw:v.yaw-Math.PI/2},false,settings);
+    step();
+    assert.ok(v.tilt.rotation.z>0);
+    assert.equal(v.flash,0);
+    step(80);
+    v.onHit(null,hit,false,{...settings,reduceMotion:true,reduceFlash:true});
+    step();
+    assert.equal(v.flash,0);
+    assert.ok(v.flinch<.01);
+  } finally {close();}
+});
 test('cape pins follow the shoulders while the hem trails a turn, freezes and settles',()=>{
   const {v,step,close}=make();
   try {

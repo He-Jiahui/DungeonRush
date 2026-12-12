@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { ContactHold, contactSeconds, frameTimes, PresentationBatch, type ContactFeedback } from '../../src/game/feel';
+import { ContactHold, contactSeconds, frameTimes, PresentationBatch, reactionWeight, type ContactFeedback } from '../../src/game/feel';
 
 test('capped frames present one ordered batch without replaying old-session contacts', () => {
   const frames = new PresentationBatch();
@@ -17,6 +17,14 @@ test('capped frames present one ordered batch without replaying old-session cont
 
 const hit: ContactFeedback = { srcId: 1, targetId: 2, amount: 10, crit: false, killed: false,
   feel: 'large', incomingYaw: .4, simTime: 2, simTick: 120, primary: true };
+
+test('recoil distinguishes weight, resistance and finishers but ignores recurring damage',()=>{
+  for (const patch of [{amount:0},{dot:true},{pulseIndex:0}]) assert.equal(reactionWeight({...hit,...patch},false),0);
+  const weights = [reactionWeight(hit,true),reactionWeight({...hit,feel:'small'},false),
+    reactionWeight({...hit,feel:'medium'},false),reactionWeight(hit,false),
+    reactionWeight({...hit,crit:true},false),reactionWeight({...hit,killed:true},false)];
+  assert.ok(weights.every((v,i)=>v>(weights[i-1]??0)));
+});
 
 test('contact holds only primary, settled, local damage with a bounded weight ladder', () => {
   for (const override of [{amount:0}, {primary:false,killed:true}, {pulseIndex:0}, {dot:true}, {srcId:3}])

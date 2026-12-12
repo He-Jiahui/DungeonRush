@@ -22,6 +22,12 @@ export type ContactFeedback = Readonly<Pick<Extract<SimEvent, {type:'damage'}>,
   'srcId' | 'targetId' | 'incomingYaw' | 'feel' | 'crit' | 'killed' | 'simTime' | 'simTick' |
   'amount' | 'primary' | 'dot' | 'pulseIndex' | 'castId' | 'abilityId'>>;
 
+export function reactionWeight(hit: ContactFeedback, resistant: boolean): number {
+  if (hit.amount <= 0 || hit.dot || hit.pulseIndex !== undefined) return 0;
+  const base = hit.feel === 'large' ? .94 : hit.feel === 'medium' ? .78 : .52;
+  return (hit.killed ? 1.2 : base + (hit.crit ? .13 : 0)) * (resistant ? .35 : 1);
+}
+
 export function contactSeconds(hit: ContactFeedback, playerId: number): number {
   if (hit.amount <= 0 || hit.dot || hit.pulseIndex !== undefined || hit.primary === false) return 0;
   const f = TUNING.feel;

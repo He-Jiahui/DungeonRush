@@ -497,15 +497,13 @@ export class FxSystem {
               (!src.action || (src.action.castId === ev.castId && src.action.abilityId === ev.abilityId)))
             this.d.actors.get(src.id)?.contact.hit(ev, this.playerId);
         }
-        if (tv && ev.amount > 0 && !repeating) {
+        if (tv && ev.amount > 0) {
           tv.onHit(
             src ? src.pos : null,
-            heavy,
+            ev,
             !!target && (target.knockbackImmune || target.tier === 'boss' || target.tier === 'miniboss'),
-            ev.incomingYaw,
+            this.d.settings(),
           );
-        } else if (tv && ev.amount > 0 && repeating) {
-          tv.flash = Math.max(tv.flash, 0.35);
         }
         const sig = playerSignature(ev.abilityId),
           own = ev.srcId === this.playerId;

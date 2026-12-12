@@ -17,7 +17,7 @@ import { patchSurface, surfaceUniforms, resolveOverlay, SKIN, OVERLAY, RIM } fro
 import * as THREE from 'three';
 import { SIM_DT, type ReplicatedEntity, type WorldView, type Settings, type Vec2 } from '../core/types';
 import { TUNING } from '../core/tuning';
-import { ContactHold } from '../game/feel';
+import { ContactHold, reactionWeight, type ContactFeedback } from '../game/feel';
 import { CH, CH_COUNT, CLIPS, STANCES, animate, poseArray, type Clip, type PoseIn } from './anim';
 import { getClass, hasClass } from '../core/registry';
 import { withAtmosphere } from './atmosphere';
@@ -114,6 +114,9 @@ export class ActorView {
   flinch = 0;
   flinchX = 0;
   flinchZ = 0;
+  private freshReaction = false;
+  private newFlash = false;
+  private flashGuard = 0;
   slump = 0;
   collapse = 0;
   downed = 0;
@@ -285,6 +288,9 @@ export class ActorView {
     this.swingClip = this.castLook = this.releaseMark = null;
     this.leap = undefined;
     this.charge = this.flinch = this.flash = this.dash = this.downed = this.deathT = 0;
+    this.freshReaction = false;
+    this.newFlash = false;
+    this.flashGuard = 0;
     this.gait = this.speed = this.amp = this.alt = this.animT = 0;
     this.cloth?.reset();
     this.collapse = this.slump = this.veil = this.veilT = this.ghostT = this.tremble = 0;
@@ -306,10 +312,17 @@ export class ActorView {
     this.alt ^= 1;
   }
 
-  onHit(src: Vec2 | null, heavy: boolean, resist: boolean, incomingYaw?:number): void {
-    this.flash = 1;
-    const k = (heavy ? 1 : 0.65) * (resist ? 0.35 : 1);
-    this.flinch = Math.max(this.flinch, k);
+  onHit(src: Vec2 | null, hit: ContactFeedback, resist: boolean, settings: Settings): void {
+    const weight = reactionWeight(hit,resist);
+    if (!settings.reduceFlash && !this.flashGuard) {
+      this.flash = Math.max(this.flash, weight ? .45 + .36 * Math.min(1,weight) : .28);
+      this.flashGuard = .36;
+      this.newFlash = true;
+    }
+    if (!weight || settings.reduceMotion || (this.freshReaction && weight <= this.flinch)) return;
+    this.freshReaction = true;
+    this.flinch = weight;
+    const k = Math.min(1,weight), incomingYaw = hit.incomingYaw;
     if (src || incomingYaw!==undefined) {
       let dx = incomingYaw!==undefined ? Math.sin(incomingYaw) : this.x - src!.x;
       let dz = incomingYaw!==undefined ? Math.cos(incomingYaw) : this.z - src!.z;
@@ -535,8 +548,14 @@ export class ActorView {
     this.ch[CH.spin] = spin;
 
     // reactions
-    this.flinch *= Math.exp(-9 * simDt);
-    this.flash = Math.max(0, this.flash - TUNING.feel.flashDecay * realDt);
+    // Time accumulated before the draw must not consume the initial recoil.
+    if (!this.freshReaction) this.flinch *= Math.exp(-9 * simDt);
+    this.freshReaction = false;
+    if (!this.newFlash) {
+      this.flashGuard = Math.max(0,this.flashGuard-realDt);
+      this.flash = Math.max(0, this.flash - TUNING.feel.flashDecay * realDt);
+    }
+    this.newFlash = false;
     let staggered = e.stunned;
     for (const st of e.statuses) if (st.id === 'st.staggered') staggered = true;
     this.slump += ((staggered && e.alive ? 1 : 0) - this.slump) * damp(10, simDt);
@@ -622,6 +641,14 @@ export class ActorView {
       t.position.y += this.downed * 0.1;
     }
     if (this.tremble > 0.01) t.position.x = Math.sin(this.animT * 57) * 0.016 * this.tremble;
+    if (this.flinch > .01 && !e.dashing && this.downed < .01) {
+      // Read push along the blow, without translating the root or its telegraph.
+      const c = Math.cos(this.yaw), s = Math.sin(this.yaw);
+      const push = (vx*c-vz*s)*this.flinchX + (vx*s+vz*c)*this.flinchZ;
+      const lean = this.flinch * (low ? .65 : 1) * (e.alive ? .055 + .045*clamp01(push/6) + .035*this.slump : .14);
+      t.rotation.x += this.flinchZ * lean;
+      t.rotation.z -= this.flinchX * lean;
+    }
     const d = this.dash;
     const fl = this.flinch * 0.08;
     t.scale.set((1 - 0.12 * d) * (1 + fl * 0.5), (1 - 0.06 * d) * (1 - fl), (1 + 0.32 * d) * (1 + fl * 0.5));
