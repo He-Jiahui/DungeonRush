@@ -1,6 +1,7 @@
 import {readFile} from 'node:fs/promises';
 import {resolve} from 'node:path';
 import {build} from 'esbuild';
+import {townTextureSizes,townTextureUrls} from './lantern-tiers.mjs';
 
 const project=resolve('references/LanternTown/web');
 const three=resolve('.cache/upstream-lanterntown/node_modules/three');
@@ -56,8 +57,11 @@ export async function createTown(canvas,width,height,quality='high',options){
 const common={bundle:true,format:'esm',minify:true,target:'es2022',alias:{
   ...aliases,'dungeon-scene-output':resolve('src/view/webgpu/scene-output.js'),
 },plugins:[{name:'dungeon-town-bake',setup(api){
+  api.onLoad({filter:/[/\\]engine[/\\]lite_tc\.js$/},async({path})=>({
+    contents:townTextureUrls(await readFile(path,'utf8')),loader:'js',
+  }));
   api.onLoad({filter:/[/\\]engine[/\\]lite\.js$/},async({path})=>({
-    contents:(await readFile(path,'utf8')).replace(/const lean = BAKED_TIERS[^;]+;/,'const lean = false;')
+    contents:townTextureSizes(await readFile(path,'utf8')).replace(/const lean = BAKED_TIERS[^;]+;/,'const lean = false;')
       .replace('lite: true, renderer, scene, camera, pipeline','lite: true, colorTex, renderer, scene, camera, pipeline'),
     loader:'js',
   }));

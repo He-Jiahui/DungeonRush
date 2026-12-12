@@ -1,5 +1,6 @@
 import {readFile} from 'node:fs/promises';
 import {resolve} from 'node:path';
+import {townTextureSizes,townTextureUrls} from './lantern-tiers.mjs';
 
 // Build the authored town against the same Three/TSL singletons as the gameplay renderer.
 export const nativeTownPlugin = {
@@ -20,6 +21,7 @@ export const nativeTownPlugin = {
     api.onLoad({filter:/LanternTown[/\\]web[/\\]engine[/\\](lite|lite_tc|materials)\.js$/},async({path})=>{
       let source=(await readFile(path,'utf8')).replaceAll('\r\n','\n');
       if(path.endsWith('lite.js')){
+        source=townTextureSizes(source);
         const start=source.indexOf('const renderer = new THREE.WebGPURenderer');
         const end=source.indexOf('const isWebGPU',start);
         if(start<0 || end<0)throw Error('Unknown LanternTown renderer setup');
@@ -30,6 +32,7 @@ export const nativeTownPlugin = {
           .replace('lite: true, renderer, scene, camera, pipeline','lite: true, scenePass, traaPass, renderer, scene, camera, pipeline')
           .replace('renderer.toneMappingExposure = o.exposure ?? 1.25;', 'eng.exposure = o.exposure ?? 1.25;');
       }else if(path.endsWith('lite_tc.js')){
+        source=townTextureUrls(source);
         source=source.replace("new URL( './lite_tc_worker.js', import.meta.url )","new URL('scenes/lite_tc_worker.js',document.baseURI)")
           .replace('.slice( 0, 200 ); } );','.slice( 0, 200 ); }, {signal:town.eng.signal} );');
       }else{
