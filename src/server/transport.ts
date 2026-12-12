@@ -3,6 +3,7 @@ import {SnapshotWindow} from '../net/snapshotWindow';
 import {PeerSnapshotEncoder} from '../net/compactSnapshot';
 import {sendLanMessage,snapshotDeflate} from './sendLanMessage';
 import { createServer, type RequestListener, type Server } from 'node:http';
+import { createServer as createSecureServer } from 'node:https';
 import { WebSocketServer, WebSocket } from 'ws';
 import { mkdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -28,6 +29,7 @@ export async function startHost(
   assets: Assets,
   options: { now?: () => number; manual?: boolean; record?: boolean; buildId?: string;
     multiRoom?: boolean; serveStatic?: RequestListener;
+    tls?: {cert: Buffer; key: Buffer}; localIndex?: string;
     onPeerConnected?: (id:number, socket:WebSocket) => void } = {},
 ) {
   const buildId = options.buildId ?? 'development';
@@ -65,20 +67,30 @@ export async function startHost(
   const beat = new Map<WebSocket, PeerHeartbeat>();
   const failures = new Map<string, { count: number; until: number }>();
   let allowed = new Set<string>();
-  let servers: Server[] = [];
+  let servers: (Server | import('node:https').Server)[] = [];
+  const scheme = options.tls ? 'https://' : 'http://';
   let port = c.port;
   const compatible = { seats: 5, catalogHash: catalogHash(), protocol: PROTOCOL, contentHash: contentHash(), buildId };
   const make = () => {
-    const server = createServer({ headersTimeout: 5000, requestTimeout: 10000 }, (req, res) => {
+    const handle: RequestListener = (req, res) => {
       const host = req.headers.host?.toLowerCase();
       if (!host || !allowed.has(host) || (!c.allowPublic && !privateAddress(req.socket.remoteAddress ?? ''))) {
         res.writeHead(403).end();
         return;
       }
       const path = (req.url ?? '').split('?')[0];
+      // A browser on the host can use WebGPU on loopback. Never send a
+      // different LAN client to its own localhost or redirect API requests.
+      if (!options.tls && options.localIndex && req.method === 'GET' &&
+          (path === options.localIndex || path === options.localIndex + 'index.html') &&
+          req.socket.localAddress && req.socket.remoteAddress === req.socket.localAddress &&
+          !req.socket.localAddress.startsWith('127.') && host === authority(req.socket.localAddress, port)) {
+        res.writeHead(307, {Location: 'http://localhost:' + port + req.url, 'Cache-Control': 'no-store'}).end();
+        return;
+      }
       if (directory && (path === '/api/rooms/public' || path === '/api/rooms/private')) {
         if (req.method !== 'POST') { res.writeHead(405, { Allow: 'POST' }).end(); return; }
-        if (req.headers.origin !== 'http://' + host) { res.writeHead(403).end(); return; }
+        if (req.headers.origin !== scheme + host) { res.writeHead(403).end(); return; }
         const code = directory.create(path === '/api/rooms/public' ? 'public' : 'private');
         res.writeHead(code ? 201 : 503, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
         res.end(JSON.stringify(code ? { code } : { error: 'roomsFull' }));
@@ -124,10 +136,12 @@ export async function startHost(
         'Cache-Control': 'no-cache',
         'X-Content-Type-Options': 'nosniff',
         // GLTFLoader fetches embedded textures through locally created blob URLs.
-        'Content-Security-Policy': `default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' blob: ws://${host}; frame-ancestors 'none'; base-uri 'none'`,
+        'Content-Security-Policy': `default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' blob: ${options.tls ? 'wss' : 'ws'}://${host}; frame-ancestors 'none'; base-uri 'none'`,
       });
       res.end(req.method === 'HEAD' ? undefined : file.body);
-    });
+    };
+    const timeouts = { headersTimeout: 5000, requestTimeout: 10000 };
+    const server = options.tls ? createSecureServer({...timeouts, ...options.tls}, handle) : createServer(timeouts, handle);
     server.maxConnections = connectionLimit;
     server.on('connection', (s) => {
       if (tcp.size >= connectionLimit) {
@@ -144,7 +158,7 @@ export async function startHost(
       if (
         !host ||
         !allowed.has(host) ||
-        req.headers.origin !== 'http://' + host ||
+        req.headers.origin !== scheme + host ||
         req.url !== '/ws' ||
         (!c.allowPublic && !privateAddress(ip))
       ) {
@@ -274,6 +288,9 @@ export async function startHost(
     }
   }
   allowed = new Set(joinHosts(c.hosts).map((ip) => authority(ip.toLowerCase(), port)));
+  if (port === (options.tls ? 443 : 80)) {
+    for (const name of joinHosts(c.hosts)) allowed.add(new URL(scheme + authority(name, port)).host);
+  }
   let lastHeartbeat = performance.now();
   const heartbeat = setInterval(() => {
     const now = performance.now();

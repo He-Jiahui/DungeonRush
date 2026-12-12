@@ -180,7 +180,7 @@ export function createGoldenLineScene(layout:DungeonLayout, content:THREE.Scene,
     frame.style.visibility='hidden';
   }
   async function open() {
-    if(!navigator.gpu || launchBackend(location.search)==='webgl2')throw Error('WebGPU unavailable or disabled');
+    if(!navigator.gpu || launchBackend(location.search,'tool')==='webgl2')throw Error('WebGPU unavailable or disabled');
     const root=new URL('hd/golden-line/',document.baseURI);
     let ride: Backdrop;
     if (frame instanceof HTMLIFrameElement) {

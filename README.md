@@ -8,23 +8,26 @@ DungeonRush runs on **Three.js r180, TypeScript and esbuild**. Grey Wolf Contrac
 
 ## Run it
 
-Requirements: Node.js 22+ (developed on Node 26) and a desktop browser with WebGL 2 (Chrome recommended).
+Use Node.js 22+ and a desktop browser with WebGPU and hardware acceleration enabled.
 
 ```sh
 npm install
 npm run dev          # esbuild watch + dev server → http://localhost:5173
 ```
 
-On another device on the same LAN, open the `Network` URL printed by `npm run dev`.
+DungeonRush requires WebGPU. Game links that specify an older renderer still use WebGPU.
+If the browser cannot initialize it, the startup screen explains how to retry.
+On the host computer run `npm run serve` and open the printed localhost link.
+An HTTP request from that same machine to the LAN IPv4 game link redirects to loopback.
+Profiles are stored separately for each browser origin.
 
-DungeonRush tries WebGPU by default and falls back to WebGL 2 if initialization fails.
-WebGL 2 can cause stuttering and lower frame rates in dungeons.
-Use localhost or HTTPS for WebGPU. The hub's display settings show the active renderer
-and let you restart with the other backend. You can also open `?backend=webgpu` or
-`?backend=webgl2` directly. The choice stays in the URL, so opening the base URL tries WebGPU again.
-
-For multiplayer on a private LAN, run `npm run serve`. Open the printed `#rooms` link on the host and share
-the `Network` link for its Wi-Fi adapter with other players. The server builds the matching client in memory
+For multiplayer on a private LAN, serve the game over HTTPS with a certificate
+trusted by all players and valid for the address they open. Include the LAN IP
+in the certificate's subject alternative names if players use the printed IP link.
+Keep the PEM private key outside the served directory. For example, run
+`npm run serve -- --cert ../certs/chain.pem --key ../certs/key.pem`.
+Share the matching HTTPS `Network` link with other players. Rooms use secure WebSockets.
+The server builds the matching client in memory
 and listens on port 4173 by default. If it is busy, use the port printed in the terminal.
 Set `PORT` to choose a specific port or use `npm run serve -- --host 127.0.0.1` for local access only.
 

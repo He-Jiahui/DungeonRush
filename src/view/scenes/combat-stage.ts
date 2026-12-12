@@ -132,7 +132,7 @@ export function combatStage(id:string,content:THREE.Scene,renderer:THREE.WebGLRe
     if(!r.ok)throw Error(`${r.status} ${html.pathname}`);
     template=await r.text();
     if(abort.signal.aborted)return;
-    if(!navigator.gpu || launchBackend(location.search)==='webgl2')backend='webgl2';
+    if(!navigator.gpu || launchBackend(location.search,'tool')==='webgl2')backend='webgl2';
     boot();
   }).catch(fail);
   return {

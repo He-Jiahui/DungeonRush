@@ -41,8 +41,10 @@ export function invite(address: string, code: string) {
   )
     return null;
   try {
-    const url = new URL('http://' + address);
+    const url = new URL('https://' + address);
     if (url.port === '0') return null;
+    if (url.hostname === 'localhost' || url.hostname === '[::1]' || /^127\.\d+\.\d+\.\d+$/.test(url.hostname))
+      return new URL('http://' + address).origin + '/';
     return url.origin + '/';
   } catch {
     return null;

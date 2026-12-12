@@ -23,6 +23,7 @@ import { frameTimes, HitStop } from './game/feel';
 import { PlayerControl } from './game/playerControl';
 import { runSelfTests } from './game/selfTests';
 import { createCanvasView } from './view';
+import { WebGPUStartupError } from './view/renderCanvas';
 import { FrameBudget } from './view/frameBudget';
 import { createInput } from './input';
 import { createUi, type HubSelection, type UiShell } from './ui';
@@ -631,6 +632,18 @@ try {
 } catch (err) {
   console.error('[DungeonRush] boot failed', err);
   const boot = document.getElementById('boot');
-  if (boot) boot.textContent = tr('boot.failed');
+  if (boot && err instanceof WebGPUStartupError) {
+    boot.dataset.webgpuError = err.reason;
+    const panel = document.createElement('section');
+    panel.setAttribute('role', 'alert');
+    const title = document.createElement('strong'), message = document.createElement('p');
+    title.textContent = tr('boot.webgpuRequired');
+    message.textContent = tr(`boot.webgpu.${err.reason}`);
+    const retry = document.createElement('button');
+    retry.textContent = tr('boot.retry');
+    retry.onclick = () => location.reload();
+    panel.append(title, message, retry);
+    boot.replaceChildren(panel);
+  } else if (boot) boot.textContent = tr('boot.failed');
 }
 import { playerObjectivePos } from './run/beats/guidance';

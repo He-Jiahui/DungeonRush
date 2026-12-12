@@ -34,7 +34,7 @@ import { RigLibrary } from './rig';
 import { ScreenOverlay } from './screen';
 import { linkNativeBatch, NativeShaderCache, PostShaderCache, warmShaderPasses } from './shaderWarmup';
 import type { NativeFrame } from './webgpu/frame';
-import { openRenderCanvas } from './renderCanvas';
+import { openRenderCanvas, type CanvasUse } from './renderCanvas';
 import { readAndroidModel, recommendGraphics } from './frameBudget';
 import { finiteOr } from './util';
 
@@ -914,8 +914,8 @@ class View implements IView {
   }
 }
 
-export async function createCanvasView(input: HTMLCanvasElement): Promise<{ canvas: HTMLCanvasElement; view: IView }> {
-  const [surface, model] = await Promise.all([openRenderCanvas(input),readAndroidModel(navigator)]);
+export async function createCanvasView(input: HTMLCanvasElement, use: CanvasUse = 'game'): Promise<{ canvas: HTMLCanvasElement; view: IView }> {
+  const [surface, model] = await Promise.all([openRenderCanvas(input,use),readAndroidModel(navigator)]);
   const view=new View(surface.native);
   view.deviceModel=model;
   return {canvas:surface.canvas, view};

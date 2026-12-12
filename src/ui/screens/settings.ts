@@ -11,7 +11,6 @@ import { dragDegreesPer100px } from '../../core/cameraControl';
 import type { UiCtx } from '../context';
 import { h } from '../dom';
 import { bindEditor } from './binds';
-import { launchBackend, launchUrl } from '../../view/renderCanvas';
 
 type NumKey = 'masterVolume' | 'sfxVolume' | 'musicVolume' | 'shake' | 'mouseSensitivity' | 'fov';
 type BoolKey = 'threatProximity'|'reduceMotion' | 'reduceFlash' | 'invertY' | 'showDamageNumbers';
@@ -80,21 +79,8 @@ export function buildSettings(ctx: UiCtx, opts: { allowReset: boolean; openFolio
   };
 
   const recommendation=app.view.graphicsRecommendation?.();
-  const gpu = document.getElementById('game')?.dataset.renderer === 'webgpu';
-  const fallback = !gpu && launchBackend(location.search) === 'webgpu';
   const renderer = h('div', {class:'dr-set-row', 'data-k':'renderer'},
-    h('span', {class:'dr-set-label'}, tr('settings.renderer', {name: gpu ? 'WebGPU' : 'WebGL 2'}),
-      h('small', null, fallback ? tr('settings.rendererFallback') : tr('settings.rendererHint')),
-      h('small', {class:'dr-webgl-warning'}, tr('settings.webglWarning'))),
-    !app.session && (gpu || !!navigator.gpu) && h('button', {
-      class:'dr-btn', type:'button', 'data-k':'switch-renderer',
-      onclick: () => {
-        if (app.session) return;
-        const url = launchUrl(location.href, gpu ? 'webgl2' : 'webgpu');
-        if (url === location.href) location.reload();
-        else location.replace(url);
-      },
-    }, tr('settings.restartRenderer', {name:gpu ? 'WebGL 2' : 'WebGPU'})));
+    h('span', {class:'dr-set-label'}, tr('settings.renderer', {name: 'WebGPU'})));
   const quality = h('div', { class: 'dr-set-row' },
     h('span', { class: 'dr-set-label', id: 'dr-set-quality' }, tr('settings.graphicsQuality'), h('small', null, tr('settings.shadowsBloomAndParticleDensity'))),
     h('div', { class: 'dr-seg', role: 'radiogroup', 'aria-labelledby': 'dr-set-quality' }, (['auto','low', 'medium', 'high'] as const).map((q) => {

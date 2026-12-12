@@ -56,7 +56,10 @@ for (const [name, assist, left, end, depth] of [
     } else assert.equal(JSON.stringify(p), before);
   });
 test('manual invite stays on the LAN server origin, role action distinguishes drop-in from waiting', () => {
-  assert.equal(invite('192.168.1.12:47615', 'ABCDEF'), 'http://192.168.1.12:47615/');
+  assert.equal(invite('192.168.1.12:47615', 'ABCDEF'), 'https://192.168.1.12:47615/');
+  assert.equal(invite('localhost:4173', ''), 'http://localhost:4173/');
+  assert.equal(invite('127.0.0.1:4173', ''), 'http://127.0.0.1:4173/');
+  assert.equal(invite('127.example.test:4173', ''), 'https://127.example.test:4173/');
   assert.equal(invite('javascript:alert(1)', 'X'), null);
   assert.equal(seatAction('running', true, false, false), 'take');
   assert.equal(seatAction('running', true, true, false), 'wait');
