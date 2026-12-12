@@ -21,8 +21,11 @@ For a static production build:
 
 ```sh
 npm run build        # bundles into dist/
-npm run serve        # serves dist/ → http://localhost:4173   (any static file server works too)
+npm run serve        # serves dist/ on localhost:4173 and the LAN
 ```
+
+On another device connected to the same Wi-Fi, open the `Network` URL printed for the computer's Wi-Fi adapter.
+Use `npm run serve -- --host 127.0.0.1` for local access only.
 
 `npm install` may print an "install scripts" notice for esbuild on recent npm versions; the build works without approving it.
 Click **Enter the Dungeon**, then **Click to enter** on the intro card (this captures the mouse).
