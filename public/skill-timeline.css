@@ -828,11 +828,18 @@ code {
 .curve-lane .track { height:46px }
 .automation-plot { position:absolute;top:0;height:46px;touch-action:none;cursor:crosshair;background:#1931489c }
 #fields .scrub-value:has(.keyframe) {grid-template-columns:minmax(22px,1fr) minmax(55px,39%) 22px}
-button.keyframe {padding:0;width:22px;height:22px;color:#9fbcd5}
-button.keyframe.at-key {color:#ffbf5b}
-button.keyframe[aria-pressed=true],.automation-controls button[aria-pressed=true] {background:#882d30;color:white}
+button.keyframe {padding:0;width:22px;height:22px;color:#235a87}
+button.keyframe.at-key {background:#ffde93;color:#603300}
+.automation-controls,.machine-editor {
+  color-scheme: dark;
+  --panel: #30353b;
+  --well: #131618;
+  --hover: #404e5d;
+  --ink: #f1f4fa;
+  --border: #697681;
+}
+.world-editor nav button[aria-pressed=true] {color:white}
 .automation-controls {padding:5px;background:#1b1c1e;color:#f1f4fa;border-left:2px solid #599edd}
-.automation-controls .curve-editor,.automation-controls label{color:#f1f4fa}
 .automation-controls button[aria-pressed=true],button.keyframe[aria-pressed=true] {color:white;background:#882d30}
 .lane .block .repeat-start {position:absolute;top:0;bottom:0;width:1px;background:#ceddf69c;pointer-events:none}
 .automation-controls>div,.curve-point {display:flex;gap:4px;flex-wrap:wrap;align-items:center}
