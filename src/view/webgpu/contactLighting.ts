@@ -8,8 +8,10 @@ export function contactGain(state: ShaftFrame) {
   return state.attention === 'engaged' ? .45 : 1;
 }
 
-export function contactSize(width: number, height: number, pixels: number) {
-  const scale = Math.min(.5, Math.sqrt(pixels / (width * height)));
+export function contactSize(width: number, height: number, pixels: number, hasMaterials=true) {
+  // Borrowed targets still pay for their own resolve and post-processing.
+  const budget=hasMaterials?pixels:Math.min(pixels,640*360);
+  const scale = Math.min(.5, Math.sqrt(budget / (width * height)));
   return [Math.max(1, Math.floor(width * scale)), Math.max(1, Math.floor(height * scale))];
 }
 
@@ -78,7 +80,7 @@ fn tangentAt(p: vec2i, center: vec3f, step: vec2i) -> vec3f {
 fn pixelAt(cell: vec2i) -> vec2i {
   return vec2i((vec2f(cell)+.5)*lens.size/lens.grid);
 }
-${physical?fieldCode:''}
+${fieldCode(physical)}
 
 // Only filter indirect light. Never feed previous beauty, spells or UI into this frame.
 fn reproject(cell: vec2i, p: vec2i, center: vec3f, n: vec3f, current: vec4f) -> vec4f {
@@ -184,7 +186,29 @@ struct Sample { @location(0) light: vec4f, @location(1) geometry: vec4f }
   }
   let fog=mist(center,cell);
   shadow+=fog.a*(1.-shadow);
-  bounce=bounce*(1.-fog.a)+fog.rgb;`:''}
+  bounce=bounce*(1.-fog.a)+fog.rgb;`:`
+  // Standalone worlds own their MRTs and atmosphere. Use the measured tangent
+  // plane and a broad dielectric lobe, not invented metal or emission masks.
+  let eye=normalize(-center);
+  let facing=clamp(dot(n,eye),0.,1.);
+  let level=smoothstep(.60,.95,dot(n,lens.up.xyz));
+  let grazing=pow(1.-facing,3.);
+  let reflected=reflect(-eye,n);
+  let local=field(center+n*.62);
+  let remote=field(center+n*.25+reflected*2.);
+  var indirect=remote;
+  if(level>.2 && facing<.85){
+    let hit=glossyRay(center,n,reflected,.63);
+    indirect=mix(remote,hit.rgb,hit.a*level);
+  }
+  let cavity=min(.54,occlusion*.31);
+  // A low sky lobe keeps the relief of very dim paving readable. Attenuate
+  // with brightness and cavity visibility, leaving black and emitters alone.
+  let sky=vec3f(.13,.18,.23)*(.22+.78*level)*(1.-smoothstep(.008,.16,peak));
+  let diffuse=sqrt(min(base,vec3f(1.)))*(sky+local*.66+min(incoming,vec3f(2.))*.12);
+  let sheen=indirect*(.035+.62*grazing)*(.24+.76*level);
+  shadow=cavity+(1.-cavity)*.065*(1.-level);
+  bounce+=(1.-cavity)*(diffuse+sheen);`}
   let filtered = reproject(cell,p,center,n,vec4f(bounce,shadow)*strength);
   return Sample(filtered,vec4f(n,z));
 }
@@ -216,9 +240,10 @@ struct Sample { @location(0) light: vec4f, @location(1) geometry: vec4f }
 
 type Backend = { device: GPUDevice; get(texture: Texture): {texture?: GPUTexture; msaaTexture?: GPUTexture} };
 
-function targets(device: GPUDevice, pipelines: GPURenderPipeline[], inject:GPUComputePipeline|undefined, color: GPUTexture, depth: GPUTexture,
+function targets(device: GPUDevice, pipelines: GPURenderPipeline[], inject:GPUComputePipeline, color: GPUTexture, depth: GPUTexture,
   multisample: GPUTexture | undefined, budget: number, surfaces:GPUTexture[], sunDepth?:GPUTexture) {
-  const [width,height] = contactSize(color.width,color.height,budget);
+  const physical=surfaces.length>0;
+  const [width,height] = contactSize(color.width,color.height,budget,physical);
   const params = new Float32Array(148);
   const buffer = device.createBuffer({ label:'Contact lens', size:params.byteLength, usage:GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
   const make = (label: string) => device.createTexture({ label, size:{width,height}, format:'rgba16float',
@@ -226,28 +251,28 @@ function targets(device: GPUDevice, pipelines: GPURenderPipeline[], inject:GPUCo
   const shared = [{binding:0,resource:{buffer}}, {binding:1,resource:depth.createView()}];
   const colorView = color.createView();
   const [gather,resolve] = pipelines;
-  const fields=inject?[0,1].map(()=>device.createTexture({label:'World radiance',size:[32,16,32],dimension:'3d',
-    format:'rgba16float',usage:GPUTextureUsage.TEXTURE_BINDING|GPUTextureUsage.STORAGE_BINDING})):[];
-  const sampler=inject && device.createSampler({minFilter:'linear',magFilter:'linear'});
+  const fields=[0,1].map(()=>device.createTexture({label:'World radiance',size:[32,16,32],dimension:'3d',
+    format:'rgba16float',usage:GPUTextureUsage.TEXTURE_BINDING|GPUTextureUsage.STORAGE_BINDING}));
+  const sampler=device.createSampler({minFilter:'linear',magFilter:'linear'});
   const frames = [0,1].map(index => {
     const light = make('Contact radiance'), geometry = make('View normal and distance');
     const lightView = light.createView(), geometryView = geometry.createView();
-    const field=fields[index]?.createView();
-    const update=inject && sampler && field && device.createBindGroup({layout:inject.getBindGroupLayout(0),entries:[...shared,
-      {binding:2,resource:colorView},{binding:8,resource:surfaces[1].createView()},
+    const field=fields[index].createView();
+    const update=device.createBindGroup({layout:inject.getBindGroupLayout(0),entries:[...shared,
+      {binding:2,resource:colorView},...(physical?[{binding:8,resource:surfaces[1].createView()}]:[]),
       {binding:11,resource:sampler},{binding:12,resource:fields[1-index].createView()},{binding:13,resource:field}]});
     // The history bind group is read by the opposite frame, after its injection.
     const history = device.createBindGroup({layout:gather.getBindGroupLayout(0),entries:[...shared,
       {binding:2,resource:colorView},{binding:5,resource:lightView},{binding:6,resource:geometryView},
-      ...(sampler?[{binding:10,resource:fields[1-index].createView()},{binding:11,resource:sampler},
-        {binding:14,resource:(sunDepth??depth).createView()}]:[]),
+      {binding:10,resource:fields[1-index].createView()},{binding:11,resource:sampler},
+      ...(physical?[{binding:14,resource:(sunDepth??depth).createView()}]:[]),
       ...surfaces.map((texture,i)=>({binding:7+i,resource:texture.createView()}))]});
     const samples = device.createBindGroup({layout:resolve.getBindGroupLayout(0),entries:[...shared,
       {binding:3,resource:lightView},{binding:4,resource:geometryView}]});
     const colorAttachments: GPURenderPassColorAttachment[] = [lightView,geometryView].map(view=>({
       view,loadOp:'clear',storeOp:'store',clearValue:[0,0,0,0],
     }));
-    return {history,samples,update,colorAttachments,dispose() { light.destroy(); geometry.destroy(); fields[index]?.destroy(); }};
+    return {history,samples,update,colorAttachments,dispose() { light.destroy(); geometry.destroy(); fields[index].destroy(); }};
   });
   const history = new ContactHistory();
   const sources=new FieldSources();
@@ -260,16 +285,14 @@ function targets(device: GPUDevice, pipelines: GPURenderPipeline[], inject:GPUCo
       history.update(camera,gain,params);
       const m=camera.matrixWorldInverse.elements;
       params.set([m[4],m[5],m[6]],32);
-      if(inject)sources.update(params,camera,scene,launches);
+      sources.update(params,camera,scene,launches);
       if(!sunDepth)params[147]=0;
       const {colorAttachments,samples,update} = frames[next];
       const inputs = frames[1-next].history;
       device.queue.writeBuffer(buffer,0,params);
       const encoder = device.createCommandEncoder({label:'Contact lighting'});
-      if(inject && update){
-        const volume=encoder.beginComputePass({label:'World radiance'});
-        volume.setPipeline(inject);volume.setBindGroup(0,update);volume.dispatchWorkgroups(8,4,8);volume.end();
-      }
+      const volume=encoder.beginComputePass({label:'World radiance'});
+      volume.setPipeline(inject);volume.setBindGroup(0,update);volume.dispatchWorkgroups(8,4,8);volume.end();
       const pass = encoder.beginRenderPass({label:'Surface horizons',colorAttachments});
       pass.setPipeline(gather); pass.setBindGroup(0,inputs); pass.draw(3); pass.end();
       // Continue the original MSAA attachment too, otherwise the next spell resolve erases the lighting.
@@ -305,13 +328,13 @@ export class ContactLighting {
         fragment:{module,entryPoint:'resolve',targets:[{format,blend:{
           color:{srcFactor:'one',dstFactor:'one-minus-src-alpha'},alpha:{srcFactor:'zero',dstFactor:'one'},
         }}]}}),
-      frame.surfaceTextures ? device.createComputePipelineAsync({label:'World radiance',layout:'auto',compute:{module,entryPoint:'inject'}}) : undefined,
+      device.createComputePipelineAsync({label:'World radiance',layout:'auto',compute:{module,entryPoint:'inject'}}),
     ] as const).then(([gather,resolve,inject])=>{this.pipelines=[gather,resolve];this.inject=inject;}, error=>{console.warn('Contact lighting unavailable',error);});
   }
 
   draw(frame: NativeFrame, camera: PerspectiveCamera, scene:Object3D, launches?:Float32Array) {
     const gain = contactGain(frame.shaftFrame);
-    if (!gain || !this.pipelines || camera.reversedDepth) return this.active?.history.reset();
+    if (!gain || !this.pipelines || !this.inject || camera.reversedDepth) return this.active?.history.reset();
     const world = frame.world;
     const {viewport,width,height} = world;
     if (!world.depthTexture || world.scissorTest || frame.renderer.getScissorTest() || width<8 || height<8 ||
@@ -328,7 +351,7 @@ export class ContactLighting {
       if(!t || t.width!==width || t.height!==height)return this.active?.history.reset();
       surfaces.push(t);
     }
-    const sun=this.inject && scene.getObjectByName('sun') as DirectionalLight|undefined;
+    const sun=frame.surfaceTextures && scene.getObjectByName('sun') as DirectionalLight|undefined;
     const map=sun?.castShadow && sun.shadow.map?.depthTexture;
     const sunDepth=map?this.backend.get(map).texture:undefined;
     if (this.active?.color!==color || this.active.depth!==depth || this.active.multisample!==msaaTexture || this.active.sunDepth!==sunDepth ||

@@ -126,7 +126,7 @@ class View implements IView {
     }
     return this.hardware;
   }
-  get adaptiveLighting(){return !!this.contacts && !!this.native?.surfaceTextures;}
+  get adaptiveLighting(){return !!this.contacts;}
   setResolutionScale(scale: number) {
     if (scale === this.resolutionScale) return;
     this.resolutionScale = scale;

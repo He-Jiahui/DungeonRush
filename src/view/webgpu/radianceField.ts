@@ -52,7 +52,7 @@ export class FieldSources {
   }
 }
 
-export const fieldCode=`
+export const fieldCode=(hasEmission:boolean)=>`
 @group(0) @binding(10) var probes: texture_3d<f32>;
 @group(0) @binding(11) var linearSampler: sampler;
 @group(0) @binding(12) var previous: texture_3d<f32>;
@@ -111,7 +111,9 @@ fn inject(@builtin(global_invocation_id) id:vec3u){
     let p=vec2i(uv*lens.size);
     let gap=abs(position(p).z-v.z);
     valid=1.-smoothstep(.32,1.05,gap);
-    surfaceLight=clamp(textureLoad(scene,p,0).rgb*.43+textureLoad(radiance,p,0).rgb,vec3f(0.),vec3f(3.));
+    let lit=textureLoad(scene,p,0).rgb;
+    let emitted=${hasEmission?'textureLoad(radiance,p,0).rgb':'max(lit-1.,vec3f(0.))*.35'};
+    surfaceLight=clamp(lit*.43+emitted,vec3f(0.),vec3f(3.));
   }
   // Retain off-camera hits briefly. Newly exposed cells start from live lights.
   let captured=mix(retained.rgb*.94,surfaceLight,valid);

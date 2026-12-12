@@ -38,6 +38,13 @@ test('surface gather scales below 1080p, caps larger displays and supports odd v
   }
 });
 
+test('borrowed color and depth respect both the standalone sample cap and the device budget',()=>{
+  const budget=qualityProfile('high').contactPixels;
+  assert.deepEqual(contactSize(2560,1440,budget,false),[640,360]);
+  assert.deepEqual(contactSize(960,540,budget,false),[480,270]);
+  assert.deepEqual(contactSize(2560,1440,320*180,false),[320,180]);
+});
+
 test('reprojection retains the preceding lens and maps a stationary point through a camera turn', () => {
   const history = new ContactHistory(), lens = new Float32Array(32);
   const camera = new PerspectiveCamera(65,16/9,.1,100);

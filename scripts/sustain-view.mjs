@@ -4,8 +4,9 @@ import { build } from 'esbuild';
 import { createServer } from 'node:http';
 import { serveViewArt } from './view-art-files.mjs';
 
-const [dungeonId='dg.emberfall', seconds='30', policy='adaptive'] = process.argv.slice(2);
-if (!(Number(seconds) >= 1) || !['native','adaptive'].includes(policy)) throw Error('Expected dungeonId, seconds, native|adaptive');
+const [dungeonId='dg.emberfall', seconds='30', policy='adaptive', run='play'] = process.argv.slice(2);
+if (!(Number(seconds) >= 1) || !['native','adaptive'].includes(policy) || !['play','pan'].includes(run))
+  throw Error('Expected dungeonId, seconds, native|adaptive, play|pan');
 const js=(await build({stdin:{contents:`import './src/view/dev/harness.ts';
   import { FrameBudget } from './src/view/frameBudget.ts'; window.budget=new FrameBudget();`,resolveDir:process.cwd()},
   bundle:true,write:false,format:'esm'})).outputFiles[0].contents;
@@ -24,12 +25,17 @@ try {
   page.on('console',m=>{if(m.type()==='error')errors.push(m.text());});
   await page.goto(`http://127.0.0.1:${server.address().port}/`);
   await page.waitForFunction(()=>window.__viewHarness && window.budget);
-  const result=await page.evaluate(async ([dungeonId,seconds,adaptive])=>{
+  const result=await page.evaluate(async ([dungeonId,seconds,adaptive,run])=>{
     const h=window.__viewHarness, v=h.view, b=window.budget;
     if(h.canvas.dataset.renderer!=='webgpu')throw Error('Missing WebGPU');
     v.native.device.addEventListener('uncapturederror',e=>console.error(e.error.message));
-    h.start({dungeonId,quality:'high',seed:7,autoplay:true});
+    h.start({dungeonId,quality:'high',seed:7,autoplay:run==='play'});
     await h.sceneryReady();await v.entryReady();
+    const yaw=h.session.player.yaw;
+    if(run==='pan'){
+      h.frozen=true;
+      v.debugPose(yaw,.4,8.5);
+    }
     h.frames(12);await v.native.waitForSubmittedWork();
     b.reset(60);
     const intervals=[],cpu=[],modes={},passes={};let warnings=0,warningOverlaps=0;
@@ -50,6 +56,7 @@ try {
       const now=performance.now();
       if(!b.due(now,60,adaptive,false,v.adaptiveLighting))continue;
       v.setResolutionScale(b.scale);
+      if(run==='pan')v.debugPose(yaw+.45*Math.sin((now-start)*.001),.4,8.5);
       const prior=passes['Release ribbons'];
       h.frames(1,Math.min(.12,(now-last)/1000));
       cpu.push(performance.now()-now);
@@ -65,9 +72,9 @@ try {
     await v.native.waitForSubmittedWork();
     const elapsed=(performance.now()-start)/1000;
     const stats=data=>{data.sort((a,b)=>a-b);return [.5,.95,.99].map(p=>+data[Math.floor(data.length*p)].toFixed(2));};
-    return {dungeonId,adaptive,elapsed,frames:cpu.length,fps:cpu.length/elapsed,modes,canvas:[h.canvas.width,h.canvas.height],warnings,
+    return {dungeonId,run,adaptive,elapsed,frames:cpu.length,fps:cpu.length/elapsed,modes,canvas:[h.canvas.width,h.canvas.height],warnings,
       intervalMs:stats(intervals),cpuMs:stats(cpu),passes,warningOverlaps,events:h.eventCounts};
-  },[dungeonId,+seconds,policy==='adaptive']);
+  },[dungeonId,+seconds,policy==='adaptive',run]);
   console.log(JSON.stringify({...result,errors:errors.slice(0,4)}));
   if(errors.length||result.warningOverlaps||result.passes['Release dynamics']!==result.passes['Release ribbons'])process.exitCode=1;
 } finally {await browser?.close();server.closeAllConnections();server.close();}
