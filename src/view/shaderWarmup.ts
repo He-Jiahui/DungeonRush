@@ -1,5 +1,37 @@
 import { Group, Scene, ShaderMaterial, type Camera, type Mesh, type Object3D, type WebGLRenderer, type WebGLRenderTarget } from 'three';
 
+interface PipelineBackend {
+  isWebGPUBackend: boolean;
+  createRenderPipeline(object: unknown, links?: Promise<void>[] | null): void;
+}
+
+/** Only inside NativeFrame.enqueueWarm, for one isolated compileAsync call.
+ * The shipped r185 renderer waits after every render object. Let the backend
+ * link up to eight independent pipelines before the next wait. Synchronous
+ * draws still use Three's normal path, including during LAN and preview. */
+export async function linkNativeBatch(renderer: object, compile: () => Promise<unknown>) {
+  const backend = (renderer as {backend?: PipelineBackend})?.backend;
+  if (!backend?.isWebGPUBackend || typeof backend.createRenderPipeline !== 'function') return compile();
+  const create = backend.createRenderPipeline;
+  const own = Object.hasOwn(backend, 'createRenderPipeline');
+  const pending: Promise<void>[] = [];
+  const submit: PipelineBackend['createRenderPipeline'] = (object, links) => {
+    if (!links) return create.call(backend, object, links);
+    create.call(backend, object, pending);
+    if (pending.length >= 8) links.push(...pending.splice(0));
+  };
+  backend.createRenderPipeline = submit;
+  try {
+    await compile();
+  } finally {
+    if (backend.createRenderPipeline === submit) {
+      if (own) backend.createRenderPipeline = create;
+      else Reflect.deleteProperty(backend, 'createRenderPipeline');
+    }
+    await Promise.all(pending);
+  }
+}
+
 interface NativePipeline {
   usedTimes: number;
   vertexProgram?: {usedTimes: number};

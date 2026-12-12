@@ -11,7 +11,7 @@ import { GreyWolfMaterials } from './greywolf-materials';
 import {groundOf} from '../ground';
 import { CITADEL_LAMP_Y } from './lantern';
 import {dungeonCameraPhysics,GreyWolfCamera} from './greywolf-camera';
-import {warmShaderPasses, type PostShaderCache} from '../shaderWarmup';
+import {linkNativeBatch, warmShaderPasses, type PostShaderCache} from '../shaderWarmup';
 import type {NativeFrame} from '../webgpu/frame';
 
 /** The donor draws its world in its own coordinate system. Replicas arrive in dungeon coordinates. */
@@ -37,19 +37,22 @@ export class GreyWolfScene {
     const gfx = this.gfx;
     const textures=this.materials.ready();
     const native = this.native;
-    // The world and the isolated spell samples restore their render targets
-    // synchronously. Let their pipelines link concurrently, then gate the
-    // first draw on both. Editor previews still share the seek/warm queue.
+    // Queue the world as soon as its textures arrive. r185 shares attachment
+    // state between targets of the same format even after setRenderTarget()
+    // is restored. Never let a spell dispose its scratch depth during a link.
     const prepareWorld = async () => {
       if (!native) return Promise.all([this.prepareGL(gfx,generation), textures]);
       const compile = async () => {
-        if (generation === this.generation) await native.prepare(gfx.scene, gfx.camera, this.effectSamples);
+        if (generation !== this.generation) return;
+        const submit = () => native.prepare(gfx.scene, gfx.camera, this.effectSamples);
+        if (shareEditorQueue) await submit();
+        else await linkNativeBatch(native.renderer, submit);
       };
-      if (shareEditorQueue) {
-        await Promise.all([textures, loadoutReady]);
-        return native.enqueueWarm(compile);
-      }
-      return Promise.all([textures.then(compile), loadoutReady]);
+      const resources = shareEditorQueue ? Promise.all([textures, loadoutReady]) : textures;
+      const world = resources.then(() => {
+        if (generation === this.generation) return native.enqueueWarm(compile);
+      });
+      return Promise.all([world, loadoutReady]);
     };
     const preparation = prepareWorld();
     this.ready = preparation.then(() => {
