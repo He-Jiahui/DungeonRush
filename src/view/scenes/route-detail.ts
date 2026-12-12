@@ -25,6 +25,7 @@ export function buildSurvey(root: T.Group, d: Disposer, mat: T.Material) {
   const boxes = survey.pieces.map(([x, y, z, yaw, w, h, depth]) =>
     new T.BoxGeometry(w, h, depth).rotateY(yaw).translate(x,y+h/2,z));
   const low = d.add(mergeGeometries(boxes));
+  low.setAttribute('color', new T.BufferAttribute(new Float32Array(low.getAttribute('position').count*3).fill(1),3));
   for (const box of boxes) box.dispose();
   const monument = new T.Mesh(low, mat);
   monument.name = 'Solstice survey';

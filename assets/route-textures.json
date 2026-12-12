@@ -1,4 +1,4 @@
 {
-  "steppe-textures": ["drove-materials","foliage","wheat","woods-albedo","woods-normal"],
+  "steppe-textures": ["drove-materials","foliage","wheat","woods-albedo","woods-normal","ward-surface","ward-relief"],
   "crags-textures": ["vale-blossom","vale-cliff","vale-ember","vale-fall-noise","vale-lupin","vale-materials","vale-poppy","vale-relief","vale-terrain-light","vale-waves","gorge-compact-surface","gorge-compact-relief","gorge-full-surface","gorge-full-relief","dawn-sky-visibility"]
 }

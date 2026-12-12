@@ -62,11 +62,29 @@ export function droveTrack(x: number, z: number) {
   const t = Math.min(1, Math.max(0, (z - 42) / 32));
   const lane = Math.abs(x - 44 - 1.25 * Math.sin((z - 25) * 0.095) - 10 * t * t);
   const ring = Math.abs(Math.hypot(x - 44, (z - 24) * 1.08) - 8.2);
-  return Math.min(
+  let distance = Math.min(
     ring,
     Math.hypot(lane, Math.max(0, 24 - z, z - 74)),
-    Math.hypot(z - 74, Math.max(0, 54 - x, x - 226)),
+    Math.hypot(z - 74, Math.max(0, 54 - x, x - 214)),
   );
+  // The herd turns at the east bank, then climbs west over both ramps to the last ring.
+  if (z > 68 && x > 207)
+    distance = Math.min(distance, Math.hypot(x - 214 - .88 * Math.sin((z - 74) * .104), Math.max(0, 74 - z, z - 135)));
+  if (z > 110) {
+    const rise = smoothstep((x - 84) / 90);
+    const line = 120 + rise * 15 + 1.45 * Math.sin((x - 44) * .106);
+    distance = Math.min(distance, Math.hypot(z - line, Math.max(0, 44 - x, x - 214)),
+      Math.hypot(x - 44, Math.max(0, 120 - z, z - 169)));
+  }
+  return distance;
+}
+
+/** Last damp pockets in the old riverbed. The same flood line controls ground and live cover. */
+export function fordMoisture(x: number, z: number, height: number) {
+  if (x <= 172 || x >= 206 || z <= 44 || z >= 104 || height >= -.35) return 0;
+  const channel = x - 189 - 2.8 * Math.sin(z * .19) - 1.3 * Math.sin(z * .47);
+  return smoothstep((-height - .35) / 2.45) * smoothstep(Math.min(z - 44, 104 - z) / 5) *
+    (.38 + .62 * (1 - smoothstep((Math.abs(channel) - 1.1) / 6.8)));
 }
 
 /** Signed distance to the edge of the mown camp. Break up its rim, but keep every wagon rooted in short turf. */

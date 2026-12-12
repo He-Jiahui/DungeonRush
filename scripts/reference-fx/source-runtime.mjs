@@ -17,6 +17,7 @@ import { nativeSolsticePlugin } from '../scene-bake/native-solstice.mjs';
 import { nativeWatchPlugin } from '../scene-bake/native-night-watch.mjs';
 import './greywolf-sky.mjs';
 import '../scene-bake/crags-ground.mjs';
+import '../scene-bake/steppe-ground.mjs';
 import './combat-shaders.mjs';
 
 const directory = 'public/hd/fx-native';

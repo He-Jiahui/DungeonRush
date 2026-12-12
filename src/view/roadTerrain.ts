@@ -8,7 +8,7 @@ import type { QualityProfile } from './quality';
 /** Batch the walkable terraces and their retaining faces. Height and boundaries come from the collision raster. */
 export function roadTerrain(l: DungeonLayout, root: THREE.Group, d: Disposer, quality: QualityProfile) {
   if (l.theme.style === 'crag') return; // the valley heightfield includes the playable terraces
-  if (l.theme.style === 'steppe') return steppeGround(l, root, d);
+  if (l.theme.style === 'steppe') return steppeGround(l, root, d, quality.composer);
   const positions: number[] = [],
     indices: number[] = [];
   function quad(points: number[]) {

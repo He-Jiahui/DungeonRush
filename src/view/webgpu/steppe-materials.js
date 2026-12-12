@@ -1,34 +1,13 @@
 // The Steppe meshes use the same metre coordinates, atlas cells and signed floor pigment on both backends.
 import { MeshLambertNodeMaterial, MeshStandardNodeMaterial } from 'three/webgpu';
 import { authoredBindings } from './combat-materials';
+import ground from './generated/steppe-ground.json';
 import { Fn, attribute, cameraPosition, cameraProjectionMatrix, cameraViewMatrix, diffuseColor, float,
   modelWorldMatrix, normalGeometry, positionGeometry, positionLocal, positionWorld, texture,
   transformNormalToView, uniform, uv, varying, varyingProperty, vec3, vec4, wgslFn } from 'three/tsl';
 
-const fieldSoil=wgslFn(`fn fieldSoil(p:vec3f, slope:f32, mask:vec4f, field:vec3f, eye:vec3f,
-    n2:vec4f, n8:vec4f, broad:vec4f, grain:vec4f, face:vec4f, chalk:f32)->vec3f {
-  let at=p.xz;
-  let ward=1.-smoothstep(22.,34.,min(min(length(at-vec2f(128,74)),length(at-vec2f(44,162))),length(at-vec2f(128,31))));
-  let drill=at.x-.25*at.y+.22*(n8.g-.5)+.55*(broad.r-.5);
-  let visible=1.-smoothstep(.16,.46,fwidth(drill));
-  let straw=smoothstep(-.55,.7,cos(drill*6.283)+1.5*(n2.a-.5));
-  var earth=field*(.76+.44*broad.g)*(.84+.29*n8.r)*mix(.84,1.14,straw*visible*mask.z);
-  let near=(1.-smoothstep(34.,96.,distance(eye,p)))*smoothstep(.45,.9,mask.z);
-  earth=mix(earth,vec3f(.070,.054,.031)*(.63+n2.b),near*.87);
-  let turf=mix(vec3f(.052,.074,.024),vec3f(.168,.153,.060),broad.g)*(.77+.39*n8.g)*(.82+.36*grain.r);
-  earth=mix(earth,turf,1.-smoothstep(-1.3,2.6,mask.y+(n8.r-.5)*1.2));
-  let tread=1.-smoothstep(1.1,2.65,mask.x+(n8.g-.5)*.48);
-  let rut=(1.-smoothstep(.09,.28,abs(mask.x-.72+(n2.g-.5)*.10)))*(.45+.55*n8.r);
-  let grit=smoothstep(.59,.76,grain.r*.52+grain.b*.48);
-  let lane=mix(vec3f(.095,.071,.047),vec3f(.23,.174,.105),n8.g)*(.72+.49*grain.g)+vec3f(.047,.041,.032)*grit;
-  earth=mix(earth,lane*(1.-.34*rut)*(1.+chalk*.26),tread*(1.-ward));
-  let rock=mix(vec3f(.14,.132,.10),vec3f(.275,.258,.20),smoothstep(.22,.83,face.g+.09*face.a));
-  earth=mix(earth,rock*(.9+.18*broad.r),1.-smoothstep(.4,.88,slope));
-  earth=mix(earth,vec3f(.043,.035,.03)*(.65+n2.b),1.-smoothstep(.67,1.65,length(at-vec2f(44,24))+(n2.r-.5)*.5));
-  let mown=mix(turf,vec3f(.27,.25,.19),.65*smoothstep(.65,.82,n8.r*.48+n2.g*.52));
-  let scuff=mix(vec3f(.10,.081,.049),vec3f(.24,.201,.14),n8.r)*(.79+.4*grain.g);
-  return mix(earth,mix(mown,scuff,.78*tread),ward)*mix(vec3f(1),vec3f(.57,.61,.66),mask.w);
-}`);
+const fieldPaint=wgslFn(ground.Paint.wgsl), fieldDetail=wgslFn(ground.Detail.wgsl);
+const stonePaint=wgslFn(ground.StonePaint.wgsl), stoneDetail=wgslFn(ground.StoneDetail.wgsl);
 
 const cropWind=wgslFn(`fn cropWind(r:vec2f,t:f32)->f32 {return sin(dot(r,vec2f(.16,.095))-t*1.42+1.5*sin(r.y*.085-t*.63));}`);
 const poseCrop=wgslFn(`fn poseCrop(matrix:mat4x4f,p:vec3f,tan:vec3f,blade:vec4f,eye:vec3f,clock:f32,range:vec3f,wave:f32)->vec3f {
@@ -108,14 +87,12 @@ export function steppeMaterial(source) {
   mat.name='Ashwind '+s.kind; mat.side=source.side; mat.roughness=source.roughness??1; mat.alphaTest=source.alphaTest;
   const onFloor=(height,flat)=>foliageDepth({p:positionWorld,root:height,flat,eye:cameraPosition,view:cameraViewMatrix,proj:cameraProjectionMatrix});
   if(s.kind==='earth') {
-    const at=positionWorld.xz, mask=attribute('fieldCover','vec4');
-    const grain=texture(s.noise,at.mul(1.4)), ready=clock(s.road.ready);
-    const detail=texture(s.road.texture,at.mul(.23)).rgb.dot(vec3(.2126,.7152,.0722)).mul(1.8).clamp().sub(.45).mul(ready);
-    mat.colorNode=fieldSoil({p:positionWorld,slope:normalGeometry.y,mask,field:attribute('color','vec3'),eye:cameraPosition,
-      n2:texture(s.noise,at.mul(.5)),n8:texture(s.noise,at.mul(.125)),broad:texture(s.noise,at.mul(.03125)),grain,
-      face:texture(s.noise,vec3(at.x.add(at.y.mul(.4)).mul(.113),positionWorld.y.mul(.28),0).xy),chalk:detail});
-    const bump=texture(s.relief,at.mul(.19)).rg.sub(.5).mul(.34);
-    mat.normalNode=transformNormalToView(normalGeometry.add(vec3(bump.x,0,bump.y)).normalize());
+    const inputs={in_soilP:positionWorld,in_soilN:normalGeometry,in_fieldTint:attribute('color','vec3'),
+      in_cover:attribute('fieldCover','vec4'),in_habitat:attribute('fieldHabitat','vec4')};
+    const surface=fieldPaint({...authoredBindings(ground.Paint,s),...inputs}).toVar('ashwindPaint');
+    const detail=fieldDetail({...authoredBindings(ground.Detail,s),...inputs}).toVar('ashwindDetail');
+    mat.colorNode=surface.rgb; mat.roughnessNode=surface.a; mat.aoNode=detail.a;
+    mat.normalNode=transformNormalToView(normalGeometry.add(detail.xyz).normalize());
   } else if(s.kind==='crop'||s.kind==='turf') {
     const matrix=instanceTransform(),root=varying(matrix.element(3).xyz);
     if(s.kind==='crop') {
@@ -151,12 +128,16 @@ export function steppeMaterial(source) {
     // Project into the stone's face plane. Long seams run through its sides and weather on the top.
     const n=normalGeometry, proj=n.x.abs().greaterThan(n.z.abs()).select(p.zy,p.xy);
     const plane=n.y.abs().greaterThan(.72).select(p.xz,proj);
-    mat.colorNode=rockColor({p,n,a:texture(s.noise,plane.mul(.13)),b:texture(s.noise,plane.mul(.61).add(.31)),g:texture(s.noise,plane.mul(3.2).add(.67))});
+    const inputs={in_vWPos:p,in_vWNrm:n};
+    const surface=stonePaint({...authoredBindings(ground.StonePaint,s),...inputs}).toVar('stoneSurface');
+    const grain=stoneDetail({...authoredBindings(ground.StoneDetail,s),...inputs}).toVar('stoneGrain');
+    mat.colorNode=rockColor({p,n,a:texture(s.noise,plane.mul(.13)),b:texture(s.noise,plane.mul(.61).add(.31)),g:texture(s.noise,plane.mul(3.2).add(.67))}).mul(surface.rgb);
+    mat.roughnessNode=surface.a.mul(.48).add(.52); mat.aoNode=grain.a;
     mat.vertexColors=source.vertexColors;
     // The geology has no UVs. Use projected high-frequency relief, oriented onto the local face.
     const rib=texture(s.relief,plane.mul(1.37)).rg.sub(.5).mul(.34);
-    const tangent=n.y.abs().greaterThan(.72).select(vec3(1,0,0),vec3(0,1,0).cross(n).normalize());
-    mat.normalNode=transformNormalToView(n.add(tangent.mul(rib.x)).add(n.cross(tangent).mul(rib.y)).normalize());
+    const tangent=n.y.abs().greaterThan(.72).select(vec3(1,0,0),vec3(0,1,0).cross(n)).normalize();
+    mat.normalNode=transformNormalToView(n.add(tangent.mul(rib.x)).add(n.cross(tangent).mul(rib.y)).add(grain.xyz).normalize());
   } else if(s.kind==='wagon') {
     const surf=attribute('campSurface','vec4'), u=uv(), layer=surf.x;
     const cell=vec3(layer.mod(4),layer.div(4).floor(),0).xy;

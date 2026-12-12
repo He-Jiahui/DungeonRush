@@ -2,9 +2,11 @@ import { BufferGeometry, Float32BufferAttribute } from 'three';
 
 /** Distance to the scuffed earth between the Wardrings, in metres. There is no painted rim around the arena. */
 export function wardTrailDistance(x:number,z:number) {
-  if(x<78 && z>126)return Math.hypot(x-44-.95*Math.sin((z-132)*.15), Math.max(0,132-z,z-169));
-  if(x>98 && x<153 && z<62)return Math.hypot(x-128-.52*Math.sin(z*.2), Math.max(0,26-z,z-58));
-  return Math.hypot(z-74-1.22*Math.sin((x-104)*.113), Math.max(0,102-x,x-151));
+  return Math.min(
+    Math.hypot(x-44-.95*Math.sin((z-132)*.15), Math.max(0,120-z,z-169)),
+    Math.hypot(x-128-.52*Math.sin(z*.2), Math.max(0,26-z,z-74)),
+    Math.hypot(z-74-1.22*Math.sin((x-104)*.113), Math.max(0,94-x,x-162)),
+  );
 }
 
 // Three curved blades on different planes plus a short folded shoot. Ten triangles, the same

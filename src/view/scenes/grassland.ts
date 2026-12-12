@@ -73,7 +73,8 @@ export function grassland(
           const x = x0 + 16 * hash2(k + 5, z0),
             z = z0 + 16 * hash2(x0, k + 92);
           const way=smoothstep((wardTrailDistance(x,z)-.85)/1.9), drift=valueNoise(x*.23,z*.23);
-          if (wardWeight(x, z) > 0.3 && hash2(k+817,x0-z0)<(.045+.955*way)*(.62+.46*drift))
+          if (wardWeight(x, z) > 0.3 && !l.solid[Math.floor(z)*l.cols+Math.floor(x)] &&
+              hash2(k+817,x0-z0)<(.045+.955*way)*(.62+.46*drift))
             verge.push(
               pose(x,height(x,z)-.015,z,hash2(k,x0+5)*6.28,(.22+.21*drift+.14*hash2(k,z0+6))*(.46+.54*way)),
             );
@@ -171,7 +172,7 @@ export function grassland(
   noise.forEach((t) => d.add(t));
   const dome = solsticeDome(d, noise[0], time);
   root.add(dome);
-  const stone = stoneMaterial(d, sun, noise),
+  const stone = stoneMaterial(d, sun, noise, quality.composer),
     moving: { index: number; group: T.Group; angle: number }[] = [];
   droveVerge(l, root, d, height, lm, stone);
   const detailSurvey = buildSurvey(root, d, stone);

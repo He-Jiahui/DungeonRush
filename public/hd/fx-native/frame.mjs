@@ -1178,30 +1178,796 @@ fn gwMoon_main_1(noiseTex: texture_2d<f32>, noiseSampler: sampler) {
     return;
 }
 
-`}};var gn=S(se.sun.wgsl),vn=S(se.moon.wgsl);function hn(r){let e=r.defines.GW_MOON!==void 0,n=e?se.moon:se.sun,t=e?vn:gn,l=new me({side:r.side,depthWrite:!1,fog:!1,toneMapped:!1}),o=U.mul(T(B,0)),s=$.mul(T(o.xyz,1));l.vertexNode=T(s.xy,s.w,s.w);let a=g(r.uniforms.tNoise.value),_={dir:q(B),noiseTex:a,noiseSampler:a};for(let[f,d]of Object.entries(n.uniforms)){let i=r.uniforms[f];_[f]=v(i.value,i.value?.isColor?"color":d).onRenderUpdate(()=>i.value)}return l.fragmentNode=t(_),l}function He(r){let e=new X;for(let n of["name","side","vertexColors","transparent","alphaTest","alphaHash","opacity","blending","depthTest","depthWrite","colorWrite","fog","metalness","roughness"])e[n]=r[n];return e.color=r.color,e}function xn(r,e){let n=He(r),t=v(e.gwBasis.value,"mat3"),o=(e.gwMapP.value.y>.5?D:B).mul(t).mul(e.gwMapP.value.x),s=le(J.mul(t)).pow(8),a=s.div(H(Z(s,x(1)),1e-5)),_=w=>g(w,o.zy).mul(a.x).add(g(w,o.xz).mul(a.y)).add(g(w,o.xy).mul(a.z)),f=_(e.gwT0.value),d=_(e.gwT1.value),i=v(e.gwWet.value).onRenderUpdate(()=>e.gwWet.value),p=pe(i.mul(e.gwWetB.value.x).mul(z(e.gwWetA.value.z,1,N(.1,.8,Ge.y))),0,1),m=v(r.color),c=r.defines?.GW_PAINT!==void 0,u=c||r.defines?.GW_EMBER!==void 0?v(0):d.a;return n.colorNode=f.rgb.mul(c?z(x(1),m,d.a):z(m,x(1),u.mul(e.gwOpt.value.x).clamp())).mul(p.mul(e.gwWetA.value.x).mul(u.oneMinus()).oneMinus()),n.roughnessNode=d.b.mul(r.roughness).mul(z(1,e.gwWetA.value.y,p)).clamp(.045,1),n.metalnessNode=u.mul(r.metalness).clamp(),n.aoNode=z(1,f.a,e.gwFx.value.z),r.defines?.GW_EMBER!==void 0&&(n.emissiveNode=x(1,.28,.04).mul(d.a).mul(e.gwFx.value.w)),n}function wn(r,e){let n=He(r),t=D.xz,l=v(e.gwMaskRect.value),o=g(e.gwMask.value,t.sub(l.xy).mul(l.zw).clamp()),s=e.gwTiles.value,a=t.mul(s.x),_=F(t.x.mul(.966).add(t.y.mul(.259)),t.y.mul(.966).sub(t.x.mul(.259))).mul(s.z),f=F(t.x.mul(.6).add(t.y.mul(.8)),t.y.mul(.6).sub(t.x.mul(.8))).mul(s.w),d=g(e.gwMud0.value,a),i=g(e.gwPav0.value,_),p=g(e.gwTurf0.value,f),m=N(.3,.44,o.r.add(i.a.sub(.5).mul(.46))).mul(N(.02,.14,o.r)),c=N(.36,.6,o.g.add(p.a.sub(.7).mul(.45))),u=z(c,i.a.oneMinus().mul(o.g).mul(.85),m),w=(C,G,W)=>z(z(C,G,m),W,u),h=w(g(e.gwMud1.value,a),g(e.gwPav1.value,_),g(e.gwTurf1.value,f)),k=v(e.gwWet.value).onRenderUpdate(()=>e.gwWet.value),M=N(.5,.78,o.b).mul(k);return n.colorNode=w(d.rgb,i.rgb,p.rgb).mul(M.mul(.45).oneMinus()),n.roughnessNode=z(h.b,.07,M).clamp(.045,1),n.normalNode=L(Ge.add(x(h.r.mul(2).sub(1),0,h.g.mul(2).sub(1)).mul(M.oneMinus())).normalize()),n.aoNode=w(d.a,i.a,p.a),n}function jt(r,e){if(r.userData.paintedActor){let t=He(r);if(t.map=r.map,t.emissive=r.emissive,t.opacityNode=E("opacity","float",r),t.roughness=.87,r.map){let s=R().clamp(0,.99999).mul(F(4,8)).floor(),a=s.x.add(y(7).sub(s.y).mul(4)),_=a.equal(9),f=a.equal(12),d=_.or(f),i=Z(O.rgb,x(.2126,.7152,.0722));t.roughnessNode=d.select(z(f.select(.68,.6),f.select(.55,.48),N(.12,.7,i)),a.equal(10).select(.67,a.equal(11).or(a.equal(17)).or(a.equal(22)).select(.91,.82))),t.metalnessNode=_.select(.65,f.select(.5,r.metalness))}t.backdropNode=O.rgb.mul(.88),t.backdropAlphaNode=y(.42);let l=v(.55).onRenderUpdate(()=>r.userData.contour?.value??.55),o=N(.035,.28,le(Z(ge,Gt))).oneMinus().mul(l).mul(.82);return t.outputNode=T(z(Ae.rgb,O.rgb.mul(.16),o),Ae.a),t}if(r.name==="gw_sky"||r.name==="gw_sky_env")return hn(r);if(r.name==="gw_ground"&&e.userData.gw?.uniforms)return wn(r,e.userData.gw.uniforms);let n=r.userData.gw?.uniforms;if(n?.gwT0&&n.gwT1)return xn(r,n)}var yn=S(`fn fieldSoil(p:vec3f, slope:f32, mask:vec4f, field:vec3f, eye:vec3f,
-    n2:vec4f, n8:vec4f, broad:vec4f, grain:vec4f, face:vec4f, chalk:f32)->vec3f {
-  let at=p.xz;
-  let ward=1.-smoothstep(22.,34.,min(min(length(at-vec2f(128,74)),length(at-vec2f(44,162))),length(at-vec2f(128,31))));
-  let drill=at.x-.25*at.y+.22*(n8.g-.5)+.55*(broad.r-.5);
-  let visible=1.-smoothstep(.16,.46,fwidth(drill));
-  let straw=smoothstep(-.55,.7,cos(drill*6.283)+1.5*(n2.a-.5));
-  var earth=field*(.76+.44*broad.g)*(.84+.29*n8.r)*mix(.84,1.14,straw*visible*mask.z);
-  let near=(1.-smoothstep(34.,96.,distance(eye,p)))*smoothstep(.45,.9,mask.z);
-  earth=mix(earth,vec3f(.070,.054,.031)*(.63+n2.b),near*.87);
-  let turf=mix(vec3f(.052,.074,.024),vec3f(.168,.153,.060),broad.g)*(.77+.39*n8.g)*(.82+.36*grain.r);
-  earth=mix(earth,turf,1.-smoothstep(-1.3,2.6,mask.y+(n8.r-.5)*1.2));
-  let tread=1.-smoothstep(1.1,2.65,mask.x+(n8.g-.5)*.48);
-  let rut=(1.-smoothstep(.09,.28,abs(mask.x-.72+(n2.g-.5)*.10)))*(.45+.55*n8.r);
-  let grit=smoothstep(.59,.76,grain.r*.52+grain.b*.48);
-  let lane=mix(vec3f(.095,.071,.047),vec3f(.23,.174,.105),n8.g)*(.72+.49*grain.g)+vec3f(.047,.041,.032)*grit;
-  earth=mix(earth,lane*(1.-.34*rut)*(1.+chalk*.26),tread*(1.-ward));
-  let rock=mix(vec3f(.14,.132,.10),vec3f(.275,.258,.20),smoothstep(.22,.83,face.g+.09*face.a));
-  earth=mix(earth,rock*(.9+.18*broad.r),1.-smoothstep(.4,.88,slope));
-  earth=mix(earth,vec3f(.043,.035,.03)*(.65+n2.b),1.-smoothstep(.67,1.65,length(at-vec2f(44,24))+(n2.r-.5)*.5));
-  let mown=mix(turf,vec3f(.27,.25,.19),.65*smoothstep(.65,.82,n8.r*.48+n2.g*.52));
-  let scuff=mix(vec3f(.10,.081,.049),vec3f(.24,.201,.14),n8.r)*(.79+.4*grain.g);
-  return mix(earth,mix(mown,scuff,.78*tread),ward)*mix(vec3f(1),vec3f(.57,.61,.66),mask.w);
-}`),Sn=S("fn cropWind(r:vec2f,t:f32)->f32 {return sin(dot(r,vec2f(.16,.095))-t*1.42+1.5*sin(r.y*.085-t*.63));}"),bn=S(`fn poseCrop(matrix:mat4x4f,p:vec3f,tan:vec3f,blade:vec4f,eye:vec3f,clock:f32,range:vec3f,wave:f32)->vec3f {
+`}};var gn=S(se.sun.wgsl),vn=S(se.moon.wgsl);function hn(r){let e=r.defines.GW_MOON!==void 0,n=e?se.moon:se.sun,t=e?vn:gn,l=new me({side:r.side,depthWrite:!1,fog:!1,toneMapped:!1}),o=U.mul(T(B,0)),s=$.mul(T(o.xyz,1));l.vertexNode=T(s.xy,s.w,s.w);let a=g(r.uniforms.tNoise.value),_={dir:q(B),noiseTex:a,noiseSampler:a};for(let[f,d]of Object.entries(n.uniforms)){let i=r.uniforms[f];_[f]=v(i.value,i.value?.isColor?"color":d).onRenderUpdate(()=>i.value)}return l.fragmentNode=t(_),l}function He(r){let e=new X;for(let n of["name","side","vertexColors","transparent","alphaTest","alphaHash","opacity","blending","depthTest","depthWrite","colorWrite","fog","metalness","roughness"])e[n]=r[n];return e.color=r.color,e}function xn(r,e){let n=He(r),t=v(e.gwBasis.value,"mat3"),o=(e.gwMapP.value.y>.5?D:B).mul(t).mul(e.gwMapP.value.x),s=le(J.mul(t)).pow(8),a=s.div(H(Z(s,x(1)),1e-5)),_=w=>g(w,o.zy).mul(a.x).add(g(w,o.xz).mul(a.y)).add(g(w,o.xy).mul(a.z)),f=_(e.gwT0.value),d=_(e.gwT1.value),i=v(e.gwWet.value).onRenderUpdate(()=>e.gwWet.value),p=pe(i.mul(e.gwWetB.value.x).mul(z(e.gwWetA.value.z,1,N(.1,.8,Ge.y))),0,1),m=v(r.color),c=r.defines?.GW_PAINT!==void 0,u=c||r.defines?.GW_EMBER!==void 0?v(0):d.a;return n.colorNode=f.rgb.mul(c?z(x(1),m,d.a):z(m,x(1),u.mul(e.gwOpt.value.x).clamp())).mul(p.mul(e.gwWetA.value.x).mul(u.oneMinus()).oneMinus()),n.roughnessNode=d.b.mul(r.roughness).mul(z(1,e.gwWetA.value.y,p)).clamp(.045,1),n.metalnessNode=u.mul(r.metalness).clamp(),n.aoNode=z(1,f.a,e.gwFx.value.z),r.defines?.GW_EMBER!==void 0&&(n.emissiveNode=x(1,.28,.04).mul(d.a).mul(e.gwFx.value.w)),n}function wn(r,e){let n=He(r),t=D.xz,l=v(e.gwMaskRect.value),o=g(e.gwMask.value,t.sub(l.xy).mul(l.zw).clamp()),s=e.gwTiles.value,a=t.mul(s.x),_=F(t.x.mul(.966).add(t.y.mul(.259)),t.y.mul(.966).sub(t.x.mul(.259))).mul(s.z),f=F(t.x.mul(.6).add(t.y.mul(.8)),t.y.mul(.6).sub(t.x.mul(.8))).mul(s.w),d=g(e.gwMud0.value,a),i=g(e.gwPav0.value,_),p=g(e.gwTurf0.value,f),m=N(.3,.44,o.r.add(i.a.sub(.5).mul(.46))).mul(N(.02,.14,o.r)),c=N(.36,.6,o.g.add(p.a.sub(.7).mul(.45))),u=z(c,i.a.oneMinus().mul(o.g).mul(.85),m),w=(C,G,W)=>z(z(C,G,m),W,u),h=w(g(e.gwMud1.value,a),g(e.gwPav1.value,_),g(e.gwTurf1.value,f)),k=v(e.gwWet.value).onRenderUpdate(()=>e.gwWet.value),M=N(.5,.78,o.b).mul(k);return n.colorNode=w(d.rgb,i.rgb,p.rgb).mul(M.mul(.45).oneMinus()),n.roughnessNode=z(h.b,.07,M).clamp(.045,1),n.normalNode=L(Ge.add(x(h.r.mul(2).sub(1),0,h.g.mul(2).sub(1)).mul(M.oneMinus())).normalize()),n.aoNode=w(d.a,i.a,p.a),n}function jt(r,e){if(r.userData.paintedActor){let t=He(r);if(t.map=r.map,t.emissive=r.emissive,t.opacityNode=E("opacity","float",r),t.roughness=.87,r.map){let s=R().clamp(0,.99999).mul(F(4,8)).floor(),a=s.x.add(y(7).sub(s.y).mul(4)),_=a.equal(9),f=a.equal(12),d=_.or(f),i=Z(O.rgb,x(.2126,.7152,.0722));t.roughnessNode=d.select(z(f.select(.68,.6),f.select(.55,.48),N(.12,.7,i)),a.equal(10).select(.67,a.equal(11).or(a.equal(17)).or(a.equal(22)).select(.91,.82))),t.metalnessNode=_.select(.65,f.select(.5,r.metalness))}t.backdropNode=O.rgb.mul(.88),t.backdropAlphaNode=y(.42);let l=v(.55).onRenderUpdate(()=>r.userData.contour?.value??.55),o=N(.035,.28,le(Z(ge,Gt))).oneMinus().mul(l).mul(.82);return t.outputNode=T(z(Ae.rgb,O.rgb.mul(.16),o),Ae.a),t}if(r.name==="gw_sky"||r.name==="gw_sky_env")return hn(r);if(r.name==="gw_ground"&&e.userData.gw?.uniforms)return wn(r,e.userData.gw.uniforms);let n=r.userData.gw?.uniforms;if(n?.gwT0&&n.gwT1)return xn(r,n)}var __ashwind=(()=>{var P=Object.defineProperty;var O=Object.getOwnPropertyDescriptor;var M=Object.getOwnPropertyNames;var V=Object.prototype.hasOwnProperty;var G=(_,e)=>{for(var l in e)P(_,l,{get:e[l],enumerable:!0})},j=(_,e,l,r)=>{if(e&&typeof e=="object"||typeof e=="function")for(let v of M(e))!V.call(_,v)&&v!==l&&P(_,v,{get:()=>e[v],enumerable:!(r=O(e,v))||r.enumerable});return _};var A=_=>j(P({},"__esModule",{value:!0}),_);var se={};G(se,{steppeMaterial:()=>pe});var i={Paint:{uniforms:[{name:"wardReady",type:"float"},{name:"roadReady",type:"float"},{name:"cameraPosition",type:"vec3"}],textures:[{name:"wardSurface",type:"sampler2D"},{name:"soilNoise",type:"sampler2D"},{name:"roadPigment",type:"sampler2D"}],inputs:[{name:"soilP",type:"vec3"},{name:"soilN",type:"vec3"},{name:"fieldTint",type:"vec3"},{name:"cover",type:"vec4"},{name:"habitat",type:"vec4"}],outputs:[],wgsl:`fn dr_steppePaint_frag(arg_wardReady: f32, arg_roadReady: f32, arg_cameraPosition: vec3f, drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, in_soilP: vec3f, in_soilN: vec3f, in_fieldTint: vec3f, in_cover: vec4f, in_habitat: vec4f) -> vec4f {
+dr_steppePaint_frag_global = dr_steppePaint_frag_DrInputs(arg_wardReady, arg_roadReady, arg_cameraPosition);
+let drResult = dr_steppePaint_frag_main(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, in_soilP, in_soilN, in_fieldTint, in_cover, in_habitat);
+return drResult.dr_steppePaint_frag_drColor;
+}
+struct dr_steppePaint_frag_DrInputs {
+    wardReady: f32,
+    roadReady: f32,
+    cameraPosition: vec3<f32>,
+}
+
+struct dr_steppePaint_frag_FragmentOutput {
+    dr_steppePaint_frag_drColor: vec4<f32>,
+}
+
+const dr_steppePaint_frag_sod: vec2<f32> = vec2<f32>(0f, 1f);
+const dr_steppePaint_frag_gravel: vec2<f32> = vec2(1f);
+const dr_steppePaint_frag_silt: vec2<f32> = vec2(0f);
+const dr_steppePaint_frag_chalk: vec2<f32> = vec2<f32>(1f, 0f);
+
+var<private> dr_steppePaint_frag_soilP_1: vec3<f32>;
+var<private> dr_steppePaint_frag_soilN_1: vec3<f32>;
+var<private> dr_steppePaint_frag_fieldTint_1: vec3<f32>;
+var<private> dr_steppePaint_frag_cover_1: vec4<f32>;
+var<private> dr_steppePaint_frag_habitat_1: vec4<f32>;
+var<private> dr_steppePaint_frag_drColor: vec4<f32>;
+var<private> dr_steppePaint_frag_global: dr_steppePaint_frag_DrInputs;
+
+
+
+
+
+
+
+fn dr_steppePaint_frag_wardUv(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, cell: vec2<f32>, p: vec2<f32>) -> vec2<f32> {
+    var cell_1: vec2<f32>;
+    var p_1: vec2<f32>;
+
+    cell_1 = cell;
+    p_1 = p;
+    let _e22 = cell_1;
+    let _e26 = p_1;
+    return (((_e22 + vec2(0.03125f)) + (fract(_e26) * 0.9375f)) * 0.5f);
+}
+
+fn dr_steppePaint_frag_wardPaint(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, cell_2: vec2<f32>, p_2: vec2<f32>) -> vec4<f32> {
+    var cell_3: vec2<f32>;
+    var p_3: vec2<f32>;
+
+    cell_3 = cell_2;
+    p_3 = p_2;
+    let _e22 = cell_3;
+    let _e23 = p_3;
+    let _e24 = dr_steppePaint_frag_wardUv(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, _e22, _e23);
+    let _e25 = p_3;
+    let _e26 = dpdx(_e25);
+    let _e29 = p_3;
+    let _e30 = dpdy(_e29);
+    let _e33 = textureSampleGrad(drTex0, drSampler0, _e24, (_e26 * 0.46875f), (_e30 * 0.46875f));
+    return _e33;
+}
+
+fn dr_steppePaint_frag_soilWeights(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, patchNoise: vec4<f32>, grains: vec4<f32>) -> vec4<f32> {
+    var patchNoise_1: vec4<f32>;
+    var grains_1: vec4<f32>;
+    var shoulder: f32;
+    var tread: f32;
+    var wheel: f32;
+    var wet: f32;
+    var bluff: f32;
+
+    patchNoise_1 = patchNoise;
+    grains_1 = grains;
+    let _e26 = dr_steppePaint_frag_cover_1;
+    let _e28 = patchNoise_1;
+    let _e35 = grains_1;
+    shoulder = ((_e26.x + ((_e28.y - 0.5f) * 0.92f)) + ((_e35.x - 0.5f) * 0.45f));
+    let _e46 = shoulder;
+    tread = (1f - smoothstep(0.91f, 2.54f, _e46));
+    let _e53 = dr_steppePaint_frag_cover_1;
+    let _e57 = grains_1;
+    wheel = (1f - smoothstep(0.075f, 0.27f, abs(((_e53.x - 0.72f) + ((_e57.y - 0.5f) * 0.12f)))));
+    let _e68 = wheel;
+    let _e69 = tread;
+    let _e72 = patchNoise_1;
+    let _e78 = dr_steppePaint_frag_habitat_1;
+    wheel = (_e68 * ((_e69 * (0.51f + (0.49f * _e72.x))) * (1f - (_e78.y * 0.74f))));
+    let _e87 = dr_steppePaint_frag_habitat_1;
+    let _e91 = patchNoise_1;
+    let _e96 = grains_1;
+    let _e101 = wheel;
+    wet = smoothstep(0.09f, 0.94f, (_e87.x * (((0.55f + (0.79f * _e91.x)) + (0.27f * _e96.z)) + (0.22f * _e101))));
+    let _e110 = dr_steppePaint_frag_soilN_1;
+    let _e113 = grains_1;
+    bluff = (1f - smoothstep(0.49f, 0.88f, (normalize(_e110).y + ((_e113.y - 0.5f) * 0.08f))));
+    let _e123 = tread;
+    let _e124 = wheel;
+    let _e125 = wet;
+    let _e126 = bluff;
+    return vec4<f32>(_e123, _e124, _e125, _e126);
+}
+
+fn dr_steppePaint_frag_soilUv(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler) -> vec2<f32> {
+    let _e22 = dr_steppePaint_frag_soilP_1;
+    let _e24 = dr_steppePaint_frag_habitat_1;
+    return (_e22.xz + ((_e24.zw - vec2(0.5f)) * 1.15f));
+}
+
+fn dr_steppePaint_frag_faceX(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler) -> f32 {
+    var a: vec2<f32>;
+
+    let _e22 = dr_steppePaint_frag_soilN_1;
+    a = pow(abs(_e22.xz), vec2(4f));
+    let _e29 = a;
+    let _e32 = a;
+    let _e34 = a;
+    return (_e29.x / max(0.0001f, (_e32.x + _e34.y)));
+}
+
+fn dr_steppePaint_frag_ashwindPaint(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler) -> vec4<f32> {
+    var p_4: vec2<f32>;
+    var at: vec2<f32>;
+    var patchNoise_2: vec4<f32>;
+    var grains_2: vec4<f32>;
+    var broad: vec4<f32>;
+    var f: vec4<f32>;
+    var camp: f32;
+    var upland: f32;
+    var crop: f32;
+    var drill: f32;
+    var straw: f32;
+    var field: vec3<f32>;
+    var grass: vec4<f32>;
+    var path: vec4<f32>;
+    var mud: vec4<f32> = vec4<f32>(0.065f, 0.054f, 0.038f, 0.51f);
+    var rock: vec4<f32> = vec4<f32>(0.22f, 0.203f, 0.155f, 0.82f);
+    var earth: vec4<f32>;
+    var root: f32;
+    var lane: f32;
+    var imprint: f32;
+    var ash: f32;
+
+    let _e22 = dr_steppePaint_frag_soilP_1;
+    p_4 = _e22.xz;
+    let _e25 = dr_steppePaint_frag_soilUv(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2);
+    at = _e25;
+    let _e27 = p_4;
+    let _e31 = textureSample(drTex1, drSampler1, (_e27 / vec2(8f)));
+    patchNoise_2 = _e31;
+    let _e33 = p_4;
+    let _e36 = textureSample(drTex1, drSampler1, (_e33 * 0.68f));
+    grains_2 = _e36;
+    let _e38 = p_4;
+    let _e42 = textureSample(drTex1, drSampler1, (_e38 / vec2(32f)));
+    broad = _e42;
+    let _e44 = patchNoise_2;
+    let _e45 = grains_2;
+    let _e46 = dr_steppePaint_frag_soilWeights(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, _e44, _e45);
+    f = _e46;
+    let _e52 = dr_steppePaint_frag_cover_1;
+    let _e54 = patchNoise_2;
+    camp = (1f - smoothstep(-1.3f, 2.6f, (_e52.y + ((_e54.x - 0.5f) * 1.2f))));
+    let _e66 = dr_steppePaint_frag_soilP_1;
+    upland = smoothstep(3f, 8f, _e66.y);
+    let _e70 = dr_steppePaint_frag_cover_1;
+    let _e73 = dr_steppePaint_frag_habitat_1;
+    crop = (_e70.z * (1f - _e73.y));
+    let _e78 = p_4;
+    let _e81 = p_4;
+    let _e86 = patchNoise_2;
+    let _e93 = broad;
+    drill = (((_e78.x - (0.25f * _e81.y)) + (0.22f * (_e86.y - 0.5f))) + (0.55f * (_e93.x - 0.5f)));
+    let _e103 = drill;
+    let _e108 = grains_2;
+    let _e118 = drill;
+    let _e119 = fwidth(_e118);
+    straw = (smoothstep(-0.55f, 0.7f, (cos((_e103 * 6.283f)) + (1.5f * (_e108.w - 0.5f)))) * (1f - smoothstep(0.16f, 0.46f, _e119)));
+    let _e124 = dr_steppePaint_frag_fieldTint_1;
+    let _e127 = broad;
+    let _e134 = patchNoise_2;
+    let _e141 = straw;
+    let _e142 = crop;
+    field = (((_e124 * (0.76f + (0.44f * _e127.y))) * (0.84f + (0.29f * _e134.x))) * mix(0.84f, 1.14f, (_e141 * _e142)));
+    let _e147 = field;
+    let _e152 = drill;
+    let _e159 = crop;
+    field = (_e147 * (1f - ((0.26f * smoothstep(0.95f, 0.99f, abs(cos((_e152 * 0.19635f))))) * _e159)));
+    let _e171 = broad;
+    let _e174 = mix(vec3<f32>(0.045f, 0.066f, 0.019f), vec3<f32>(0.154f, 0.142f, 0.052f), vec3(_e171.y));
+    grass = vec4<f32>(_e174.x, _e174.y, _e174.z, 0.91f);
+    let _e189 = patchNoise_2;
+    let _e192 = mix(vec3<f32>(0.096f, 0.072f, 0.046f), vec3<f32>(0.22f, 0.17f, 0.105f), vec3(_e189.y));
+    path = vec4<f32>(_e192.x, _e192.y, _e192.z, 0.84f);
+    let _e211 = dr_steppePaint_frag_global.wardReady;
+    if (_e211 > 0.5f) {
+        {
+            let _e214 = at;
+            let _e218 = dr_steppePaint_frag_wardPaint(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, dr_steppePaint_frag_sod, (_e214 / vec2(1.55f)));
+            grass = _e218;
+            let _e219 = at;
+            let _e223 = dr_steppePaint_frag_wardPaint(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, dr_steppePaint_frag_gravel, (_e219 / vec2(2.38f)));
+            path = _e223;
+            let _e224 = path;
+            let _e226 = path;
+            let _e232 = (_e226.xyz * vec3<f32>(1.55f, 1.66f, 1.82f));
+            path.x = _e232.x;
+            path.y = _e232.y;
+            path.z = _e232.z;
+            let _e239 = at;
+            let _e243 = dr_steppePaint_frag_wardPaint(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, dr_steppePaint_frag_silt, (_e239 / vec2(1.72f)));
+            mud = _e243;
+            let _e244 = dr_steppePaint_frag_soilP_1;
+            let _e249 = dr_steppePaint_frag_wardPaint(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, dr_steppePaint_frag_chalk, (_e244.xy / vec2(2.74f)));
+            let _e250 = dr_steppePaint_frag_soilP_1;
+            let _e255 = dr_steppePaint_frag_wardPaint(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, dr_steppePaint_frag_chalk, (_e250.zy / vec2(2.74f)));
+            let _e256 = dr_steppePaint_frag_faceX(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2);
+            rock = mix(_e249, _e255, vec4(_e256));
+        }
+    }
+    let _e259 = grass;
+    let _e261 = grass;
+    let _e272 = broad;
+    let _e276 = upland;
+    let _e284 = (_e261.xyz * mix(vec3<f32>(0.69f, 0.87f, 0.54f), vec3<f32>(1.17f, 1.06f, 0.78f), vec3(clamp(((0.75f * _e272.y) + (0.27f * _e276)), 0f, 1f))));
+    grass.x = _e284.x;
+    grass.y = _e284.y;
+    grass.z = _e284.z;
+    let _e291 = grass;
+    let _e292 = field;
+    let _e300 = crop;
+    let _e304 = dr_steppePaint_frag_habitat_1;
+    let _e306 = camp;
+    earth = mix(_e291, vec4<f32>(_e292.x, _e292.y, _e292.z, 0.94f), vec4(((0.22f + (0.78f * _e300)) * (1f - max(_e304.y, _e306)))));
+    let _e316 = dr_steppePaint_frag_global.cameraPosition;
+    let _e317 = dr_steppePaint_frag_soilP_1;
+    let _e323 = crop;
+    root = ((1f - smoothstep(34f, 96f, distance(_e316, _e317))) * smoothstep(0.35f, 0.87f, _e323));
+    let _e327 = earth;
+    let _e328 = path;
+    let _e334 = (_e328.xyz * vec3<f32>(0.42f, 0.44f, 0.37f));
+    let _e341 = root;
+    earth = mix(_e327, vec4<f32>(_e334.x, _e334.y, _e334.z, 0.96f), vec4((0.92f * _e341)));
+    let _e347 = p_4;
+    let _e353 = p_4;
+    let _e361 = p_4;
+    lane = ((smoothstep(12f, 18f, _e347.y) * (1f - smoothstep(64f, 70f, _e353.y))) * (1f - smoothstep(2f, 5f, abs((_e361.x - 44f)))));
+    let _e370 = p_4;
+    let _e373 = textureSample(drTex2, drSampler2, (_e370 * 0.23f));
+    imprint = dot(_e373.xyz, vec3<f32>(0.2126f, 0.7152f, 0.0722f));
+    let _e381 = path;
+    let _e383 = path;
+    let _e386 = dr_steppePaint_frag_global.roadReady;
+    let _e387 = lane;
+    let _e389 = imprint;
+    let _e401 = (_e383.xyz * (1f + (((_e386 * _e387) * (clamp((_e389 * 1.8f), 0f, 1f) - 0.45f)) * 0.3f)));
+    path.x = _e401.x;
+    path.y = _e401.y;
+    path.z = _e401.z;
+    let _e408 = path;
+    let _e410 = path;
+    let _e418 = dr_steppePaint_frag_habitat_1;
+    let _e420 = upland;
+    let _e424 = (_e410.xyz * mix(vec3(1f), vec3<f32>(1.23f, 1.32f, 1.45f), vec3(max(_e418.y, _e420))));
+    path.x = _e424.x;
+    path.y = _e424.y;
+    path.z = _e424.z;
+    let _e431 = path;
+    let _e433 = path;
+    let _e437 = f;
+    let _e441 = (_e433.xyz * (1f - (0.39f * _e437.y)));
+    path.x = _e441.x;
+    path.y = _e441.y;
+    path.z = _e441.z;
+    let _e450 = path;
+    let _e453 = f;
+    path.w = max(0.53f, (_e450.w - (0.16f * _e453.y)));
+    let _e458 = earth;
+    let _e459 = path;
+    let _e460 = f;
+    earth = mix(_e458, _e459, vec4(_e460.x));
+    let _e464 = mud;
+    let _e466 = mud;
+    let _e476 = f;
+    let _e480 = (_e466.xyz * mix(vec3<f32>(0.88f, 0.86f, 0.8f), vec3<f32>(0.55f, 0.54f, 0.52f), vec3(_e476.z)));
+    mud.x = _e480.x;
+    mud.y = _e480.y;
+    mud.z = _e480.z;
+    let _e488 = mud;
+    let _e491 = f;
+    mud.w = clamp((_e488.w - (0.14f * _e491.y)), 0.31f, 0.76f);
+    let _e498 = earth;
+    let _e499 = mud;
+    let _e500 = f;
+    earth = mix(_e498, _e499, vec4(_e500.z));
+    let _e504 = rock;
+    let _e506 = rock;
+    let _e514 = broad;
+    let _e519 = (_e506.xyz * (vec3<f32>(1.29f, 1.21f, 1.05f) * (0.81f + (0.37f * _e514.x))));
+    rock.x = _e519.x;
+    rock.y = _e519.y;
+    rock.z = _e519.z;
+    let _e526 = earth;
+    let _e527 = rock;
+    let _e528 = f;
+    earth = mix(_e526, _e527, vec4(_e528.w));
+    let _e535 = p_4;
+    let _e541 = grains_2;
+    ash = (1f - smoothstep(0.67f, 1.65f, (length((_e535 - vec2<f32>(44f, 24f))) + ((_e541.x - 0.5f) * 0.5f))));
+    let _e551 = earth;
+    let _e557 = grains_2;
+    let _e560 = (vec3<f32>(0.038f, 0.033f, 0.028f) * (0.6f + _e557.z));
+    let _e566 = ash;
+    earth = mix(_e551, vec4<f32>(_e560.x, _e560.y, _e560.z, 0.94f), vec4(_e566));
+    let _e569 = earth;
+    let _e571 = earth;
+    let _e575 = patchNoise_2;
+    let _e580 = grains_2;
+    let _e590 = dr_steppePaint_frag_cover_1;
+    let _e595 = (_e571.xyz * (((0.76f + (0.31f * _e575.y)) + (0.16f * _e580.z)) * mix(vec3(1f), vec3<f32>(0.54f, 0.61f, 0.69f), vec3(_e590.w))));
+    earth.x = _e595.x;
+    earth.y = _e595.y;
+    earth.z = _e595.z;
+    let _e602 = earth;
+    return _e602;
+}
+
+fn dr_steppePaint_frag_main_1(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler) {
+    let _e22 = dr_steppePaint_frag_ashwindPaint(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2);
+    dr_steppePaint_frag_drColor = _e22;
+    return;
+}
+
+fn dr_steppePaint_frag_main(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, soilP: vec3<f32>, soilN: vec3<f32>, fieldTint: vec3<f32>, cover: vec4<f32>, habitat: vec4<f32>) -> dr_steppePaint_frag_FragmentOutput {
+    dr_steppePaint_frag_soilP_1 = soilP;
+    dr_steppePaint_frag_soilN_1 = soilN;
+    dr_steppePaint_frag_fieldTint_1 = fieldTint;
+    dr_steppePaint_frag_cover_1 = cover;
+    dr_steppePaint_frag_habitat_1 = habitat;
+    dr_steppePaint_frag_main_1(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2);
+    let _e49 = dr_steppePaint_frag_drColor;
+    return dr_steppePaint_frag_FragmentOutput(_e49);
+}
+`},StonePaint:{uniforms:[{name:"wardReady",type:"float"}],textures:[{name:"wardSurface",type:"sampler2D"}],inputs:[{name:"vWPos",type:"vec3"},{name:"vWNrm",type:"vec3"}],outputs:[],wgsl:`fn dr_stonePaint_frag(arg_wardReady: f32, drTex0: texture_2d<f32>, drSampler0: sampler, in_vWPos: vec3f, in_vWNrm: vec3f) -> vec4f {
+dr_stonePaint_frag_global = dr_stonePaint_frag_DrInputs(arg_wardReady);
+let drResult = dr_stonePaint_frag_main(drTex0, drSampler0, in_vWPos, in_vWNrm);
+return drResult.dr_stonePaint_frag_drColor;
+}
+struct dr_stonePaint_frag_DrInputs {
+    wardReady: f32,
+}
+
+struct dr_stonePaint_frag_FragmentOutput {
+    dr_stonePaint_frag_drColor: vec4<f32>,
+}
+
+var<private> dr_stonePaint_frag_vWPos_1: vec3<f32>;
+var<private> dr_stonePaint_frag_vWNrm_1: vec3<f32>;
+var<private> dr_stonePaint_frag_drColor: vec4<f32>;
+var<private> dr_stonePaint_frag_global: dr_stonePaint_frag_DrInputs;
+
+
+
+fn dr_stonePaint_frag_wardUv(drTex0: texture_2d<f32>, drSampler0: sampler, cell: vec2<f32>, p: vec2<f32>) -> vec2<f32> {
+    var cell_1: vec2<f32>;
+    var p_1: vec2<f32>;
+
+    cell_1 = cell;
+    p_1 = p;
+    let _e11 = cell_1;
+    let _e15 = p_1;
+    return (((_e11 + vec2(0.03125f)) + (fract(_e15) * 0.9375f)) * 0.5f);
+}
+
+fn dr_stonePaint_frag_wardPaint(drTex0: texture_2d<f32>, drSampler0: sampler, cell_2: vec2<f32>, p_2: vec2<f32>) -> vec4<f32> {
+    var cell_3: vec2<f32>;
+    var p_3: vec2<f32>;
+
+    cell_3 = cell_2;
+    p_3 = p_2;
+    let _e11 = cell_3;
+    let _e12 = p_3;
+    let _e13 = dr_stonePaint_frag_wardUv(drTex0, drSampler0, _e11, _e12);
+    let _e14 = p_3;
+    let _e15 = dpdx(_e14);
+    let _e18 = p_3;
+    let _e19 = dpdy(_e18);
+    let _e22 = textureSampleGrad(drTex0, drSampler0, _e13, (_e15 * 0.46875f), (_e19 * 0.46875f));
+    return _e22;
+}
+
+fn dr_stonePaint_frag_stoneAxes(drTex0: texture_2d<f32>, drSampler0: sampler) -> vec3<f32> {
+    var a: vec3<f32>;
+
+    let _e7 = dr_stonePaint_frag_vWNrm_1;
+    a = pow(abs(_e7), vec3(4f));
+    let _e13 = a;
+    let _e15 = a;
+    let _e17 = a;
+    let _e20 = a;
+    return (_e13 / vec3(max(0.0001f, ((_e15.x + _e17.y) + _e20.z))));
+}
+
+fn dr_stonePaint_frag_stonePaint(drTex0: texture_2d<f32>, drSampler0: sampler) -> vec4<f32> {
+    var p_4: vec3<f32>;
+    var a_1: vec3<f32>;
+    var cell_4: vec2<f32> = vec2<f32>(1f, 0f);
+    var t: vec4<f32>;
+
+    let _e7 = dr_stonePaint_frag_global.wardReady;
+    if (_e7 < 0.5f) {
+        return vec4(1f);
+    }
+    let _e12 = dr_stonePaint_frag_vWPos_1;
+    p_4 = (_e12 * 0.46f);
+    let _e16 = dr_stonePaint_frag_stoneAxes(drTex0, drSampler0);
+    a_1 = _e16;
+    let _e22 = cell_4;
+    let _e23 = p_4;
+    let _e25 = dr_stonePaint_frag_wardPaint(drTex0, drSampler0, _e22, _e23.zy);
+    let _e26 = a_1;
+    let _e29 = cell_4;
+    let _e30 = p_4;
+    let _e32 = dr_stonePaint_frag_wardPaint(drTex0, drSampler0, _e29, _e30.xz);
+    let _e33 = a_1;
+    let _e37 = cell_4;
+    let _e38 = p_4;
+    let _e40 = dr_stonePaint_frag_wardPaint(drTex0, drSampler0, _e37, _e38.xy);
+    let _e41 = a_1;
+    t = (((_e25 * _e26.x) + (_e32 * _e33.y)) + (_e40 * _e41.z));
+    let _e48 = t;
+    let _e57 = clamp((vec3(0.46f) + (2.85f * _e48.xyz)), vec3(0.52f), vec3(1.58f));
+    let _e58 = t;
+    return vec4<f32>(_e57.x, _e57.y, _e57.z, _e58.w);
+}
+
+fn dr_stonePaint_frag_main_1(drTex0: texture_2d<f32>, drSampler0: sampler) {
+    let _e7 = dr_stonePaint_frag_stonePaint(drTex0, drSampler0);
+    dr_stonePaint_frag_drColor = _e7;
+    return;
+}
+
+fn dr_stonePaint_frag_main(drTex0: texture_2d<f32>, drSampler0: sampler, vWPos: vec3<f32>, vWNrm: vec3<f32>) -> dr_stonePaint_frag_FragmentOutput {
+    dr_stonePaint_frag_vWPos_1 = vWPos;
+    dr_stonePaint_frag_vWNrm_1 = vWNrm;
+    dr_stonePaint_frag_main_1(drTex0, drSampler0);
+    let _e17 = dr_stonePaint_frag_drColor;
+    return dr_stonePaint_frag_FragmentOutput(_e17);
+}
+`},Detail:{uniforms:[{name:"wardReady",type:"float"}],textures:[{name:"wardRelief",type:"sampler2D"},{name:"soilNoise",type:"sampler2D"},{name:"soilRelief",type:"sampler2D"}],inputs:[{name:"soilP",type:"vec3"},{name:"soilN",type:"vec3"},{name:"fieldTint",type:"vec3"},{name:"cover",type:"vec4"},{name:"habitat",type:"vec4"}],outputs:[],wgsl:`fn dr_steppeDetail_frag(arg_wardReady: f32, drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, in_soilP: vec3f, in_soilN: vec3f, in_fieldTint: vec3f, in_cover: vec4f, in_habitat: vec4f) -> vec4f {
+dr_steppeDetail_frag_global = dr_steppeDetail_frag_DrInputs(arg_wardReady);
+let drResult = dr_steppeDetail_frag_main(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, in_soilP, in_soilN, in_fieldTint, in_cover, in_habitat);
+return drResult.dr_steppeDetail_frag_drColor;
+}
+struct dr_steppeDetail_frag_DrInputs {
+    wardReady: f32,
+}
+
+struct dr_steppeDetail_frag_FragmentOutput {
+    dr_steppeDetail_frag_drColor: vec4<f32>,
+}
+
+const dr_steppeDetail_frag_sod: vec2<f32> = vec2<f32>(0f, 1f);
+const dr_steppeDetail_frag_gravel: vec2<f32> = vec2(1f);
+const dr_steppeDetail_frag_silt: vec2<f32> = vec2(0f);
+const dr_steppeDetail_frag_chalk: vec2<f32> = vec2<f32>(1f, 0f);
+
+var<private> dr_steppeDetail_frag_soilP_1: vec3<f32>;
+var<private> dr_steppeDetail_frag_soilN_1: vec3<f32>;
+var<private> dr_steppeDetail_frag_fieldTint_1: vec3<f32>;
+var<private> dr_steppeDetail_frag_cover_1: vec4<f32>;
+var<private> dr_steppeDetail_frag_habitat_1: vec4<f32>;
+var<private> dr_steppeDetail_frag_drColor: vec4<f32>;
+var<private> dr_steppeDetail_frag_global: dr_steppeDetail_frag_DrInputs;
+
+
+
+
+
+
+
+fn dr_steppeDetail_frag_wardUv(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, cell: vec2<f32>, p: vec2<f32>) -> vec2<f32> {
+    var cell_1: vec2<f32>;
+    var p_1: vec2<f32>;
+
+    cell_1 = cell;
+    p_1 = p;
+    let _e18 = cell_1;
+    let _e22 = p_1;
+    return (((_e18 + vec2(0.03125f)) + (fract(_e22) * 0.9375f)) * 0.5f);
+}
+
+fn dr_steppeDetail_frag_wardDetail(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, cell_2: vec2<f32>, p_2: vec2<f32>) -> vec3<f32> {
+    var cell_3: vec2<f32>;
+    var p_3: vec2<f32>;
+    var t: vec3<f32>;
+
+    cell_3 = cell_2;
+    p_3 = p_2;
+    let _e18 = cell_3;
+    let _e19 = p_3;
+    let _e20 = dr_steppeDetail_frag_wardUv(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, _e18, _e19);
+    let _e21 = p_3;
+    let _e22 = dpdx(_e21);
+    let _e25 = p_3;
+    let _e26 = dpdy(_e25);
+    let _e29 = textureSampleGrad(drTex0, drSampler0, _e20, (_e22 * 0.46875f), (_e26 * 0.46875f));
+    t = _e29.xyz;
+    let _e32 = t;
+    let _e41 = (((_e32.xy * 255f) - vec2(128f)) / vec2(120f));
+    let _e44 = t;
+    return vec3<f32>(_e41.x, _e41.y, (0.4f + (0.6f * _e44.z)));
+}
+
+fn dr_steppeDetail_frag_soilWeights(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, patchNoise: vec4<f32>, grains: vec4<f32>) -> vec4<f32> {
+    var patchNoise_1: vec4<f32>;
+    var grains_1: vec4<f32>;
+    var shoulder: f32;
+    var tread: f32;
+    var wheel: f32;
+    var wet: f32;
+    var bluff: f32;
+
+    patchNoise_1 = patchNoise;
+    grains_1 = grains;
+    let _e22 = dr_steppeDetail_frag_cover_1;
+    let _e24 = patchNoise_1;
+    let _e31 = grains_1;
+    shoulder = ((_e22.x + ((_e24.y - 0.5f) * 0.92f)) + ((_e31.x - 0.5f) * 0.45f));
+    let _e42 = shoulder;
+    tread = (1f - smoothstep(0.91f, 2.54f, _e42));
+    let _e49 = dr_steppeDetail_frag_cover_1;
+    let _e53 = grains_1;
+    wheel = (1f - smoothstep(0.075f, 0.27f, abs(((_e49.x - 0.72f) + ((_e53.y - 0.5f) * 0.12f)))));
+    let _e64 = wheel;
+    let _e65 = tread;
+    let _e68 = patchNoise_1;
+    let _e74 = dr_steppeDetail_frag_habitat_1;
+    wheel = (_e64 * ((_e65 * (0.51f + (0.49f * _e68.x))) * (1f - (_e74.y * 0.74f))));
+    let _e83 = dr_steppeDetail_frag_habitat_1;
+    let _e87 = patchNoise_1;
+    let _e92 = grains_1;
+    let _e97 = wheel;
+    wet = smoothstep(0.09f, 0.94f, (_e83.x * (((0.55f + (0.79f * _e87.x)) + (0.27f * _e92.z)) + (0.22f * _e97))));
+    let _e106 = dr_steppeDetail_frag_soilN_1;
+    let _e109 = grains_1;
+    bluff = (1f - smoothstep(0.49f, 0.88f, (normalize(_e106).y + ((_e109.y - 0.5f) * 0.08f))));
+    let _e119 = tread;
+    let _e120 = wheel;
+    let _e121 = wet;
+    let _e122 = bluff;
+    return vec4<f32>(_e119, _e120, _e121, _e122);
+}
+
+fn dr_steppeDetail_frag_soilUv(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler) -> vec2<f32> {
+    let _e18 = dr_steppeDetail_frag_soilP_1;
+    let _e20 = dr_steppeDetail_frag_habitat_1;
+    return (_e18.xz + ((_e20.zw - vec2(0.5f)) * 1.15f));
+}
+
+fn dr_steppeDetail_frag_faceX(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler) -> f32 {
+    var a: vec2<f32>;
+
+    let _e18 = dr_steppeDetail_frag_soilN_1;
+    a = pow(abs(_e18.xz), vec2(4f));
+    let _e25 = a;
+    let _e28 = a;
+    let _e30 = a;
+    return (_e25.x / max(0.0001f, (_e28.x + _e30.y)));
+}
+
+fn dr_steppeDetail_frag_ashwindDetail(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler) -> vec4<f32> {
+    var p_4: vec2<f32>;
+    var at: vec2<f32>;
+    var tilt: vec2<f32>;
+    var detail: vec4<f32>;
+    var f: vec4<f32>;
+    var t_1: vec3<f32>;
+    var x: vec3<f32>;
+    var z: vec3<f32>;
+    var face: vec4<f32>;
+
+    let _e18 = dr_steppeDetail_frag_soilP_1;
+    p_4 = _e18.xz;
+    let _e21 = dr_steppeDetail_frag_soilUv(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2);
+    at = _e21;
+    let _e23 = p_4;
+    let _e27 = textureSample(drTex2, drSampler2, (_e23 / vec2(6f)));
+    tilt = (_e27.xy - vec2(0.5f));
+    let _e33 = tilt;
+    let _e38 = tilt;
+    detail = vec4<f32>((_e33.x * 0.24f), 0f, (_e38.y * 0.24f), 1f);
+    let _e45 = dr_steppeDetail_frag_global.wardReady;
+    if (_e45 > 0.5f) {
+        {
+            let _e48 = p_4;
+            let _e52 = textureSample(drTex1, drSampler1, (_e48 / vec2(8f)));
+            let _e53 = p_4;
+            let _e56 = textureSample(drTex1, drSampler1, (_e53 * 0.68f));
+            let _e57 = dr_steppeDetail_frag_soilWeights(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, _e52, _e56);
+            f = _e57;
+            let _e59 = at;
+            let _e63 = dr_steppeDetail_frag_wardDetail(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, dr_steppeDetail_frag_sod, (_e59 / vec2(1.55f)));
+            let _e64 = at;
+            let _e68 = dr_steppeDetail_frag_wardDetail(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, dr_steppeDetail_frag_gravel, (_e64 / vec2(2.38f)));
+            let _e69 = f;
+            t_1 = mix(_e63, _e68, vec3(_e69.x));
+            let _e74 = t_1;
+            let _e75 = at;
+            let _e79 = dr_steppeDetail_frag_wardDetail(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, dr_steppeDetail_frag_silt, (_e75 / vec2(1.72f)));
+            let _e80 = f;
+            t_1 = mix(_e74, _e79, vec3(_e80.z));
+            let _e84 = dr_steppeDetail_frag_soilP_1;
+            let _e89 = dr_steppeDetail_frag_wardDetail(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, dr_steppeDetail_frag_chalk, (_e84.zy / vec2(2.74f)));
+            x = _e89;
+            let _e91 = dr_steppeDetail_frag_soilP_1;
+            let _e96 = dr_steppeDetail_frag_wardDetail(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, dr_steppeDetail_frag_chalk, (_e91.xy / vec2(2.74f)));
+            z = _e96;
+            let _e98 = z;
+            let _e99 = _e98.xy;
+            let _e101 = z;
+            let _e107 = x;
+            let _e108 = _e107.yx;
+            let _e109 = x;
+            let _e114 = dr_steppeDetail_frag_faceX(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2);
+            face = mix(vec4<f32>(_e99.x, _e99.y, 0f, _e101.z), vec4<f32>(0f, _e108.x, _e108.y, _e109.z), vec4(_e114));
+            let _e118 = t_1;
+            let _e121 = t_1;
+            let _e123 = t_1;
+            let _e126 = face;
+            let _e127 = f;
+            detail = mix(vec4<f32>(_e118.x, 0f, _e121.y, _e123.z), _e126, vec4(_e127.w));
+            let _e131 = detail;
+            let _e133 = detail;
+            let _e137 = f;
+            let _e141 = (_e133.xyz * (0.78f - (0.23f * _e137.y)));
+            detail.x = _e141.x;
+            detail.y = _e141.y;
+            detail.z = _e141.z;
+        }
+    }
+    let _e149 = detail;
+    let _e153 = dr_steppeDetail_frag_cover_1;
+    detail.w = (_e149.w * (1f - (0.52f * _e153.w)));
+    let _e158 = detail;
+    return _e158;
+}
+
+fn dr_steppeDetail_frag_main_1(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler) {
+    let _e18 = dr_steppeDetail_frag_ashwindDetail(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2);
+    dr_steppeDetail_frag_drColor = _e18;
+    return;
+}
+
+fn dr_steppeDetail_frag_main(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, soilP: vec3<f32>, soilN: vec3<f32>, fieldTint: vec3<f32>, cover: vec4<f32>, habitat: vec4<f32>) -> dr_steppeDetail_frag_FragmentOutput {
+    dr_steppeDetail_frag_soilP_1 = soilP;
+    dr_steppeDetail_frag_soilN_1 = soilN;
+    dr_steppeDetail_frag_fieldTint_1 = fieldTint;
+    dr_steppeDetail_frag_cover_1 = cover;
+    dr_steppeDetail_frag_habitat_1 = habitat;
+    dr_steppeDetail_frag_main_1(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2);
+    let _e45 = dr_steppeDetail_frag_drColor;
+    return dr_steppeDetail_frag_FragmentOutput(_e45);
+}
+`},StoneDetail:{uniforms:[{name:"wardReady",type:"float"}],textures:[{name:"wardRelief",type:"sampler2D"}],inputs:[{name:"vWPos",type:"vec3"},{name:"vWNrm",type:"vec3"}],outputs:[],wgsl:`fn dr_stoneDetail_frag(arg_wardReady: f32, drTex0: texture_2d<f32>, drSampler0: sampler, in_vWPos: vec3f, in_vWNrm: vec3f) -> vec4f {
+dr_stoneDetail_frag_global = dr_stoneDetail_frag_DrInputs(arg_wardReady);
+let drResult = dr_stoneDetail_frag_main(drTex0, drSampler0, in_vWPos, in_vWNrm);
+return drResult.dr_stoneDetail_frag_drColor;
+}
+struct dr_stoneDetail_frag_DrInputs {
+    wardReady: f32,
+}
+
+struct dr_stoneDetail_frag_FragmentOutput {
+    dr_stoneDetail_frag_drColor: vec4<f32>,
+}
+
+var<private> dr_stoneDetail_frag_vWPos_1: vec3<f32>;
+var<private> dr_stoneDetail_frag_vWNrm_1: vec3<f32>;
+var<private> dr_stoneDetail_frag_drColor: vec4<f32>;
+var<private> dr_stoneDetail_frag_global: dr_stoneDetail_frag_DrInputs;
+
+
+
+fn dr_stoneDetail_frag_wardUv(drTex0: texture_2d<f32>, drSampler0: sampler, cell: vec2<f32>, p: vec2<f32>) -> vec2<f32> {
+    var cell_1: vec2<f32>;
+    var p_1: vec2<f32>;
+
+    cell_1 = cell;
+    p_1 = p;
+    let _e11 = cell_1;
+    let _e15 = p_1;
+    return (((_e11 + vec2(0.03125f)) + (fract(_e15) * 0.9375f)) * 0.5f);
+}
+
+fn dr_stoneDetail_frag_wardDetail(drTex0: texture_2d<f32>, drSampler0: sampler, cell_2: vec2<f32>, p_2: vec2<f32>) -> vec3<f32> {
+    var cell_3: vec2<f32>;
+    var p_3: vec2<f32>;
+    var t: vec3<f32>;
+
+    cell_3 = cell_2;
+    p_3 = p_2;
+    let _e11 = cell_3;
+    let _e12 = p_3;
+    let _e13 = dr_stoneDetail_frag_wardUv(drTex0, drSampler0, _e11, _e12);
+    let _e14 = p_3;
+    let _e15 = dpdx(_e14);
+    let _e18 = p_3;
+    let _e19 = dpdy(_e18);
+    let _e22 = textureSampleGrad(drTex0, drSampler0, _e13, (_e15 * 0.46875f), (_e19 * 0.46875f));
+    t = _e22.xyz;
+    let _e25 = t;
+    let _e34 = (((_e25.xy * 255f) - vec2(128f)) / vec2(120f));
+    let _e37 = t;
+    return vec3<f32>(_e34.x, _e34.y, (0.4f + (0.6f * _e37.z)));
+}
+
+fn dr_stoneDetail_frag_stoneAxes(drTex0: texture_2d<f32>, drSampler0: sampler) -> vec3<f32> {
+    var a: vec3<f32>;
+
+    let _e7 = dr_stoneDetail_frag_vWNrm_1;
+    a = pow(abs(_e7), vec3(4f));
+    let _e13 = a;
+    let _e15 = a;
+    let _e17 = a;
+    let _e20 = a;
+    return (_e13 / vec3(max(0.0001f, ((_e15.x + _e17.y) + _e20.z))));
+}
+
+fn dr_stoneDetail_frag_stoneDetail(drTex0: texture_2d<f32>, drSampler0: sampler) -> vec4<f32> {
+    var p_4: vec3<f32>;
+    var a_1: vec3<f32>;
+    var cell_4: vec2<f32> = vec2<f32>(1f, 0f);
+    var x: vec3<f32>;
+    var y: vec3<f32>;
+    var z: vec3<f32>;
+    var grain: vec3<f32>;
+
+    let _e7 = dr_stoneDetail_frag_global.wardReady;
+    if (_e7 < 0.5f) {
+        return vec4<f32>(0f, 0f, 0f, 1f);
+    }
+    let _e15 = dr_stoneDetail_frag_vWPos_1;
+    p_4 = (_e15 * 0.46f);
+    let _e19 = dr_stoneDetail_frag_stoneAxes(drTex0, drSampler0);
+    a_1 = _e19;
+    let _e25 = cell_4;
+    let _e26 = p_4;
+    let _e28 = dr_stoneDetail_frag_wardDetail(drTex0, drSampler0, _e25, _e26.zy);
+    x = _e28;
+    let _e30 = cell_4;
+    let _e31 = p_4;
+    let _e33 = dr_stoneDetail_frag_wardDetail(drTex0, drSampler0, _e30, _e31.xz);
+    y = _e33;
+    let _e35 = cell_4;
+    let _e36 = p_4;
+    let _e38 = dr_stoneDetail_frag_wardDetail(drTex0, drSampler0, _e35, _e36.xy);
+    z = _e38;
+    let _e41 = x;
+    let _e42 = _e41.yx;
+    let _e46 = a_1;
+    let _e49 = y;
+    let _e52 = y;
+    let _e55 = a_1;
+    let _e59 = z;
+    let _e60 = _e59.xy;
+    let _e65 = a_1;
+    grain = (((vec3<f32>(0f, _e42.x, _e42.y) * _e46.x) + (vec3<f32>(_e49.x, 0f, _e52.y) * _e55.y)) + (vec3<f32>(_e60.x, _e60.y, 0f) * _e65.z));
+    let _e70 = grain;
+    let _e72 = (_e70 * 0.74f);
+    let _e73 = x;
+    let _e75 = y;
+    let _e77 = z;
+    let _e80 = a_1;
+    return vec4<f32>(_e72.x, _e72.y, _e72.z, dot(vec3<f32>(_e73.z, _e75.z, _e77.z), _e80));
+}
+
+fn dr_stoneDetail_frag_main_1(drTex0: texture_2d<f32>, drSampler0: sampler) {
+    let _e7 = dr_stoneDetail_frag_stoneDetail(drTex0, drSampler0);
+    dr_stoneDetail_frag_drColor = _e7;
+    return;
+}
+
+fn dr_stoneDetail_frag_main(drTex0: texture_2d<f32>, drSampler0: sampler, vWPos: vec3<f32>, vWNrm: vec3<f32>) -> dr_stoneDetail_frag_FragmentOutput {
+    dr_stoneDetail_frag_vWPos_1 = vWPos;
+    dr_stoneDetail_frag_vWNrm_1 = vWNrm;
+    dr_stoneDetail_frag_main_1(drTex0, drSampler0);
+    let _e17 = dr_stoneDetail_frag_drColor;
+    return dr_stoneDetail_frag_FragmentOutput(_e17);
+}
+`}};var U=Pe,B=X,y=oe,{Fn:L,attribute:o,cameraPosition:h,cameraProjectionMatrix:q,cameraViewMatrix:E,diffuseColor:W,float:R,modelWorldMatrix:J,normalGeometry:w,positionGeometry:K,positionLocal:D,positionWorld:T,texture:c,transformNormalToView:g,uniform:b,uv:u,varying:S,varyingProperty:Q,vec3:s,vec4:C,wgslFn:p}=__drShaftNodes,Y=p(i.Paint.wgsl),Z=p(i.Detail.wgsl),$=p(i.StonePaint.wgsl),ee=p(i.StoneDetail.wgsl),re=p("fn cropWind(r:vec2f,t:f32)->f32 {return sin(dot(r,vec2f(.16,.095))-t*1.42+1.5*sin(r.y*.085-t*.63));}"),te=p(`fn poseCrop(matrix:mat4x4f,p:vec3f,tan:vec3f,blade:vec4f,eye:vec3f,clock:f32,range:vec3f,wave:f32)->vec3f {
   let ctr=matrix[3].xyz;
   let delta=eye-ctr; let dist=max(length(delta),.01); let H=length(matrix[1].xyz);
   let rot=mat3x3f(normalize(matrix[0].xyz),vec3f(0,1,0),normalize(matrix[2].xyz));
@@ -1213,7 +1979,7 @@ fn gwMoon_main_1(noiseTex: texture_2d<f32>, noiseSampler: sampler) {
   let radius=length(delta.xz); let rnd=fract(sin(dot(ctr.xz,vec2f(.742,1.137)))*437.51);
   let keep=select(smoothstep(range.x,range.x+range.z,radius),1.,range.x==0.)*(1.-smoothstep(range.y-range.z,range.y,radius));
   return select(ctr,(matrix*vec4f(p,1)).xyz+offset,rnd<=keep);
-}`),Tn=S(`fn shadeCrop(b:vec4f,tex:vec4f,soil:vec3f,ctr:vec3f,eye:vec3f,wheat:f32)->vec4f {
+}`),_e=p(`fn shadeCrop(b:vec4f,tex:vec4f,soil:vec3f,ctr:vec3f,eye:vec3f,wheat:f32)->vec4f {
   let h=clamp(b.y,0.,1.); let swath=.5+.5*sin(ctr.x*.27+sin(ctr.z*.18));
   let tip=mix(vec3f(.126,.205,.047),vec3f(.25,.23,.072),swath*.7+b.w*.3);
   var c=mix(vec3f(.033,.053,.018),tip,smoothstep(.02,.92,h));
@@ -1222,21 +1988,21 @@ fn gwMoon_main_1(noiseTex: texture_2d<f32>, noiseSampler: sampler) {
   c*= (.73+.37*b.w)*(.55+.78*tex.r);
   let melt=smoothstep(36.,100.,length(eye-ctr))*.79;
   return vec4f(mix(c,abs(soil)*(.72+.3*h),melt),tex.a);
-}`),Mn=S(`fn turfPose(m:mat4x4f,p:vec3f,t:f32)->vec3f {
+}`),ae=p(`fn turfPose(m:mat4x4f,p:vec3f,t:f32)->vec3f {
   let root=m[3].xz; let g=.5+.5*sin(dot(root,vec2f(.76,.65))*.045-t*.6+sin(dot(root,vec2f(.65,.76))*.07+t*.13)*1.7);
   let ripple=sin(dot(root,vec2f(.76,.65))*.9-t*2.6); let k=p.y*p.y;
   return (m*vec4f(p,1)).xyz+vec3f(.83,-.075,.55)*length(m[1].xyz)*k*(.06+.24*g+.045*ripple);
-}`),Qt=S(`fn crownColor(tex:vec4f,data:vec4f,bark:vec3f,at:vec3f)->vec4f {
+}`),F=p(`fn crownColor(tex:vec4f,data:vec4f,bark:vec3f,at:vec3f)->vec4f {
   let shift=.5+.5*sin(at.x*.075+at.z*.083);
   let leaf=mix(vec3f(.028,.065,.023),mix(vec3f(.135,.205,.049),vec3f(.21,.212,.064),shift),tex.g)*(.30+1.47*tex.r);
   let twigs=mix(leaf,vec3f(.077,.057,.037)*(.28+1.32*tex.r),step(.5,tex.b));
   return vec4f(mix(twigs,bark*(.43+.99*tex.r),data.w)*mix(.51,1.,data.x),tex.a);
-}`),kn=S(`fn treeView(m:mat4x4f,w:mat4x4f,eye:vec3f)->vec3f {
+}`),ne=p(`fn treeView(m:mat4x4f,w:mat4x4f,eye:vec3f)->vec3f {
   let dir=normalize(eye.xz-(w*m[3]).xz+vec2f(.00001,0)); let r=normalize(m[2].zx);
   let local=vec2f(dir.x*r.x-dir.y*r.y,dir.x*r.y+dir.y*r.x);
   let frame=floor(atan2(local.x,local.y)*1.2732395+.5);
   return vec3f(local,frame-8.*floor(frame/8.));
-}`),Cn=S(`fn rockColor(p:vec3f,n:vec3f,a:vec4f,b:vec4f,g:vec4f)->vec3f {
+}`),le=p(`fn rockColor(p:vec3f,n:vec3f,a:vec4f,b:vec4f,g:vec4f)->vec3f {
   let exposed=smoothstep(.27,.77,a.r*.55+b.g*.45);
   let streak=.5+.5*sin(p.y*4.3+b.r*4.+a.b*2.);
   var rock=mix(vec3f(.15,.148,.135),vec3f(.36,.337,.292),exposed)*(.84+.24*streak)*(.77+.44*g.g);
@@ -1245,11 +2011,11 @@ fn gwMoon_main_1(noiseTex: texture_2d<f32>, noiseSampler: sampler) {
   let lichen=smoothstep(.57,.76,b.b*.48+a.r*.34+g.r*.18+max(n.y,0.)*.10);
   rock=mix(rock,vec3f(.24,.255,.16)*(.72+.52*g.r),lichen*.54);
   return mix(rock,vec3f(.062,.084,.034)*(.74+.48*g.b),moss*.72);
-}`),we=r=>v(r.value).onRenderUpdate(()=>r.value),zn={uniforms:[{name:"instanceMatrix",type:"mat4"}],textures:[]},Xt=()=>oe(zn,{}).arg_instanceMatrix,Dn=S(`fn steppeDepth(p:vec3f,root:f32,flat:f32,eye:vec3f,view:mat4x4f,proj:mat4x4f)->f32 {
+}`),z=_=>b(_.value).onRenderUpdate(()=>_.value),fe={uniforms:[{name:"instanceMatrix",type:"mat4"}],textures:[]},I=()=>y(fe,{}).arg_instanceMatrix,de=p(`fn steppeDepth(p:vec3f,root:f32,flat:f32,eye:vec3f,view:mat4x4f,proj:mat4x4f)->f32 {
   var at=p;
   if(flat>.5 && eye.y>p.y+.02){let y=root+.004+clamp(p.y-root,0.,1.)*.03;at=eye+(p-eye)*((eye.y-y)/(eye.y-p.y));}
   let clip=proj*view*vec4f(at,1);return clamp(clip.z/clip.w,0.,1.);
-}`),Be=class extends Pe{setupDiffuseColor(){O.assign(this.colorNode),O.a.lessThan(.4).discard()}};function Yt(r){let e=r.userData.steppe,n=B,t=e.kind==="crop"?new Be:["turf","crown","treeline"].includes(e.kind)?new Pe:new X;t.name="Ashwind "+e.kind,t.side=r.side,t.roughness=r.roughness??1,t.alphaTest=r.alphaTest;let l=(o,s)=>Dn({p:D,root:o,flat:s,eye:K,view:U,proj:$});if(e.kind==="earth"){let o=D.xz,s=b("fieldCover","vec4"),a=g(e.noise,o.mul(1.4)),_=we(e.road.ready),f=g(e.road.texture,o.mul(.23)).rgb.dot(x(.2126,.7152,.0722)).mul(1.8).clamp().sub(.45).mul(_);t.colorNode=yn({p:D,slope:J.y,mask:s,field:b("color","vec3"),eye:K,n2:g(e.noise,o.mul(.5)),n8:g(e.noise,o.mul(.125)),broad:g(e.noise,o.mul(.03125)),grain:a,face:g(e.noise,x(o.x.add(o.y.mul(.4)).mul(.113),D.y.mul(.28),0).xy),chalk:f});let d=g(e.relief,o.mul(.19)).rg.sub(.5).mul(.34);t.normalNode=L(J.add(x(d.x,0,d.y)).normalize())}else if(e.kind==="crop"||e.kind==="turf"){let o=Xt(),s=q(o.element(3).xyz);if(e.kind==="crop"){let a=b("aBlade","vec4"),_=Ut("vec3","vInstanceColor"),f=we(e.time),d=Sn({r:o.element(3).xz,t:f}).toVar("earWind");t.positionNode=bn({matrix:o,p:n,tan:b("aTan","vec3"),blade:a,eye:K,clock:f,range:v(e.range),wave:d}),t.colorNode=Tn({b:a,tex:g(r.map,R()),soil:_,ctr:s,eye:K,wheat:y(+e.wheat)}),t.depthNode=l(s.y,_.r.greaterThanEqual(0).select(1,0));let i=a.y.clamp().mul(d).mul(.34).add(.23);t.normalNode=L(q(x(i.mul(.86),.93,i.mul(.51)).normalize()))}else t.positionNode=Mn({m:o,p:n,t:we(e.time)}),t.colorNode=v(r.color).mul(n.y.mix(x(.47,.63,.6),x(1.35,1.22,.96))),t.normalNode=L(x(.22,.96,.17).normalize()),t.depthNode=l(s.y,y(1))}else if(e.kind==="crown"){let o=b("aData","vec4"),s=we(e.time);t.positionNode=Y(()=>{let a=xe.z.mul(.19).add(xe.x.mul(.12)).sub(s.mul(1.32)).sin();return xe.add(x(.078,0,.044).mul(a).mul(o.y))})(),t.colorNode=Qt({tex:g(r.map,R()),data:o,bark:b("aColor","vec3"),at:D})}else if(e.kind==="treeline"){let o=Xt(),s=kn({m:o,w:Pt,eye:K});t.positionNode=o.mul(T(s.y.mul(n.x),n.y,s.x.negate().mul(n.x),1)).xyz;let a=q(x(s.z.add(R().x.clamp(.006,.994)).div(8),R().y.oneMinus().clamp(.004,.996).add(e.row).div(4),0)).xy;t.colorNode=Qt({tex:g(r.map,a),data:T(1,0,0,0),bark:x(.09,.07,.05),at:D});let _=g(e.normals,a).rgb.mul(2).sub(1),f=q(o.element(2).zx.normalize());t.normalNode=L(x(_.x.mul(f.x).add(_.z.mul(f.y)),_.y,_.z.mul(f.x).sub(_.x.mul(f.y))).normalize())}else if(e.kind==="stone"){let o=J,s=o.x.abs().greaterThan(o.z.abs()).select(n.zy,n.xy),a=o.y.abs().greaterThan(.72).select(n.xz,s);t.colorNode=Cn({p:n,n:o,a:g(e.noise,a.mul(.13)),b:g(e.noise,a.mul(.61).add(.31)),g:g(e.noise,a.mul(3.2).add(.67))}),t.vertexColors=r.vertexColors;let _=g(e.relief,a.mul(1.37)).rg.sub(.5).mul(.34),f=o.y.abs().greaterThan(.72).select(x(1,0,0),x(0,1,0).cross(o).normalize());t.normalNode=L(o.add(f.mul(_.x)).add(o.cross(f).mul(_.y)).normalize())}else if(e.kind==="wagon"){let o=b("campSurface","vec4"),s=R(),a=o.x,_=x(a.mod(4),a.div(4).floor(),0).xy,f=g(r.map,_.add(s.fract().clamp(.003,.997)).mul(.25)).grad(s.dFdx().mul(.25),s.dFdy().mul(.25));t.colorNode=f.rgb,t.vertexColors=!0,t.roughnessNode=o.y.div(255).max(.14),t.metalnessNode=o.z.div(255),t.emissiveNode=f.rgb.mul(b("color","vec3")).mul(o.w.div(16))}return t}var ie={paint:{uniforms:[{name:"siteExtent",type:"vec2"}],textures:[{name:"siteAtlas",type:"sampler2D"},{name:"siteCliff",type:"sampler2D"},{name:"siteLight",type:"sampler2D"}],inputs:[{name:"siteP",type:"vec3"},{name:"siteN",type:"vec3"},{name:"siteMask",type:"vec4"}],outputs:[],wgsl:`fn dr_gorgepaint_frag(arg_siteExtent: vec2f, drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, in_siteP: vec3f, in_siteN: vec3f, in_siteMask: vec4f) -> vec4f {
+}`),N=class extends U{setupDiffuseColor(){W.assign(this.colorNode),W.a.lessThan(.4).discard()}};function pe(_){let e=_.userData.steppe,l=K,r=e.kind==="crop"?new N:["turf","crown","treeline"].includes(e.kind)?new U:new B;r.name="Ashwind "+e.kind,r.side=_.side,r.roughness=_.roughness??1,r.alphaTest=_.alphaTest;let v=(t,a)=>de({p:T,root:t,flat:a,eye:h,view:E,proj:q});if(e.kind==="earth"){let t={in_soilP:T,in_soilN:w,in_fieldTint:o("color","vec3"),in_cover:o("fieldCover","vec4"),in_habitat:o("fieldHabitat","vec4")},a=Y({...y(i.Paint,e),...t}).toVar("ashwindPaint"),n=Z({...y(i.Detail,e),...t}).toVar("ashwindDetail");r.colorNode=a.rgb,r.roughnessNode=a.a,r.aoNode=n.a,r.normalNode=g(w.add(n.xyz).normalize())}else if(e.kind==="crop"||e.kind==="turf"){let t=I(),a=S(t.element(3).xyz);if(e.kind==="crop"){let n=o("aBlade","vec4"),f=Q("vec3","vInstanceColor"),d=z(e.time),m=re({r:t.element(3).xz,t:d}).toVar("earWind");r.positionNode=te({matrix:t,p:l,tan:o("aTan","vec3"),blade:n,eye:h,clock:d,range:b(e.range),wave:m}),r.colorNode=_e({b:n,tex:c(_.map,u()),soil:f,ctr:a,eye:h,wheat:R(+e.wheat)}),r.depthNode=v(a.y,f.r.greaterThanEqual(0).select(1,0));let x=n.y.clamp().mul(m).mul(.34).add(.23);r.normalNode=g(S(s(x.mul(.86),.93,x.mul(.51)).normalize()))}else r.positionNode=ae({m:t,p:l,t:z(e.time)}),r.colorNode=b(_.color).mul(l.y.mix(s(.47,.63,.6),s(1.35,1.22,.96))),r.normalNode=g(s(.22,.96,.17).normalize()),r.depthNode=v(a.y,R(1))}else if(e.kind==="crown"){let t=o("aData","vec4"),a=z(e.time);r.positionNode=L(()=>{let n=D.z.mul(.19).add(D.x.mul(.12)).sub(a.mul(1.32)).sin();return D.add(s(.078,0,.044).mul(n).mul(t.y))})(),r.colorNode=F({tex:c(_.map,u()),data:t,bark:o("aColor","vec3"),at:T})}else if(e.kind==="treeline"){let t=I(),a=ne({m:t,w:J,eye:h});r.positionNode=t.mul(C(a.y.mul(l.x),l.y,a.x.negate().mul(l.x),1)).xyz;let n=S(s(a.z.add(u().x.clamp(.006,.994)).div(8),u().y.oneMinus().clamp(.004,.996).add(e.row).div(4),0)).xy;r.colorNode=F({tex:c(_.map,n),data:C(1,0,0,0),bark:s(.09,.07,.05),at:T});let f=c(e.normals,n).rgb.mul(2).sub(1),d=S(t.element(2).zx.normalize());r.normalNode=g(s(f.x.mul(d.x).add(f.z.mul(d.y)),f.y,f.z.mul(d.x).sub(f.x.mul(d.y))).normalize())}else if(e.kind==="stone"){let t=w,a=t.x.abs().greaterThan(t.z.abs()).select(l.zy,l.xy),n=t.y.abs().greaterThan(.72).select(l.xz,a),f={in_vWPos:l,in_vWNrm:t},d=$({...y(i.StonePaint,e),...f}).toVar("stoneSurface"),m=ee({...y(i.StoneDetail,e),...f}).toVar("stoneGrain");r.colorNode=le({p:l,n:t,a:c(e.noise,n.mul(.13)),b:c(e.noise,n.mul(.61).add(.31)),g:c(e.noise,n.mul(3.2).add(.67))}).mul(d.rgb),r.roughnessNode=d.a.mul(.48).add(.52),r.aoNode=m.a,r.vertexColors=_.vertexColors;let x=c(e.relief,n.mul(1.37)).rg.sub(.5).mul(.34),k=t.y.abs().greaterThan(.72).select(s(1,0,0),s(0,1,0).cross(t)).normalize();r.normalNode=g(t.add(k.mul(x.x)).add(t.cross(k).mul(x.y)).add(m.xyz).normalize())}else if(e.kind==="wagon"){let t=o("campSurface","vec4"),a=u(),n=t.x,f=s(n.mod(4),n.div(4).floor(),0).xy,d=c(_.map,f.add(a.fract().clamp(.003,.997)).mul(.25)).grad(a.dFdx().mul(.25),a.dFdy().mul(.25));r.colorNode=d.rgb,r.vertexColors=!0,r.roughnessNode=t.y.div(255).max(.14),r.metalnessNode=t.z.div(255),r.emissiveNode=d.rgb.mul(o("color","vec3")).mul(t.w.div(16))}return r}return A(se);})();var Yt=__ashwind.steppeMaterial;var ie={paint:{uniforms:[{name:"siteExtent",type:"vec2"}],textures:[{name:"siteAtlas",type:"sampler2D"},{name:"siteCliff",type:"sampler2D"},{name:"siteLight",type:"sampler2D"}],inputs:[{name:"siteP",type:"vec3"},{name:"siteN",type:"vec3"},{name:"siteMask",type:"vec4"}],outputs:[],wgsl:`fn dr_gorgepaint_frag(arg_siteExtent: vec2f, drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, in_siteP: vec3f, in_siteN: vec3f, in_siteMask: vec4f) -> vec4f {
 dr_gorgepaint_frag_global = dr_gorgepaint_frag_DrInputs(arg_siteExtent);
 let drResult = dr_gorgepaint_frag_main(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, in_siteP, in_siteN, in_siteMask);
 return drResult.dr_gorgepaint_frag_drColor;

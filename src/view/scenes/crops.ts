@@ -6,7 +6,7 @@ import type { DungeonLayout } from '../../core/types';
 import { hash2, smoothstep, valueNoise, type Disposer } from '../util';
 import { picture } from './assets';
 import { field } from './fields';
-import { campEdge, cropCover, droveTrack, steppeHeight } from './steppe-land';
+import { campEdge, cropCover, droveTrack, fordMoisture, steppeHeight } from './steppe-land';
 import { withAtmosphere } from '../atmosphere';
 import { floorCoverDepth } from './cover-depth';
 import { wardWeight } from './solstice';
@@ -271,19 +271,21 @@ export function crops(
               if ((on && l.solid[i]) || wardWeight(x, z) > 0.3) continue;
               const track = droveTrack(x, z),
                 edge = campEdge(x, z),
-                cover = cropCover(x, z, track, edge),
+                y = height(x, z),
+                damp = fordMoisture(x, z, y),
+                cover = cropCover(x, z, track, edge) * (1 - damp),
                 r = hash2(cx + 211, cz - 139);
               const wheel = Math.abs(track - 0.72),
                 fire = Math.hypot(x - 44, z - 24);
               const grass =
+                (1 - .93 * damp) * (.12 + .88 * smoothstep((track - .78) / 1.45)) *
                 (0.20 + 0.74 * smoothstep((edge + 7) / 9)) *
                 (0.55 + 0.60 * valueNoise(x * .22, z * .22)) *
                 (0.08 + 0.92 * smoothstep((wheel - 0.14) / 0.65)) *
                 smoothstep((fire - 1.15) / 0.9);
               const kind = r < cover ? 0 : 1;
               if (kind && (level === 2 || r > cover + (1 - cover) * grass)) continue;
-              const v = hash2(cz, cx + 93),
-                y = height(x, z);
+              const v = hash2(cz, cx + 93);
               // Grain does not grow on the steep face of a gameplay terrace.
               if (!on && Math.hypot(height(x + 0.75, z) - y, height(x, z + 0.75) - y) > 0.42) continue;
               const H = kind

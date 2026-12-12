@@ -18,7 +18,7 @@ export function track<T>(job: Promise<T>): Promise<T> {
 export async function sceneryReady() {
   await Promise.all([...pending]);
 }
-export function picture(d: Disposer, name: string, data = false, fallback?: string) {
+export function picture(d: Disposer, name: string, data = false, fallback?: string | false) {
   let cache = maps.get(d);
   if (!cache) maps.set(d, (cache = new Map()));
   const old = cache.get(name);
@@ -35,7 +35,11 @@ export function picture(d: Disposer, name: string, data = false, fallback?: stri
         await img.decode();return img;
       }
       let img:HTMLImageElement;
-      try{img=await decode(name);}catch(error){if(!fallback)throw error;img=await decode(fallback);}
+      try{img=await decode(name);}catch(error){
+        if(fallback===false)return; // Optional detail with an in-shader fallback.
+        if(!fallback)throw error;
+        img=await decode(fallback);
+      }
       if(t.userData.detailImage)return;
       t.image=img;
       t.needsUpdate=true;

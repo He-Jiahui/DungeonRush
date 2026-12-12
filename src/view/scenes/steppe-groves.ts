@@ -40,5 +40,11 @@ export function steppeContact(l:DungeonLayout) {
     stamp(x,z,radius,radius*(.85+.25*hash2(px,pz)),.36);
   }
   for(const p of l.props.filter(isDroveWagon)) stamp(p.pos.x,p.pos.z,p.scale*1.42,p.scale*1.26,.47);
+  // Exposed sockets retain the darker crushed turf even after a lintel falls.
+  l.props.forEach(({kind,pos,yaw},index)=>{
+    if(kind!=='stalagmite')return;
+    for(const offset of index%3 ? [-1.05,1.05] : [0])
+      stamp(pos.x+Math.cos(yaw)*offset,pos.z-Math.sin(yaw)*offset,index%3?1.78:2.24,1.66,.88);
+  });
   return (x:number,z:number)=> x>=0 && z>=0 && x<=l.cols && z<=l.rows ? grid[z*w+x]/255 : 0;
 }

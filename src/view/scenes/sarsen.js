@@ -1,5 +1,7 @@
 // adapted from MeltTheManual/stonehenge-solstice/index.html at fa8720e58d437c9aee07043b21b7658d536e669e
 import { withAtmosphere } from '../atmosphere';
+import { wardAtlas } from './ward-atlas';
+import { wardStoneGLSL } from './steppe-surface.js';
 import * as THREE from 'three';
 const DEG = Math.PI / 180,
   TAU = Math.PI * 2;
@@ -309,7 +311,7 @@ function makeStone(w, h, d, o) {
 }
 
 export function sarsen(w, h, d, seed, cap = false) {
-  const { pos, idx } = makeStone(w, h, d, {
+  const { pos, idx, cav } = makeStone(w, h, d, {
     seed,
     amp: cap ? 0.075 : 0.16,
     pit: cap ? 0.03 : 0.08,
@@ -319,17 +321,27 @@ export function sarsen(w, h, d, seed, cap = false) {
   });
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  const tint = new Float32Array(pos.length);
+  for (let i = 0; i < cav.length; i++) {
+    const light = .76 + .24 * smooth(-.76, .24, cav[i]);
+    const foot = cap ? 0 : 1 - smooth(.02, .93, pos[i*3+1]);
+    tint[i*3] = light * (1 - .34 * foot);
+    tint[i*3+1] = light * (1 - .28 * foot);
+    tint[i*3+2] = light * (1 - .23 * foot);
+  }
+  g.setAttribute('color', new THREE.BufferAttribute(tint, 3));
   g.setIndex(new THREE.BufferAttribute(idx, 1));
   g.computeVertexNormals();
   return g;
 }
-export function stoneMaterial(d, sunDir, noise) {
+export function stoneMaterial(d, sunDir, noise, detailed) {
   const [a, b] = noise;
+  const uniforms = wardAtlas(d, detailed, a, b);
   function patch(mat, o) {
-    mat.userData.steppe = {kind:'stone', noise:a, relief:b};
+    mat.userData.steppe = {kind:'stone', noise:a, relief:b, uniforms};
     mat.onBeforeCompile = (sh) => {
-    withAtmosphere(sh);
-      Object.assign(sh.uniforms, {
+      withAtmosphere(sh);
+      Object.assign(sh.uniforms, uniforms, {
         uNoise: { value: a },
         uNoiseN: { value: b },
         uLichen: { value: 1 },
@@ -344,17 +356,18 @@ export function stoneMaterial(d, sunDir, noise) {
           '#include <begin_vertex>\nvWPos=position; vWNrm=objectNormal;',
         );
       sh.fragmentShader =
-        vary +
-        '\nuniform vec3 uSunDir;\n' +
+        wardStoneGLSL +
+        '\nuniform vec3 uSunDir; uniform mat3 normalMatrix;\n' +
         sh.fragmentShader
           .replace('#include <common>', '#include <common>\n' + o.fpars)
           .replace('#include <map_fragment>', o.fmap)
           .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n' + o.frough)
-          .replace('#include <normal_fragment_maps>', o.fnormal);
+          .replace('#include <normal_fragment_maps>', o.fnormal)
+          .replace('#include <aomap_fragment>', '#include <aomap_fragment>\nreflectedLight.indirectDiffuse*=stoneGrain.a;');
     };
     return d.add(mat);
   }
-  return patch(new THREE.MeshStandardMaterial({ vertexColors: false, roughness: 1, metalness: 0 }), {
+  return patch(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 0 }), {
     fpars: /* glsl */ `
 uniform sampler2D uNoise; uniform sampler2D uNoiseN; uniform float uLichen;
 vec3 sN; vec3 sB; float sRough;
@@ -388,7 +401,9 @@ vec3 triN(sampler2D t, vec3 p, vec3 n, vec3 b, float k){
   float mo = smoothstep(0.52, 0.8, damp*0.75 + nM.r*0.5 + nL.a*0.2 - 0.1);
   rock = mix(rock, vec3(0.085, 0.115, 0.04)*(0.7 + 0.6*nS.g), mo*0.68*uLichen);
   sRough = clamp(0.93 - 0.10*lg + 0.05*mo - 0.07*nS.a, 0.6, 1.0);
-  diffuseColor.rgb = rock;`,
+  vec4 stoneSurface=stonePaint();
+  sRough*=.52+.48*stoneSurface.a;
+  diffuseColor.rgb = rock*stoneSurface.rgb;`,
     frough: `roughnessFactor = sRough;`,
     specK: '0.55',
     fnormal: /* glsl */ `
@@ -396,7 +411,9 @@ vec3 triN(sampler2D t, vec3 p, vec3 n, vec3 b, float k){
   vec3 sN2 = triN(uNoiseN, vWPos*0.55, sN, sB, sLit);
   sN2 = triN(uNoiseN, vWPos*2.6 + 0.4, sN2, sB, 0.55*sLit);
   sN2 = triN(uNoiseN, vWPos*9.0 + 0.7, sN2, sB, 0.4*sLit);
-  normal = normalize((viewMatrix*vec4(sN2, 0.0)).xyz);`,
+  vec4 stoneGrain=stoneDetail();
+  sN2=normalize(sN2+stoneGrain.xyz);
+  normal = normalize(normalMatrix*sN2);`,
   });
 }
 
