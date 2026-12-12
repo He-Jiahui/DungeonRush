@@ -1,4 +1,4 @@
-// Offline only: node --import tsx scripts/bake-ui-icons.mjs (Chrome and cwebp).
+// Offline only: node --import tsx scripts/bake-ui-icons.mjs (Chrome, cwebp and Git history).
 import { execFileSync } from 'node:child_process';
 import { readFile, writeFile } from 'node:fs/promises';
 import { chromium } from 'playwright-core';
@@ -122,6 +122,14 @@ for (const [name, count, quality, alpha] of [['skills', 3, 50, 12], ['status', 2
   const parts = await Promise.all(Array.from({length: count}, (_, i) => readFile(`public/hd/ui-${name}/part-0${i}.bin`)));
   const key = `atlas_${name}`, {w, h} = manifest.atlases[key];
   sheets[key] = encode(Buffer.concat(parts), {w: w / 52 * cell, h: h / 52 * cell}, quality, alpha);
+}
+// These two sheets have no HD edition. Read the pre-LFS masters, not the
+// previous bake, and give the larger talent illustrations a 40 px grid.
+const masters = '69e73d8fb63ee26fb419f7a924391eb1fe69ad23';
+for (const key of ['atlas_talents', 'atlas_specials']) {
+  const original = execFileSync('git', ['show', `${masters}:${root}${key}.webp`]);
+  const {w, h} = manifest.atlases[key];
+  sheets[key] = encode(original, {w: w / 52 * 40, h: h / 52 * 40}, 81, 60);
 }
 for (const [key, image] of Object.entries(sheets)) {
   await writeFile(`${root}${key}.webp`, image);
