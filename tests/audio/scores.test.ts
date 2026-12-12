@@ -6,8 +6,57 @@ import { newProfile } from '../../src/meta';
 import { MusicDirector } from '../../src/audio/music/director';
 import { musicInputs } from '../../src/audio/session';
 import { LOOP_BARS, SCORES, scoreBar, type Cue } from '../../src/audio/music/scores';
+import { Conductor } from '../../src/audio/music/scorePlayer';
 
 const cues: Cue[] = ['explore', 'encounter', 'combat', 'boss'];
+
+test('mid-phrase changes, reversals and boss escalations keep one continuous grid on all maps', () => {
+  for (const score of Object.values(SCORES)) {
+    const music = new Conductor(score, 'explore');
+    const n = score.pulse.length;
+    let last = music.bpm, tick = 0, clock = 0;
+    for (const [cue, count] of [['explore', 3], ['combat', 5], ['encounter', 2], ['boss', 56], ['explore', 52]] as const) {
+      for (let i = 0; i < count; i++) {
+        const f = music.next(cue, cue === 'boss' ? 2 : 0);
+        assert.equal(f.slot, tick % n);
+        assert.equal(f.bar, Math.floor(tick / n) % 32);
+        assert.ok(Math.abs(f.bpm - last) <= 3.5);
+        assert.ok(f.duration > 0 && Number.isFinite(clock += f.duration));
+        assert.ok(f.notes.every(note => note.at >= 0 && note.at < f.duration && note.duration > 0 && note.gain > 0));
+        if (!f.slot) assert.ok(f.notes.some(note => note.voice === 'piano'));
+        if (cue === 'boss' && i === 55) assert.equal(f.bpm, score.tempo.boss + 6);
+        last = f.bpm;
+        tick++;
+      }
+    }
+    assert.equal(last, score.tempo.explore);
+  }
+});
+
+test('the foundry keeps its bed, offbeat hammer and separate pitched metal transients at every intensity', () => {
+  const score = SCORES['dg.emberfall'];
+  for (const cue of cues) {
+    const { notes } = scoreBar(score, cue, 0);
+    const hits = notes.filter(n => n.voice === 'hammer');
+    assert.equal(hits.length, 2);
+    assert.ok(notes.some(n => n.voice === 'lava'));
+    for (const hit of hits) {
+      const spark = notes.find(n => n.voice === 'spark' && n.at > hit.at)!;
+      assert.ok(spark.midi > hit.midi + 12);
+      assert.ok(notes.some(n => n.voice === 'anvil' && n.at > spark.at));
+    }
+  }
+});
+
+test('shared parts are not doubled while adjacent arrangements overlap', () => {
+  const score = SCORES['scene.golden-line'];
+  const conductor = new Conductor(score, 'explore');
+  const f = conductor.next('boss', 2);
+  const lhs = f.notes.filter(n => n.voice === 'piano' && n.at === 0 && n.midi < 48);
+  assert.equal(lhs.length, 1);
+  assert.equal(lhs[0].gain, .134);
+  assert.ok(f.notes.some(n => n.voice === 'heart' && n.gain < .1));
+});
 
 test('every dungeon has its own melodic theme and four distinct arrangements', () => {
   const maps = listDungeons();

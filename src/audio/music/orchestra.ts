@@ -1,6 +1,7 @@
 import type { ScoreLayer } from '../../../assets/greywolf/audio.js';
 import { midiToHz } from './theory';
 import type { Cue, Note, Score } from './scores';
+import { playTimbre } from './timbres';
 
 // Harmonic amplitudes, in order above the fundamental. Each section has its own attack,
 // release, stereo seat and upper partials. Inharmonic strikes are added separately.
@@ -128,7 +129,9 @@ export function playBar(layer: ScoreLayer, score: Score, cue: Cue, start: number
       case 'rim': layer.hit('mus_tek', t, gain, score.skin * 1.09); break;
       case 'heart': layer.hit('mus_heart', t, gain, 1); break;
       case 'swell': swell(layer.output, t, note); break;
-      default: solo(layer.output, voice, t, note);
+      default:
+        if (voice in colors) solo(layer.output, voice as Color, t, note);
+        else playTimbre(layer.output, t, note);
     }
   }
 }
