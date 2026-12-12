@@ -536,3 +536,19 @@ None of these can be expressed in v1. Each needs a sim test asserting its event 
   new shell rather than rewriting in place; the old lanes can be deleted only in phase 5.
 - **Other live sessions** commit to `main` and work in sibling worktrees. Rebase, never reset; touch
   only files this design names or implies.
+
+## Decisions
+
+- Phase 0 measures clean `48d046c5`. `npm run check` passed typecheck, then failed 135 of
+  2,028 tests. The file/title multiset is in `tests/fixtures/montage-baseline-failures.txt`;
+  compare with `node scripts/montage-failures.mjs tests/fixtures/montage-baseline-failures.txt LOG`.
+- Seed 242 uses an isolated arena per ability and case. Kit and point skills use a player;
+  encounter casts use a hostile. Miss moves the opponent away (after acquisition for mandatory
+  enemy locks). A guaranteed instantaneous hit cannot be forced to miss. Interrupts target
+  the midpoint of an existing section; absent channels and continuations are no-ops. The chain
+  repeats the root input. Drain immediately on acceptance, then once per tick through the cast
+  and a 1.5 s delivery tail (3 s for combos), hashing nonempty batches including sim ticks.
+  Two independent runs over 808 x 7 cases gave fixture SHA-256
+  `ea93d79e24b1e45f0dc367373cd5e93f45b13eed3a95ce454148b390e60ed770`.
+  Freeze the v1 summaries separately over all 814 axes including room casts, using a neutral
+  base definition and canonical object keys. Neither test writes fixtures.

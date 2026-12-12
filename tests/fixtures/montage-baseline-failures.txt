@@ -1,0 +1,135 @@
+tests/ai/arena.test.ts | three companions kill a mixed ember pack of 6 (hp x3) while avoiding telegraphs
+tests/bosses/fights.test.ts | phases advance in order at their thresholds and the boss dies cleanly
+tests/bosses/fights.test.ts | phases advance in order at their thresholds and the boss dies cleanly
+tests/bosses/fights.test.ts | phases advance in order at their thresholds and the boss dies cleanly
+tests/core/aptitude.test.ts | V15: derived power keeps the original rounding and add order
+tests/core/aptitude.test.ts | ashbinder preserves starter and rolled player/companion power
+tests/core/aptitude.test.ts | dps preserves starter and rolled player/companion power
+tests/core/aptitude.test.ts | galecarver preserves starter and rolled player/companion power
+tests/core/aptitude.test.ts | hawkreeve preserves starter and rolled player/companion power
+tests/core/aptitude.test.ts | healer preserves starter and rolled player/companion power
+tests/core/aptitude.test.ts | hollowmask preserves starter and rolled player/companion power
+tests/core/aptitude.test.ts | mage preserves starter and rolled player/companion power
+tests/core/aptitude.test.ts | paladin preserves starter and rolled player/companion power
+tests/core/aptitude.test.ts | priest preserves starter and rolled player/companion power
+tests/core/aptitude.test.ts | rogue preserves starter and rolled player/companion power
+tests/core/aptitude.test.ts | snarewright preserves starter and rolled player/companion power
+tests/core/aptitude.test.ts | tank preserves starter and rolled player/companion power
+tests/integration/aemClearTime.test.ts | dg.steppe Depth 1 stays within 10% of its historical party clear
+tests/integration/aemNativeKits.test.ts | the accepted Causeway opening has three Hack-only Thralls and one Fuse Bomber
+tests/integration/botRun.test.ts | bot clears dg.crags as dps (party) at depth 1
+tests/integration/botRun.test.ts | bot clears dg.crags as dps (solo) at depth 1
+tests/integration/botRun.test.ts | bot clears dg.crags as healer (party) at depth 1
+tests/integration/botRun.test.ts | bot clears dg.crags as tank (party) at depth 1
+tests/integration/botRun.test.ts | bot clears dg.moonwake as dps (party) at depth 1
+tests/integration/botRun.test.ts | bot clears dg.reliquary as dps (solo) at depth 1
+tests/integration/botRun.test.ts | bot clears dg.steppe as dps (party) at depth 1
+tests/integration/botRun.test.ts | bot clears dg.steppe as healer (party) at depth 1
+tests/integration/botRun.test.ts | bot clears dg.steppe as healer (solo) at depth 1
+tests/integration/botRun.test.ts | bot clears dg.steppe as tank (party) at depth 1
+tests/integration/botRun.test.ts | bot clears dg.tallowgate as healer (solo) at depth 1
+tests/integration/botRun.test.ts | bot clears gw.courtyard as dps (party) at depth 1
+tests/integration/botRun.test.ts | bot clears gw.huangquan_ferry as dps (party) at depth 1
+tests/integration/botRun.test.ts | bot clears gw.huangquan_ferry as healer (party) at depth 1
+tests/integration/botRun.test.ts | bot clears gw.huangquan_ferry as healer (solo) at depth 1
+tests/integration/botRun.test.ts | bot clears gw.huangquan_ferry as tank (party) at depth 1
+tests/integration/botRun.test.ts | bot clears gw.outpost as dps (party) at depth 1
+tests/integration/botRun.test.ts | bot clears gw.outpost as healer (party) at depth 1
+tests/integration/botRun.test.ts | bot clears gw.outpost as healer (solo) at depth 1
+tests/integration/botRun.test.ts | bot clears gw.outpost as tank (party) at depth 1
+tests/integration/botRun.test.ts | bot clears gw.sunken_bell_mine as dps (party) at depth 1
+tests/integration/botRun.test.ts | bot clears gw.sunken_bell_mine as healer (party) at depth 1
+tests/integration/botRun.test.ts | bot clears gw.sunken_bell_mine as healer (solo) at depth 1
+tests/integration/botRun.test.ts | bot clears gw.sunken_bell_mine as tank (party) at depth 1
+tests/integration/botRun.test.ts | bot clears gw.yanluo_hall as dps (party) at depth 1
+tests/integration/botRun.test.ts | bot clears gw.yanluo_hall as healer (party) at depth 1
+tests/integration/botRun.test.ts | bot clears gw.yanluo_hall as healer (solo) at depth 1
+tests/integration/botRun.test.ts | bot clears gw.yanluo_hall as tank (party) at depth 1
+tests/integration/botRun.test.ts | bot clears scene.bending-yard as dps (party) at depth 1
+tests/integration/botRun.test.ts | bot clears scene.bending-yard as healer (party) at depth 1
+tests/integration/botRun.test.ts | bot clears scene.bending-yard as healer (solo) at depth 1
+tests/integration/botRun.test.ts | bot clears scene.bending-yard as tank (party) at depth 1
+tests/integration/botRun.test.ts | bot clears scene.golden-line as dps (party) at depth 1
+tests/integration/botRun.test.ts | bot clears scene.golden-line as healer (party) at depth 1
+tests/integration/botRun.test.ts | bot clears scene.golden-line as healer (solo) at depth 1
+tests/integration/botRun.test.ts | bot clears scene.golden-line as tank (party) at depth 1
+tests/integration/botRun.test.ts | bot clears scene.lanterntown as dps (party) at depth 1
+tests/integration/botRun.test.ts | bot clears scene.lanterntown as healer (party) at depth 1
+tests/integration/botRun.test.ts | bot clears scene.lanterntown as healer (solo) at depth 1
+tests/integration/botRun.test.ts | bot clears scene.lanterntown as tank (party) at depth 1
+tests/integration/botRun.test.ts | bot clears scene.night-watch as dps (party) at depth 1
+tests/integration/botRun.test.ts | bot clears scene.night-watch as healer (party) at depth 1
+tests/integration/botRun.test.ts | bot clears scene.night-watch as healer (solo) at depth 1
+tests/integration/botRun.test.ts | bot clears scene.night-watch as tank (party) at depth 1
+tests/integration/botRun.test.ts | bot clears scene.ritual-circle as dps (party) at depth 1
+tests/integration/botRun.test.ts | bot clears scene.ritual-circle as healer (party) at depth 1
+tests/integration/botRun.test.ts | bot clears scene.ritual-circle as healer (solo) at depth 1
+tests/integration/botRun.test.ts | bot clears scene.ritual-circle as tank (party) at depth 1
+tests/integration/botRun.test.ts | bot clears scene.rune-court as dps (party) at depth 1
+tests/integration/botRun.test.ts | bot clears scene.rune-court as healer (party) at depth 1
+tests/integration/botRun.test.ts | bot clears scene.rune-court as healer (solo) at depth 1
+tests/integration/botRun.test.ts | bot clears scene.rune-court as tank (party) at depth 1
+tests/integration/botRun.test.ts | bot clears scene.stonehenge-solstice as dps (party) at depth 1
+tests/integration/botRun.test.ts | bot clears scene.stonehenge-solstice as healer (party) at depth 1
+tests/integration/botRun.test.ts | bot clears scene.stonehenge-solstice as tank (party) at depth 1
+tests/integration/botRun.test.ts | bot clears scene.unsung-vale as dps (party) at depth 1
+tests/integration/botRun.test.ts | bot clears scene.unsung-vale as healer (party) at depth 1
+tests/integration/botRun.test.ts | bot clears scene.unsung-vale as healer (solo) at depth 1
+tests/integration/botRun.test.ts | bot clears scene.unsung-vale as tank (party) at depth 1
+tests/integration/botRun.test.ts | going solo is never clearly faster than bringing companions (depth 1, same seed)
+tests/integration/classRuns.test.ts | AI plays ashbinder (party) through dg.emberfall
+tests/integration/classRuns.test.ts | AI plays ashbinder (party) through gw.courtyard
+tests/integration/classRuns.test.ts | AI plays ashbinder companion through dg.emberfall
+tests/integration/classRuns.test.ts | AI plays ashbinder companion through dg.tallowgate
+tests/integration/classRuns.test.ts | AI plays ashbinder companion through gw.courtyard
+tests/integration/classRuns.test.ts | AI plays ashbinder companion through gw.outpost
+tests/integration/classRuns.test.ts | AI plays ashbinder companion through gw.sunken_bell_mine
+tests/integration/classRuns.test.ts | AI plays galecarver (solo) through dg.emberfall
+tests/integration/classRuns.test.ts | AI plays galecarver (solo) through dg.moonwake
+tests/integration/classRuns.test.ts | AI plays mage (party) through dg.moonwake
+tests/integration/classRuns.test.ts | AI plays mage (solo) through dg.emberfall
+tests/integration/classRuns.test.ts | AI plays mage (solo) through gw.outpost
+tests/integration/classRuns.test.ts | AI plays paladin (party) through scene.ritual-circle
+tests/integration/classRuns.test.ts | AI plays paladin (solo) through dg.crags
+tests/integration/classRuns.test.ts | AI plays paladin (solo) through scene.ritual-circle
+tests/integration/classRuns.test.ts | AI plays priest (party) through dg.emberfall
+tests/integration/classRuns.test.ts | AI plays priest (solo) through scene.lanterntown
+tests/integration/classRuns.test.ts | AI plays rogue (solo) through dg.crags
+tests/integration/classRuns.test.ts | AI plays snarewright (party) through dg.moonwake
+tests/integration/classRuns.test.ts | AI plays snarewright (party) through gw.courtyard
+tests/integration/roads.test.ts | dg.crags starter solo clears on the clock
+tests/mechanics/combatBalance.test.ts | a mark and a complete three-pulse dirge keep separate depth budgets and leave shared definitions intact
+tests/mechanics/rolePressure.test.ts | a serialized LAN seat sees the same marked frame and actionable slot; the delta clears a stopped cast
+tests/mechanics/stage1.test.ts | founding Causeway keeps its single-pattern opener at the rebalanced escort HP
+tests/meta/specs.test.ts | ashbinder: heritage resolution matches both complete base snapshots
+tests/meta/specs.test.ts | dps: heritage resolution matches both complete base snapshots
+tests/meta/specs.test.ts | galecarver: heritage resolution matches both complete base snapshots
+tests/meta/specs.test.ts | hawkreeve: heritage resolution matches both complete base snapshots
+tests/meta/specs.test.ts | healer: heritage resolution matches both complete base snapshots
+tests/meta/specs.test.ts | hollowmask: heritage resolution matches both complete base snapshots
+tests/meta/specs.test.ts | mage: heritage resolution matches both complete base snapshots
+tests/meta/specs.test.ts | paladin: heritage resolution matches both complete base snapshots
+tests/meta/specs.test.ts | priest: heritage resolution matches both complete base snapshots
+tests/meta/specs.test.ts | rogue: heritage resolution matches both complete base snapshots
+tests/meta/specs.test.ts | snarewright: heritage resolution matches both complete base snapshots
+tests/meta/specs.test.ts | tank: heritage resolution matches both complete base snapshots
+tests/run/director.test.ts | solo scaling: weaker hostiles and smaller wave budgets than party mode
+tests/run/director.test.ts | wipe: penalty, party back at the checkpoint at full hp after 2 s, pulled enemies reset home
+tests/run/forces.test.ts | dg.emberfall (party): a struggling party that skips every optional pack still has the forces
+tests/run/forces.test.ts | dg.emberfall (solo): a struggling party that skips every optional pack still has the forces
+tests/run/forces.test.ts | dg.reliquary (party): a struggling party that skips every optional pack still has the forces
+tests/run/forces.test.ts | dg.reliquary (solo): a struggling party that skips every optional pack still has the forces
+tests/run/forces.test.ts | dg.tallowgate (party): a struggling party that skips every optional pack still has the forces
+tests/run/forces.test.ts | dg.tallowgate (solo): a struggling party that skips every optional pack still has the forces
+tests/run/pledge.test.ts | Steppe camp: accept The Firebreak Rake once while the clock is stopped
+tests/run/pledge.test.ts | Steppe camp: accept The Herd-horn once while the clock is stopped
+tests/run/solo.test.ts | solo bosses use their own hp share; five-seat party bosses use a larger health pool
+tests/sim/critical.test.ts | chm.keen repairs old critical line without losing a roll
+tests/sim/critical.test.ts | rlc.duelist repairs old critical line without losing a roll
+tests/sim/critical.test.ts | wpn.gloamfangs repairs old critical line without losing a roll
+tests/sim/critical.test.ts | wpn.thornpair repairs old critical line without losing a roll
+tests/tally/baseline.test.ts | I7: party integrated combat matches the full trace with and without the observer
+tests/tally/baseline.test.ts | I7: party runs the gear-v2 starter against the MB-242 opening deck
+tests/tally/baseline.test.ts | I7: solo integrated combat matches the full trace with and without the observer
+tests/tally/baseline.test.ts | I7: solo runs the gear-v2 starter against the MB-242 opening deck
+tests/tally/baseline.test.ts | serialized protocol 12 lobby matches the integrated run
