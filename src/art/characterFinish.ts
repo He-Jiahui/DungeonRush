@@ -189,22 +189,24 @@ export function shoulderIron(
       j = g.getAttribute('skinIndex'),
       w = g.getAttribute('skinWeight'),
       ix = g.index!;
-    const edges = new Map<string, [number, number] | null>();
+    const faces: number[] = [];
+    const edges = new Map<string, [number, number, number] | null>();
+    const weld = new Map<string, { up: T.Vector3; rim: T.Vector3 }>();
     const key = (i: number) => `${p.getX(i)},${p.getY(i)},${p.getZ(i)}`;
-    const emit = (i: number, d: number, hex: number) => {
-      const nx = no.getX(i),
-        ny = no.getY(i),
-        nz = no.getZ(i);
-      pos.push(p.getX(i) + nx * d, p.getY(i) + ny * d, p.getZ(i) + nz * d);
-      norm.push(nx, ny, nz);
+    const v = new T.Vector3(), edge = new T.Vector3(), outward = new T.Vector3();
+    const emit = (i: number, height: number, flare: number, roll: number, hex: number) => {
+      const { up, rim } = weld.get(key(i))!;
+      v.fromBufferAttribute(p, i).addScaledVector(up, height * offset).addScaledVector(rim, flare * offset);
+      pos.push(v.x, v.y, v.z);
+      v.copy(up).lerp(rim, roll).normalize();
+      norm.push(v.x, v.y, v.z);
       uv.push(...surfaceUV(9, 0.5 + p.getZ(i) / scale, 0.32 + (p.getY(i) - floor) / scale));
-      color.setHex(hex).multiplyScalar(dyeGain(9) * (0.78 + 0.22 * Math.max(0, ny)));
+      color.setHex(hex).multiplyScalar(dyeGain(9) * (0.78 + 0.22 * Math.max(0, v.y)) * (0.63 + 0.37 * height));
       col.push(color.r, color.g, color.b);
       for (let k = 0; k < 4; k++) {
         js.push(j.getComponent(i, k));
         ws.push(w.getComponent(i, k));
       }
-      return pos.length / 3 - 1;
     };
     for (let k = 0; k < ix.count; k += 3) {
       const ids = [ix.getX(k), ix.getX(k + 1), ix.getX(k + 2)];
@@ -215,25 +217,45 @@ export function shoulderIron(
         for (let s = 0; s < 4; s++) if (j.getComponent(i, s) === joint) weight += w.getComponent(i, s);
       }
       if (weight < 1.2 || y / 3 < floor || ids.some((i) => p.getX(i) * side < 0.09 * scale)) continue;
-      const base = pos.length / 3;
+      faces.push(...ids);
       for (let a = 0; a < 3; a++) {
         const i = ids[a],
           i2 = ids[(a + 1) % 3],
-          e = [key(i), key(i2)].sort().join('|');
-        edges.set(e, edges.has(e) ? null : [i, i2]);
-        emit(i, offset, steel);
+          k = key(i),
+          e = [k, key(i2)].sort().join('|');
+        edges.set(e, edges.has(e) ? null : [i, i2, ids[(a + 2) % 3]]);
+        if (!weld.has(k)) weld.set(k, { up: new T.Vector3(), rim: new T.Vector3() });
+        weld.get(k)!.up.add(v.fromBufferAttribute(no, i));
       }
-      idx.push(base, base + 1, base + 2);
     }
+    // UV splits must travel together. Roll the lip away from the third corner
+    // of each boundary triangle, joining neighbouring edges at the same point.
+    for (const { up } of weld.values()) up.normalize();
+    for (const pair of edges.values()) {
+      if (!pair) continue;
+      const [a, b, inside] = pair;
+      v.fromBufferAttribute(p, a);
+      edge.fromBufferAttribute(p, b).sub(v).normalize();
+      outward.fromBufferAttribute(p, inside).sub(v).negate();
+      outward.addScaledVector(edge, -outward.dot(edge)).normalize();
+      weld.get(key(a))!.rim.add(outward);
+      weld.get(key(b))!.rim.add(outward);
+    }
+    for (const { up, rim } of weld.values()) rim.addScaledVector(up, -up.dot(rim)).normalize();
+    for (const i of faces) {
+      idx.push(pos.length / 3);
+      emit(i, 1, 0, 0, steel);
+    }
+    const profile: P[] = low ? [[1, 0, 0.55], [0.06, 0, 0.95]] : [[1, 0, 0.16], [0.87, 0.38, 0.78], [0.06, 0, 0.98]];
     for (const pair of edges.values())
       if (pair) {
         const [a, b] = pair,
           start = pos.length / 3;
-        for (const d of low ? [1, 0.06] : [1, 1.13, 0.06]) {
-          emit(a, d * offset, trim);
-          emit(b, d * offset, trim);
+        for (const [height, flare, roll] of profile) {
+          emit(a, height, flare, roll, trim);
+          emit(b, height, flare, roll, trim);
         }
-        for (let row = 0; row < (low ? 1 : 2); row++) {
+        for (let row = 0; row < profile.length - 1; row++) {
           const i = start + row * 2;
           idx.push(i, i + 2, i + 3, i, i + 3, i + 1, i, i + 3, i + 2, i, i + 1, i + 3);
         }

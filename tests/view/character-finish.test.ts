@@ -5,7 +5,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { actorMesh } from '../../src/art/actorModels';
 import { bakeContactShade } from '../../src/art/contactShade';
 import { fitLivery } from '../../src/art/livery';
-import { shardFacets } from '../../src/art/characterFinish';
+import { shardFacets, shoulderIron } from '../../src/art/characterFinish';
 import { clothLinks, ClothMotion } from '../../src/view/cloth';
 import { ActorContour } from '../../src/view/actorContour';
 import { RigLibrary } from '../../src/view/rig';
@@ -103,6 +103,32 @@ test('baked contact changes only close occlusion, not a distant overhang or a fl
   }
   roof.dispose();
   floor.dispose();
+});
+
+test('shoulder plates close split normals, roll only the perimeter and keep blended joints', () => {
+  const sheet = new T.PlaneGeometry(0.2, 0.2).translate(0.3, 1.6, 0).toNonIndexed();
+  sheet.setIndex([0, 1, 2, 3, 4, 5]);
+  const normal = sheet.getAttribute('normal');
+  for (let i = 3; i < 6; i++) normal.setXYZ(i, 0, 0.6, 0.8);
+  sheet.setAttribute('skinIndex', new T.Uint16BufferAttribute(Array(6).fill([8, 3, 0, 0]).flat(), 4));
+  sheet.setAttribute('skinWeight', new T.Float32BufferAttribute(Array(6).fill([0.75, 0.25, 0, 0]).flat(), 4));
+  for (const low of [false, true]) {
+    const plate = shoulderIron([sheet], 8, 1.4, 1, false, low)!;
+    const p = plate.getAttribute('position');
+    const at = (i: number) => new T.Vector3().fromBufferAttribute(p, i);
+    assert.deepEqual(at(1), at(3));
+    assert.deepEqual(at(2), at(5));
+    assert.equal(plate.index!.count, 6 + 4 * 12 * (low ? 1 : 2));
+    plate.computeBoundingBox();
+    assert.equal(plate.boundingBox!.max.x > 0.405, !low);
+    for (let i = 0; i < p.count; i++) {
+      assert.equal(plate.getAttribute('skinIndex').getY(i), 3);
+      assert.equal(plate.getAttribute('skinWeight').getX(i), 0.75);
+      assert.ok(Math.abs(new T.Vector3().fromBufferAttribute(plate.getAttribute('normal'), i).length() - 1) < 1e-5);
+    }
+    plate.dispose();
+  }
+  sheet.dispose();
 });
 
 test('coplanar triangles form one rock facet; the internal triangulation is not read as a chipped edge', () => {
