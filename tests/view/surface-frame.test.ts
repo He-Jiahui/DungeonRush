@@ -1,0 +1,53 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { Color, HalfFloatType, PerspectiveCamera, RGFormat, Scene } from 'three';
+
+// Always exercise the actual module loaded by openRenderCanvas, not the host Three copy.
+async function setup() {
+  const path='../../public/hd/fx-native/frame.mjs';
+  const { NativeFrame }=await import(path);
+  const renderer={info:{},opaque:true,transparent:true,autoClear:true,shadowMap:{},
+    mrt:null as unknown,getMRT(){return this.mrt;},setMRT(m:unknown){this.mrt=m;},
+    target:null as unknown,getRenderTarget(){return this.target;},setRenderTarget(t:unknown){this.target=t;},
+    getDrawingBufferSize:(size:{set(x:number,y:number):void})=>size.set(128,96),
+    render:()=>{},dispose:()=>{}};
+  const frame=new NativeFrame(renderer,{destroy(){}});
+  frame.setSurfaces(true);
+  return {frame,renderer};
+}
+
+test('surface attachments track the HDR target and release when switching tiers',async()=>{
+  const {frame}=await setup();
+  const [normal,emission,motion]=frame.surfaceTextures;
+  assert.equal(motion.format,RGFormat);
+  frame.world.setSize(188,114);
+  for(const t of [normal,emission,motion]){
+    assert.equal(t.type,HalfFloatType);
+    assert.equal(t.image.width,188);
+    assert.equal(t.image.height,114);
+    assert.equal(t.renderTarget,frame.world);
+  }
+  frame.setSurfaces(true);
+  assert.equal(frame.world.textures.length,4);
+  frame.setSurfaces(false);
+  assert.equal(frame.world.textures.length,1);
+  assert.equal(frame.surfaceTextures,undefined);
+  frame.dispose();
+});
+
+test('transparent continuation cannot clear color or write opaque history, even on interruption',async()=>{
+  const {frame,renderer}=await setup();
+  const scene=new Scene(), sky=scene.background=new Color(0x708080);
+  frame.pipeline={dispose(){},render(){}};
+  const draws:unknown[]=[];
+  renderer.render=()=>{draws.push([renderer.opaque,renderer.transparent,renderer.autoClear,!!renderer.mrt,
+    frame.world.textures.length,scene.background===sky]);};
+  assert.throws(()=>frame.draw(scene,new PerspectiveCamera(),()=>{throw Error('interrupted');}),/interrupted/);
+  assert.deepEqual(draws,[[true,false,true,true,4,true],[false,true,false,false,1,false]]);
+  assert.equal(renderer.target,null);
+  assert.equal(renderer.mrt,null);
+  assert.equal(scene.background,sky);
+  assert.equal(frame.world.textures.length,4);
+  assert.ok(renderer.opaque && renderer.transparent && renderer.autoClear);
+  frame.dispose();
+});

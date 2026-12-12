@@ -264,8 +264,10 @@ class View implements IView {
       if (this.session && !this.editorScene && this.activeLayout?.dungeonId !== 'scene.unsung-vale' &&
           this.q.contactPixels && postEffects && !this.settings?.reduceFlash && this.settings?.fxDensity !== 'essential' &&
           !isMobileDevice(navigator.userAgent,navigator.maxTouchPoints)) {
+        this.native.setSurfaces(!!this.referenceScene);
         this.contacts ??= new ContactLighting(this.native, this.native.spellSamples || 1, this.q.contactPixels);
       } else {
+        this.native.setSurfaces(false);
         this.contacts?.dispose();
         this.contacts = undefined;
       }

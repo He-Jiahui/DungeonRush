@@ -15,6 +15,7 @@ import { pointSpriteMesh } from './point-sprites';
 import { SpellInstanceDraws } from './spell-instance-draws';
 import { SpellGrade } from './spell-grade';
 import { dungeonOutput } from './dungeon-output';
+import { motionSkin, surfaceFrame, surfaceFragment } from './surfaceFrame';
 import type { DirectionalLight } from 'three';
 import type { ShaftFrame } from '../lighting-t840u/shaftBudget';
 
@@ -57,6 +58,15 @@ export class NativeFrame {
   private readonly worldTarget = new RenderTarget(1,1,{type:HalfFloatType,depthTexture:new DepthTexture(1,1),samples:0});
   private sceneTarget?:RenderTarget;
   get world(){return this.sceneTarget ?? this.worldTarget;}
+  private surfaces?:ReturnType<typeof surfaceFrame>;
+  get surfaceTextures(){return this.sceneTarget ? undefined : this.surfaces?.attachments;}
+  setSurfaces(enabled:boolean) {
+    if(enabled===!!this.surfaces)return;
+    for(const release of this.releaseMaterials)release();
+    this.worldTarget.dispose();
+    this.worldTarget.textures.length=1;
+    this.surfaces=enabled ? surfaceFrame(this.worldTarget) : undefined;
+  }
   private readonly before = new RenderTarget(1,1,{type:HalfFloatType,depthBuffer:false});
   private readonly after = this.before.clone();
   private readonly tint = uniform(new Color());
@@ -145,9 +155,10 @@ export class NativeFrame {
     const disposers=spell?this.releaseSpellMaterials:this.releaseMaterials;
     if(!cache.has(source)){
       const mapped=source.userData.cragsTerrain ? cragsTerrainMaterial(source) :
-        source.userData.steppe ? steppeMaterial(source) : greywolfMaterial(source,object) ?? combatMaterial(source,object);
+        source.userData.steppe ? steppeMaterial(source) : greywolfMaterial(source,object,!!this.surfaces) ?? combatMaterial(source,object);
       cache.set(source,mapped);
       if(mapped){
+        if(this.surfaces && !spell && !source.transparent && mapped.fragmentNode)surfaceFragment(mapped);
         // The mapped nave material must retain the floor's baked damp and contact tint.
         if(source.userData.masonryWear)mapped.vertexColors=true;
         if(source.userData.valeInterior)finishValeStone(source,mapped);
@@ -193,6 +204,7 @@ export class NativeFrame {
       scene.traverseVisible(object => {
         prepareSceneObject(this.renderer,object);
         const mesh = object as Mesh;
+        if(!spell)motionSkin(mesh,!!this.surfaces);
         const source = mesh.material;
         if (!source) return;
         if(deferCues && mesh.userData.afterSourceSpells){
@@ -275,7 +287,14 @@ export class NativeFrame {
       });
       scene.add(warm);
       this.renderer.setRenderTarget(target);
-      ready = this.submit(scene,()=>this.renderer.compileAsync(scene,camera));
+      const r=this.renderer, compile=()=>this.submit(scene,()=>r.compileAsync(scene,camera));
+      if(!scenePass && this.surfaces){
+        const original=r.getMRT(), transparent=r.transparent;
+        r.setMRT(this.surfaces.graph);r.transparent=false;
+        // r185 consults the live MRT and target after yielding between programs.
+        try {await compile();}
+        finally {r.setMRT(original);r.transparent=transparent;}
+      } else ready=compile();
     } finally {
       for(const mesh of offscreenSurfaces)mesh.frustumCulled=true;
       warm.removeFromParent();
@@ -349,13 +368,37 @@ export class NativeFrame {
     if (!this.pipeline) return;
     const r=this.renderer, previous=r.getRenderTarget();
     this.resizeTarget(this.world);
+    const surfaces=this.surfaces, original=r.getMRT(), opaque=r.opaque, transparent=r.transparent, clear=r.autoClear;
+    const background=scene.background;
     try {
       r.setRenderTarget(this.world);
-      this.submit(scene,()=>r.render(scene,camera),false,false,this.hasVisibleSpells?.()!==false);
+      this.submit(scene,()=>{
+        if(surfaces){
+          r.setMRT(surfaces.graph);
+          r.transparent=false;
+          r.render(scene,camera);
+          surfaces.advance(camera);
+          r.setMRT(null);
+          this.world.textures.length=1;
+          // A color background forces a clear even with autoClear disabled.
+          scene.background=null;
+          r.transparent=transparent;r.opaque=false;r.autoClear=false;
+        }
+        r.render(scene,camera);
+      },false,false,this.hasVisibleSpells?.()!==false);
+      r.opaque=opaque;r.autoClear=clear;
       this.depthReady=false;
       effects();
       this.drawCues(camera);
-    } finally { this.cueScene.children.length=0; r.setRenderTarget(previous); }
+    } finally {
+      if(surfaces){
+        scene.background=background;
+        this.world.textures.length=1;
+        this.world.textures.push(...surfaces.attachments);
+        r.setMRT(original);r.opaque=opaque;r.transparent=transparent;r.autoClear=clear;
+      }
+      this.cueScene.children.length=0;r.setRenderTarget(previous);
+    }
     this.output?.update(this.shaftSun,camera,this.shaftFrame);
     this.pipeline.render();
   }
@@ -426,6 +469,7 @@ export class NativeFrame {
     return this.submit(scene,()=>generator.fromScene(scene,0,.1,100,{size}));
   }
   unbind() {
+    this.setSurfaces(false);
     this.multisamplePack?.material.dispose();
     this.multisamplePack=undefined;
     this.pack.input.value=this.pack.raw.value=this.worldTarget.depthTexture!;
