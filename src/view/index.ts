@@ -373,9 +373,13 @@ class View implements IView {
       this.nativeShaders.remember(this.native.renderer);
   }
 
-  prewarmLoadout(ids: readonly string[], dungeonId?: string) {
+  prewarmLoadout(ids: readonly string[], dungeonId?: string, companionIds: readonly string[] = []) {
+    if (dungeonId?.startsWith('scene.')) {
+      ids = [...ids, ...companionIds];
+      companionIds = [];
+    }
     const samples = this.native ? spellSamplesFor(dungeonId) : 0;
-    const key = [samples, ...new Set(ids.slice().sort())].join('|');
+    const key = [samples, ...new Set(ids.slice().sort()), '/', ...new Set(companionIds.slice().sort())].join('|');
     if (this.session || key === this.hubLoadout || !(this.renderer || this.native)) return;
     this.hubLoadout = key;
     clearTimeout(this.hubWarmTimer);
@@ -383,7 +387,7 @@ class View implements IView {
     this.hubWarmTimer = setTimeout(() => {
       if (!this.session && !this.lost) {
         if (this.native) this.native.spellSamples = samples;
-        this.fx?.prewarmLoadout(ids);
+        this.fx?.prewarmLoadout(ids, companionIds);
       }
     }, 200);
   }

@@ -107,6 +107,8 @@ export class ReferenceCasts {
   private readonly nodePrograms = new NodeSpellWarmup(this.nodes);
   private readonly nativeGLSLPrograms = new NodeSpellWarmup(this.glsl);
   private loadoutKey = '';
+  private loadoutRequest = 0;
+  private readonly companionVariants = new Set<string>();
   // In the editor, a cast stays available after switching away. Track work by the
   // actual sampled variant, so edits to the same skill ID discover new dependencies.
   private previewReady = new Set<string>();
@@ -215,19 +217,32 @@ export class ReferenceCasts {
     if (typeof document === 'undefined') return;
     return this.prepareSources(loadoutSources(ids),host,native);
   }
-  private prepareSources(variants:ReturnType<typeof loadoutSources>,host?:THREE.WebGLRenderer,native?:NativeFrame) {
-    const jobs: Promise<unknown>[] = [];
-    for(const {id,source} of variants.values()){
-      const job=this.prepareSource(id,source,host,native);
-      jobs.push(job.catch(error=>console.error(`Prepare spell ${id}`,error)));
+  private prepareSources(variants:ReturnType<typeof loadoutSources>,host?:THREE.WebGLRenderer,native?:NativeFrame,
+    playerIds?:ReadonlySet<string>) {
+    const start = ({id,source}: {id:string;source:Source}, after?:Promise<unknown>) =>
+      this.prepareSource(id,source,host,native,after).catch(error=>console.error(`Prepare spell ${id}`,error));
+    const primary: Promise<unknown>[] = [], companions = [];
+    for (const variant of variants.values()) {
+      if (playerIds && !playerIds.has(variant.id)) companions.push(variant);
+      else primary.push(start(variant));
     }
-    return Promise.all(jobs);
+    const ready = Promise.all(primary);
+    // Fetch the whole party now, but submit only one companion-only sample at
+    // a time after the player's kit. Live casts can still request it directly.
+    let background: Promise<unknown> = ready;
+    for (const variant of companions) background = start(variant, background);
+    return ready;
   }
-  private prepareSource(id:string,source:Source,host?:THREE.WebGLRenderer,native?:NativeFrame) {
+  private prepareSource(id:string,source:Source,host?:THREE.WebGLRenderer,native?:NativeFrame,after?:Promise<unknown>) {
     const generation=this.programs.generation;
+    const request=this.loadoutRequest;
     const loaded=loadSourceSpell(source.family,source.key);
     if(!host && !native)return loaded;
-    return track(loaded.then(lib=>{
+    const turn = after?.then(() => {
+      if (request === this.loadoutRequest) return new Promise<void>(resolve => setTimeout(resolve, 16));
+    });
+    return track(Promise.all([loaded, turn]).then(([lib])=>{
+      if(after && request!==this.loadoutRequest)return;
       if(generation!==this.programs.generation)return;
       const distance=source.placement==='line'?Math.max(1.5,(hasAbility(id)?getAbility(id):roomCastById.get(id)!).range):0;
       if(native)return this.warmNative(native,lib,distance);
@@ -253,6 +268,8 @@ export class ReferenceCasts {
     return jobs.length ? Promise.all(jobs).then(()=>{}) : undefined;
   }
   clearPreviewWarmup() {
+    this.loadoutRequest++;
+    this.companionVariants.clear();
     this.previewPending.clear();
     this.previewReady.clear();
     this.programs.retain(new Set());
@@ -260,10 +277,12 @@ export class ReferenceCasts {
     this.nativeGLSLPrograms.retain(new Set());
     this.loadoutKey='';
   }
-  prepareLoadout(ids:readonly string[],host?:THREE.WebGLRenderer,native?:NativeFrame) {
+  prepareLoadout(ids:readonly string[],host?:THREE.WebGLRenderer,native?:NativeFrame,companionIds:readonly string[] = []) {
     this.host = host;
     this.native = native;
-    const variants=loadoutSources(ids);
+    this.loadoutRequest++;
+    // First occurrence owns the variant, including effects shared with a companion.
+    const variants=loadoutSources([...ids,...companionIds]);
     const sources=new Set(variants.keys());
     const key=[...sources].sort().join('|');
     if(this.loadoutKey!==key){
@@ -272,7 +291,10 @@ export class ReferenceCasts {
       this.nativeGLSLPrograms.retain(sources);
       this.loadoutKey=key;
     }
-    if(typeof document!=='undefined')return this.prepareSources(variants,host,native);
+    const player = new Set(ids);
+    this.companionVariants.clear();
+    for (const [variant, {id}] of variants) if (!player.has(id)) this.companionVariants.add(variant);
+    if(typeof document!=='undefined')return this.prepareSources(variants,host,native,player);
   }
   private async warmNative(frame:NativeFrame,lib:Awaited<ReturnType<typeof loadSourceSpell>>,distance:number) {
     if(lib.nodeRenderer)return this.nodePrograms.request(frame.renderer,lib,distance,frame);
@@ -386,8 +408,13 @@ export class ReferenceCasts {
       if (cast.stopped) return;
       if(this.native && !lib.nodeRenderer && !await this.native.loadSourcePrograms(lib.family))return;
       if (cast.stopped) return;
-      if (this.host && !lib.nodeRenderer) {
-        const distance = source.placement === 'line' ? Math.max(1.5, ability.range) : 0;
+      const distance = source.placement === 'line' ? Math.max(1.5, ability.range) : 0;
+      if (this.companionVariants.has(sourceWarmupKey(source, distance))) {
+        // A fast pull can beat the background queue. Promote this sample and
+        // share its promise instead of synchronously compiling on a live draw.
+        if (this.native) await this.warmNative(this.native, lib, distance);
+        else if (this.host) await (lib.nodeRenderer ? this.nodePrograms : this.programs).request(this.host, lib, distance);
+      } else if (this.host && !lib.nodeRenderer) {
         await this.programs.request(this.host, lib, distance);
       }
       if (cast.stopped) return;
@@ -482,6 +509,7 @@ export class ReferenceCasts {
     this.restored=undefined;
   }
   dispose() {
+    this.loadoutRequest++;
     this.nativeGLSLPrograms.retain(new Set());
     this.nodePrograms.retain(new Set());
     this.reset(); this.programs.dispose(); this.nodes.dispose(); this.glsl.dispose(); this.surface.removeFromParent();

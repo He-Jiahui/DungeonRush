@@ -302,11 +302,18 @@ export class FxSystem {
     if(world)this.contacts.preload();
     this.playerId = playerId;
     this.dungeon = dungeon;
-    if(world)return this.prewarmLoadout(preview ? [] : world.party(true).flatMap(member=>Object.values(member.loadout)));
+    if (world) {
+      const player: string[] = [], companions: string[] = [];
+      const standalone = world.layout.dungeonId.startsWith('scene.');
+      if (!preview) for (const member of world.party(true)) {
+        (standalone || member.id === playerId ? player : companions).push(...Object.values(member.loadout));
+      }
+      return this.prewarmLoadout(player, companions);
+    }
   }
 
-  async prewarmLoadout(ids:readonly string[]) {
-    await Promise.all([this.fragments.setDetail(this.d.settings()),this.referenceCasts.prepareLoadout(ids,this.d.renderer,this.d.native)]);
+  async prewarmLoadout(ids:readonly string[], companionIds:readonly string[] = []) {
+    await Promise.all([this.fragments.setDetail(this.d.settings()),this.referenceCasts.prepareLoadout(ids,this.d.renderer,this.d.native,companionIds)]);
   }
   prewarmPreview(ids:readonly string[]) { return this.referenceCasts.preparePreview(ids); }
   clearPreviewWarmup() { this.referenceCasts.clearPreviewWarmup(); }

@@ -10,6 +10,42 @@ import { ClarityGovernor } from '../../src/view/clarity';
 import { ReferenceCasts, referenceBindings, sourceForAbility } from '../../src/view/vfx/referenceCasts';
 installContent();
 
+test('party warmup gates entry on player variants and queues unique companion variants in order', async t => {
+  const layer = new ReferenceCasts(new THREE.Group(), () => 0, new ClarityGovernor());
+  const document = Object.getOwnPropertyDescriptor(globalThis, 'document');
+  Object.defineProperty(globalThis, 'document', {value: {}, configurable: true});
+  t.after(() => {
+    if (document) Object.defineProperty(globalThis, 'document', document);
+    else Reflect.deleteProperty(globalThis, 'document');
+    layer.dispose();
+  });
+  const starts: string[] = [];
+  const releases: (() => void)[] = [];
+  const jobs: Promise<void>[] = [];
+  const prepare = (id:string, _source:unknown, _host:unknown, _native:unknown, after?:Promise<unknown>) => {
+    const job = Promise.resolve(after).then(() => new Promise<void>(resolve => {
+      starts.push(id);
+      releases.push(resolve);
+    }));
+    jobs.push(job);
+    return job;
+  };
+  Object.assign(layer, {prepareSource: prepare});
+  const player = 'mage.ss.trailing', ally = 'mage.hf.ult', other = 'mage.ss.well';
+  const ready = layer.prepareLoadout([player], undefined, undefined, [ally, player, ally, other]);
+  await new Promise(resolve => setImmediate(resolve));
+  assert.deepEqual(starts, [player]);
+  releases.shift()!();
+  await ready;
+  await new Promise(resolve => setImmediate(resolve));
+  assert.deepEqual(starts, [player, ally]);
+  releases.shift()!();
+  await new Promise(resolve => setImmediate(resolve));
+  assert.deepEqual(starts, [player, ally, other]);
+  releases.shift()!();
+  await Promise.all(jobs);
+});
+
 test('shipped reference particle pools draw emitted slots across wrap and reset', async () => {
   const manifest = JSON.parse(readFileSync('public/hd/fx-native/sources.json', 'utf8'));
   for (const family of Object.keys(manifest.families)) {
