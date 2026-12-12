@@ -1,5 +1,5 @@
 ﻿import * as THREE from 'three';
-import { gunzipSync } from 'three/addons/libs/fflate.module.js';
+import { requestMaterial } from '../warmupWorkers';
 import type { Settings } from '../../core/types';
 
 interface BakedSet {
@@ -63,7 +63,7 @@ export class GreyWolfMaterials {
   }
 
   private schedule(set:BakedSet) {
-    const compact=this.detail==='compact' || (this.detail!=='full' && this.quality==='low');
+    const compact=this.detail==='compact' || (this.detail!=='full' && this.quality!=='high');
     const size=set.divisor ? Math.max(256,(compact?512:1024)/set.divisor) : set.originalSize;
     if(set.size===size)return;
     set.size=size;
@@ -84,7 +84,7 @@ export class GreyWolfMaterials {
     if(!bytes) {
       let load=this.loads.get(key);
       if(!load){
-        load=this.decode(key,size).finally(()=>this.loads.delete(key));
+        load=requestMaterial(key,size,this.controller.signal).finally(()=>this.loads.delete(key));
         this.loads.set(key,load);
       }
       bytes=await load;
@@ -97,28 +97,6 @@ export class GreyWolfMaterials {
       texture.image = {data:bytes.subarray(i * length, (i + 1) * length), width:size, height:size};
       texture.needsUpdate = true;
     });
-  }
-
-  private async decode(key: string, size: number) {
-    const response = await fetch(`./hd/greywolf-materials/${key}.gz`, {signal:this.controller.signal});
-    if (!response.ok) throw Error(`Material ${key} returned HTTP ${response.status}`);
-    const packed = new Uint8Array(await response.arrayBuffer());
-    const bytes = packed[0] !== 0x1f || packed[1] !== 0x8b ? packed : typeof DecompressionStream === 'function'
-      ? new Uint8Array(await new Response(new Blob([packed]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer())
-      : gunzipSync(packed);
-    const stride = size * 4, length = size * stride;
-    if (bytes.length !== length * 2) throw Error(`Incomplete material ${key}`);
-    let slice = performance.now();
-    for (let row = 0; row < 2 * size; row++) {
-      const end = (row + 1) * stride;
-      for (let i = end - stride + 4; i < end; i++) bytes[i] += bytes[i-4];
-      if (row % 64 === 0 && performance.now() - slice > 5) {
-        await new Promise(resolve => setTimeout(resolve, 0));
-        slice = performance.now();
-        if (this.controller.signal.aborted) return;
-      }
-    }
-    return bytes;
   }
 
   async ready() { await Promise.all(this.pending); }

@@ -1,9 +1,109 @@
-import { Group, Scene, ShaderMaterial, type Camera, type Mesh, type Object3D, type WebGLRenderer, type WebGLRenderTarget } from 'three';
+import { Group, Mesh, MeshBasicMaterial, Scene, ShaderMaterial, type Camera, type Object3D, type WebGLRenderer, type WebGLRenderTarget } from 'three';
+
+interface PipelineBackend {
+  isWebGPUBackend: boolean;
+  createRenderPipeline(object: unknown, links?: Promise<void>[] | null): void;
+}
+
+/** Only inside NativeFrame.enqueueWarm, for one isolated compileAsync call.
+ * The shipped r185 renderer waits after every render object. Let the backend
+ * link up to eight independent pipelines before the next wait. Synchronous
+ * draws still use Three's normal path, including during LAN and preview. */
+export async function linkNativeBatch(renderer: object, compile: () => Promise<unknown>) {
+  const backend = (renderer as {backend?: PipelineBackend})?.backend;
+  if (!backend?.isWebGPUBackend || typeof backend.createRenderPipeline !== 'function') return compile();
+  const create = backend.createRenderPipeline;
+  const own = Object.hasOwn(backend, 'createRenderPipeline');
+  const pending: Promise<void>[] = [];
+  const submit: PipelineBackend['createRenderPipeline'] = (object, links) => {
+    if (!links) return create.call(backend, object, links);
+    create.call(backend, object, pending);
+    if (pending.length >= 8) links.push(...pending.splice(0));
+  };
+  backend.createRenderPipeline = submit;
+  try {
+    await compile();
+  } finally {
+    if (backend.createRenderPipeline === submit) {
+      if (own) backend.createRenderPipeline = create;
+      else Reflect.deleteProperty(backend, 'createRenderPipeline');
+    }
+    await Promise.all(pending);
+  }
+}
+
+interface NativePipeline {
+  usedTimes: number;
+  vertexProgram?: {usedTimes: number};
+  fragmentProgram?: {usedTimes: number};
+}
+
+// The shipped r185 renderer releases a pipeline and both shader stages when its
+// last render object goes away. Keep one extra owner, with no scene resources.
+interface NativePipelines {
+  caches: Map<string, NativePipeline>;
+  get(owner: object): {pipeline?: NativePipeline};
+  delete(owner: object): void;
+  backend: {get(pipeline: NativePipeline): {pipeline?: unknown; error?: boolean}};
+}
+
+export class NativeShaderCache {
+  private readonly owners: object[] = [];
+  private pipelines?: NativePipelines;
+
+  /** Rotate after a successful entry draw. Drop old pins first so variants
+   * unused by the new scene cannot be pinned again just by being cached. */
+  remember(renderer: object) {
+    this.clear();
+    const pipelines = (renderer as {_pipelines?: NativePipelines})._pipelines;
+    if (!(pipelines?.caches instanceof Map) || !pipelines.backend?.get || !pipelines.get || !pipelines.delete) return;
+    this.pipelines = pipelines;
+    // Prefer recent world and post passes over already resident spell samples.
+    for (const pipeline of Array.from(pipelines.caches.values()).reverse()) {
+      const {vertexProgram, fragmentProgram} = pipeline;
+      if (!vertexProgram || !fragmentProgram || !(pipeline.usedTimes > 0)) continue;
+      const linked = pipelines.backend.get(pipeline);
+      if (!linked.pipeline || linked.error) continue;
+      const owner = {};
+      pipelines.get(owner).pipeline = pipeline;
+      pipeline.usedTimes++;
+      vertexProgram.usedTimes++;
+      fragmentProgram.usedTimes++;
+      this.owners.push(owner);
+      if (this.owners.length === 256) break;
+    }
+  }
+
+  clear() {
+    // Use Three's normal release path, including shared-stage reference counts.
+    for (const owner of this.owners) this.pipelines!.delete(owner);
+    this.owners.length = 0;
+    this.pipelines = undefined;
+  }
+}
 
 /** One material holds each linked fullscreen variant across dungeon changes.
  * Pass uniforms and their textures remain owned by the active compositor. */
 export class PostShaderCache {
   private readonly pins = new Map<string, ShaderMaterial>();
+  // Compile this empty mesh with the world so Three registers the normal
+  // material disposal listener. It never enters a render list.
+  readonly world = new Mesh(undefined, new MeshBasicMaterial({fog: false}));
+
+  rememberWorld(renderer: WebGLRenderer) {
+    if (renderer.getContext().isContextLost()) return;
+    const {programs} = renderer.properties.get(this.world.material) as {programs?: Map<string, unknown>};
+    if (!programs) return;
+    // r180 releases every program in the material's table on dispose. Only
+    // pin built-in keys. Custom shader IDs expire with their source materials.
+    for (const program of renderer.info.programs ?? []) {
+      if (programs.size >= 96) break;
+      if (!/^(physical|lambert|basic|depth|phong),/.test(program.cacheKey) ||
+          !program.usedTimes || programs.has(program.cacheKey)) continue;
+      programs.set(program.cacheKey, program);
+      program.usedTimes++;
+    }
+  }
 
   readonly keep = (source: ShaderMaterial) => {
     const key = JSON.stringify([source.vertexShader, source.fragmentShader, source.defines, source.toneMapped, source.fog, source.blending]);
@@ -23,6 +123,8 @@ export class PostShaderCache {
   };
 
   clear() {
+    this.world.material.dispose();
+    this.world.geometry.dispose();
     for (const material of this.pins.values()) material.dispose();
     this.pins.clear();
   }

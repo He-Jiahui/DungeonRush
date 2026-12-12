@@ -21,6 +21,7 @@ export const standaloneFiles = [
 ];
 // Common scenery stays in the base game budget.
 export const sceneFiles = [
+  'scenes/warmup-worker.js',
   ...Object.values(dungeonPreviews).map(name=>'scenes/'+name),
   ...standaloneFiles,
   'scenes/contact-accents.webp',

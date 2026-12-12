@@ -115,7 +115,7 @@ let axis = structuredClone(axes.get(currentAsset('skill','tank.slam'))!),
 let undo: SkillAxis[] = [],
   redo: SkillAxis[] = [],
   previewAxis = axis;
-const surface = await createCanvasView(document.querySelector('canvas')!);
+const surface = await createCanvasView(document.querySelector<HTMLCanvasElement>('.screen canvas')!, 'editor');
 const preview = new Preview(surface.canvas, surface.view);
 preview.load(previewAxis);
 function status(s: string, error = false) {

@@ -22,6 +22,7 @@ import { itemName, className, companionName, dungeonName, affixName } from '../c
 import { listDungeons, affixesFor } from '../../run';
 import { jobKey } from '../../run/keystones';
 import { roleLabel } from '../format';
+import { roomBrowser } from './roomBrowser';
 const button = (label: string, fn: () => void, disabled = false) =>
   h('button', { type: 'button', class: 'dr-btn', onclick: fn, disabled }, label);
 const error = (code: string) =>
@@ -50,11 +51,15 @@ interface Actions {
 export class LanPanel {
   readonly el = h('div', { class: 'dr-screen dr-pause dr-lan', hidden: true });
   id = 0;
+  multiRoom = false;
+  roomCode = '';
+  private browser?: AbortController;
   private state: LobbyState | null = null;
   private notice = '';
   private liveText = '';
   constructor(private a: Actions) {}
   private show(...children: (HTMLElement | null)[]) {
+    this.browser?.abort();
     const restore = choiceFocus(this.el);
     const scroll = this.el.firstElementChild?.scrollTop ?? 0;
     this.el.hidden = false;
@@ -76,6 +81,7 @@ export class LanPanel {
     restore?.();
   }
   hide() {
+    this.browser?.abort();
     this.el.hidden = true;
   }
   form(mode: 'pages' | 'local' | 'hosted' | 'version' | 'checking', code: string, name: string, reason = '') {
@@ -109,6 +115,13 @@ export class LanPanel {
         button(t('lan.reload'), () => location.reload()),
         back,
       );
+      return;
+    }
+    if (this.multiRoom) {
+      const browser = new AbortController();
+      this.show(roomBrowser(name, code, msg, back, this.a.join, browser.signal));
+      this.browser = browser;
+      this.el.firstElementChild!.scrollTop = 0;
       return;
     }
     const who = h('input', { maxLength: 20, value: name || t('lan.defaultName'), 'aria-label': t('lan.name') }),
@@ -220,7 +233,9 @@ export class LanPanel {
     const other = state.people.find((p) => p.id === state.swap?.from);
     const target = other?.seat;
     this.show(
-      h('h2', null, t('lan.lobby')),
+      h('h2', { class: 'dr-rooms-head' }, t('lan.lobby'),
+        this.multiRoom && h('span', { class: 'dr-room-tag' }, t('lan.roomCode'), ' ',
+          h('b', { 'data-room-code': this.roomCode }, this.roomCode))),
       h('p',null,t('sortie.loanNoteLan')),
       h('p', null, t(('lan.phase.' + state.phase) as LabelKey)),
       h(

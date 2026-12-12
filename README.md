@@ -8,24 +8,40 @@ DungeonRush runs on **Three.js r180, TypeScript and esbuild**. Grey Wolf Contrac
 
 ## Run it
 
-Requirements: Node.js 22+ (developed on Node 26) and a desktop browser with WebGL 2 (Chrome recommended).
+Use Node.js 22+ and a desktop browser with WebGPU and hardware acceleration enabled.
 
 ```sh
 npm install
 npm run dev          # esbuild watch + dev server → http://localhost:5173
 ```
 
-On another device on the same LAN, open the `Network` URL printed by `npm run dev`.
+DungeonRush and its asset editor require WebGPU, including model, motion and effect previews.
+Legacy WebGL links still use WebGPU. WebGL 2 can stutter and drop frames, so only
+standalone rendering diagnostics can request it.
+If the browser cannot initialize it, the startup screen explains how to retry.
+On the host computer run `npm run serve` and open the printed localhost link.
+An HTTP request from that same machine to the LAN IPv4 game link redirects to loopback.
+Profiles are stored separately for each browser origin.
+
+For multiplayer on a private LAN, serve the game over HTTPS with a certificate
+trusted by all players and valid for the address they open. Include the LAN IP
+in the certificate's subject alternative names if players use the printed IP link.
+Keep the PEM private key outside the served directory. For example, run
+`npm run serve -- --cert ../certs/chain.pem --key ../certs/key.pem`.
+Share the matching HTTPS `Network` link with other players. Rooms use secure WebSockets.
+The server builds the matching client in memory
+and listens on port 4173 by default. If it is busy, use the port printed in the terminal.
+Set `PORT` to choose a specific port or use `npm run serve -- --host 127.0.0.1` for local access only.
 
 For a static production build:
 
 ```sh
 npm run build        # bundles into dist/
-npm run serve        # serves dist/ → http://localhost:4173   (any static file server works too)
+npm run serve -- --static   # serves dist/ on localhost:4173 and the LAN
 ```
 
 `npm install` may print an "install scripts" notice for esbuild on recent npm versions; the build works without approving it.
-Click **Enter the Dungeon**, then **Click to enter** on the intro card (this captures the mouse).
+Click **Enter the Dungeon**, then **Click to enter** on the intro card.
 
 
 ### Local Pages build
@@ -43,20 +59,23 @@ Use `BASE=/ npm run smoke:pages` to test the same build at the site root.
 | Action | Keyboard / mouse | Gamepad |
 |---|---|---|
 | Move | W A S D | Left stick |
-| Camera / aim | Mouse (pointer lock) · wheel to zoom | Right stick |
-| Basic attack chain (hold to keep swinging) | Left mouse | RT |
+| Camera / aim | Move cursor to aim · left-drag to turn · wheel to zoom | Right stick |
+| Basic attack chain | Left click when no skill is selected | Hold RT |
 | Heavy ability | Right mouse | LT |
 | Skills 1–4 (Classic layout) | Q / E / R / X | X / Y / RB / LB |
 | Ultimate | F | Left-stick click |
 | Spec utility (move, guard, ward or mend) | Left Shift | B |
 | Jump over low ground attacks | Space | A |
 | Lock / cycle / clear target | Tab | Right-stick click |
-| Pause (also releases the mouse) | Esc | Start |
+| Pause | Esc when no skill is selected | Start |
 
 In Settings → Controls, choose Classic, Numbers (`1/2/3/4`, `5`, `Shift`), Hybrid (`1/2/3/Q`, `F`, `E`), or Custom. These keys activate the four skills, ultimate and spec utility. Space jumps in every preset. Time the jump so the low attack passes while you are airborne.
 
-Attacks go where the camera aims, with light aim assist toward enemies near the crosshair; Tab hard-locks a target.
-Hold a ground-targeted skill to preview its footprint and release to confirm. A quick tap confirms immediately. The input buffer retains that point while you turn the camera. Gamepad support has been exercised with simulated inputs.
+**Settings → Camera & Controls → Camera mode** defaults to **Auto**, which combines your current target and direction of travel. **Movement** faces your travel direction, **Target** follows the selected unit, and **Manual** leaves rotation to you. Automatic turns preserve pitch and zoom. Left-drag works in every mode. Camera drag sensitivity sets the rotation per 100 pixels, with a default of 20°.
+
+Single-target abilities always pick a unit automatically. **Settings → Camera & Controls → Area targeting** defaults to **Auto**. Healing areas prioritize missing health and allies covered. Damage areas consider enemy coverage, active casts, bosses and the current target.
+
+In **Manual**, press an area skill to preview its footprint, move the cursor and left-click to confirm. Right-click or Esc cancels. Left-drag turns the camera and keeps the preview open. On gamepad, hold the area skill to preview and release to confirm. Tab hard-locks a target for regular attacks. Gamepad support has been exercised with simulated inputs.
 
 ## How a run works
 
@@ -191,7 +210,7 @@ node scripts/shots-view.mjs --set moonwake --quality low                        
 | Requirement | Status |
 |---|---|
 | Skills / ability casting with hit feel and presentation | ✅ wind-up → release → recovery, telegraphs, hit-stop, trauma shake, flashes, knockback/stagger, damage numbers, VFX and sampled/synthesized SFX |
-| Third-person camera and controls | ✅ orbit camera with wall collision, pointer-lock mouse look, aim assist, target lock |
+| Third-person camera and controls | ✅ orbit camera with wall collision, free cursor, drag to turn, automatic targeting, target lock |
 | Instances / dungeons | ✅ three seeded dungeons, eight spaces each; one is an open-air, multi-level instance |
 | Timed death challenge | ✅ Seal timer, death penalties, death limit, wipes and checkpoints |
 | Co-op and/or dynamic difficulty, plus complete solo | ✅ AI-companion party, true Solo mode, adaptive director · optional five-seat co-op with the local LAN server |
@@ -215,7 +234,7 @@ npm run check        # typecheck + test + build
   autoplay AI plays every founding class through all three dungeons, in Party and in Solo mode, and must defeat the
   final boss (`tests/integration/botRun.test.ts`); the seven added classes get the same full runs as the player and as
   AI companions (`tests/integration/classRuns.test.ts`; `DR_CLASSRUN_SEED=<n>` re-runs that table on another seed).
-- `npm run playtest` starts a run by clicking the real UI, moves with real key presses under pointer lock, checks pause,
+- `npm run playtest` starts a run by clicking the real UI, moves with real key presses, checks free-cursor aiming and pause,
   the lose path, a bot-played full dungeon through all boss phases to the win screen, the runtime self-tests
   (`window.__omGame.runSelfTests()`, including an `environmentLook` check that fog, height mist, environment light,
   tone curve, sky and vegetation are in effect for the dungeon on screen) and that there are no console errors. It then picks each added class and its
@@ -304,7 +323,14 @@ three.js is MIT.
 
 ### Local network co-op
 
-Run `npm run server` to host the five-seat Party on a private network, or `npm run package:lan` to build its portable Node 24+ zip. Players open the address printed by the server. See [the host and player guide](packaging/README-LAN.txt) for seats, reconnects, progression, and firewall setup. Ordinary static builds and Pages keep solo and offline Party available.
+In `npm run serve`, open **LAN co-op** in the Party panel or use the printed lobby link. Choose a player name and
+create a **public** or **private** room. Each room has its own six-character code, five seats and independent run.
+Public rooms appear in the lobby while players are online. Anyone on the same server can select a public room
+or enter a code. Private rooms are unlisted, so share the code at the top of the room with friends.
+Use a separate browser profile per player. Disconnect to return to the lobby. Empty rooms expire after 30 seconds
+once reconnect reservations have cleared. Stopping the server closes all rooms.
+
+Run `npm run server` to host a single five-seat Party, or `npm run package:lan` to build its portable Node 24+ zip. See [the host and player guide](packaging/README-LAN.txt) for seats, reconnects, progression, and firewall setup. Ordinary static builds and Pages keep solo and offline Party available.
 
 The Burgrave’s Toll adds three roads to the Play screen after Moonwake Citadel. Ashwind Steppe (recommended Depth 1) crosses herd country under a storm. Tallowgate (Depth 3) follows the shard trade through lamp-lit streets to the Burgrave’s hall. The Shriven Crags (Depth 6) climb from the pilgrim shrine to the Scale Gate. Recommendations are labels. Each road supports Solo, offline Party and the five-seat LAN host at every unlocked Seal Depth.
 

@@ -64,10 +64,11 @@ const MIGRATIONS: Record<number, (d: Json) => Json> = {
 };
 
 export const defaultTally = (): import('../core/types').TallyPreferences => ({show:true,roleView:true,slips:true,mode:'damage',view:'party',span:'fight'});
+const WEB_RESOLUTION = .75;
 export function defaultSettings(): Settings {
   return {
     companionLead:'auto',enemySigns:'all',folioEntries:'found',
-    bindMode: 'classic',
+    bindMode: 'classic', areaTargeting: 'auto', cameraMode: 'auto',
     masterVolume: 0.8,
     sfxVolume: 0.9,
     musicVolume: 0.6,
@@ -76,10 +77,11 @@ export function defaultSettings(): Settings {
     controllerRumble: false,
     mouseSensitivity: 1,
     invertY: false,
-    quality: 'high',
-    deviceQuality: true,
+    graphicsVersion: 1,
+    quality: 'low',
+    deviceQuality: false,
     frameRate: 'adaptive',
-    resolutionScale: 1,
+    resolutionScale: WEB_RESOLUTION,
     actorContour: 'soft',
     textureDetail: 'auto',
     dynamicShadows: 'auto',
@@ -257,6 +259,9 @@ function sanitizeRole(v: unknown, cls: ClassKey, seen: Set<string>): RoleProgres
 function sanitizeSettings(v: unknown): Settings {
   const d = defaultSettings();
   if (!isObj(v)) return d;
+  // Existing automatic profiles used the GPU recommendation at full resolution.
+  // Apply the web defaults once, preserving manual presets and smaller scales.
+  const oldAuto = v.graphicsVersion === undefined && v.deviceQuality === true;
   const tally = defaultTally(), stored = v.tally;
   if (isObj(stored)) {
     for (const k of ['show','roleView','slips'] as const) if (typeof stored[k]==='boolean') tally[k]=stored[k];
@@ -266,6 +271,8 @@ function sanitizeSettings(v: unknown): Settings {
   }
   return {
     ...readBindSettings(v),
+    areaTargeting: v.areaTargeting === 'manual' ? 'manual' : 'auto',
+    cameraMode: v.cameraMode === 'manual' || v.cameraMode === 'movement' || v.cameraMode === 'target' ? v.cameraMode : 'auto',
     companionLead:v.companionLead==='follow'?'follow':'auto',enemySigns:v.enemySigns==='elite'||v.enemySigns==='off'?v.enemySigns:'all',folioEntries:v.folioEntries==='all'?'all':'found',
     tally,
     masterVolume: num(v.masterVolume, d.masterVolume, 0, 1),
@@ -277,10 +284,11 @@ function sanitizeSettings(v: unknown): Settings {
     controllerRumble: v.controllerRumble === true,
     mouseSensitivity: num(v.mouseSensitivity, d.mouseSensitivity, 0.1, 5),
     invertY: typeof v.invertY === 'boolean' ? v.invertY : d.invertY,
-    quality: v.quality === 'low' || v.quality === 'medium' || v.quality === 'high' ? v.quality : d.quality,
-    deviceQuality: typeof v.deviceQuality === 'boolean' ? v.deviceQuality : !['low','medium','high'].includes(String(v.quality)),
+    graphicsVersion: d.graphicsVersion,
+    quality: !oldAuto && (v.quality === 'low' || v.quality === 'medium' || v.quality === 'high') ? v.quality : d.quality,
+    deviceQuality: !oldAuto && v.deviceQuality === true,
     frameRate: v.frameRate === 30 || v.frameRate === 60 || v.frameRate === 90 || v.frameRate === 'display' ? v.frameRate : 'adaptive',
-    resolutionScale: num(v.resolutionScale,1,.5,1),
+    resolutionScale: num(v.resolutionScale,WEB_RESOLUTION,.5,oldAuto ? WEB_RESOLUTION : 1),
     actorContour: v.actorContour==='off'||v.actorContour==='strong'?v.actorContour:'soft',
     textureDetail: v.textureDetail==='compact'||v.textureDetail==='full'?v.textureDetail:'auto',
     dynamicShadows: v.dynamicShadows==='on'||v.dynamicShadows==='off'?v.dynamicShadows:'auto',

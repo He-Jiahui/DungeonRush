@@ -9,8 +9,8 @@ export async function tallyControls(page, check) {
   };
   const original = await read();
   check(
-    'Tally is visible with pointer lock',
-    original.visible && (await page.evaluate(() => !!document.pointerLockElement)),
+    'Tally is visible with a free cursor',
+    original.visible && (await page.evaluate(() => window.__omGame.getState().inputActive && !document.pointerLockElement)),
     original.mode,
   );
   const forward = await key('n'),

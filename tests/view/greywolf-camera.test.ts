@@ -40,6 +40,7 @@ test('outpost camera reproduces source projection, spring and obstacle sweeps in
     if(i===0)assert.ok(game.camera.position.z<1,'the original wall stops the boom');
   }
   migrated.look(100,0,0,settings,rig);
+  assert.ok(Math.abs(rig.yaw - (Math.PI - 20*Math.PI/180)) < 1e-6);
   assert.ok(Math.abs(Math.sin(migrated.aim({x:15,z:10}).yaw-rig.yaw))<.001);
 });
 

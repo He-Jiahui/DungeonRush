@@ -302,11 +302,17 @@ export class FxSystem {
     if(world)this.contacts.preload();
     this.playerId = playerId;
     this.dungeon = dungeon;
-    if(world)return this.prewarmLoadout(preview ? [] : world.party(true).flatMap(member=>Object.values(member.loadout)));
+    if (world) {
+      const player: string[] = [], companions: string[] = [];
+      if (!preview) for (const member of world.party(true)) {
+        (member.id === playerId ? player : companions).push(...Object.values(member.loadout));
+      }
+      return this.prewarmLoadout(player, companions);
+    }
   }
 
-  async prewarmLoadout(ids:readonly string[]) {
-    await Promise.all([this.fragments.setDetail(this.d.settings()),this.referenceCasts.prepareLoadout(ids,this.d.renderer,this.d.native)]);
+  async prewarmLoadout(ids:readonly string[], companionIds:readonly string[] = []) {
+    await Promise.all([this.fragments.setDetail(this.d.settings()),this.referenceCasts.prepareLoadout(ids,this.d.renderer,this.d.native,companionIds)]);
   }
   prewarmPreview(ids:readonly string[]) { return this.referenceCasts.preparePreview(ids); }
   clearPreviewWarmup() { this.referenceCasts.clearPreviewWarmup(); }
@@ -1317,17 +1323,17 @@ export class FxSystem {
     }
   }
 
-  private number(ev: Extract<SimEvent, { type: 'damage' | 'heal' }>, target: ReplicatedEntity) {
+  number(ev: Extract<SimEvent, { type: 'damage' | 'heal' }>, target: ReplicatedEntity,
+         world = this.world!, playerId = this.playerId) {
     const cfg = this.d.settings();
     if (!cfg.showDamageNumbers || cfg.numberMode === 'off') return;
     const heal = ev.type === 'heal', amount = ev.amount;
     if (!amount) return;
-    const mine = ev.srcId === this.playerId,
-      received = target.id === this.playerId,
+    const mine = ev.srcId === playerId,
+      received = target.id === playerId,
       large = ev.crit || (!heal && ev.killed) || (amount >= 0.1 * target.stats.maxHp && (heal || received));
     if (!mine && !received && (cfg.numberMode ?? 'mine') === 'mine') return;
-    const world = this.world!,
-      dot = !!(heal ? ev.hot : ev.dot) || ev.pulseIndex !== undefined || ev.zoneId !== undefined,
+    const dot = !!(heal ? ev.hot : ev.dot) || ev.pulseIndex !== undefined || ev.zoneId !== undefined,
       style = heal ? (ev.crit ? 'healCrit' : 'heal') : received ? 'hurt' : ev.crit ? 'dealtCrit' : dot ? 'dot' : mine ? 'dealt' : 'ally';
     const actor = this.d.actors.get(target.id),
       p = target.pos;

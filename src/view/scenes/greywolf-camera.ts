@@ -1,6 +1,7 @@
 import {MathUtils, Vector3, type PerspectiveCamera} from 'three';
 import type {AimState, DungeonLayout, Settings, Vec2} from '../../core/types';
 import {TUNING} from '../../core/tuning';
+import {dragRadiansPerPixel} from '../../core/cameraControl';
 import type {SourceCamera, SourceGfx, SourceLibrary, SourcePhysics} from '../../../assets/greywolf/library';
 import type {CameraRig} from '../camera';
 import {groundOf} from '../ground';
@@ -61,8 +62,9 @@ export class GreyWolfCamera {
     this.source=lib.createCameraRig({cfg:this.cfg,gfx,phys,input:this.input,player:this.player,settings:this.settings});
   }
 
-  look(dx:number,dy:number,wheel:number,settings:Settings,rig:CameraRig) {
-    const scale=this.cfg.camera.sensitivity*settings.mouseSensitivity;
+  look(dx:number,dy:number,wheel:number,settings:Settings,rig:CameraRig,stick=false) {
+    this.source.yaw = rig.yaw + Math.PI;
+    const scale=stick ? this.cfg.camera.sensitivity : dragRadiansPerPixel(settings.mouseSensitivity);
     this.input.lookX=dx*scale;
     this.input.lookY=dy*scale*(settings.invertY?1:-1);
     this.source.look(0);

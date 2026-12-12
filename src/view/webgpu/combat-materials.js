@@ -11,14 +11,15 @@ import { valeInteriorMaterial } from './vale-interior';
 const families=new Map();
 const sourcePrograms=new Map();
 const convertedFamilies=new Set(['linear','ext','avatar','extended','hand']);
-export function loadSourcePrograms(family) {
+/** @param {string} family @param {typeof import('../warmupWorkers').decodePrograms} [decode] */
+export function loadSourcePrograms(family,decode) {
   if(!convertedFamilies.has(family))return Promise.resolve(false);
   if(!families.has(family)){
     const load=async()=>{
       const response=await fetch(new URL(`${family}-wgsl.json.gz`,import.meta.url));
       if(!response.ok)throw Error(`Native spell programs ${family}: HTTP ${response.status}`);
-      const data=new Uint8Array(await response.arrayBuffer());
-      const {programs:indices,stages}=JSON.parse(new TextDecoder().decode(data[0]===0x1f&&data[1]===0x8b?gunzipSync(data):data));
+      const data=decode?null:new Uint8Array(await response.arrayBuffer());
+      const {programs:indices,stages}=decode?await decode(response):JSON.parse(new TextDecoder().decode(data[0]===0x1f&&data[1]===0x8b?gunzipSync(data):data));
       for(const [key,[v,f]] of Object.entries(indices))sourcePrograms.set(key,{name:'spell',vertex:stages[v],fragment:stages[f]});
       return true;
     };

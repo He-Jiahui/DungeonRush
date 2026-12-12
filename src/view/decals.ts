@@ -1048,9 +1048,11 @@ export class DecalSlot {
     this.lift = this.u.uHostile.value ? 0.05 : 0.025 + layer * 0.006;
     this.u.uLift.value = this.lift;
     if (!this.conformed) this.mesh.position.y = this.lift;
-    this.mesh.renderOrder = this.u.uHostile.value ? SOURCE_SPELL_ORDER+(opts?.urgent ? 2 : 1)
-      : style===DS.placement ? SOURCE_SPELL_ORDER+.5 : 4 + Math.min(2, layer);
-    this.mesh.userData.afterSourceSpells = this.mesh.renderOrder > SOURCE_SPELL_ORDER;
+    // Draw cues after spell FX, still testing the depth of actors in front.
+    const priority = this.u.uHostile.value ? (opts?.urgent ? 4 : 3)
+      : style === DS.placement ? 2 : style === DS.teleFriendly ? 1 : 0;
+    this.mesh.renderOrder = priority ? SOURCE_SPELL_ORDER + 4 + priority : 4 + Math.min(2, layer);
+    this.mesh.userData.afterSourceSpells = priority > 0;
     this.mesh.visible = true;
     return this;
   }
@@ -1234,8 +1236,7 @@ export class DecalPool {
   shaderSamples() {
     if (!this.warmMeshes) {
       this.warmMeshes = [];
-      // Blending is part of the WebGPU pipeline. Prepare both modes for the
-      // moment a new hazard switches all visible ground effects to masked draws.
+      // Warm both blend modes with and without hazard masks.
       const slot = this.slots[0];
       for (const blending of [THREE.NormalBlending, THREE.AdditiveBlending]) {
         for (const source of [slot.masked, slot.unmasked]) {

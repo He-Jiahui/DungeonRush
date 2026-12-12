@@ -215,6 +215,9 @@ export interface PoseIn {
   downed: number;
   /** 0..1 wind-up / channel intensity (drives orbit speed etc.) */
   charge: number;
+  chargeTime?: number;
+  stepSeconds?: number;
+  swarmYaw?: number[];
   armed: boolean;
   bladeRun?: number;
 }
@@ -362,7 +365,7 @@ function floater(bones: THREE.Bone[], P: PoseIn): void {
   const pulse = 1 + ch[CH.pulse] * 2 + P.charge * 0.08 * Math.sin(P.t * 18);
   core.scale.set(pulse, pulse, pulse);
   bones[FB.eye].rotation.x = ch[CH.head] * 0.5;
-  const orbit = P.t * (1.2 + P.charge * 5) + ch[CH.spin];
+  const orbit = P.t * 1.2 + (P.chargeTime ?? 0) * 5 + ch[CH.spin];
   for (let i = 0; i < 3; i++) {
     const o = bones[FB.orb0 + i];
     o.rotation.y = orbit + (i * Math.PI * 2) / 3;
@@ -406,16 +409,22 @@ function serpent(bones: THREE.Bone[], P: PoseIn): void {
 function swarm(bones: THREE.Bone[], P: PoseIn, look:RigTemplate['look']): void {
   const ch = P.ch;
   const facing = Math.min(1, P.amp * 1.5 + Math.abs(ch[CH.lunge]));
+  const headings = P.swarmYaw ??= [];
   for (let i = 0; i < SWARM_MEMBERS; i++) {
     const m = bones[1 + i * 3];
-    const ang = P.t * (1.6 + 0.3 * i) * (1 + P.charge * 1.5) + (i * Math.PI * 2) / SWARM_MEMBERS;
+    const ang = (P.t + (P.chargeTime ?? 0) * 1.5) * (1.6 + 0.3 * i) + (i * Math.PI * 2) / SWARM_MEMBERS;
     const r = 0.55 + 0.15 * Math.sin(P.t * 1.3 + i) - P.charge * 0.2;
     m.position.set(
       Math.sin(ang) * r,
       0.95 + 0.22 * Math.sin(P.t * 2.1 + i * 1.7) - ch[CH.crouch] * 0.4 + ch[CH.raise] * 0.3 - P.slump * 0.5 - P.collapse * 0.85,
       Math.cos(ang) * r + ch[CH.lunge] * (1.4 - i * 0.12),
     );
-    m.rotation.y = (ang + Math.PI / 2) * (1 - facing);
+    const tangent = ang + Math.PI / 2;
+    const goal = Math.atan2((1-facing)*Math.sin(tangent), facing+(1-facing)*Math.cos(tangent));
+    const previous = headings[i] ?? goal;
+    const difference = Math.atan2(Math.sin(goal-previous),Math.cos(goal-previous));
+    const step = (P.stepSeconds ?? 1/60) * 12;
+    m.rotation.y = headings[i] = previous + THREE.MathUtils.clamp(difference,-step,step);
     if (look==='leech') {
       m.position.y=.075+.022*Math.sin(P.t*7+i);
       m.rotation.y=ang+Math.PI/2;

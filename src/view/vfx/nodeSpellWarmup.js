@@ -2,6 +2,7 @@ import { Group, HalfFloatType, PerspectiveCamera, Scene, WebGLRenderTarget } fro
 import { SourceSpell } from './sourceSpellRuntime';
 import { sourceWarmupKey } from './sourceWarmup';
 import { hostRasterSnapshot } from './hostRasterState';
+import { linkNativeBatch } from '../shaderWarmup';
 
 const libraries = new Map();
 function sampleLibrary(family) {
@@ -104,7 +105,12 @@ export class NodeSpellWarmup {
             let ready;
             try {
               if(native)renderer.setRenderTarget(scratch);
-              if(needsCompile)ready=native && !source.nodeRenderer ? native.compileSource(scene,camera,this.pass.scene) : renderer.compileAsync(scene,camera,this.pass.scene);
+              if(needsCompile){
+                const compile=()=>native && !source.nodeRenderer
+                  ? native.compileSource(scene,camera,this.pass.scene)
+                  : renderer.compileAsync(scene,camera,this.pass.scene);
+                ready=native ? linkNativeBatch(renderer,compile) : compile();
+              }
             } finally {if(native)renderer.setRenderTarget(previous);}
             await ready;
           }

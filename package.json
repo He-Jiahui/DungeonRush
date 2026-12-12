@@ -12,7 +12,7 @@
     "build:pages": "node scripts/build.mjs --pages",
     "verify:pages": "node scripts/verify-pages.mjs",
     "smoke:pages": "node scripts/pages-smoke.mjs",
-    "serve": "node scripts/serve.mjs",
+    "serve": "node --import tsx scripts/serve.mjs --host 0.0.0.0 --rooms",
     "gameplay:pack": "node --import tsx scripts/gameplay-backup.mjs --runtime",
     "gameplay:export": "node --import tsx scripts/gameplay-backup.mjs",
     "typecheck": "tsc --noEmit",

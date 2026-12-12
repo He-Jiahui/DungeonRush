@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import type { DungeonLayout } from '../../src/core/types';
 import { buildLayout } from '../../src/run/layout';
 import { groundOf, groundY } from '../../src/view/ground';
+import { goldenLineFloor } from '../../src/view/scenes/golden-line';
 import {
   DK, DS, DecalPool, buildConformGrid, conformHeightAt, cullConformIndices, drawnFloorAt, floorModel, floorVariesUnder, rectBox, shapeRect,
   type Box, type ConformGrid, type ShapeRect,
@@ -12,13 +13,34 @@ import { installTestContent } from '../run/helpers';
 
 installTestContent();
 
+test('Golden Line replaces foreground grass depth on walkable floor before drawing actors', () => {
+  const layout = buildLayout('scene.golden-line', 241);
+  const floor = goldenLineFloor(layout, true);
+  const fallback = goldenLineFloor(layout, false);
+  assert.equal(floor.material.colorWrite, false);
+  assert.equal(floor.material.depthWrite, true);
+  assert.equal(floor.material.depthFunc, THREE.GreaterDepth);
+  assert.equal(floor.material.transparent, false);
+  assert.ok(floor.renderOrder < new THREE.Group().renderOrder);
+  assert.ok(floor.geometry.index!.count > 0);
+  assert.equal(fallback.material.depthFunc, THREE.LessEqualDepth);
+  assert.deepEqual(floor.geometry.index!.array, fallback.geometry.index!.array);
+  for (const index of floor.geometry.index!.array) assert.ok(!layout.solid[index]);
+  for (const mesh of [floor, fallback]) {
+    mesh.geometry.dispose();
+    mesh.material.dispose();
+  }
+});
+
 test('entry samples cover both blend modes before a hazard changes the decal mask', () => {
   const pool = new DecalPool(new THREE.Group(), 1, {value:0});
   const samples = pool.shaderSamples();
   const active = pool.next()!;
   for (const fragment of [active.masked.fragmentShader, active.unmasked.fragmentShader]) {
     const variants = samples.filter(mesh => mesh.material.fragmentShader === fragment);
-    assert.deepEqual(variants.map(mesh => mesh.material.blending), [THREE.NormalBlending, THREE.AdditiveBlending]);
+    assert.deepEqual(variants.map(({material}) => [material.blending, material.depthTest]), [
+      [THREE.NormalBlending, true], [THREE.AdditiveBlending, true],
+    ]);
     for (const {material} of variants) {
       assert.equal(material.uniforms.uMasks, pool.maskUniforms.uMasks);
       assert.equal(material.uniforms.uSizes, pool.maskUniforms.uSizes);
@@ -28,6 +50,36 @@ test('entry samples cover both blend modes before a hazard changes the decal mas
   active.mesh.material.blending = THREE.AdditiveBlending;
   assert.equal(samples[1].material.blending, THREE.NormalBlending);
   assert.equal(pool.shaderSamples(), samples);
+  pool.dispose();
+});
+
+test('telegraphs and placement keep actor depth through mask changes and reset when reused', () => {
+  const pool = new DecalPool(new THREE.Group(), 1, {value:0});
+  const color = new THREE.Color();
+  const hazard = {shape:{kind:'circle' as const, pos:{x:0,z:0}, yaw:0, radius:3}, priority:0};
+  const draw = (style:number, opts = {}) => {
+    pool.begin();
+    return pool.next()!.look(style, color, color, 0, 1, opts).mesh;
+  };
+  const floor = draw(DS.disc).renderOrder;
+  const friendly = draw(DS.teleFriendly).renderOrder;
+  const preview = draw(DS.placement).renderOrder;
+  const zone = draw(DS.zone, {hostile:true}).renderOrder;
+  const danger = draw(DS.teleHostile).renderOrder;
+  const urgent = draw(DS.teleHostile, {urgent:true}).renderOrder;
+  assert.ok(floor < friendly && friendly < preview && preview < zone && zone === danger && danger < urgent);
+  for (const style of [DS.teleFriendly, DS.placement, DS.zone, DS.teleHostile]) {
+    const mesh = draw(style, {hostile:true});
+    for (const masks of [[hazard], []]) {
+      pool.setMasks(masks);
+      assert.equal(mesh.material.depthTest, true);
+      assert.equal(mesh.material.depthWrite, false);
+      assert.equal(mesh.userData.afterSourceSpells, true);
+    }
+    const reused = draw(DS.mark);
+    assert.equal(reused.material.depthTest, true);
+    assert.equal(reused.userData.afterSourceSpells, false);
+  }
   pool.dispose();
 });
 

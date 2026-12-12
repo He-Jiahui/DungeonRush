@@ -38,7 +38,7 @@
   ],
   "outputs": {
     "library.js": {
-      "sha256LF": "294335eb6c448d75b7bd6e3a4fb2928e5421d2384191da6da5a8d02eb7bffb36",
+      "sha256LF": "0647e3c46a6ee7d956ad7fc9487e5c7ebcb508e89b51309fa401e478b582a2ee",
       "modules": [
         {
           "path": "src/geo_kit.js",
@@ -798,7 +798,7 @@
         {
           "path": "src/render.js",
           "sourceSha256": "c3e08145326506d1dedd2cd5d6bf49554c85e7f8bf3ac6c30c9bab5bc2d8b02d",
-          "outputSha256": "48be567118a4c139b1df2d0950a262bc6159ce6305443bc9a38a37af7301a7b3"
+          "outputSha256": "ad1b36310dc55d18e51e15129ed023c4a9c95b6062900a7072b6db3fcf835230"
         },
         {
           "path": "src/lan_teams.js",

@@ -6,7 +6,8 @@ import type { LocaleId } from '../../i18n/types';
 import type { LabelKey } from '../../i18n/types';
 import { t as tr } from '../../i18n';
 /** Settings panel (hub tab and pause sub-page). Every change goes through app.updateSettings. */
-import type { Settings } from '../../core/types';
+import { CAMERA_MODES, type CameraMode, type Settings } from '../../core/types';
+import { dragDegreesPer100px } from '../../core/cameraControl';
 import type { UiCtx } from '../context';
 import { h } from '../dom';
 import { bindEditor } from './binds';
@@ -23,7 +24,8 @@ const SLIDERS: Record<NumKey, SliderSpec> = {
   sfxVolume: { key: 'sfxVolume', label: 'settings.effectsVolume', min: 0, max: 1, step: 0.01, fmt: pct },
   musicVolume: { key: 'musicVolume', label: 'settings.musicVolume', min: 0, max: 1, step: 0.01, fmt: pct },
   shake: { key: 'shake', label: 'settings.screenShake', min: 0, max: 1, step: 0.05, fmt: pct, hint: 'settings.cameraShakeOnHeavyHits' },
-  mouseSensitivity: { key: 'mouseSensitivity', label: 'settings.mouseSensitivity', min: 0.1, max: 3, step: 0.05, fmt: (v) => v.toFixed(2) + '\u00D7' },
+  mouseSensitivity: { key: 'mouseSensitivity', label: 'settings.mouseSensitivity', min: 0.1, max: 5, step: 0.05,
+    fmt: v => Math.round(dragDegreesPer100px(v)) + '°', hint: 'settings.dragDistance' },
   fov: { key: 'fov', label: 'settings.fieldOfView', min: 50, max: 100, step: 1, fmt: (v) => Math.round(v) + '\u00B0' },
 };
 
@@ -46,11 +48,12 @@ export function buildSettings(ctx: UiCtx, opts: { allowReset: boolean; openFolio
     const out = h('output', { class: 'dr-set-val', for: id }, spec.fmt(cur));
     const input = h('input', {
       id, class: 'dr-range', type: 'range', min: String(Math.min(spec.min, cur)), max: String(Math.max(spec.max, cur)), step: String(spec.step),
-      value: String(cur), 'data-k': 'set-' + spec.key,
+      value: String(cur), 'data-k': 'set-' + spec.key, 'aria-valuetext':spec.fmt(cur),
       oninput: (e: Event) => {
         const v = Number((e.target as HTMLInputElement).value);
         if (!Number.isFinite(v)) return;
         out.textContent = spec.fmt(v);
+        (e.target as HTMLInputElement).setAttribute('aria-valuetext', out.textContent);
         app.updateSettings({ [spec.key]: v } as Partial<Settings>);
       },
       onchange: () => ctx.sfx('click'),
@@ -77,6 +80,8 @@ export function buildSettings(ctx: UiCtx, opts: { allowReset: boolean; openFolio
   };
 
   const recommendation=app.view.graphicsRecommendation?.();
+  const renderer = h('div', {class:'dr-set-row', 'data-k':'renderer'},
+    h('span', {class:'dr-set-label'}, tr('settings.renderer', {name: 'WebGPU'})));
   const quality = h('div', { class: 'dr-set-row' },
     h('span', { class: 'dr-set-label', id: 'dr-set-quality' }, tr('settings.graphicsQuality'), h('small', null, tr('settings.shadowsBloomAndParticleDensity'))),
     h('div', { class: 'dr-seg', role: 'radiogroup', 'aria-labelledby': 'dr-set-quality' }, (['auto','low', 'medium', 'high'] as const).map((q) => {
@@ -98,6 +103,16 @@ export function buildSettings(ctx: UiCtx, opts: { allowReset: boolean; openFolio
     h('span', { class: 'dr-set-val' }),
   );
 
+  const cameraMode = s().cameraMode ?? 'auto';
+  const cameraHint = h('small', {'aria-live':'polite'}, tr(`settings.cameraHint.${cameraMode}`));
+  const cameraOptions = choiceStrip<CameraMode>(ctx, {
+    kind:'segments', key:'cameraMode', label:tr('settings.cameraMode'), value:cameraMode,
+    options:CAMERA_MODES.map(value=>({value, label:tr(`settings.cameraMode.${value}`), title:tr(`settings.cameraHint.${value}`)})),
+    onPick:mode=>{
+      cameraHint.textContent = tr(`settings.cameraHint.${mode}`);
+      app.updateSettings({cameraMode:mode});
+    },
+  });
   const detected = LOCALES.find(l => l.id === autoLocale())!;
   const language = choiceStrip<LocaleId | 'auto'>(ctx, { kind: 'segments', key: 'set-locale',
     label: tr('settings.language.label'), value: storedChoice(), onPick: setLocale,
@@ -138,6 +153,16 @@ export function buildSettings(ctx: UiCtx, opts: { allowReset: boolean; openFolio
       'fieldset',
       { class: 'dr-set-group' },
       h('legend', null, tr('settings.cameraControls')),
+      h('div', {class:'dr-set-row'},
+        h('span', {class:'dr-set-label'}, tr('settings.areaTargeting'), h('small', null, tr('settings.areaTargetingHint'))),
+        choiceStrip<'auto'|'manual'>(ctx, {
+          kind:'segments', key:'areaTargeting', label:tr('settings.areaTargeting'), value:s().areaTargeting ?? 'auto',
+          options:[{value:'auto',label:tr('settings.areaAuto')},{value:'manual',label:tr('settings.areaManual')}],
+          onPick:areaTargeting=>app.updateSettings({areaTargeting}),
+        }).el),
+      h('div', {class:'dr-set-row'},
+        h('span', {class:'dr-set-label'}, tr('settings.cameraMode'), cameraHint),
+        cameraOptions.el),
       slider(SLIDERS.mouseSensitivity),
       toggle('invertY'),
       toggle('controllerRumble'),
@@ -149,6 +174,7 @@ export function buildSettings(ctx: UiCtx, opts: { allowReset: boolean; openFolio
       'fieldset',
       { class: 'dr-set-group' },
       h('legend', null, tr('settings.displayComfort')),
+      renderer,
       quality,
       recommendation && h('p',{class:'dr-muted'},tr('settings.graphicsRecommendation',{
         device:recommendation.device || tr('settings.thisDevice'),quality:tr(`settings.quality.${recommendation.quality}`),fps:recommendation.fps})),

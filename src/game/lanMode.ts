@@ -75,7 +75,9 @@ export class LanMode {
       },
       join: (n, c) => {
         if (!this.verified) return;
+        if (this.code !== c) this.client.forget();
         this.code = c;
+        this.panel.roomCode = c;
         sessionStorage.setItem('dungeonrush.lan.code', c);
         this.panel.message('connecting');
         this.client.connect(n, c);
@@ -89,8 +91,11 @@ export class LanMode {
     document.querySelector('#ui .dr')!.append(this.panel.el);
   }
   boot() {
+    const openRooms = location.hash === '#rooms';
+    if (openRooms) history.replaceState(null, '', location.pathname + location.search);
     if (this.invited) {
       history.replaceState(null, '', location.pathname + location.search);
+      if (this.code !== sessionStorage.getItem('dungeonrush.lan.code')) this.client.forget();
       if (this.hosted) sessionStorage.setItem('dungeonrush.lan.code', this.code);
     } else if (this.hosted) this.code = sessionStorage.getItem('dungeonrush.lan.code') ?? '';
     if (this.hosted)
@@ -104,11 +109,13 @@ export class LanMode {
             this.form('version');
             return;
           }
+          this.panel.multiRoom = api.multiRoom === true;
+          this.panel.roomCode = this.code;
           if (!this.panel.el.hidden) this.form();
           if (this.client.tokenSaved && this.client.savedName) {
             this.form('connecting');
             this.client.connect(this.client.savedName, this.code);
-          } else if (this.invited) this.open();
+          } else if (this.invited || openRooms) this.open();
         })
         .catch(() => this.form('lost'));
     else if (this.invited) this.open();
@@ -136,13 +143,18 @@ export class LanMode {
     this.shell.reset();
   }
   private disconnect() {
+    const returnToRooms = this.panel.multiRoom && !!this.state;
     this.client.send({ type: 'leave' });
     this.client.stop();
     this.prefillSent = false;
     this.pendingPicks.clear();
     this.client.forget();
     this.clear();
-    this.panel.hide();
+    if (returnToRooms) {
+      this.code = '';
+      sessionStorage.removeItem('dungeonrush.lan.code');
+      this.form();
+    } else this.panel.hide();
   }
   private receive(m: ServerMessage, at?:number) {
     switch (m.type) {

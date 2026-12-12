@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import { Input, type InputEnv } from '../../src/input';
 import { codeLabel, radialDeadzone, wheelNotches } from '../../src/input/bindings';
 import { t } from '../../src/i18n';
+import { createSession } from '../../src/game/session';
+import { newProfile, sanitizeProfile } from '../../src/meta/profile';
 
 type Fn = (ev: Event) => void;
 class FakeTarget {
@@ -30,33 +32,26 @@ interface Pad { connected: boolean; mapping: string; axes: number[]; buttons: { 
 
 function rig() {
   const win = new FakeTarget();
-  const doc = Object.assign(new FakeTarget(), {
-    pointerLockElement: null as unknown,
-    exitPointerLock() {
-      doc.pointerLockElement = null;
-      doc.fire('pointerlockchange');
-    },
-  });
-  const canvas = Object.assign(new FakeTarget(), {
-    requestPointerLock() {
-      doc.pointerLockElement = canvas;
-      doc.fire('pointerlockchange');
-    },
-  });
+  const doc = new FakeTarget();
+  const canvas = new FakeTarget();
   let now = 0;
   const pads: (Pad | null)[] = [];
   const env: InputEnv = { window: win, document: doc, now: () => now, getGamepads: () => pads };
   const input = new Input(() => env);
   input.attach(canvas as unknown as HTMLElement);
+  input.applySettings({bindMode:'classic', areaTargeting:'manual'});
+  input.consume(mage);
   return { input, win, doc, canvas, pads, tick: (ms: number) => { now += ms; } };
 }
+const mage = createSession({dungeonId:'dg.moonwake',depth:1,role:'dps',classKey:'mage',partyMode:'party',seed:242},newProfile()).player;
 const key = (t: FakeTarget, type: 'keydown' | 'keyup', code: string, repeat = false) => t.fire(type, { code, repeat });
 
 test('acknowledge consumed taps before a tick without generating another press', () => {
   const {input,win,canvas,tick} = rig();
+  input.applySettings({bindMode:'classic',areaTargeting:'auto'});
   input.capture();
-  canvas.fire('mousedown',{button:0});
-  win.fire('mouseup',{button:0});
+  canvas.fire('mousedown',{button:0,clientX:10,clientY:10});
+  win.fire('mouseup',{button:0,clientX:10,clientY:10});
   key(win,'keydown','KeyQ');
   tick(180);
   assert.equal(input.recentPress('basic'),false);
@@ -69,25 +64,99 @@ test('acknowledge consumed taps before a tick without generating another press',
   input.consume();
   assert.equal(input.recentPress('basic'),false);
   assert.equal(input.recentPress('a1'),false);
-  canvas.fire('mousedown',{button:0});
+  canvas.fire('mousedown',{button:0,clientX:10,clientY:10});
+  input.consume();
+  assert.equal(input.recentPress('basic'),false);
+  win.fire('mouseup',{button:0,clientX:10,clientY:10});
   input.consume();
   assert.ok(input.recentPress('basic'));
   win.fire('blur');
   assert.equal(input.recentPress('basic'),false);
 });
 
-test('a tap records release before the remaining mouse movement in the same frame', () => {
-  const {input,win,doc}=rig();
+test('camera defaults to auto and the saved mode and drag sensitivity survive reload',()=>{
+  const {input,canvas,doc,win}=rig();
+  const profile = newProfile();
+  assert.equal(profile.settings.cameraMode,'auto');
+  const saved=JSON.parse(JSON.stringify(profile));
+  delete saved.settings.cameraMode;
+  assert.equal(sanitizeProfile(saved).settings.cameraMode,'auto');
+  saved.settings.cameraMode='bad';
+  assert.equal(sanitizeProfile(saved).settings.cameraMode,'auto');
+  for(const mode of ['auto','movement','target','manual']){
+    saved.settings.cameraMode=mode;
+    saved.settings.mouseSensitivity=2.25;
+    const settings=sanitizeProfile(saved).settings;
+    assert.equal(settings.mouseSensitivity,2.25);
+    input.applySettings(settings);
+    assert.equal(input.consume().cameraMode,mode);
+  }
+  input.capture();
+  canvas.fire('mousedown',{button:0,clientX:20,clientY:50});
+  doc.fire('mousemove',{buttons:1,clientX:550,clientY:50});
+  assert.equal(input.consume().lookX,530);
+  assert.equal(input.consume().draggingCamera,true);
+  win.fire('mouseup',{button:0,clientX:550,clientY:50});
+  assert.equal(input.consume().draggingCamera,false);
+});
+
+test('default and legacy profiles auto-cast areas and manual mode survives a save', () => {
+  const {input, win} = rig();
+  const profile = newProfile();
+  assert.equal(profile.settings.areaTargeting,'auto');
+  delete profile.settings.areaTargeting;
+  assert.equal(sanitizeProfile(JSON.parse(JSON.stringify(profile))).settings.areaTargeting,'auto');
+  input.applySettings(profile.settings);
   input.capture();
   key(win,'keydown','KeyQ');
-  doc.fire('mousemove',{movementX:18,movementY:-5});
   key(win,'keyup','KeyQ');
-  doc.fire('mousemove',{movementX:40,movementY:0});
+  const auto = input.consume(mage);
+  assert.equal(auto.autoArea,true);
+  assert.deepEqual(auto.pressed,['a1']);
+  assert.equal(auto.targeting,undefined);
+  profile.settings.areaTargeting='manual';
+  input.applySettings(sanitizeProfile(JSON.parse(JSON.stringify(profile))).settings);
+  key(win,'keydown','KeyQ');
+  assert.equal(input.consume(mage).targeting,'a1');
+  input.applySettings({areaTargeting:'auto'});
+  assert.equal(input.consume(mage).targeting,undefined);
+});
+
+test('manual area targeting never puts a unit spell into click-to-cast mode', () => {
+  const {input,win}=rig();
+  const player=createSession({dungeonId:'dg.moonwake',depth:1,role:'dps',classKey:'ashbinder',partyMode:'party',seed:242},newProfile()).player;
+  input.capture();
+  input.consume(player);
+  key(win,'keydown','KeyR');
+  key(win,'keyup','KeyR');
+  assert.equal(input.consume(player).targeting,'a3');
+  key(win,'keydown','KeyQ');
+  const frame=input.consume(player);
+  assert.equal(frame.targeting,undefined);
+  assert.deepEqual(frame.pressed,['a1']);
+});
+
+test('a skill key selects until a click, which snapshots its position before the next mouse move', () => {
+  const {input,win,doc,canvas}=rig();
+  input.capture();
+  key(win,'keydown','KeyQ');
+  key(win,'keyup','KeyQ');
+  doc.fire('mousemove',{clientX:18,clientY:5});
+  const preview=input.consume();
+  assert.equal(preview.targeting,'a1');
+  assert.equal(input.recentPress('a1'),false);
+  assert.deepEqual(preview.pressed,[]);
+  assert.equal(preview.lookX,0);
+  assert.deepEqual(preview.cursor,{x:18,y:5});
+  canvas.fire('mousedown',{button:0,clientX:20,clientY:5});
+  win.fire('mouseup',{button:0,clientX:21,clientY:5});
+  doc.fire('mousemove',{clientX:40,clientY:6});
   const frame=input.consume();
-  assert.deepEqual(frame.slotEdges,[
-    {slot:'a1',down:true,dx:0,dy:0},{slot:'a1',down:false,dx:18,dy:-5},
-  ]);
-  assert.equal(frame.lookX,58);
+  assert.equal(frame.targeting,undefined);
+  assert.deepEqual(frame.pressed,['a1']);
+  assert.ok(input.recentPress('a1'));
+  assert.deepEqual(frame.slotEdges,[{slot:'a1',down:true,dx:0,dy:0,click:{x:21,y:5}}]);
+  assert.deepEqual(frame.cursor,{x:40,y:6});
   assert.deepEqual(input.consume().slotEdges,[]);
 });
 
@@ -130,7 +199,7 @@ test('wheel notches and key labels', () => {
   assert.equal(codeLabel('Escape'), 'Esc');
 });
 
-test('nothing reaches the game until the pointer is locked', () => {
+test('nothing reaches the game before entering gameplay', () => {
   const { input, win, canvas } = rig();
   key(win, 'keydown', 'KeyW');
   canvas.fire('mousedown', { button: 0 });
@@ -160,31 +229,56 @@ test('movement: camera-relative axes, last pressed wins, diagonals normalised', 
   assert.equal(c.moveY, 0);
 });
 
-test('slots: edge-triggered presses, held state, key repeat ignored', () => {
-  const { input, win, canvas } = rig();
+test('dragging rotates without attacking or confirming, even when returning to the initial pixel', () => {
+  const {input, win, doc, canvas} = rig();
   input.capture();
-  canvas.fire('mousedown', { button: 0 });
-  key(win, 'keydown', 'KeyQ');
-  key(win, 'keydown', 'KeyQ', true);
-  let c = input.consume();
-  assert.deepEqual([...c.pressed].sort(), ['a1', 'basic']);
-  assert.equal(c.held.basic, true);
-  c = input.consume();
-  assert.deepEqual(c.pressed, []);
-  assert.equal(c.held.basic, true);
-  assert.equal(c.held.a1, true);
-  win.fire('mouseup', { button: 0 });
-  key(win, 'keyup', 'KeyQ');
-  c = input.consume();
-  assert.equal(c.held.basic, undefined);
-  assert.equal(c.held.a1, undefined);
+  for (const targeting of [false, true]) {
+    if (targeting) key(win,'keydown','KeyQ');
+    canvas.fire('mousedown',{button:0,clientX:50,clientY:60});
+    const held = input.consume();
+    assert.deepEqual(held.pressed,[]);
+    assert.equal(held.held.basic,undefined);
+    doc.fire('mousemove',{buttons:1,clientX:52,clientY:59});
+    assert.equal(input.consume().lookX,0);
+    doc.fire('mousemove',{buttons:1,clientX:70,clientY:51});
+    const drag = input.consume();
+    assert.deepEqual([drag.lookX,drag.lookY],[20,-9]);
+    doc.fire('mousemove',{buttons:1,clientX:50,clientY:60});
+    win.fire('mouseup',{button:0,clientX:50,clientY:60});
+    const end = input.consume();
+    assert.equal(end.targeting,targeting ? 'a1' : undefined);
+    assert.deepEqual(end.slotEdges,[]);
+  }
+});
+
+test('right click or Esc cancels, with no attack or pause leaking through', () => {
+  const {input, win, canvas} = rig();
+  input.capture();
+  key(win,'keydown','KeyQ');
+  key(win,'keydown','KeyE');
+  key(win,'keydown','KeyQ',true);
+  assert.equal(input.consume().targeting,'a2');
+  canvas.fire('mousedown',{button:2,clientX:20,clientY:20});
+  win.fire('mouseup',{button:2,clientX:20,clientY:20});
+  assert.equal(input.selectedSlot,undefined);
+  assert.deepEqual(input.consume().slotEdges,[]);
+  key(win,'keydown','KeyR');
+  key(win,'keydown','Escape');
+  assert.equal(input.consume().pause,false);
+  assert.equal(input.selectedSlot,undefined);
+  canvas.fire('mousedown',{button:0,clientX:10,clientY:10});
+  win.fire('mouseup',{button:0,clientX:10,clientY:10});
+  assert.deepEqual(input.consume().pressed,['basic']);
+  canvas.fire('mousedown',{button:2,clientX:10,clientY:10});
+  assert.deepEqual(input.consume().pressed,['heavy']);
 });
 
 test('mouse look, wheel zoom and UI edges', () => {
   const { input, win, doc, canvas } = rig();
   input.capture();
-  doc.fire('mousemove', { movementX: 12, movementY: -4 });
-  doc.fire('mousemove', { movementX: 3000, movementY: 0 });
+  canvas.fire('mousedown', {button:0,clientX:0,clientY:10});
+  doc.fire('mousemove', {buttons:1,clientX:12,clientY:6});
+  doc.fire('mousemove', {buttons:1,clientX:3012,clientY:6});
   const wheel = canvas.fire('wheel', { deltaY: 200, deltaMode: 0 });
   assert.equal(wheel.prevented, true);
   const tab = key(win, 'keydown', 'Tab');
@@ -200,20 +294,19 @@ test('mouse look, wheel zoom and UI edges', () => {
   assert.equal(d.lockTarget || d.interact || d.lookX !== 0, false);
 });
 
-test('losing pointer lock pauses exactly once; a deliberate release does not', () => {
-  const { input, win, doc } = rig();
+test('blur or release drops a pending selection and Escape pauses when idle', () => {
+  const { input, win } = rig();
   input.capture();
-  key(win, 'keydown', 'KeyW');
-  doc.pointerLockElement = null;
-  doc.fire('pointerlockchange');
+  key(win, 'keydown', 'KeyQ');
+  win.fire('blur');
+  assert.equal(input.consume().targeting,undefined);
   key(win, 'keydown', 'Escape');
-  let c = input.consume();
-  assert.equal(c.pause, true);
-  assert.equal(c.moveY, 0);
-  assert.equal(input.consume().pause, false);
-  input.capture();
+  assert.equal(input.consume().pause,true);
+  key(win, 'keydown', 'KeyR');
   input.release();
-  assert.equal(input.consume().pause, false);
+  input.capture();
+  assert.equal(input.consume().targeting,undefined);
+  assert.equal(input.consume().pause,false);
 });
 
 test('Escape while unlocked toggles pause; blur clears held keys', () => {
@@ -307,16 +400,15 @@ test('custom bindings swap, reserve browser shortcuts, and reject malformed save
 });
 
 for (const mode of ['classic', 'numbers', 'custom'] as const)
-  test(`saving M/N/B preferences preserves held movement and attacks in ${mode}`, () => {
+  test(`saving M/N/B preferences preserves held movement and selected skills in ${mode}`, () => {
     const {input, win, canvas} = rig();
-    const settings = {bindMode:mode, customBinds:toCustom(bindingsFor({bindMode:'classic'}))};
+    const settings = {bindMode:mode, areaTargeting:'manual' as const, customBinds:toCustom(bindingsFor({bindMode:'classic'}))};
     input.applySettings(settings);
     input.capture();
     key(win, 'keydown', 'KeyW');
-    canvas.fire('mousedown', {button:0});
     const skill = mode === 'numbers' ? 'Digit1' : 'KeyQ';
     key(win, 'keydown', skill);
-    assert.deepEqual(input.consume().pressed, ['basic', 'a1']);
+    assert.equal(input.consume().targeting,'a1');
     for (const [code, action] of [['KeyM','view'], ['KeyN','next'], ['KeyB','span']]) {
       key(win, 'keydown', code);
       assert.equal(input.consume().tallyAction, action);
@@ -324,13 +416,14 @@ for (const mode of ['classic', 'numbers', 'custom'] as const)
       key(win, 'keyup', code);
       const next = input.consume();
       assert.equal(next.moveY, 1);
-      assert.deepEqual(next.held, {a1:true, basic:true});
+      assert.equal(next.targeting,'a1');
       assert.deepEqual(next.pressed, []);
     }
     input.applySettings({bindMode:'hybrid'});
     const reset = input.consume();
     assert.equal(reset.moveY, 0);
     assert.deepEqual(reset.held, {});
+    assert.equal(reset.targeting,undefined);
   });
 
 test('previous mode and Dodge have independent presses, and every custom Tally hint matches its key', () => {

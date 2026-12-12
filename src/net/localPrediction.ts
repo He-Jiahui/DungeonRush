@@ -1,4 +1,5 @@
 import { TUNING } from '../core/tuning';
+import { yawTo } from '../core/math';
 import type { ReplicatedEntity, Intent, ActionState, Vec2, SimEvent } from '../core/types';
 import type { Grid } from '../sim/geometry';
 import { SNAPSHOT_WINDOW_MS } from './snapshotWindow';
@@ -45,6 +46,7 @@ export class LocalPrediction {
       if (e.action && !(e.action.phase === 'recovery' ? slot.def.cancelsRecovery : slot.def.cancelsWindup))
         continue;
       const duration = Math.max(1 / 15, slot.def.castTime / Math.max(0.25, 1 + e.stats.haste));
+      const placement = intent.placements?.find(p => p.abilityId === requested)?.point;
       this.pending = {
         seq,
         at: now,
@@ -53,8 +55,8 @@ export class LocalPrediction {
           phase: 'windup',
           t: 0,
           duration,
-          yaw: intent.aimYaw,
-          aimPoint: { ...(intent.aimPoint ?? e.pos) },
+          yaw: placement ? yawTo(e.pos, placement) : intent.aimYaw,
+          aimPoint: { ...(placement ?? intent.aimPoint ?? e.pos) },
           targetId: intent.targetId,
           tickLeft: 0,
           telegraph: null,

@@ -3,7 +3,8 @@ import {sampleCurve} from '../objects/curve';
 import { consumeTrapReadiness } from './followups';
 import {callCandidate} from './gathering';
 import {lockSelections} from './skillPlacement';
-import { groundPoint } from '../core/groundCast';
+import { areaSkill, groundPoint } from '../core/groundCast';
+import { autoAreaPoint, autoEnemy } from './autoTarget';
 import { assistHalfAngle, chooseCast } from './castAssist';
 import { warnedWardTarget } from './wardAssist';
 import { FACING_LOCK, pressureHit } from '../core/castResponse';
@@ -13,7 +14,7 @@ import {factor} from './gear/engine';
 import {packCast} from '../mechanics/castBudget';
 import { hasAbility,getStatus } from '../core/registry';
 import { angleDiff, clamp, DEG, vdist, yawDir, yawTo } from '../core/math';
-import { INPUT_BUFFER } from '../core/types';
+import { EQUIPPED_SLOTS, INPUT_BUFFER } from '../core/types';
 import type { AbilityDef, AbilityState, ActionState, AimInput, EffectCtx, Entity, UseCheck, Vec2 } from '../core/types';
 import { runEffects } from './effects';
 import { beginStrike, finishStrike } from './strikeFeedback';
@@ -117,10 +118,24 @@ function planTargeting(w: World, e: Entity, def: AbilityDef, aim: AimInput | und
   const point = aim && aim.point !== undefined ? aim.point : e.intent.aimPoint;
   const tid = aim && aim.targetId !== undefined ? aim.targetId : e.intent.targetId;
   const validPoint = point && Number.isFinite(point.x) && Number.isFinite(point.z) ? point : null;
-  const caster = !aim?.placement && e.kind === 'player' && !e.brain ? chooseCast(w, e, def, yaw0, validPoint, tid)?.target : null;
+  const caster = !aim?.placement && e.kind === 'player' && !e.brain
+    ? chooseCast(w, e, def, yaw0, validPoint, tid, w.entities, undefined, aim?.automatic)?.target : null;
   if (caster) {
     const aimPoint = def.targeting === 'ground' ? clampGround(w, e, def, caster.pos) : { ...caster.pos };
     return { check: 'ok', plan: { yaw: yawTo(e.pos, caster.pos), aimPoint, target: caster, preserveLock: !!aliveEnemy(w, e, e.intent.targetId) && caster.id !== e.intent.targetId } };
+  }
+  if (aim?.automatic) {
+    const slot = EQUIPPED_SLOTS.find(slot => e.loadout[slot] === def.id);
+    if (slot && areaSkill(def, slot)) {
+      const point = autoAreaPoint(w, e, def);
+      if (point) return {check:'ok', plan:{
+        yaw:vdist(e.pos,point) > .05 ? yawTo(e.pos,point) : yaw0,
+        aimPoint:{...point}, target:null, fixedPlacement:true,
+      }};
+    } else if (def.targeting === 'direction' && slot !== 'dodge') {
+      const target = autoEnemy(w, e, def);
+      if (target) return {check:'ok',plan:{yaw:yawTo(e.pos,target.pos),aimPoint:{...target.pos},target}};
+    }
   }
   switch (def.targeting) {
     case 'none': {
@@ -128,6 +143,10 @@ function planTargeting(w: World, e: Entity, def: AbilityDef, aim: AimInput | und
       return { check: 'ok', plan: { yaw: yaw0, aimPoint: validPoint ? { ...validPoint } : aheadPoint(e, yaw0, def.range), target } };
     }
     case 'direction': {
+      if (aim?.placement && validPoint) {
+        // Preserve a clicked lane even if a cast starts near it during buffering.
+        return { check:'ok', plan:{yaw:yaw0, aimPoint:validPoint, target:null, fixedPlacement:true, preserveLock:true} };
+      }
       if (e.kind === 'player') {
         const assisted = assistTarget(w, e, def, yaw0);
         if (assisted) {
@@ -139,8 +158,9 @@ function planTargeting(w: World, e: Entity, def: AbilityDef, aim: AimInput | und
     }
     case 'enemy': {
       const explicit = aliveEnemy(w, e, tid);
-      let target: Entity | null = explicit && inReach(e, explicit, def.range) ? explicit : null;
-      if (!target) {
+      let target: Entity | null = aim?.automatic ? autoEnemy(w, e, def)
+        : explicit && inReach(e, explicit, def.range) ? explicit : null;
+      if (!target && !aim?.automatic) {
         let bestCone: Entity | null = null;
         let bestConeD = Infinity;
         let bestAny: Entity | null = null;
@@ -164,7 +184,7 @@ function planTargeting(w: World, e: Entity, def: AbilityDef, aim: AimInput | und
     }
     case 'ally': {
       let target: Entity | null = null;
-      if (tid !== null) {
+      if (!aim?.automatic && tid !== null) {
         const t = w.getEntity(tid);
         if (t && t.alive && t.team === e.team && inReach(e, t, def.range)) target = t;
       }
@@ -172,6 +192,7 @@ function planTargeting(w: World, e: Entity, def: AbilityDef, aim: AimInput | und
         let best = Infinity;
         for (const c of w.entities) {
           if (!c.alive || c.team !== e.team || (c !== e && !inReach(e, c, def.range))) continue;
+          if (aim?.automatic && !w.lineOfSight(e.pos, c.pos)) continue;
           const frac = c.hp / Math.max(1, c.stats.maxHp);
           if (frac < best - 1e-9) { best = frac; target = c; }
         }
@@ -394,7 +415,7 @@ function toRecovery(w: World, e: Entity, def: AbilityDef, a: ActionState): void 
 /** tracking: follow the action's target (yaw, aim point) */
 function retarget(w: World, e: Entity, def: AbilityDef, a: ActionState): void {
   const t = actionTarget(w, a);
-  if (!t || (def.targeting === 'ground' && w.rt(e).fixedPlacement)) return;
+  if (!t || w.rt(e).fixedPlacement) return;
   if (def.targeting === 'ground') {
     a.aimPoint = clampGround(w, e, def, t.pos);
     if (vdist(e.pos, a.aimPoint) > 0.05) a.yaw = yawTo(e.pos, a.aimPoint);
@@ -481,15 +502,21 @@ export function processRequests(w: World, e: Entity, dt: number): void {
       if (e.action && inWindow(findState(e,e.action.abilityId)?.def,e.action,'buffer')===false && checkUse(w,e,id,undefined).check==='busy') continue;
       const q = r.requests.find((x) => x.abilityId === id);
       const point = e.intent.placements?.find(p => p.abilityId === id)?.point;
-      if (q) { q.age = 0; q.point = point; }
-      else r.requests.push({ abilityId: id, age: 0, last: 'ok', point });
+      let aim: AimInput | undefined = e.kind === 'player' && !e.brain ? {automatic:true} : undefined;
+      if (point) {
+        aim = {point, placement:true};
+        const def = findState(e, id)?.def;
+        if (def?.targeting === 'direction') aim.yaw = yawTo(e.pos, point);
+      }
+      if (q) { q.age = 0; q.aim = aim; }
+      else r.requests.push({ abilityId: id, age: 0, last: 'ok', aim });
     }
     use.length = 0;
     if (r.requests.length > 1) r.requests.sort((a, b) => requestPriority(e, a.abilityId) - requestPriority(e, b.abilityId));
   }
   for (let i = 0; i < r.requests.length; ) {
     const q = r.requests[i];
-    const res = checkUse(w, e, q.abilityId, q.point ? {point:q.point, placement:true} : undefined);
+    const res = checkUse(w, e, q.abilityId, q.aim);
     if (res.check === 'ok' && res.state && res.plan) {
       r.requests.splice(i, 1);
       beginAction(w, e, res.state, res.plan);

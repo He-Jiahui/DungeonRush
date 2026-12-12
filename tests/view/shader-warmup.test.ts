@@ -1,7 +1,110 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { DirectionalLight, InstancedMesh, Mesh, NoBlending, PerspectiveCamera, Scene, ShaderMaterial, type WebGLRenderer } from 'three';
-import { PostShaderCache, warmShaderPasses } from '../../src/view/shaderWarmup';
+import { linkNativeBatch, NativeShaderCache, PostShaderCache, warmShaderPasses } from '../../src/view/shaderWarmup';
+import { GreyWolfScene } from '../../src/view/scenes/greywolf';
+
+test('native links drain in bounded batches and restore the backend on failure', async () => {
+  const done: number[] = [];
+  class Backend {
+    isWebGPUBackend = true;
+    createRenderPipeline(id: number, links: Promise<void>[] | null) {
+      assert.equal(this, backend);
+      if (links) links.push(Promise.resolve().then(() => { done.push(id); }));
+      else done.push(id);
+    }
+  }
+  const backend = new Backend();
+  const waits: number[] = [];
+  await linkNativeBatch({backend}, async () => {
+    backend.createRenderPipeline(-1, null);
+    assert.deepEqual(done, [-1]);
+    for (let i = 0; i < 19; i++) {
+      const links: Promise<void>[] = [];
+      backend.createRenderPipeline(i, links);
+      if (links.length) { waits.push(links.length); await Promise.all(links); }
+    }
+  });
+  assert.deepEqual(waits, [8, 8]);
+  assert.equal(done.length, 20);
+  assert.equal(Object.hasOwn(backend, 'createRenderPipeline'), false);
+  await assert.rejects(linkNativeBatch({backend}, async () => {
+    backend.createRenderPipeline(20, []);
+    throw Error('compile failed');
+  }), /compile failed/);
+  assert.equal(done.at(-1), 20);
+  assert.equal(backend.createRenderPipeline, Backend.prototype.createRenderPipeline);
+});
+
+test('native dungeon queues behind active spells when textures arrive and waits for the loadout before drawing', async () => {
+  const calls: string[] = [];
+  let finishTextures!: () => void, finishSpells!: () => void, finishActive!: () => void;
+  const active = new Promise<void>(resolve => { finishActive = resolve; });
+  const textures = new Promise<void>(resolve => { finishTextures = resolve; });
+  const spells = new Promise<void>(resolve => { finishSpells = resolve; });
+  const scene = {
+    generation: 0, gfx: {}, materials: {ready: () => textures},
+    native: {
+      prepare() { calls.push('world'); },
+      enqueueWarm(work: () => Promise<void>) { calls.push('queue'); return active.then(work); },
+    },
+  };
+  const prepare = (editor = false) => GreyWolfScene.prototype.prepare.call(scene as unknown as GreyWolfScene, spells, editor);
+  const stale = prepare(), entry = prepare().then(() => calls.push('ready'));
+  assert.deepEqual(calls, []);
+  finishTextures();
+  await new Promise(resolve => setImmediate(resolve));
+  assert.deepEqual(calls, ['queue']);
+  finishActive();
+  await new Promise(resolve => setImmediate(resolve));
+  assert.deepEqual(calls, ['queue', 'world']);
+  finishSpells();
+  await Promise.all([stale, entry]);
+  assert.deepEqual(calls, ['queue', 'world', 'ready']);
+  await prepare(true);
+  assert.deepEqual(calls, ['queue', 'world', 'ready', 'queue', 'world']);
+});
+
+test('native entries retain only linked render pipelines and release shared stages on rotation', () => {
+  const cache = new NativeShaderCache();
+  const vertexProgram = {usedTimes: 0};
+  const make = (key: string) => {
+    vertexProgram.usedTimes++;
+    return {key, usedTimes: 1, vertexProgram, fragmentProgram: {usedTimes: 1}};
+  };
+  const first = make('first'), shared = make('shared'), pending = make('pending'), failed = make('failed');
+  type Pipeline = typeof first;
+  const caches = new Map([first, shared, pending, failed].map(p => [p.key, p]));
+  const owners = new Map<object, {pipeline?: Pipeline}>();
+  const release = (p: Pipeline) => {
+    if (--p.usedTimes === 0) caches.delete(p.key);
+    p.vertexProgram.usedTimes--;
+    p.fragmentProgram.usedTimes--;
+  };
+  const renderer = {_pipelines: {
+    caches,
+    backend: {get: (p: Pipeline) => ({pipeline: p === pending ? undefined : {}, error: p === failed})},
+    get(owner: object) { owners.set(owner, {}); return owners.get(owner)!; },
+    delete(owner: object) { release(owners.get(owner)!.pipeline!); owners.delete(owner); },
+  }};
+  cache.remember(renderer);
+  assert.equal(owners.size, 2);
+  release(first);
+  assert.equal(first.usedTimes, 1);
+  assert.equal(vertexProgram.usedTimes, 5);
+  cache.remember(renderer);
+  assert.equal(caches.has(first.key), false);
+  assert.equal(shared.usedTimes, 2);
+  assert.equal(shared.fragmentProgram.usedTimes, 2);
+  assert.equal(vertexProgram.usedTimes, 4);
+  for (let i = 0; i < 300; i++) caches.set(String(i), make(String(i)));
+  cache.remember(renderer);
+  assert.equal(owners.size, 256);
+  cache.remember({}); // A renderer with a different pipeline API uses its normal cache.
+  cache.clear();
+  assert.equal(owners.size, 0);
+  assert.equal(vertexProgram.usedTimes, caches.size);
+});
 
 test('native entry collects Grey Wolf surface variants and restores culling before linking finishes', async () => {
   const modulePath = '../../public/hd/fx-native/frame.mjs';
@@ -104,4 +207,36 @@ test('fullscreen programs survive session uniforms, distinguish quality defines,
   first.addEventListener('dispose', () => { disposed = true; });
   cache.clear();
   assert.equal(disposed, true);
+});
+
+test('WebGL world pins share built-in links once and ignore expired custom shader IDs', () => {
+  const cache = new PostShaderCache();
+  const make = (cacheKey: string) => ({cacheKey, usedTimes: 1});
+  const wall = make('physical,highp,stone'), custom = make('41,57,highp');
+  const programs = new Map<string, typeof wall>();
+  let lost = true;
+  const renderer = {
+    getContext: () => ({isContextLost: () => lost}),
+    info: {programs: [wall, custom]},
+    properties: {get: (material: unknown) => {
+      assert.equal(material, cache.world.material);
+      return {programs};
+    }},
+  };
+  const remember = () => cache.rememberWorld(renderer as unknown as WebGLRenderer);
+  remember();
+  assert.equal(programs.size, 0);
+  lost = false;
+  remember();
+  remember();
+  assert.equal(wall.usedTimes, 2);
+  assert.equal(custom.usedTimes, 1);
+  renderer.info.programs.push(...Array.from({length:120}, (_,i) => make('depth,' + i)));
+  remember();
+  assert.equal(programs.size, 96);
+  cache.world.material.addEventListener('dispose', () => {
+    for (const program of programs.values()) program.usedTimes--;
+  });
+  cache.clear();
+  assert.equal(wall.usedTimes, 1);
 });

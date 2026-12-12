@@ -1,8 +1,8 @@
-import type { EffectCtx, EffectDef, Entity, ResolvedShape, UseCheck, Vec2 } from '../core/types';
+import type { AimInput, EffectCtx, EffectDef, Entity, ResolvedShape, UseCheck, Vec2 } from '../core/types';
 
 /** a buffered ability request (Intent.use) waiting to become legal */
 export interface PendingRequest {
-  point?: Vec2;
+  aim?: AimInput;
   abilityId: string;
   age: number;
   last: UseCheck;

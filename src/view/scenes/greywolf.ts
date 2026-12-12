@@ -11,7 +11,7 @@ import { GreyWolfMaterials } from './greywolf-materials';
 import {groundOf} from '../ground';
 import { CITADEL_LAMP_Y } from './lantern';
 import {dungeonCameraPhysics,GreyWolfCamera} from './greywolf-camera';
-import {warmShaderPasses, type PostShaderCache} from '../shaderWarmup';
+import {linkNativeBatch, warmShaderPasses, type PostShaderCache} from '../shaderWarmup';
 import type {NativeFrame} from '../webgpu/frame';
 
 /** The donor draws its world in its own coordinate system. Replicas arrive in dungeon coordinates. */
@@ -36,14 +36,25 @@ export class GreyWolfScene {
     this.nextShadow = 0;
     const gfx = this.gfx;
     const textures=this.materials.ready();
-    const preparation = this.native
-      ? Promise.all([loadoutReady,textures]).then(()=>{
-        const compile = async () => {
-          if(generation===this.generation)await this.native!.prepare(gfx.scene,gfx.camera,this.effectSamples);
-        };
-        return shareEditorQueue ? this.native!.enqueueWarm(compile) : compile();
-      })
-      : Promise.all([this.prepareGL(gfx,generation),textures]);
+    const native = this.native;
+    // Queue the world as soon as its textures arrive. r185 shares attachment
+    // state between targets of the same format even after setRenderTarget()
+    // is restored. Never let a spell dispose its scratch depth during a link.
+    const prepareWorld = async () => {
+      if (!native) return Promise.all([this.prepareGL(gfx,generation), textures]);
+      const compile = async () => {
+        if (generation !== this.generation) return;
+        const submit = () => native.prepare(gfx.scene, gfx.camera, this.effectSamples);
+        if (shareEditorQueue) await submit();
+        else await linkNativeBatch(native.renderer, submit);
+      };
+      const resources = shareEditorQueue ? Promise.all([textures, loadoutReady]) : textures;
+      const world = resources.then(() => {
+        if (generation === this.generation) return native.enqueueWarm(compile);
+      });
+      return Promise.all([world, loadoutReady]);
+    };
+    const preparation = prepareWorld();
     this.ready = preparation.then(() => {
       if (generation === this.generation) this.prepared = true;
     });
@@ -53,7 +64,7 @@ export class GreyWolfScene {
   }
   private prepareGL(gfx:SourceGfx,generation:number) {
     const passes=gfx.shaderPasses(this.postShaders.keep);
-    passes[0].detached=this.effectSamples;
+    passes[0].detached=[...this.effectSamples, this.postShaders.world];
     return warmShaderPasses(gfx.renderer as THREE.WebGLRenderer,passes,()=>generation!==this.generation);
   }
   entryReady() { return this.ready; }
@@ -273,6 +284,8 @@ export class GreyWolfScene {
     }
   }
   dispose() {
+    if (!this.native && this.prepared)
+      this.postShaders.rememberWorld(this.gfx.renderer as THREE.WebGLRenderer);
     this.generation++;
     this.content.removeFromParent();
     this.content.position.set(0,0,0);

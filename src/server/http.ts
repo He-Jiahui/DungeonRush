@@ -16,6 +16,9 @@ const types: Record<string, string> = {
   map: 'application/json',
   txt: 'text/plain',
 };
+export const hostedIndex = (html: string) =>
+  Buffer.from(html.replace('<head>', '<head><meta name="dungeonrush-lan" content="1">'));
+
 /** Load trusted package data at boot. HTTP requests only index the resulting map. */
 export async function loadAssets(root: string): Promise<Assets> {
   const files: Record<string, string> = JSON.parse(await readFile(resolve(root, 'manifest.json'), 'utf8'));
@@ -25,10 +28,7 @@ export async function loadAssets(root: string): Promise<Assets> {
     const body = await readFile(resolve(root, path));
     if (createHash('sha256').update(body).digest('hex') !== hash) throw Error('Damaged package file: ' + path);
     assets.set('/' + path, {
-      body:
-        path === 'index.html'
-          ? Buffer.from(body.toString('utf8').replace('<head>', '<head><meta name="dungeonrush-lan" content="1">'))
-          : body,
+      body: path === 'index.html' ? hostedIndex(body.toString('utf8')) : body,
       mime: types[path.split('.').pop()!] ?? 'application/octet-stream',
     });
   }

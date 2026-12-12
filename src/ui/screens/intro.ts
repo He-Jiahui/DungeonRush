@@ -3,7 +3,7 @@ import {roleGlyph} from '../components';
 import { iconArt } from '../iconArt';
 import { affixDesc, affixName, className, dungeonBlurb, dungeonName, finalBossName } from '../content';
 import { t as tr } from '../../i18n';
-/** Run intro card: dungeon, Seal depth, affixes, limits, role; "Click to enter" captures the mouse. */
+/** Run intro card: dungeon, Seal depth, affixes, limits, role and entry into gameplay. */
 import type { ISessionView } from '../../core/types';
 import type { UiCtx } from '../context';
 import { classDefOf, roleStyle } from '../components';
@@ -29,7 +29,6 @@ export function buildIntro(ctx: UiCtx, session: ISessionView, onEnter: () => voi
   const enter = h('button', {
     class: 'dr-btn dr-btn-primary dr-enter', type: 'button', 'data-autofocus': '',
     onclick: () => {
-      // pointer lock must be requested inside the user gesture
       ctx.app.input.capture();
       ctx.app.audio.unlock();
       ctx.sfx('confirm');

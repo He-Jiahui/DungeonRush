@@ -7,8 +7,64 @@ import { allClasses, getAbility } from '../../src/core/registry';
 import type { SimEvent, WorldView } from '../../src/core/types';
 import { defaultSettings } from '../../src/meta/profile';
 import { ClarityGovernor } from '../../src/view/clarity';
+import { FxSystem } from '../../src/view/fx';
 import { ReferenceCasts, referenceBindings, sourceForAbility } from '../../src/view/vfx/referenceCasts';
 installContent();
+
+test('arena entry waits only for the local kit, including on native WebGPU', () => {
+  const members = [1, 2, 3, 4, 5].map(id => ({id, loadout: {primary: 'spell' + id}}));
+  const world = {layout: {dungeonId: 'scene.bending-yard', theme: {}}, party: () => members};
+  const requests: string[][][] = [];
+  function bind(native: boolean) {
+    const fx = {
+      d: {native, decals: {}}, signatures: {}, contacts: {preload() {}},
+      prewarmLoadout(player: string[], allies: string[]) { requests.push([player, allies]); },
+    };
+    FxSystem.prototype.bind.call(fx as unknown as FxSystem, world as unknown as WorldView, 3, null);
+  }
+  bind(false);
+  bind(true);
+  assert.deepEqual(requests, [
+    [['spell3'], ['spell1', 'spell2', 'spell4', 'spell5']],
+    [['spell3'], ['spell1', 'spell2', 'spell4', 'spell5']],
+  ]);
+});
+
+test('party warmup gates entry on player variants and queues unique companion variants in order', async t => {
+  const layer = new ReferenceCasts(new THREE.Group(), () => 0, new ClarityGovernor());
+  const document = Object.getOwnPropertyDescriptor(globalThis, 'document');
+  Object.defineProperty(globalThis, 'document', {value: {}, configurable: true});
+  t.after(() => {
+    if (document) Object.defineProperty(globalThis, 'document', document);
+    else Reflect.deleteProperty(globalThis, 'document');
+    layer.dispose();
+  });
+  const starts: string[] = [];
+  const releases: (() => void)[] = [];
+  const jobs: Promise<void>[] = [];
+  const prepare = (id:string, _source:unknown, _host:unknown, _native:unknown, after?:Promise<unknown>) => {
+    const job = Promise.resolve(after).then(() => new Promise<void>(resolve => {
+      starts.push(id);
+      releases.push(resolve);
+    }));
+    jobs.push(job);
+    return job;
+  };
+  Object.assign(layer, {prepareSource: prepare});
+  const player = 'mage.ss.trailing', ally = 'mage.hf.ult', other = 'mage.ss.well';
+  const ready = layer.prepareLoadout([player], undefined, undefined, [ally, player, ally, other]);
+  await new Promise(resolve => setImmediate(resolve));
+  assert.deepEqual(starts, [player]);
+  releases.shift()!();
+  await ready;
+  await new Promise(resolve => setImmediate(resolve));
+  assert.deepEqual(starts, [player, ally]);
+  releases.shift()!();
+  await new Promise(resolve => setImmediate(resolve));
+  assert.deepEqual(starts, [player, ally, other]);
+  releases.shift()!();
+  await Promise.all(jobs);
+});
 
 test('shipped reference particle pools draw emitted slots across wrap and reset', async () => {
   const manifest = JSON.parse(readFileSync('public/hd/fx-native/sources.json', 'utf8'));

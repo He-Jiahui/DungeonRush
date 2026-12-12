@@ -319,6 +319,8 @@ box-shadow:inset 0 0 .9em color-mix(in srgb,var(--rar) 22%,transparent)}
 .dr-set-group legend{padding:0 .5em;font-size:.72em;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--gold)}
 .dr-set-row{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(8em,1.4fr) 4.2em;gap:.8em;align-items:center;padding:.45em 0;border-bottom:1px solid rgba(255,255,255,.04)}
 .dr-set-row:last-child{border-bottom:0}
+.dr-set-row>[data-k="cameraMode"]{grid-column:2/-1}
+.dr-set-row>[data-k="cameraMode"] .dr-seg-btn{flex:1 0 auto;justify-content:center;padding-inline:.55em}
 .dr-set-label{display:flex;flex-direction:column;font-weight:600}
 .dr-set-label small{font-weight:400;font-size:.78em;color:var(--muted)}
 .dr-set-val{text-align:right;color:var(--gold2);font-weight:700}
@@ -367,6 +369,22 @@ background:linear-gradient(180deg,rgba(var(--accent-rgb),.10),transparent 35%),v
 .dr-enter{font-size:1.15em;padding:.8em 2.4em;letter-spacing:.08em;text-transform:uppercase;animation:dr-glow 2.4s ease-in-out infinite}
 .dr-pause{background:rgba(4,5,9,.62);backdrop-filter:blur(3px) saturate(.7)}
 .dr-lan{z-index:2} /* Above the hub's sticky Start button. */
+.dr-rooms-head,.dr-rooms-pager,.dr-rooms-code,.dr-rooms-actions label{display:flex;align-items:center;gap:.6em;justify-content:space-between}
+.dr-rooms-head{color:var(--gold2);flex-wrap:wrap}.dr-rooms-head h2{font:700 1.45em var(--font-display)}
+.dr-rooms-head .dr-btn{color:var(--text)}.dr-rooms .dr-btn{border-radius:3px}
+.dr-rooms-body{display:grid;grid-template-columns:minmax(15em,2fr) minmax(0,3fr);gap:1.25em;min-width:0;border:0;margin:.9em 0 0;padding:1em 0 0;border-top:1px solid var(--line2)}
+.dr-rooms-actions,.dr-rooms-list{display:grid;align-content:start;gap:.55em;min-width:0}
+.dr-rooms-actions input{min-width:0;flex:1;width:6em;padding:.5em .65em;border:1px solid var(--line2);border-radius:3px;user-select:text}
+.dr-rooms-code input,.dr-room-tag b{font:700 1.1em monospace;letter-spacing:.12em;text-transform:uppercase;user-select:all}
+.dr-rooms-code input::placeholder{font:400 .92em var(--font-ui);letter-spacing:0;text-transform:none}
+.dr-room-tag{font:500 .82em var(--font-ui);color:var(--gold2)}
+.dr-rooms-list{margin-top:.6em}.dr-rooms-empty{padding:2em .5em;text-align:center;color:var(--muted);border-block:1px solid var(--line)}
+.dr-room-row{display:grid;grid-template-columns:minmax(0,1fr) auto auto;text-align:left;padding:.6em;gap:.8em;font-weight:400}
+.dr-room-row span,.dr-room-row small{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.dr-room-row small{display:block;letter-spacing:0;color:var(--muted);margin-top:.2em}.dr-room-row b{color:var(--gold2)}
+.dr-rooms-pager{justify-content:center;margin-top:.4em}.dr-rooms [aria-live]{color:var(--warn);margin-top:.45em}
+@media(max-width:610px){.dr-rooms-body{grid-template-columns:1fr;gap:1em}.dr-rooms-empty{padding:1em}}
+@media(max-height:450px){.dr-rooms-body{margin-top:.35em;padding-top:.45em}.dr-rooms-actions,.dr-rooms-list{gap:.3em}.dr-rooms .dr-btn{min-height:2.2em;padding:.3em .5em}}
 .dr-pause-card{width:min(24em,100%);display:flex;flex-direction:column;gap:.8em;text-align:center;background:var(--glass2)}
 .dr-pause-title{font:700 1.8em/1 var(--font-display);letter-spacing:.08em;text-transform:uppercase;color:var(--gold2)}
 .dr-pause-run{display:flex;flex-direction:column;font-size:.86em;color:var(--muted)}
