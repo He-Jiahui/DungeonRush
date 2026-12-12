@@ -13,10 +13,13 @@ import { finishStrike } from '../sim/strikeFeedback';
 import type { World } from '../sim/world';
 import { flowRelease } from '../timeline/flows';
 import { programFor, type Block, type Cue, type Program } from './compile';
+import { Logic } from './logic/interpreter';
+import type { Value } from './model';
 
 const epsilon = 1e-9;
 const tempo = (e: Entity) => 1 / (1 + e.stats.haste + (e.stats.brisk ?? 0)) / Number(e.custom.beatHaste ?? 1);
 interface Active {
+  scope?: Map<string,Value>;
   remaining: number;
   seen?: Map<number, number>;
   origin?: Vec2;
@@ -34,6 +37,10 @@ function mark(def: AbilityDef, e: Entity, yaw: number, point: Vec2, target: Enti
 
 /** One host-only cursor per cast. Only its section index and local clock leave the host. */
 export class Playback {
+  readonly logic?:Logic;
+  source?:string;
+  private blending=false;
+  private left=false;
   readonly program: Program;
   readonly active = new Map<Cue, Active>();
   readonly visits: number[];
@@ -52,10 +59,26 @@ export class Playback {
     readonly advertised: number) {
     this.program = programFor(def);
     this.visits = this.program.blocks.map(() => 0);
+    if(this.program.logic)this.logic=new Logic(this);
     this.pressure = e.team === 'hostile' ? pressureHit(def)?.unavoidable : undefined;
   }
 
   get block() { return this.program.blocks[this.a.section]; }
+  jump(id:string){this.destination=this.program.blocks.findIndex(b=>b.id===id);}
+  rate(index:number,value:number){
+    if(!(value>0)||index<0)return;
+    const old=this.rates.get(index)??this.program.blocks[index].rate??1;
+    this.rates.set(index,value);
+    if(index!==this.a.section)return;
+    const progress=this.a.duration?this.a.t/this.a.duration:0;
+    this.a.duration=this.duration(this.block);
+    this.a.t=this.a.duration*progress;
+    this.retime(old/value);
+  }
+  private retime(scale:number){
+    if(scale===1)return;
+    for(const [n,s] of this.active)if(n.class==='Pulse')this.a.tickLeft=s.remaining*=scale;
+  }
   get live() { return !this.stopped && this.e.alive && this.e.action === this.a; }
   get time() {
     const { t, duration } = this.a;
@@ -108,10 +131,11 @@ export class Playback {
     lockSelections(w, ctx, this.program.selections, 'release');
     // Body separation on the release tick must not move an advertised hostile lane.
     if (e.team === 'hostile' && (a.telegraph?.kind === 'cone' || a.telegraph?.kind === 'line')) ctx.origin = { ...a.telegraph.pos };
-    flowRelease(w, e, def);
+    flowRelease(w, e, def, undefined, this.logic);
     w.emit({ type: 'abilityRelease', id: e.id, abilityId: def.id, yaw: a.yaw, pos: { ...ctx.origin },
       aimPoint: { x: a.aimPoint.x, z: a.aimPoint.z }, feel: def.feel ?? 'small' });
     consumeTrapReadiness(w, e, def.id);
+    this.logic?.send('commit');
   }
   private settle() {
     if (!this.commitContext) return;
@@ -135,9 +159,12 @@ export class Playback {
     const { w, e } = this;
     const ctx = this.commitContext ?? this.context();
     const echo = w.rt(e).castSnapshot?.echo;
+    this.source=n.key;
     runEffects(w, n.effects, ctx, w.newSerial());
     if (echo && e.alive && n.class === 'Effects')
       runEffects(w, n.effects, { ...ctx, amountMult: (ctx.amountMult ?? 1) * echo }, w.newSerial());
+    this.source=undefined;
+    if(this.live&&n.class==='Effects'&&!this.hits.has(n.key)&&n.effects.some(f=>f.type==='damage'))this.logic?.send('miss',n.key);
   }
 
   private retarget() {
@@ -172,7 +199,10 @@ export class Playback {
         w.applyEffects(e, [{ type: 'dash', direction: 'toTarget', distance: circuit.radius * 2, duration: 0,
           through: true, iframes: true }], { target, yaw: a.yaw });
       }
+      this.source=n.key;
       if (n.effects.length) runEffects(w, n.effects, this.context(), w.newSerial());
+      this.source=undefined;
+      if(this.live)this.logic?.send('pulse',n.key);
     });
   }
 
@@ -188,23 +218,37 @@ export class Playback {
       if (!this.live) break;
       const rehit = Number(n.params?.rehit ?? 0);
       seen.set(target.id, rehit > 0 ? w.time + rehit : Infinity);
-      this.hits.add(n.key);
+      this.source=n.key;
       const ctx = this.context();
       runEffects(w, n.effects, { ...ctx, target, aimPoint: { ...target.pos }, origin: { ...pos },
         amountMult: (ctx.amountMult ?? 1) / (volume.splitDamage ? targets.length : 1) }, w.newSerial());
+      this.source=undefined;
+      if(!n.effects.some(f=>f.type==='damage'||f.type==='heal')){
+        this.hits.add(n.key);this.logic?.send('hit',n.key,target.id);
+      }
     }
   }
   private start(n: Cue) {
     const { w, e, a } = this;
-    if (this.active.has(n) || !this.live) return;
+    if (this.active.has(n) || !this.live || n.when&&!this.logic?.when(n.when)) return;
     const state: Active = { remaining: 0 };
     if (n.duration !== undefined) this.active.set(n, state);
+    this.logic?.send(n.duration===undefined?'fired':'began',n.key);
+    if(!this.live)return;
+    if(n.handler){
+      state.scope=new Map(n.handler.parameters.map(v=>[v.name,(n.params?.[v.name]??v.initial) as Value]));
+      this.source=n.key;
+      this.logic?.handler(n,'onBegin',state.scope);
+      this.source=undefined;
+    }
     switch (n.class) {
       case 'Commit': this.commit(); break;
       case 'Effects': case 'Sound': case 'Camera': case 'HitPause': this.deliver(n); break;
       case 'Jump': this.destination = n.destination; break;
+      case 'Emit': this.logic?.send('custom',String(n.params?.name));break;
+      case 'SetVariable': this.logic?.set(String(n.params?.name),n.params?.value as Value);break;
       case 'Branch': {
-        const branch=n.branches?.find(b=>b.when.every(c=>typeof c==='object'&&'fn' in c&&c.fn==='hit'&&this.hits.has(String(c.args[0]))));
+        const branch=n.branches?.find(b=>this.logic?.when(b.when));
         if(branch)this.destination=this.program.blocks.findIndex(s=>s.id===branch.to);
         break;
       }
@@ -229,16 +273,23 @@ export class Playback {
     const state = this.active.get(n);
     if (!state) return;
     this.active.delete(n);
+    if(state.scope)this.logic?.handler(n,'onEnd',state.scope);
+    if(n.class==='HitWindow'&&!state.seen?.size&&this.live)this.logic?.send('miss',n.key);
+    this.logic?.send('finished',n.key);
     if (state.applied) this.w.removeStatus(this.e, String(n.params?.status));
     if (n.class === 'Telegraph' && this.a.phase !== 'windup') this.a.telegraph = null;
   }
   stop() {
     if (this.stopped) return;
     this.stopped = true;
+    if(!this.left)this.logic?.send('left',this.block.id);
+    if(!this.blending)this.logic?.send('blendOut');
     for (const n of this.program.states) this.end(n);
+    this.logic?.send('ended');this.logic?.close();
   }
   private tick(n: Cue, state: Active, dt: number) {
     const { w, e, a } = this;
+    if(state.scope)this.logic?.handler(n,'onTick',state.scope);
     switch (n.class) {
       case 'Tracking':
         if (n.params?.enabled !== false && (a.phase !== 'windup' || a.duration - a.t > Number(n.params?.lock ?? FACING_LOCK))) this.retarget();
@@ -303,7 +354,7 @@ export class Playback {
     this.settle();
   }
 
-  begin() { this.enter(this.a.section); }
+  begin() { this.logic?.send('started');if(this.live)this.enter(this.a.section); }
   private enter(index: number) {
     const { program, w, e, a } = this;
     if (w.tick !== this.entryTick) { this.entryTick = w.tick; this.entries = 0; }
@@ -318,10 +369,13 @@ export class Playback {
     this.visits[index]++;
     for (const n of program.states) if (n.at > b.start || n.end <= b.start) this.end(n);
     if (!this.live) return;
+    this.retime((this.rates.get(a.section)??this.block.rate??1)/(this.rates.get(index)??b.rate??1));
     a.section = index;
     a.t = 0;
     a.duration = this.duration(b);
     a.phase = b.phase ?? (this.committed ? 'recovery' : 'windup');
+    this.left=false;
+    this.logic?.send('entered',b.id);
     for (const n of b.covering) this.start(n);
     this.fire(-Infinity, b.start);
     this.transition();
@@ -332,6 +386,9 @@ export class Playback {
     const strike = w.rt(e).cast?.strike;
     if (strike && strike.until === b.tag) finishStrike(w, strike, e.id, this.def.id, e.pos);
     if (b.tag === 'channel') w.endCircuit(e);
+    this.left=true;
+    this.logic?.send('left',b.id);
+    if(!this.live)return;
     let next = this.destination ?? this.links.get(b.index) ?? b.successor;
     this.destination = undefined;
     // At a bounded back-edge, continue into the following block rather than re-entering the loop.
@@ -345,6 +402,11 @@ export class Playback {
     a.t += dt;
     const to = this.time;
     w.withCast(r.cast, () => {
+      this.logic?.tick();
+      if(!this.live)return;
+      if(!this.blending&&b.successor<0&&a.duration-a.t<=(this.program.blendOut??0)){
+        this.blending=true;this.logic?.send('blendOut');
+      }
       for (const n of b.ends) {
         if (n.end > to + epsilon) break;
         const state = this.active.get(n);

@@ -37,7 +37,7 @@ try{
   await button(page.locator('.section-chain'),'清除').click();
   async function notify(cls,key,f,kind){
     await page.locator(cls==='Branch'?'#addNotify':'#addState').click();
-    await page.locator('.studio-choices button').filter({hasText:cls}).click();
+    await page.locator('.studio-choices button').filter({hasText:new RegExp(' · '+cls+'$')}).click();
     await field('通知标识').fill(key);await field('开始帧').fill(String(f));
     if(kind)await field('形状').selectOption(kind);
     if(cls==='Branch'){
@@ -69,5 +69,35 @@ try{
   await page.locator('#scenario').selectOption('miss');
   await page.waitForFunction(()=>!document.querySelector('#log').textContent.includes('hit3'));
   assert.deepEqual(errors,[]);console.log('Showcase A: UI author, PUT, reload, contact and miss passed',log);
+  await page.locator('#triggerHome').click();
+  const editor=page.locator('.trigger-dialog[open]');
+  await button(editor,'新建触发器').click();
+  await editor.getByLabel('名称',{exact:true}).fill('试放事件');
+  await button(editor,'添加事件').click();await page.locator('[data-op="commit"]').click();
+  await button(editor,'添加条件').click();await page.locator('[data-op="lt"]').click();
+  await editor.locator('.logic-hole').last().click();await button(page.locator('.logic-dialog[open]').last(),'1').click();
+  await button(editor,'添加动作').click();await page.locator('[data-op="resource"]').click();
+  await page.keyboard.press('Control+b');await button(page,'添加变量').click();
+  await button(page.locator('.logic-dialog[open]').last(),'关闭').click();
+  await page.screenshot({path:out+'/triggers.png'});
+  await button(editor,'应用到草稿').click();await editor.waitFor({state:'detached'});
+  await page.locator('#createAsset').click();await button(page.locator('.studio-dialog[open]'),'通知类').click();
+  await editor.getByLabel('名称',{exact:true}).fill('周期补给');await editor.locator('select').selectOption('state');
+  await button(editor,'添加每帧').click();await page.locator('[data-op="resource"]').click();
+  await button(editor,'应用到草稿').click();await editor.waitFor({state:'detached'});
+  const [all]=await Promise.all([page.waitForResponse(r=>r.url().endsWith(apiPath)&&r.request().method()==='PUT',{timeout:60000}),page.locator('#saveAll').click()]);
+  if(all.status()!==200)assert.fail(`HTTP ${all.status()}: ${await all.text()}`);
+  const data=JSON.parse(await readFile(file,'utf8')),doc=data.objects.find(o=>o.id===id).axis;
+  assert.deepEqual(doc.triggers[0].conditions,[{fn:'lt',args:[0,1]}]);assert.equal(doc.variables.length,1);
+  assert.equal(data.notifyClasses[0].onTick[0].action,'resource');assert.deepEqual(errors,[]);
+  console.log('Logic: authored trigger, parameter, variable and notify state; Save All passed');
+  for(const [title,scenario,frame,expected] of [['示例 B · 蓄力重击','release',60,/30F abilityRelease.*30F damage/],['示例 C · 加速引导','hit',95,/31F damage.*61F damage.*76F damage.*91F damage/]]){
+    await page.locator('#createAsset').click();await button(page,title).click();
+    await page.locator('.objPrompt input').fill(title);await page.locator('.objPrompt form button').click();
+    await page.locator('#scenario').selectOption(scenario);await page.locator('#scrub').fill(String(frame));
+    await page.waitForFunction(()=>document.querySelector('#log').textContent.includes('abilityEnd'));
+    const log=await page.locator('#log').textContent();console.log(title,log);assert.match(log,expected);
+  }
+  assert.deepEqual(errors,[]);
 }catch(e){console.error(await page.locator('#status').textContent(),await page.locator('#log').textContent(),await page.locator('dialog[open]').allTextContents());await page.screenshot({path:out+'/error.png'});throw e;}
 finally{await browser.close();server.closeAllConnections();server.close();}

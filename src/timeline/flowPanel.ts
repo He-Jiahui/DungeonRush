@@ -6,6 +6,8 @@ import { definition } from './preview';
 import { showWorkspace } from './workspace';
 import { iconArt } from '../ui/iconArt';
 import {flowGraph} from './flowGraph';
+import {asMontage} from '../montage/projection';
+import {upgradeEdge} from './flows';
 interface Entry {
   root: string;
   index: number;
@@ -55,7 +57,9 @@ export function installFlowPanel(
     }
     const f = entry.flow;
     graphDraft=structuredClone(f);
-    flowGraph(find('[data-graph]'),graphDraft,all().map(a=>({kind:'skill',id:a.id,name:skill(a.id)})),()=>{find('output').textContent='转移已修改，应用后可试放';});
+    if(graphDraft.edges)graphDraft.edges=graphDraft.edges.map(upgradeEdge);
+    flowGraph(find('[data-graph]'),graphDraft,all().map(a=>({kind:'skill',id:a.id,name:skill(a.id)})),()=>{find('output').textContent='转移已修改，应用后可试放';},
+      id=>{const a=all().find(s=>s.id===id);return a&&asMontage(a);});
     find('h3').textContent = f.name;
     find('[data-owner]').textContent =
       `${names.get(f.owner) ?? f.owner} · ${f.owner}${f.phase ? ' · 阶段 ' + f.phase : ''} · ${triggerLabels[f.trigger]}`;

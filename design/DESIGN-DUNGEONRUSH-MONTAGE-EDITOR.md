@@ -576,3 +576,9 @@ None of these can be expressed in v1. Each needs a sim test asserting its event 
   reference tools. The server stores the v2 document itself, never the projection wrapper. The
   first hit does not qualify for A's finisher; the condition names the second window, not a
   cast-wide hit flag. The authoring check starts blank and uses a temporary project overlay.
+- Phase 6: a class stores parameters per active instance, while variables and timers belong to a
+  single cast. Nested events share the initiating trigger's budget. Closing a cast transfers only
+  explicitly surviving timers to the world scheduler. A rate change rescales the unconsumed
+  fraction of a live pulse. Graph hit tests with an empty key read the confirmed cast hit;
+  named tests read the individual notify. Empty ability references mean the current skill.
+  Hold previews bind the draft to the preview actor's first skill slot, even for unequipped drafts.

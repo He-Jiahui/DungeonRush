@@ -24,6 +24,7 @@ export function saveAsset(clean:ProjectConfig, draft:ProjectConfig, {kind,id}:As
     case 'model':next.models=merge(next.models,draft.models);next.modelAssets=merge(next.modelAssets,draft.modelAssets);break;
     case 'gear':next.equipment=merge(next.equipment,draft.equipment);break;
     case 'status':next.statuses=merge(next.statuses,draft.statuses);break;
+    case 'notify':next.notifyClasses=merge(next.notifyClasses,draft.notifyClasses);break;
     case 'scene':case 'dungeon':{
       const world=next.worldContent??={scenes:[],dungeons:[]};
       if(kind==='scene')world.scenes=merge(world.scenes,draft.worldContent?.scenes);

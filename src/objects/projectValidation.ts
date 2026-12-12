@@ -8,7 +8,9 @@ import type {ClassKey} from '../core/types';
 import {sourceModel} from './modelCatalog';
 import {validateNativeMotion} from '../timeline/assets';
 import { validateAxis,validateSkill } from '../timeline/validate';
-import {storedSkill} from '../montage/projection';
+import {storedSkill,asMontage} from '../montage/projection';
+import {classCatalog} from '../montage/logic/classes';
+import {validateClass} from '../montage/validate';
 import { checkObjects } from './check';
 import type { ProjectConfig } from './project';
 import { embeddedClipIndex } from './project';
@@ -67,7 +69,13 @@ export function validateProject(config: ProjectConfig) {
   const nativeMotions=new Map((config.motionAssets??[]).map(record=>[record.id,record]));
   if(nativeMotions.size!==(config.motionAssets??[]).length)throw Error('重复的原生动作资产');
   for(const record of nativeMotions.values())validateNativeMotion(record);
-  const known={ids:extraIds,fx,models:config.models,motions:config.motions??[],battle,nativeMotions};
+  const classes=classCatalog(config.notifyClasses??[],battle);
+  if(classes.size!==battle.size+(config.notifyClasses?.length??0))throw Error('重复通知类');
+  const docs=new Map([...config.axes,...config.objects.flatMap(o=>o.kind==='skill'?[o.axis]:[])].map(a=>[a.id,a]));
+  const refs={classes,status:(id:string)=>hasStatusDef(id)||!!config.statuses?.some(s=>s.id===id),
+    skill:(id:string)=>docs.has(id)||hasAbility(id),section:(id:string,key:string)=>!!docs.has(id)&&asMontage(docs.get(id)!).sections.some(s=>s.id===key)};
+  const known={...refs,ids:extraIds,fx,models:config.models,motions:config.motions??[],battle,nativeMotions};
+  for(const cls of config.notifyClasses??[])validateClass(cls,known);
   const eventIds=new Set<string>();
   for(const item of library.items){
     if(!item?.name?.trim()||!item.id||eventIds.has(item.id)||library.removed.includes(item.id))throw Error('战斗事件名称或标识无效');
@@ -126,7 +134,7 @@ export function validateProject(config: ProjectConfig) {
     if((!record.removed||record.source)&&!existsModel(sourceModel(record.id,modelDefs)))throw Error('模型源不存在 '+record.name);
   }
   for(const m of config.motions??[])if(!existsModel(sourceModel(m.target,modelDefs)))throw Error('重定向动作目标模型不存在 '+m.name);
-  checkObjects(objects,config.models??[],config.motions??[],battle,modelDefs,nativeMotions);
+  checkObjects(objects,config.models??[],config.motions??[],battle,modelDefs,nativeMotions,refs);
   for (const a of [...config.axes, ...objects.flatMap((o) => (o.kind === 'skill' ? [o.axis] : []))])
     {const data=storedSkill(a);references(data.version===2?data.notifies:data.events);}
   for(const item of library.items)references(item.effect);

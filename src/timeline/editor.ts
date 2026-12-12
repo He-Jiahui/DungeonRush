@@ -4,7 +4,10 @@ import {assetTree,installModules} from '../editor/shell';
 import {fieldAssets,fieldCommand,fieldTable} from '../editor/fieldTable';
 import {nativeClasses,type NativeClass} from '../montage/model';
 import {asMontage,axisProjection,type SkillAsset} from '../montage/projection';
-import {emptyMontage,showcaseA} from '../montage/showcases';
+import {emptyMontage,showcaseA,showcaseB,showcaseC} from '../montage/showcases';
+import {triggerEditor} from '../editor/triggerEditor';
+import {classCatalog} from '../montage/logic/classes';
+import type {NotifyClass} from '../montage/model';
 import {montageDetails} from '../editor/montageDetails';
 import {montageTimeline} from '../editor/montageTimeline';
 import {addSection,chooseCue,copy,paste,remove,track,insertAsset,type Studio} from '../editor/montageCommands';
@@ -578,6 +581,7 @@ function suite(): ProjectConfig {
     ...(importedModels.size?{models:[...importedModels.values()]}:{}),
     ...(bakedMotions.size?{motions:[...bakedMotions.values()]}:{}),
     ...(activeProject.battleAssets?{battleAssets:structuredClone(activeProject.battleAssets)}:{}),
+    ...(activeProject.notifyClasses?{notifyClasses:structuredClone(activeProject.notifyClasses)}:{}),
     ...(modelRecords.size?{modelAssets:[...modelRecords.values()].map(r=>structuredClone(r))}:{}),
     ...(nativeMotionRecords.size?{motionAssets:[...nativeMotionRecords.values()].map(r=>structuredClone(r))}:{}),
     ...(gearPowers.sets.length||gearPowers.specials.length?{gearPowers:structuredClone(gearPowers)}:{}),
@@ -628,6 +632,7 @@ function assetEntries(): AssetEntry[] {
     if(a.powerEnvelope)list.push({kind:'curve',id,name:id+' · 强度',folder:'技能曲线'});
   }
   for(const [id,[name,type]] of Object.entries(nativeClasses))list.push({kind:'notify',id,name,folder:type==='state'?'状态':'即时'});
+  for(const c of classCatalog().values())list.push({kind:'notify',id:c.id,name:c.name,folder:c.id.startsWith('battle.')?'战斗事件':'自定义',categories:[c.kind]});
   for(const id of PRESETS.keys())list.push({kind:'sound',id,name:id,folder:id.split('.')[0]});
   drawerUnits=unitCatalog();drawerModels=editorModels();
   for(const u of drawerUnits.values()) {
@@ -685,6 +690,15 @@ document.addEventListener('dr-document-dirty',e=>{
   paintTabs();
   if(document.body.classList.contains('drawer-open'))drawer.refresh();
 });
+function editClass(cls:NotifyClass){
+  triggerEditor(cls,next=>{
+    if(!('parameters'in next))return;
+    activeProject.notifyClasses=[...(activeProject.notifyClasses??[]).filter(v=>v.id!==next.id),next];
+    const entry:AssetEntry={kind:'notify',id:next.id,name:next.name};
+    dirtyTabs.add(refKey(entry));markTab(entry);drawer.refresh();load();
+  });
+}
+document.addEventListener('dr-notify',e=>openAsset({kind:'notify',id:(e as CustomEvent<string>).detail}));
 function openAsset(r:AssetRef, key?:string) {
   if(['fx','unit','stats'].includes(document.body.dataset.page!)){
     try{previewObjectDrafts();}catch(e){report(e);return;}
@@ -693,6 +707,8 @@ function openAsset(r:AssetRef, key?:string) {
   if(!entry)return report('找不到资产 '+r.id);
   if(r.kind==='sound'){inspectGameplay({...entry,kind:'gameplay',id:'audio/'+r.id});return;}
   if(r.kind==='notify'){
+    const cls=classCatalog().get(r.id);
+    if(cls)return editClass(cls.id.startsWith('battle.')?{...cls,id:'notify.custom.'+unique()}:cls);
     const [name,type]=nativeClasses[r.id as NativeClass];
     const d=dialogPage(name+' · '+r.id); d.append(type==='state'?'通知状态':type==='instant'?'即时通知':'即时通知 / 通知状态');return;
   }
@@ -986,11 +1002,14 @@ contentDock.querySelector('.drawer-commands')!.append(command('＋ 添加',()=>{
     createSkill(template,id=>{
       openAsset({kind:'skill',id});
       const name=axis.display?.name??id,m=example??emptyMontage(id,name);
+      for(const t of m.triggers??[])for(const ev of t.events)if(ev.key===m.id)ev.key=id;
       m.id=id;m.defaults.name=name;m.defaults.display={name};
       change(axisProjection(m));selected='timing';render();
     });
   }
   d.append(command('空白蒙太奇',()=>createMontage()),command('示例 A · 三连击',()=>createMontage(showcaseA())),
+    command('示例 B · 蓄力重击',()=>createMontage(showcaseB())),command('示例 C · 加速引导',()=>createMontage(showcaseC())),
+    command('通知类',()=>{d.close();editClass({id:'notify.custom.'+unique(),name:'新通知',kind:'instant',parameters:[]});}),
     command('技能',()=>{d.close();createSkill(axis,id=>openAsset({kind:'skill',id}));}),
     command('场景',()=>{d.close();chooseAsset('选择场景模板',assetEntries().filter(v=>v.kind==='scene'),r=>askValues('新建场景',[['名称',r.name+' 副本']],([name])=>{const id='scene.'+unique();saveWorldAsset({...structuredClone(sceneAsset(r.id)),id,name});drawer.filter('scene');openAsset({kind:'scene',id});dirtyTabs.add('scene/'+id);paintTabs();}));}),
     command('地下城',()=>{d.close();chooseAsset('选择首个场景',assetEntries().filter(v=>v.kind==='scene'),r=>askValues('新建地下城',[['名称',r.name+' 地下城']],([name])=>{const id='dungeon.'+unique();saveWorldAsset({id,name,description:name,stages:[r.id],timeLimit:600,difficulty:[{depth:1,hp:1,damage:1}],penalties:[]});drawer.filter('dungeon');openAsset({kind:'dungeon',id});dirtyTabs.add('dungeon/'+id);paintTabs();}));}),
@@ -1049,7 +1068,14 @@ fieldAssets(assetEntries);
 locateTree=assetTree(drawer.hooks,r=>authored.has(refKey(r))||r.id.includes('.custom.')||r.id.startsWith('event.'));
 locateTree(opened.get(tabKey)!);
 el('linksHome').onclick=()=>showLinks(opened.get(tabKey)!);
-el('triggerHome').onclick=()=>drawer.filter('battle');
+function triggers(vars=false){
+  stop();const h=studio();
+  triggerEditor(h.value,v=>{if('version'in v){openAsset({kind:'skill',id:v.id});change(axisProjection(v));}},vars);
+}
+el('triggerHome').onclick=()=>triggers();
+document.addEventListener('keydown',e=>{if(!document.querySelector('dialog[open]')&&(e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='b'){
+  e.preventDefault();triggers(true);
+}});
 el('testSkill').onclick=()=>{openAsset({kind:'skill',id:axis.id});seek(0);play();};
 for(const name of ['dr-copy','dr-paste'])document.addEventListener(name,()=>fieldCommand(name));
 installOutline(el('lanes'));

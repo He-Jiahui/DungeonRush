@@ -218,6 +218,10 @@ export class World implements IWorld {
     this.tickEvents.push(ev);
     for (let i = 0; i < this.listeners.length; i++) this.listeners[i](ev);
     if(this.gear.active)this.gear.sim(ev);
+    if((ev.type==='damage'||ev.type==='heal'||ev.type==='dodged')&&ev.srcId!=null&&ev.castId!=null){
+      const source=this.getEntity(ev.srcId);
+      if(source?.action)this.rt(source).playback?.logic?.contact(ev);
+    }
   }
   drainEvents(): SimEvent[] {
     const out = this.queue;
@@ -1324,6 +1328,7 @@ export class World implements IWorld {
     if (!a) return;
     const runtime = this.rt(e);
     runtime.playback?.stop();
+    if(e.action!==a)return;
     runtime.playback = undefined;
     this.endCircuit(e);
     e.action = null;
@@ -1353,6 +1358,7 @@ export class World implements IWorld {
     if (st && lockout > 0) st.lockout = Math.max(st.lockout, lockout);
     clearFlow(e);
     this.emit({ type: 'interrupted', id: e.id, abilityId: a.abilityId, byId: opts.byId ?? null, castId: a.castId });
+    this.rt(e).playback?.logic?.send('interrupted',undefined,opts.byId??undefined);
     this.endAction(e);
     return true;
   }

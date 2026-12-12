@@ -99,7 +99,10 @@ export class Preview {
     if(m&&a&&m.sections[a.section])return {name:m.sections[a.section].name,time:montageTime(a,m)};
   }
   private held(){
-    if(this.scenario==='hold'||this.scenario==='release')this.actor.intent.held=this.simFrame<this.scenarioValue?255:0;
+    if(this.scenario==='hold'||this.scenario==='release'){
+      this.actor.loadout.a1=this.axis.id;
+      this.actor.intent.held=this.simFrame<this.scenarioValue?1<<2:0;
+    }
   }
   distance = 2.3;
   shape = true;

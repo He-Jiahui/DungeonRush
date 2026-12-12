@@ -1,4 +1,5 @@
 import {authored} from '../objects/catalog';
+import {activeProject} from '../objects/project';
 import {axes, simulationKey, type SkillAxis} from '../timeline/axis';
 import {montages} from '../montage/catalog';
 import type { SkillMontage } from '../montage/model';
@@ -41,6 +42,7 @@ export const rulesFingerprint = (revision = RULES_REVISION) =>
   hashString(
     JSON.stringify([
       revision,sourceCollisionVersion,Array.from(montages.values(),sharedAxis),Array.from(axes.values(),sharedAxis),
+      activeProject.notifyClasses,activeProject.battleAssets,
       Array.from(authored.values(),o=>o.kind==='skill'?{...o,axis:sharedAxis(o.axis)}:o),
       encounterTempo,
       PARTY_SEATS,

@@ -243,7 +243,7 @@ function beginAction(w: World, e: Entity, st: AbilityState, plan: UsePlan): void
   const {def,potency,consume,mods,echo}=modifiedCast(e,st.def,w,plan.target);
   const r = w.rt(e);w.gear.beforeCast(e,def);
   packCast(w,e,def,true);
-  if (e.action) w.endAction(e);
+  if (e.action) { r.playback?.logic?.send('cancelled',def.id); w.endAction(e); }
   const trace = w.newCast();
   beginStrike(trace, e, def);
   r.cast = trace;
@@ -272,7 +272,7 @@ function beginAction(w: World, e: Entity, st: AbilityState, plan: UsePlan): void
   if(call)action.calledPackMember=callCandidate(w,e,call.type==='callPack'?call.range:30)?.id??null;
   e.action = action;
   const player = r.playback = new Playback(w, e, def, action, st.def.castTime);
-  player.prepare();
+  player.prepare(transition?.section);
   const { duration: cast, telegraph } = action;
   r.fixedPlacement = !!plan.fixedPlacement;
   e.yaw = plan.yaw;

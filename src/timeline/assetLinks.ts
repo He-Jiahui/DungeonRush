@@ -29,6 +29,17 @@ export function assetLinks(axes: SkillAxis[], units: UnitObject[], effects: FxOb
     links.push({ owner, ref: { kind, id:target }, field, clip });
   }
   const gearReplacements=new Map((project?.equipmentReplacements??[]).map(r=>[r.previous.id,r]));
+  function actions(owner:AssetRef,list?:import('../montage/model').Action[],key?:string){
+    for(const a of list??[]){
+      if(a.battle)link(owner,'battle',a.battle,'触发效果',key);
+      const [first,second]=a.args??[];
+      if(typeof first==='string'&&a.action==='sound')link(owner,'sound',first,'声音',key);
+      if(typeof second==='string'&&a.action==='fx')link(owner,'fx',second,'触发特效',key);
+      if(typeof second==='string'&&(a.action==='apply'||a.action==='remove'))link(owner,'status',second,'触发状态',key);
+      actions(owner,a.then,key);actions(owner,a.else,key);
+    }
+  }
+  for(const c of project?.notifyClasses??[])for(const list of [c.onBegin,c.onTick,c.onEnd])actions({kind:'notify',id:c.id},list);
   for(const role of ROLES){
     for(const slot of GEAR_SLOTS){
       const id=resolveEquipmentId(STARTER_BASES[role][slot],gearReplacements);
@@ -37,6 +48,8 @@ export function assetLinks(axes: SkillAxis[], units: UnitObject[], effects: FxOb
   }
   for (const a of axes) {
     const owner: AssetRef = { kind: 'skill', id: a.id };
+    for(const n of a.montage?.notifies??[])link(owner,'notify',n.class,'通知类',n.key);
+    for(const t of a.montage?.triggers??[])actions(owner,t.actions,t.id);
     for (const c of a.clips) link(owner, c.kind, c.asset, '片段', c.key);
     if (a.source) link(owner, 'fx', a.source.family + '/' + a.source.key, '完整法术', 'source');
     link(owner, 'motion', a.motion?.clip, '基础动作', 'base');

@@ -1553,3 +1553,16 @@ button.reference-summary:is(:hover,:focus-visible,[aria-expanded=true]),
 .picker-thumb .dr-art {display:grid;place-items:center;position:relative;width:34px;height:34px;background-repeat:no-repeat;font-size:20px}
 .picker-check {color:#8dc6f1;font-weight:600}.picker-empty {padding:18px;text-align:center;color:#b1bac0}
 .reference-picker footer {flex:none;margin:0;padding:4px 10px;border-top:1px solid #34383c;background:#27292b;color:#aeb6bc;font-size:10px}
+.studio-dialog.logic-dialog{width:min(520px,96vw);max-height:90vh;overflow:auto;background:var(--toolbar);padding:8px;color:#16191b}
+.studio-dialog.trigger-dialog{width:min(980px,96vw);display:flex;flex-direction:column;gap:5px}
+.logic-body{display:grid;grid-template-columns:minmax(120px,24%) minmax(0,1fr);gap:5px;height:min(580px,70vh);min-height:0}
+.logic-body>aside,.logic-body>div{overflow:auto;background:white;border:1px inset var(--border);padding:6px}
+.logic-body>aside button{display:block;width:100%;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.logic-body>aside button[aria-pressed=true]{background:#205486;color:white}
+.logic-dialog h3{font-size:12px;font-weight:600;background:#dde6ed;margin:4px 0;padding:4px;overflow-wrap:anywhere}
+.logic-dialog h3 button{margin-left:6px}.logic-dialog label{display:inline-flex;gap:5px;align-items:center;margin:2px}
+.logic-line{display:flex;align-items:center;gap:4px;flex-wrap:wrap;padding:3px;border-bottom:1px solid #ddd}
+.logic-line:focus-within{background:#e6f1ff}.logic-line.disabled>span{text-decoration:line-through;color:#767676}
+.logic-line>span{flex:1;min-width:80px;overflow-wrap:anywhere}.logic-lines .logic-lines{margin-left:18px;border-left:1px dotted #888;padding-left:6px}
+.studio-dialog .logic-hole{color:#074e9e;padding:0 2px;border:0;text-decoration:underline;background:none;max-width:100%;white-space:normal;overflow-wrap:anywhere}
+.logic-dialog footer{text-align:right}.logic-dialog output{color:#9f2317}.logic-dialog pre{white-space:pre-wrap;overflow-wrap:anywhere}

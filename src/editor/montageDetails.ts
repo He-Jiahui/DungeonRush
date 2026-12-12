@@ -5,6 +5,8 @@ import {getAbility,hasAbility} from '../core/registry';
 import {bakeLook} from '../view/vfx/skillTimeline';
 import {successor,type Notify} from '../montage/model';
 import {fieldTable} from './fieldTable';
+import {conditions} from './triggerEditor';
+import {classCatalog} from '../montage/logic/classes';
 import {addSection,type Studio,id} from './montageCommands';
 import {frame,item} from './montageEdits';
 
@@ -29,6 +31,14 @@ export function montageDetails(panel:HTMLElement,h:Studio){
         replace:id=>edit(d=>{const a=item(d,key)!;if('asset'in a)a.asset=id;else a.fx!.asset=id;})});
     }
     if('class'in n){
+      panel.append(command('通知条件 · '+(n.when?.length??0),()=>conditions(m,n.when??[],v=>update(c=>c.when=v))));
+      for(const [i,b] of (n.branches??[]).entries())panel.append(command('分支条件 · '+b.to,()=>conditions(m,b.when,v=>update(c=>c.branches![i].when=v))));
+      const cls=classCatalog().get(n.class);
+      if(cls){
+        panel.append(command('通知类 · '+cls.name,()=>h.open({kind:'notify',id:cls.id})));
+        for(const p of cls.parameters)append(fieldTable('variable','参数 · '+p.name,{...p,initial:(n.params?.[p.name]??p.initial) as typeof p.initial},p,
+          v=>update(c=>(c.params??={})[p.name]=v.initial),{open:true,locked:['type','name']}));
+      }
       for(const [i,a] of (n.payload??[]).entries()){
         const effect=(a.eventAsset&&battles.get(a.eventAsset.id)?.effect)??a.effect;
         assetReference(panel,{label:'战斗事件引用',kind:'battle',id:a.eventAsset?.id??'',choices:[['','独立事件'],...choices('battle')],compact:true,
@@ -69,6 +79,7 @@ export function montageDetails(panel:HTMLElement,h:Studio){
     command('清除',()=>edit(d=>{if(source>=0)d.sections[source].next=null;else d.sections.forEach(s=>s.next=null);})),
     command('预览链',()=>h.preview(m.sections[source]?.id??section?.id??m.entry)),command('预览全部',()=>h.preview(undefined,true)));
   panel.append(chain);
+  panel.append(command('触发器 · '+(m.triggers?.length??0)+' / 变量 · '+(m.variables?.length??0),()=>document.getElementById('triggerHome')!.click()));
   append(fieldTable('defaults','资产细节',m.defaults,p?.defaults,v=>edit(d=>{d.defaults=v;}),{open:!n&&!section}));
   append(fieldTable('montage','蒙太奇',m,p,v=>edit(d=>{for(const k of Object.keys(d))Reflect.deleteProperty(d,k);Object.assign(d,v);}),{locked:['id','version']}));
   for(const c of m.curves??[])append(fieldTable('curve','曲线 · '+c.name,c,p?.curves?.find(a=>a.id===c.id),v=>edit(d=>{d.curves![m.curves!.indexOf(c)]=v;}),{open:key==='curve:'+c.id}));

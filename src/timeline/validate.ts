@@ -41,12 +41,12 @@ import {hasNativeMotion as nativeMotion} from './assets';
 export function validateSkill(asset:SkillAsset,known?:Parameters<typeof validateAxis>[1]){
   const m=storedSkill(asset);
   if(m.version===1)return validateAxis(m,known);
-  validateMontage(m,{battle:known?.battle,fx:known?.fx,motion:id=>nativeMotion(id)||!!known?.nativeMotions?.get(id)||
+  validateMontage(m,{...known,motion:id=>nativeMotion(id)||!!known?.nativeMotions?.get(id)||
     !!known?.motions?.some(s=>s.id===id)||!!known?.models?.some(model=>model.motions.some(s=>s.id===id))});
 }
 export function validateAxis(
   raw: unknown,
-  others?: { ids: Set<string>; fx: Set<string>; models?:ImportedModel[]; motions?:import('../objects/motionData').BakedMotion[];battle?:ReadonlyMap<string,BattleAsset>;nativeMotions?:ReadonlyMap<string,NativeMotionRecord> },
+  others?: import('../montage/validate').MontageAssets & { ids: Set<string>; fx: Set<string>; models?:ImportedModel[]; motions?:import('../objects/motionData').BakedMotion[];battle?:ReadonlyMap<string,BattleAsset>;nativeMotions?:ReadonlyMap<string,NativeMotionRecord> },
 ): asserts raw is SkillAxis {
   const a = raw as SkillAxis;
   if (!a || (!axes.has(a.id) && !others?.ids.has(a.id)) || a.version !== 1)

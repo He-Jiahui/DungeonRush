@@ -2,6 +2,7 @@ import {nativeClasses,type SkillMontage,type Notify,type NativeClass} from '../m
 import {hitWindow} from '../montage/showcases';
 import type {VolumePrimitive} from '../core/hitVolume';
 import {battles} from '../objects/battleAssets';
+import {classCatalog} from '../montage/logic/classes';
 import {chooseAsset,command,dialogPage,type AssetEntry,type AssetRef} from '../timeline/contentBrowser';
 import {trackDialog} from '../timeline/trackDialog';
 import {frame,items,removeSection} from './montageEdits';
@@ -58,6 +59,8 @@ export function addCue(h:Studio,track:string,cls:string,f=h.frame,state=false){
     if(!k||items(h.value).some(n=>n.key===k))throw Error('通知标识重复或为空');
     const n:Notify=shape?hitWindow(k,at,shape.value as VolumePrimitive):{key:k,class:cls,at,track};
     n.track=track;if(dur)n.duration=Number(dur.value)/60;
+    const custom=classCatalog().get(cls);
+    if(custom)n.params=Object.fromEntries(custom.parameters.map(p=>[p.name,p.initial]));
     if(by)n.params={by:by.value};
     if(to&&hit)n.branches=[{when:[{fn:'hit',args:[hit.value]}],to:to.value}];
     else if(to)n.params={to:to.value};
@@ -78,7 +81,7 @@ export function chooseCue(h:Studio,lane:string,f:number,state:boolean){
   chooseAsset(state?'添加通知状态':'添加通知',entries,r=>addCue(h,lane,r.id,f,state));
 }
 export function insertAsset(h:Studio,r:AssetRef,lane?:string,f=h.frame){
-  if(r.kind==='notify')return addCue(h,lane??h.value.tracks[0].id,r.id,f,nativeClasses[r.id as NativeClass]?.[1]==='state');
+  if(r.kind==='notify')return addCue(h,lane??h.value.tracks[0].id,r.id,f,(nativeClasses[r.id as NativeClass]?.[1]??classCatalog().get(r.id)?.kind)==='state');
   const key=id(),at=Math.max(0,f)/60;
   h.edit(m=>{
     if(r.kind==='motion'){

@@ -1,4 +1,5 @@
 import type { AbilityDef, EffectDef } from '../core/types';
+import {upgradeEdge} from '../timeline/flows';
 import type { BattleKey, SkillAxis, SkillRules } from '../timeline/axis';
 import type { MontageDefaults, Notify, Payload, SkillMontage } from './model';
 
@@ -13,7 +14,7 @@ export function upgradeAxis(a: SkillAxis, base?: AbilityDef): SkillMontage {
   const { moveMult, tracking, interruptible, telegraph, comboNext, comboWindow, cancelsRecovery,
     cancelsWindup, ...identity } = a.rules ?? (base ? rulesFromDef(base) : { name: a.id, description: '', cooldown: 0 } as SkillRules);
   const defaults: MontageDefaults = { ...identity, display: a.display ?? base?.display,
-    targeting: a.targeting ?? base?.targeting, range: a.range ?? base?.range, flows: a.flows };
+    targeting: a.targeting ?? base?.targeting, range: a.range ?? base?.range, flows: a.flows?.map(f=>f.edges?{...f,edges:f.edges.map(upgradeEdge)}:f) };
   if (cancelsRecovery || cancelsWindup) {
     defaults.cancels = [];
     if (cancelsRecovery) defaults.cancels.push('recovery');
@@ -21,9 +22,9 @@ export function upgradeAxis(a: SkillAxis, base?: AbilityDef): SkillMontage {
   }
   if (comboNext) {
     const window = comboWindow ?? 1;
-    defaults.flows = [...a.flows ?? [], { id: comboId, owner: a.id, name: '连续输入', trigger: 'attack',
+    defaults.flows = [...defaults.flows ?? [], { id: comboId, owner: a.id, name: '连续输入', trigger: 'attack',
       steps: [a.id, comboNext], window, edges: [{ from: a.id, to: comboNext, priority: 0, input: 'repeat',
-        start: 0, end: window, minResource: 0, condition: 'always' }] }];
+        start: 0, end: window, minResource: 0 }] }];
   }
   const pressure = a.events.some(k => (k.phase === 'pulse' || k.phase === 'release' && !k.at) &&
     k.effect.type === 'damage' && k.effect.unavoidable);

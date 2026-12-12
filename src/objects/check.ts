@@ -15,7 +15,7 @@ import {compileModule} from './particleGraph';
 import {emitterModules,evaluateStack} from './emitterStack';
 import {activeProject,type ImportedModel} from './project';
 import {roomCastById} from '../run/beats/casts';
-export function checkObjects(rows: GameObject[], models:ImportedModel[]=activeProject.models??[], motions=activeProject.motions??[],battle:ReadonlyMap<string,BattleAsset>=battles,modelDefs=modelRecords,nativeMotions=nativeMotionRecords) {
+export function checkObjects(rows: GameObject[], models:ImportedModel[]=activeProject.models??[], motions=activeProject.motions??[],battle:ReadonlyMap<string,BattleAsset>=battles,modelDefs=modelRecords,nativeMotions=nativeMotionRecords,refs:import('../montage/validate').MontageAssets={}) {
   const map = new Map(authored),
     ids = new Set<string>();
   for (const o of rows) {
@@ -128,6 +128,7 @@ export function checkObjects(rows: GameObject[], models:ImportedModel[]=activePr
     if (o.kind === 'skill') {
       if ((!hasAbility(o.base)&&!roomCastById.has(o.base)) || o.axis.id !== o.id) throw Error('技能模板或轴 ID 无效');
       validateSkill(o.axis, {
+        ...refs,
         nativeMotions,
         battle,
         models,

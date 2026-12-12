@@ -1,9 +1,13 @@
 import type { AbilityDef, ActionPhase, EffectDef } from '../core/types';
-import { ordered, owner, sectionSpan, successor, type Notify, type Section, type SkillMontage } from './model';
+import { nativeClasses, ordered, owner, sectionSpan, successor, type Notify, type Section, type SkillMontage } from './model';
 import { payload, summarizeMontage } from './summary';
 import { montageFromDef } from './upgrade';
+import { classCatalog } from './logic/classes';
+import { battles } from '../objects/battleAssets';
+import type { Action, NotifyClass, Trigger, VariableDecl } from './model';
 
 export interface Cue extends Omit<Notify, 'payload'> {
+  handler?: NotifyClass;
   order: number;
   end: number;
   effects: EffectDef[];
@@ -19,6 +23,9 @@ export interface Block extends Section {
   ends: Cue[];
 }
 export interface Program {
+  triggers: Trigger[];
+  variables: VariableDecl[];
+  logic: boolean;
   entry: number;
   blocks: Block[];
   selections: EffectDef[];
@@ -39,6 +46,18 @@ function freeze<T>(value: T): T {
 /** Snapshot first: the editor may mutate its draft while a cast is still delivering effects. */
 export function compileMontage(asset: SkillMontage): Program {
   const m = structuredClone(asset);
+  function resolve(list?:Action[]){
+    for(const a of list??[]){
+      if(a.battle){
+        const effect=battles.get(a.battle)?.effect;
+        if(effect)a.effects=[structuredClone(effect)];
+      }
+      resolve(a.then);resolve(a.else);
+    }
+  }
+  for(const t of m.triggers??[])resolve(t.actions);
+  let logic=!!(m.triggers?.length||m.variables?.length||m.defaults.flows?.some(f=>f.edges?.length));
+  let classes:ReturnType<typeof classCatalog>|undefined;
   const indexOf = (id: unknown) => m.sections.findIndex(s => s.id === id);
   let phase: ActionPhase | undefined;
   const blocks: Block[] = m.sections.map((s, i) => {
@@ -52,6 +71,15 @@ export function compileMontage(asset: SkillMontage): Program {
     const effects = payload(m, n).map(p => p.effect);
     const { payload: unused, ...fields } = n;
     const cue: Cue = { ...fields, order, effects, end: n.at + (n.duration ?? 0), destination: indexOf(n.params?.to) };
+    if(n.when||n.branches||n.class==='Emit'||n.class==='SetVariable')logic=true;
+    if(!Object.hasOwn(nativeClasses,n.class)){
+      const cls=(classes??=classCatalog()).get(n.class);
+      if(cls){
+        logic=true;
+        cue.handler=structuredClone(cls);
+        resolve(cue.handler.onBegin);resolve(cue.handler.onTick);resolve(cue.handler.onEnd);
+      }
+    }
     blocks[owner(m, n)].cues.push(cue);
     if (n.duration !== undefined) states.push(cue);
     selections.push(...effects);
@@ -61,7 +89,7 @@ export function compileMontage(asset: SkillMontage): Program {
     b.ends = states.filter(n => n.end > b.start && n.end <= b.start + b.span + 1e-9)
       .sort((a, b) => a.end - b.end || a.order - b.order);
   }
-  return freeze({ blocks, states, selections, entry: m.entry ? indexOf(m.entry) : 0,
+  return freeze({ blocks, states, selections, logic, triggers:m.triggers??[], variables:m.variables??[], entry: m.entry ? indexOf(m.entry) : 0,
     curves: m.curves ?? [], blendIn: m.blendIn, blendOut: m.blendOut });
 }
 
