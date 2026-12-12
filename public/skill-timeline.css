@@ -605,6 +605,11 @@ code {
   gap: 4px;
   margin: 5px 0;
 }
+.json-sheet.studio-dialog { width: min(960px,94vw); }
+.json-sheet textarea { width:100%; height:58vh; resize:vertical; font:13px/1.45 Consolas,monospace; }
+.json-sheet output { display:block; color:#ffb7ac; overflow-wrap:anywhere; }
+.json-sheet footer { display:flex; gap:6px; margin-top:6px; }
+.json-sheet footer button:last-child { margin-left:auto; background:var(--selected); }
 .axis-sections button {
   flex: 1;
   padding: 3px;

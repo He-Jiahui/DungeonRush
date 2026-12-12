@@ -7,6 +7,7 @@ export interface AssetEntry extends AssetRef {
   name: string;
   folder?: string;
   categories?:string[];
+  info?: string;
 }
 export const kindLabels: Record<AssetKind, string> = {
   skill: '技能',
@@ -121,12 +122,13 @@ export function contentBrowser(hooks: BrowserHooks) {
     priorWindow = '',
     revision = 0;
   function draw() {
-    const q = search.value.trim().toLowerCase();
+    const words = search.value.trim().toLowerCase().split(/\s+/);
     rows = entries.filter(
       (r) =>
         (!kind.value || kind.value === r.kind) &&
         (!folder.value || r.folder === folder.value || r.categories?.includes(folder.value)) &&
-        (r.name + ' ' + r.id).toLowerCase().includes(q) &&
+        words.every(q => [r.name, r.id, kindLabels[r.kind], r.folder, ...r.categories??[], r.info,
+          r.kind === 'status' ? 'buff debuff 增益 减益' : ''].join(' ').toLowerCase().includes(q)) &&
         (star.ariaPressed !== 'true' || hooks.starred(r)),
     );
     ++revision;
@@ -156,8 +158,8 @@ export function contentBrowser(hooks: BrowserHooks) {
           name = document.createElement('strong'),
           type = document.createElement('small');
         name.textContent = r.name;
-        type.textContent = kindLabels[r.kind];
-        b.title = r.name + '\n' + r.id;
+        type.textContent = r.info ?? kindLabels[r.kind];
+        b.title = [r.name,r.id,r.info].filter(Boolean).join('\n');
         b.draggable = true;
         b.dataset.asset = refKey(r);
         b.dataset.kind = r.kind;
@@ -250,6 +252,7 @@ export function contentBrowser(hooks: BrowserHooks) {
     folders();
     folder.value = '';
     search.value = '';
+    star.ariaPressed = 'false';
     scroll.scrollTop = 0;
     draw();
   }
@@ -269,6 +272,24 @@ export function contentBrowser(hooks: BrowserHooks) {
     draw();
   };
   scroll.onscroll = renderWindow;
+  search.placeholder = '名称、ID、分类 · 空格组合';
+  search.onkeydown = e => {
+    if (e.key === 'Escape') { show(false); return; }
+    if (e.key === 'Enter' && rows.length && !e.isComposing) {
+      e.preventDefault();
+      hooks.open(rows.find(r => r.id === search.value.trim()) ?? rows[0]);
+    }
+  };
+  document.addEventListener('keydown', e => {
+    if (!(e.ctrlKey || e.metaKey) || e.key.toLowerCase() !== 'k' || document.querySelector('dialog[open]')) return;
+    e.preventDefault();
+    show(true);
+    kind.value = folder.value = '';
+    star.ariaPressed = 'false';
+    folders();
+    draw();
+    search.select();
+  });
   new ResizeObserver(renderWindow).observe(scroll);
   prev.onclick = () => {
     scroll.scrollTop -= Math.max(rowHeight * 2, scroll.clientHeight);

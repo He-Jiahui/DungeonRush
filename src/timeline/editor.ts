@@ -16,6 +16,8 @@ import { editPhase, minimumRecovery, moveAxisItems, setClipDuration, trimAxisIte
 import { editorAxis, editTracks, laneKeys, removeItems, removeLane, removePhase, splitRepeats } from './trackEdits';
 import { detailsFilter, installEditorMenus, installOutline } from './editorChrome';
 import {skillProperties} from './skillProperties';
+import { jsonSheet } from './jsonSheet';
+import { currentObject, editObjectJSON } from '../objects/workbench';
 import {installContextMenus} from './contextMenus';
 import {battles,storeBattle,eraseBattle} from '../objects/battleAssets';
 import {battlePage} from '../objects/battlePage';
@@ -1655,7 +1657,13 @@ function assetEntries(): AssetEntry[] {
   }
   for(const m of drawerModels.values())list.push({kind:'model',id:m.id,name:m.name,folder:modelRecords.get(m.id)?.source?'模型副本':importedModels.has(m.id)?'导入的模型':m.visual.archetype});
   const fx = new Map(choicesFor('fx')); for(const o of projectObjects()) if(o.kind==='fx')fx.set(o.id,o.name);
-  for(const [id,name] of fx) list.push({kind:'fx',id,name,folder:id.split('/')[0]===id?'特效':id.split('/')[0]});
+  const effectDrafts = new Map(projectObjects().filter(o => o.kind === 'fx').map(o => [o.id,o]));
+  for(const [id,name] of fx) {
+    const o = effectDrafts.get(id) ?? fxObject(id);
+    const period = o?.duration ?? sourceDuration(id), tail = o?.tail ?? 0;
+    const info = o?.loop ? `循环 ${+period.toFixed(3)}s + ${+tail.toFixed(3)}s 拖尾` : `特效 · ${+(period+tail).toFixed(3)} s`;
+    list.push({kind:'fx',id,name,info,folder:id.split('/')[0]===id?'特效':id.split('/')[0]});
+  }
   for(const id of Object.keys(motionAssets))if(hasNativeMotion(id))list.push({kind:'motion',id,name:nativeMotionRecords.get(id)?.name??id,folder:Object.hasOwn(shippedMotions,id)?'动作':'动作副本'});
   for(const m of bakedMotions.values())list.push({kind:'motion',id:m.id,name:m.name,folder:'重定向动作'});
   for(const m of importedModels.values()){
@@ -2013,6 +2021,64 @@ contentDock.ondragover=e=>{if(e.dataTransfer?.types.includes('Files'))e.preventD
 contentDock.ondrop=e=>{const f=e.dataTransfer?.files[0];if(f){e.preventDefault();void loadModel(f);}};
 el('unitHome').onclick = () => {drawer.filter('unit');openAsset({kind:'unit',id:unitCatalog().keys().next().value!});};
 el('fxHome').onclick = () => {drawer.filter('fx');openAsset({kind:'fx',id:fxIds().includes(asset)?asset:fxIds()[0]});};
+for (const [kind,label] of [['status','Buff'],['scene','场景'],['dungeon','关卡'],['gear','装备'],['model','模型']] as const) {
+  const btn = command(label, () => drawer.filter(kind));
+  btn.title = '筛选' + label + '资产';
+  el('flowHome').parentElement!.append(btn);
+}
+el('drawerToggle').title = 'Ctrl + K 全局搜索 · Ctrl + Space 显示或收起';
+function editCurrentJSON() {
+  const page = document.body.dataset.page;
+  const r = opened.get(tabKey);
+  if (page === 'skill') return jsonSheet({kind:'skill',id:axis.id}, axis, v => {
+    validateAxis(v);
+    edit(a => {
+      for (const key of Object.keys(a)) Reflect.deleteProperty(a,key);
+      Object.assign(a,v);
+      multi.clear();
+      selected = 'skill';
+    },true);
+  }, fileDownload);
+  const obj = currentObject();
+  if (obj && (page === 'unit' || page === 'fx' || page === 'stats'))
+    return jsonSheet(obj, obj, v => editObjectJSON(v as typeof obj), fileDownload);
+  if (!r) return;
+  const data = suite();
+  const notify = (name:string) => {
+    document.dispatchEvent(new CustomEvent('dr-document-dirty',{detail:{...r,name}}));
+    openAsset({...r,name} as AssetEntry);
+  };
+  if (r.kind === 'status') return jsonSheet(r, readStatusAsset(r.id), v => {
+    const next = v as ReturnType<typeof readStatusAsset>;
+    data.statuses = [...(data.statuses??[]).filter(s=>s.id!==r.id),next];
+    validateProject(data);
+    storeStatusAsset(next);
+    notify(next.name);
+  }, fileDownload);
+  if (r.kind === 'scene' || r.kind === 'dungeon') {
+    const world = data.worldContent = structuredClone(worldContent());
+    const entry = r.kind === 'scene' ? sceneAsset(r.id) : world.dungeons.find(d=>d.id===r.id)!;
+    return jsonSheet(r, entry, v => {
+      const next = v as typeof entry;
+      if ('stages' in next && r.kind === 'dungeon') world.dungeons = [...world.dungeons.filter(d=>d.id!==r.id),next];
+      else if ('regions' in next && r.kind === 'scene') world.scenes = [...world.scenes.filter(s=>s.id!==r.id),next];
+      else throw Error('场景或关卡结构不匹配');
+      validateProject(data);
+      saveWorldAsset(next);
+      notify(next.name);
+    }, fileDownload);
+  }
+  if (r.kind === 'battle') return jsonSheet(r, battles.get(r.id), v => {
+    const next = v as import('../objects/battleAssets').BattleAsset;
+    const library = data.battleAssets ??= {items:[],removed:[]};
+    library.items = [...library.items.filter(b=>b.id!==r.id),next];
+    validateProject(data);
+    storeBattle(next);
+    notify(next.name);
+  }, fileDownload);
+  status('此页可通过「项目服务器」导出整套配置，连招包含在所属技能 JSON 中');
+}
+el('flowHome').parentElement!.append(command('JSON',editCurrentJSON));
 document.addEventListener('keydown',e=>{
   if(document.querySelector('dialog[open]')|| (e.target instanceof HTMLElement && e.target.matches('input,textarea,select,[contenteditable]')))return;
   if(e.ctrlKey&&e.code==='Space'){e.preventDefault();el('drawerToggle').click();}

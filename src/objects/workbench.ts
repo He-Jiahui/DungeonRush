@@ -423,6 +423,14 @@ export function openObject(type: 'unit' | 'fx', id?: string) {
   showWorkspace(type);
   openItem(id ?? lastObject.get(kind) ?? all[0]);
 }
+export function editObjectJSON(value: GameObject) {
+  if (!draft || value.kind !== draft.kind || value.id !== draft.id) throw Error('保留当前对象类型和 ID');
+  checkObjects([value]);
+  draft = structuredClone(value);
+  changed();
+  draw();
+}
+export const currentObject = () => draft;
 function changed() {
   if (draft){
     const key=objectKey(draft),state=objectHistory.get(key);
