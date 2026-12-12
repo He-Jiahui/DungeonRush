@@ -241,6 +241,11 @@ export class AxisEffects {
         q.age = clip.duration;
         continue;
       }
+      // If the frame straddles a short cue, sample its visible midpoint once.
+      // Advance by the original elapsed time so catch-up does not lengthen a cast.
+      const nextAge=q.age+dt*q.rate;
+      const crossed=q.age<0 && nextAge>=clip.duration;
+      if(crossed)q.age=clip.duration*.5;
       if (q.age >= 0 && q.age < clip.duration) {
         this.position(q, w, this.pos);
         const ally=q.actor!==player&&w.getEntity(q.actor)?.team==='party';
@@ -248,7 +253,7 @@ export class AxisEffects {
         const secondary=clip.key==='afterglow'||clip.key==='settle';
         const attenuation=(warning===0?.34:warning===1?.65:1)*(ally?.65:1)*(settings.reduceFlash?.55:1);
         if((secondary && (warning===0||settings.fxDensity==='essential')) || (q.leaf.emitter&&emitted>=quota)){
-          if(q.particles)q.particles.group.visible=false;q.age+=dt*q.rate;continue;
+          if(q.particles)q.particles.group.visible=false;q.age=nextAge;continue;
         }
         const yaw = q.yaw + (clip.yaw * Math.PI) / 180;
         const source = spells.get(clip.asset);
@@ -303,7 +308,7 @@ export class AxisEffects {
           );
         } else if (clip.asset in parts) this.draw(q, yaw,attenuation*envelopeGain(q.leaf,q.age),warning);
       }
-      q.age += dt * q.rate;
+      q.age = nextAge;
     }
     this.filterCues((q) => q.age < q.clip.duration);
     this.surfaces.end();
@@ -317,6 +322,19 @@ export class AxisEffects {
     const clip=q.clip,kind=clip.asset,k=clip.scale;
     const t=THREE.MathUtils.clamp((q.age*clip.speed+clip.trim)/clip.duration,0,1);
     const settings=this.d.settings();
+    const life=THREE.MathUtils.clamp(q.age/clip.duration,0,1);
+    // Use the actual clip clock for fades. The source may be trimmed or played
+    // at another speed, and a windup slash can continue into a release slice.
+    if(kind==='charge'&&!q.wake){
+      const windup=clip.trigger==='start';
+      const pickup = windup ? .33 + .67 * THREE.MathUtils.smoothstep(life, 0, .32) : 1;
+      const settle = THREE.MathUtils.smoothstep(life, windup ? .88 : .56, 1);
+      gain *= pickup * (1 - settle * (windup ? .65 : 1));
+    }
+    if(clip.blend>0&&!q.wake){
+      const span=Math.min(clip.blend,clip.duration*.5);
+      gain*=THREE.MathUtils.smoothstep(Math.min(q.age,clip.duration-q.age),0,span);
+    }
     if(isCastSurface(kind)){
       const look=this.d.looks.ability(q.id),pose=this.pose;
       pose.position.copy(this.pos);pose.rotation.set(0,yaw,0);pose.scale.setScalar(k);
@@ -341,7 +359,7 @@ export class AxisEffects {
     const u=mesh.material.uniforms;
     mesh.position.copy(this.pos);mesh.rotation.set(0,yaw,0);
     u.uColor.value.setHex(q.color).multiply(q.tint).multiplyScalar(q.gain*gain);
-    u.uAlpha.value=(1-t*.8)*(settings.reduceFlash?.4:.9);
+    u.uAlpha.value=(1-t*.64)*(1-THREE.MathUtils.smoothstep(life,.58,1))*(settings.reduceFlash?.4:.9);
     if(kind==='beam')mesh.scale.set(.1*k,.1*k,3*k);
     else if(kind==='burst')mesh.scale.setScalar(k*(.15+t));
     else mesh.scale.set(.4*k,2*k,.4*k);

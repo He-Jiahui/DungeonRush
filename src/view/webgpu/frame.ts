@@ -300,7 +300,9 @@ export class NativeFrame {
       const points='isPoints' in object && (mesh.material as ShaderMaterial)?.vertexShader?.includes('gl_PointSize');
       if((!mesh.isMesh && !points) || !mesh.material || Array.isArray(mesh.material))return;
       const material=this.material(mesh.material,mesh);
-      if(material===this.hidden || material===mesh.material)return;
+      // Detached timeline surfaces already use native materials. Their first
+      // cast still needs a pipeline even when there is no shader conversion.
+      if(material===this.hidden)return;
       const proxy=points ? pointSpriteMesh(object,material) : mesh.clone(false);
       proxy.material=material;
       proxy.visible=true;

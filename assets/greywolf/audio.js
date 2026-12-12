@@ -2154,6 +2154,15 @@ var GWA_AUDIO_CORE = (function () {
       play: guard(playInner, false), loop: guard(loop, inertHandle), setAmbience: guard(setAmbience),
       thunder: guard(thunder, false), setMusic: guard(setMusic), setPaused: guard(setPaused), impactDuck: guard(impactDuck),
       stats: guard(stats, function () { return { ready: false, synthesized: 0, pending: 0, voices: 0 }; }),
+      createScoreLayer: function () {
+        var L = newLayer('score', 0.09);
+        return {
+          output: L.g.perc,
+          bow: function (inst, midi, t, dur, vel, opts) { bow(L, inst, midi, t, dur, vel, opts); },
+          hit: function (name, t, gain, rate) { hit(L, name, t, gain, rate); },
+          fade: function (seconds) { dropLayer(L, seconds); }
+        };
+      },
       list: listSounds
     };
     Object.defineProperty(api, 'ready', { enumerable: true, get: function () { return running(); } });

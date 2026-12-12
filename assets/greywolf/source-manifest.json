@@ -1061,12 +1061,12 @@
       "sha256LF": "aa9e8c4c5df77bdb39fbc6685c1023a05a3d5bb597ee6c743feffddd27c17f1a"
     },
     "audio.js": {
-      "sha256LF": "ee96d56c0fc10faa12a02c6505d166d2cacd320a92b8d1965098308a804a69c8",
+      "sha256LF": "feb680826e0559afe186782a7668906942227957920a60d43d105f408333eb90",
       "modules": [
         {
           "path": "src/audio.js",
           "sourceSha256": "4739b03eb844d9bad1e5794c957ceef9c72bd1ff7246abfdb95a3b7e7c472fdd",
-          "outputSha256": "4739b03eb844d9bad1e5794c957ceef9c72bd1ff7246abfdb95a3b7e7c472fdd"
+          "outputSha256": "c873a90579b6855c7381495e26c7f7b62e4363506a568c77f7a65bdec159690c"
         }
       ]
     },

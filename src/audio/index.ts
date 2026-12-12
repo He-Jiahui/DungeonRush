@@ -8,6 +8,8 @@ import { groundY } from '../view/ground';
 import { sourceCue } from './greywolfCues';
 import { isMusicState, type MusicState } from './music/arrange';
 import { MusicDirector } from './music/director';
+import { SCORES } from './music/scores';
+import { ScorePlayer } from './music/scorePlayer';
 import { mergePlays, newSelectState, selectSounds, type PlayAction, type SoundAction, type SoundCtx } from './select';
 import { musicInputs, sessionSoundCtx } from './session';
 
@@ -35,12 +37,16 @@ export function createAudio(engine: SourceAudio = createEngine(),
   let context: SoundCtx | null = null;
   let music: MusicState = 'menu';
   const director = new MusicDirector();
+  const score = new ScorePlayer(engine);
+  let mapId: string | undefined;
   const actions: SoundAction[] = [];
   let layers = true, variation = 0, duckLeft = 0;
   const charging = new Map<number, ReturnType<SourceAudio['loop']>>();
 
   function attach(session: ISessionView | null) {
     if (session === previous) return;
+    director.reset();
+    score.stop();
     for (const handle of charging.values()) handle.stop();
     charging.clear();
     variation = duckLeft = 0;
@@ -124,7 +130,18 @@ export function createAudio(engine: SourceAudio = createEngine(),
           else stopCast(id);
         }
       }
-      engine.setMusic(musicName(director.update(seconds, musicInputs(session, music)).state));
+      const id = session?.world.layout.dungeonId;
+      if (mapId !== id) { director.reset(); mapId = id; }
+      const target = director.update(seconds, musicInputs(session, music));
+      const theme = id && SCORES[id];
+      const { state } = target;
+      if (theme && (state === 'explore' || state === 'combat' || state === 'boss')) {
+        engine.setMusic('none');
+        score.update(theme, target.encounter ? 'encounter' : state, target.level, target.urgency);
+      } else {
+        score.stop();
+        engine.setMusic(musicName(state));
+      }
       engine.update(seconds);
     },
   };

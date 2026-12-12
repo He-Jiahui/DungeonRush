@@ -56,3 +56,20 @@ test('changing a legacy dungeon gate updates source camera collision on the same
   gate.open=false;sync();
   assert.equal(physics.raycast(pos,dir,1.5)?.t,.5);
 });
+
+test('a close source camera frames a tall boss and returns to the chosen zoom after the encounter',()=>{
+  const lib=createLibrary('classic');
+  const gfx={camera:new PerspectiveCamera(55,16/9,.08,600),post:{}} as SourceGfx;
+  const physics=lib.createPhysics({bounds:{min:[-30,-3,-30],max:[30,30,30]},heightAt:()=>0,colliders:[]});
+  const camera=new GreyWolfCamera(lib,gfx,physics,new Vector3());
+  const settings={fov:TUNING.camera.fov,mouseSensitivity:1,invertY:false} as Settings;
+  const rig=new CameraRig(settings),at={x:0,z:0},boss={x:0,z:4,topY:()=>6.5};
+  rig.setSize(832,468);camera.setPose(0,.28,6.6);
+  const step=(active:boolean)=>camera.update(1/60,at,0,0,0,rig,settings,active?boss:undefined);
+  step(false);const original=rig.finalPos.clone();
+  for(let i=0;i<80;i++)step(true);
+  assert.ok(rig.project(boss,boss.topY())!.y>36);
+  assert.ok(rig.project(at,0)!.y<468);
+  for(let i=0;i<240;i++)step(false);
+  assert.ok(original.distanceTo(rig.finalPos)<.03);
+});

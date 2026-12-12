@@ -101,6 +101,7 @@ export class CameraRig {
   trauma = 0;
   private boom = TUNING.camera.distance;
   private bossBlend = 0;
+  private headroom = 0;
   private pendingTrauma = 0;
   private pendingKick = 0;
   private kick = 0;
@@ -147,6 +148,7 @@ export class CameraRig {
     this.pitch = TUNING.camera.pitch;
     this.distance = TUNING.camera.distance;
     this.boom = this.distance;
+    this.bossBlend = this.headroom = 0;
     this.trauma = 0;
     this.pendingTrauma = 0;
     this.kick = this.pendingKick = this.sourceLoad = 0;
@@ -246,7 +248,30 @@ export class CameraRig {
     this.fovPunch=0;
   }
 
-  update(realDt: number, target: Vec2, layout: DungeonLayout | null, bossActive: boolean): void {
+  /** Fit the rest height above the aim ray, before each camera's collision sweep.
+   * Using the stable rig height prevents the lens from chasing every limb. */
+  frameOpponent(dt: number, distance: number, pivot: Vec2, pivotY: number, pitch: number, fov: number,
+    opponent?: Vec2 & {topY(): number}): number {
+    let extra = 0;
+    if (opponent && distance >= 1.5) {
+      const dx = opponent.x - pivot.x, dz = opponent.z - pivot.z;
+      const sy = Math.sin(this.yaw), cy = Math.cos(this.yaw);
+      const cp = Math.cos(pitch), sp = Math.sin(pitch);
+      const ahead = dx * sy + dz * cy;
+      const side = Math.abs(dx * cy - dz * sy);
+      const height = opponent.topY() - pivotY + .48;
+      const halfFov = THREE.MathUtils.degToRad(finiteOr(fov, TUNING.camera.fov)) / 2;
+      const required = (height * cp + ahead * sp) / (.82 * Math.tan(halfFov)) + height * sp - ahead * cp;
+      const visible = THREE.MathUtils.smoothstep(ahead, -1, 1) * (1 - THREE.MathUtils.smoothstep(side, 3, 7));
+      extra = visible * THREE.MathUtils.clamp(required - distance, 0, 8);
+    }
+    const elapsed = THREE.MathUtils.clamp(finiteOr(dt, 0), 0, .1);
+    this.headroom += (extra - this.headroom) * damp(extra > this.headroom ? 4.5 : 2, elapsed);
+    return Math.max(distance, Math.min(this.maxDistance(), distance + this.headroom));
+  }
+
+  update(realDt: number, target: Vec2, layout: DungeonLayout | null, bossActive: boolean,
+    opponent?: Vec2 & {topY(): number}): void {
     const c = TUNING.camera;
     const dt = Math.min(Math.max(finiteOr(realDt, 0), 0), 0.1);
     const tx = finiteOr(target.x, this.focus.x);
@@ -281,6 +306,7 @@ export class CameraRig {
     let want = this.distance * (1 + (c.bossDistanceMult - 1) * this.bossBlend);
     const cp = Math.cos(this.pitch);
     const sp = Math.sin(this.pitch);
+    want = this.frameOpponent(dt, want, this.pivot, this.pivot.y, this.pitch, this.settings.fov || c.fov, bossActive ? opponent : undefined);
     // boom direction (unit): behind the player and up by pitch
     const bx = -sy * cp;
     const bz = -cy * cp;

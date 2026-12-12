@@ -87,6 +87,7 @@ export class CharacterMotion {
   private flinchClip:MotionClip='hitBack';
   private releaseTime=0;
   private recoverySeen=false;
+  private channelExit=false;
   private swingDuration=.24;
   private movingWeight=0;
   private runWeight=0;
@@ -107,7 +108,7 @@ export class CharacterMotion {
     this.rider=rig.look==='mounted';
     this.style=rig.look==='skeleton'?'undead':rig.archetype==='golem'||rig.look==='minotaur'?'brute':'default';
   }
-  onStart():void {this.released=false;this.releasedLook=undefined;this.pulseTime=Infinity;this.gesture='ready';}
+  onStart():void {this.channelExit=false;this.released=false;this.releasedLook=undefined;this.pulseTime=Infinity;this.gesture='ready';}
   onPulse(id:string):void {
     this.pulseAbility=id;
     this.pulseTime=0;
@@ -223,7 +224,11 @@ export class CharacterMotion {
       phase=strike==='bow'?progress:weapon?sourcePhase(weapon,library[strike].duration):progress*impact;
     }else if(a?.phase==='channel'){
       this.released=false;
+      this.channelExit=true;
       this.gesture='channel';upper=channelMotion(strike);phase=(a.t/library[upper].duration)%1;
+    }else if(a?.phase==='recovery'&&this.channelExit){
+      // Ease from the last channel sample to locomotion, without replaying the original impact.
+      this.gesture='recovery';
     }else if(this.released||a?.phase==='recovery'){
       // A delayed draw may receive release several ticks into recovery. Sample contact once first.
       const progress=this.released&&this.releaseTime===0?0:

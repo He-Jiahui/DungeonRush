@@ -78,13 +78,14 @@ class Surface {
     }
   }
   private slash(pose:T.Object3D,s:SurfaceStyle,row:number){
-    const end=.035+.965*s.phase,start=Math.max(0,end-.62), direction=s.reverse?-1:1;
+    const end=.035+.965*s.phase, direction=s.reverse?-1:1;
+    const start=Math.max(0,end-.62+.25*smooth(s.phase,.68,1));
     const n=s.simple?16:28;
     for(let i=0;i<=n;i++){
       const u=i/n, arc=start+(end-start)*u, ang=direction*(arc-.5)*2.5;
       const taper=Math.sin(Math.PI*u)**.68;
       const outer=1.82+.13*u, width=(.10+.74*taper)*(.68+.32*s.phase);
-      const alpha=smooth(u,0,.23)*(1-smooth(u,.93,1))*(1-smooth(s.phase,.62,1)*.76);
+      const alpha=smooth(u,0,.23)*(1-smooth(u,.93,1))*(1-smooth(s.phase,.68,1));
       for(let j=0;j<3;j++){
         const v=j/2,r=outer-width*(1-v);
         // The cutting edge leads the cupped foil and the wrist carries it through a diagonal.
@@ -93,6 +94,21 @@ class Surface {
       }
     }
     this.strip(0,n,3);
+    if (s.simple || s.reducedMotion) return;
+    // A narrow glint rides the outside of the stroke. Use the same film and draw
+    // call as the broad ribbon so the core never separates during a fast turn.
+    const base=this.verts;
+    for(let i=0;i<=n;i++){
+      const u=i/n, ang=direction*(start+(end-start)*u-.5)*2.5;
+      const taper=Math.sin(Math.PI*u);
+      const gleam=smooth(u,.12,.78)*(1-smooth(u,.85,1))*(1-smooth(s.phase,.78,1));
+      for(let j=0;j<2;j++){
+        const r=1.82+.13*u+(.012+(j-.5)*.088)*taper;
+        this.v.set(r*Math.sin(ang),direction*.31*Math.sin(ang)+.065*taper,r*Math.cos(ang)+.08).applyMatrix4(pose.matrix);
+        this.vertex(this.v,u,.32+.36*j,row,s,1.62,.68,.84*gleam);
+      }
+    }
+    this.strip(base,n,2);
   }
   private ring(pose:T.Object3D,s:SurfaceStyle,row:number){
     const n=s.simple?24:40, radius=.5+s.phase, floor=this.ground(pose.position.x,pose.position.z);
@@ -157,7 +173,9 @@ class Surface {
   }
   private charge(pose:T.Object3D,s:SurfaceStyle,row:number,previewWash:boolean){
     const center=pose.position,k=Math.abs(pose.scale.x), t=s.phase;
-    const radius=k*(s.wake ? .36 : .27+.27*smooth(t,0,.83)),floor=this.ground(center.x,center.z), height=center.y-floor;
+    const gather=s.reducedMotion?0:smooth(t,.72,1);
+    const radius=k*(s.wake ? .36 : .22+.31*smooth(t,0,.76)-.14*gather);
+    const floor=this.ground(center.x,center.z), height=center.y-floor;
     const motion=s.reducedMotion?0:t,seed=(s.seed%17)*.37;
     if(s.wake)this.wake(pose,s,row);
     else {
@@ -176,6 +194,25 @@ class Surface {
           }
         }
         this.strip(base,n,2);
+      }
+    }
+    if(!s.wake&&!s.simple&&!s.reducedMotion&&height>radius*.6){
+      // Stagger the approach of the motes so there is always a readable flow
+      // into the cast point, even when a long preparation is being held.
+      const count=s.school==='physical'?3:6;
+      for(let i=0;i<count;i++){
+        const age=(t*1.7+i/count)%1;
+        const angle=seed+i*2.39996+age*.88;
+        const reach=radius*(.43+1.16*(1-age))*(1-.38*gather);
+        const alpha=Math.sin(Math.PI*age);
+        const x=Math.cos(angle)*reach,y=Math.sin(angle)*reach*.76;
+        const size=radius*(.038+.047*alpha),base=this.verts;
+        for(let j=0;j<4;j++){
+          this.v.copy(center).addScaledVector(this.right,x+((j&1)*2-1)*size)
+            .addScaledVector(this.up,y+((j>>1)*2-1)*size);
+          this.vertex(this.v,j&1,j>>1,beadRow,s,1.56,.52,alpha*.76);
+        }
+        this.tri(base,base+1,base+2);this.tri(base+1,base+3,base+2);
       }
     }
     const base=this.verts;

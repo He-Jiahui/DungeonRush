@@ -344,6 +344,7 @@ export class ActorView {
     this.flashGuard = 0;
     this.gait = this.speed = this.amp = this.alt = this.animT = this.chargeTime = 0;
     this.poseIn.swarmYaw = undefined;
+    this.poseIn.charge = 0;
     this.cloth?.reset();
     this.collapse = this.slump = this.veil = this.veilT = this.ghostT = this.tremble = 0;
     this.fwd = this.side = this.lastStepPhase = 0;
@@ -650,7 +651,7 @@ export class ActorView {
     if (!held) this.chargeTime += this.charge * simDt;
     P.chargeTime = this.chargeTime;
     P.stepSeconds = simDt;
-    P.charge = this.charge;
+    if (!held) P.charge += (this.charge - P.charge) * damp(24, simDt);
     P.armed = this.weapon !== 'none';
     P.bladeRun = e.classKey === 'dps' ? clamp01((this.speed - 2) / 4) : 0;
     const detailed=ground && !this.imported && this.tpl.archetype==='humanoid' && !low;

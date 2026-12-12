@@ -1,7 +1,7 @@
 /**
  * Music state selection with hysteresis (pure). Derives the target state, intensity level and timer urgency from
  * a few run facts each frame; holds combat / boss for a while after they end so the score does not flap when a
- * pack dies and the next one is pulled a moment later. The sequencer applies changes on bar boundaries.
+ * pack dies and the next one is pulled a moment later. The player quantizes changes to the map's beat grid.
  */
 import type { RunPhase } from '../../core/types';
 import type { Flavour, Level, MusicState } from './arrange';
@@ -13,6 +13,8 @@ export interface MusicInputs {
   phase: RunPhase | null;
   /** weighted count of hostiles in combat (minion 0.5, normal 1, elite 2) */
   threat: number;
+  /** A visible pack just outside combat range. */
+  nearby?: boolean;
   bossActive: boolean;
   bossPhase: number;
   bossPhases: number;
@@ -23,6 +25,8 @@ export interface MusicInputs {
 
 export interface MusicTarget {
   state: MusicState;
+  /** Anticipation and the first call on a sudden pull, before the full combat ostinato. */
+  encounter?: boolean;
   flavour: Flavour;
   level: Level;
   /** smoothed 0..1 intensity */
@@ -36,6 +40,7 @@ export interface MusicTarget {
 export const MUSIC_TUNING = {
   combatExitHold: 5,
   bossExitHold: 3,
+  encounterHold: 2,
   /** threat that maps to full combat intensity */
   threatFull: 8,
   smoothRate: 1.2,
@@ -48,6 +53,7 @@ export const MUSIC_TUNING = {
 export class MusicDirector {
   private combatHold = 0;
   private bossHold = 0;
+  private nearbyHold = 0;
   private intensity = 0;
   private level: Level = 0;
   private lastPhase = 1;
@@ -65,6 +71,8 @@ export class MusicDirector {
     }
 
     const threat = Number.isFinite(inp.threat) ? Math.max(0, inp.threat) : 0;
+    const surprise = threat > 0 && !this.combatHold && !this.nearbyHold && !this.bossHold;
+    this.nearbyHold = inp.nearby ? T.encounterHold : Math.max(0, this.nearbyHold - dt);
     this.combatHold = threat > 0 ? T.combatExitHold : Math.max(0, this.combatHold - dt);
     if (inp.bossActive) this.lastPhase = Math.max(1, Math.floor(inp.bossPhase) || 1);
     this.bossHold = inp.bossActive ? T.bossExitHold : Math.max(0, this.bossHold - dt);
@@ -92,12 +100,15 @@ export class MusicDirector {
     if (inp.phase === 'active' && inp.timeLeft !== null && Number.isFinite(inp.timeLeft) && inp.timeLeft > 0) {
       urgency = inp.timeLeft <= T.urgentAt ? 2 : inp.timeLeft <= T.urgencyAt ? 1 : 0;
     }
-    return { state, flavour: inp.flavour, level: this.level, intensity: this.intensity, urgency, fallback: 'none' };
+    // A surprise pull requests the opening once. The player knows its exact length in this map's metre.
+    const encounter = inp.phase === 'active' && (state === 'explore' && this.nearbyHold > 0 || state === 'combat' && surprise);
+    return { state, encounter, flavour: inp.flavour, level: this.level, intensity: this.intensity, urgency, fallback: 'none' };
   }
 
   reset(): void {
     this.combatHold = 0;
     this.bossHold = 0;
+    this.nearbyHold = 0;
     this.intensity = 0;
     this.level = 0;
     this.lastPhase = 1;
