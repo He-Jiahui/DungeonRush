@@ -3,6 +3,7 @@ import {PropagationLayer} from './propagationLayer';
 import {EffectMasks} from './materialMasks';
 import {CastSurfaces,isCastSurface} from './castSurfaces';
 import {CastLight} from './castLight';
+import {ScatterVolume} from './scatterVolume';
 import {FlightWake,projectileFlightY} from './flightWake';
 import {playerSignature} from '../signatureLayer';
 import {hashStr} from '../util';
@@ -47,6 +48,8 @@ export class AxisEffects {
   private readonly pigmentSample=emitterPoints(1,this.masks.get('splinter'));
   private propagation:PropagationLayer;
   readonly surfaces:CastSurfaces;
+  private readonly radiance?:CastLight;
+  private readonly dust?:ScatterVolume;
   private readonly pose=new THREE.Object3D();
   private readonly tint=new THREE.Color();
   readonly paintedFlights=new Set<number>();
@@ -64,6 +67,8 @@ export class AxisEffects {
     this.propagation=new PropagationLayer(d.parent,floor,camera);
     const light=d.camera && new CastLight(d.parent,d.camera.camera,d.settings(),
       (p,r)=>(this.clarity?.overlap(p,r)??2)===2,()=>{if(d.renderer)d.renderer.shadowMap.needsUpdate=true;});
+    this.radiance=light;
+    if(light)this.dust=new ScatterVolume(d.parent);
     this.surfaces=new CastSurfaces(d.parent,floor,camera,light);
     // Native pipelines include blend state. Warm the pigment and light draws at entry.
     this.pigmentSample.material.blending=THREE.NormalBlending;
@@ -271,6 +276,10 @@ export class AxisEffects {
     }
     this.filterCues((q) => q.age < q.clip.duration);
     this.surfaces.end();
+    if(this.dust && this.radiance){
+      if(this.clarity?.attention.state==='hush')this.dust.clear();
+      else this.dust.update(dt,this.radiance.light,w.layout,this.d.camera.camera,this.floor,settings);
+    }
     for (const pool of Object.values(this.pools ?? {})) pool.end();
   }
   private draw(q:Cue,yaw:number,gain:number,warning:number) {
@@ -316,7 +325,7 @@ export class AxisEffects {
   }
   reset() {
     this.propagation.reset();
-    this.paintedFlights.clear();this.surfaces.clear();
+    this.paintedFlights.clear();this.surfaces.clear();this.dust?.clear();
     this.filterCues(() => false);
     this.restored = undefined;
     for (const pool of Object.values(this.pools ?? {})) {
@@ -331,7 +340,7 @@ export class AxisEffects {
     this.masks.dispose();
     this.emitterSample.geometry.dispose();
     this.emitterSample.material.dispose();
-    this.propagation.dispose();this.surfaces.dispose();
+    this.propagation.dispose();this.surfaces.dispose();this.dust?.dispose();
     for (const pool of Object.values(this.pools ?? {})) pool.dispose();
   }
 }

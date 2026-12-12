@@ -1,0 +1,14 @@
+{
+  "stone": {
+    "source": "Poly Haven / Rock Boulder Dry",
+    "url": "https://polyhaven.com/a/rock_boulder_dry",
+    "license": "CC0 1.0",
+    "licenseUrl": "https://polyhaven.com/license",
+    "catalogue": "https://api.polyhaven.com/files/rock_boulder_dry",
+    "inputs": ["rock_boulder_dry_diff_1k.jpg", "rock_boulder_dry_nor_gl_1k.jpg", "rock_boulder_dry_arm_1k.jpg"],
+    "treatment": "Neutral mineral albedo for local stone tint, directional normals and rough stone finish. Bundled locally."
+  },
+  "crystal": "Original procedural art: periodic mineral cleavage planes, fractured edges and fine growth striae.",
+  "format": "256x256 lossless WebP. Color is sRGB, normal is tangent-space OpenGL, surface packs linear cavity (R) and roughness (G).",
+  "bake": "scripts/scene-bake/fx-fractures.py"
+}

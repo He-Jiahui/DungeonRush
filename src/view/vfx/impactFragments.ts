@@ -1,17 +1,12 @@
 import * as THREE from 'three';
+import type { Settings } from '../../core/types';
 import type {GroundFn} from '../ground';
+import { fractureGeometry, fractureLOD, FractureMaps } from './fractureMaterial';
+import { ChipContacts } from './chipContacts';
 
 function fragmentBatch(parent: THREE.Object3D, name: string, capacity: number, stone: boolean) {
-  const geometry = new THREE.IcosahedronGeometry(1, 0);
-  const position = geometry.getAttribute('position');
-  // Break the regular crystal silhouette into a sheared, chipped bit of paving.
-  if (stone) {
-    for (let i=0; i<position.count; i++) {
-      const x=position.getX(i), y=position.getY(i), z=position.getZ(i);
-      position.setXYZ(i,x+.23*y,.70*y+.12*z,z*(.88+.18*x));
-    }
-    geometry.computeVertexNormals();
-  }
+  const kind=stone?'stone':'crystal';
+  const geometry=fractureGeometry(kind,false);
   const material = new THREE.MeshStandardMaterial({roughness:stone ? .91 : .32,
     metalness:stone ? 0 : .08,flatShading:true});
   const mesh = new THREE.InstancedMesh(geometry,material,capacity);
@@ -21,7 +16,7 @@ function fragmentBatch(parent: THREE.Object3D, name: string, capacity: number, s
   mesh.count=0;mesh.frustumCulled=false;
   mesh.castShadow=false;mesh.receiveShadow=true;
   mesh.name=name;parent.add(mesh);
-  return mesh;
+  return {mesh,coarse:geometry,near:fractureGeometry(kind,true),pixels:0};
 }
 
 /** Short crystal glints and rough stone chips share one bounded piece budget. Only the
@@ -31,6 +26,9 @@ export class ImpactFragments {
   private readonly stone: ReturnType<typeof fragmentBatch>;
   private readonly transform=new THREE.Object3D();
   private readonly color=new THREE.Color();
+  private maps?:FractureMaps;
+  private readonly contacts:ChipContacts;
+  private readonly viewPos=new THREE.Vector3();
   private readonly batches: readonly ReturnType<typeof fragmentBatch>[];
   private readonly pieces=Array.from({length:128},()=>({x:0,y:0,z:0,dx:0,dy:0,dz:0,
     age:0,life:0,size:0,stretch:1,angle:0,color:0,stone:false,resting:false}));
@@ -39,6 +37,15 @@ export class ImpactFragments {
     this.shards=fragmentBatch(parent,'Contact fragments',this.pieces.length,false);
     this.stone=fragmentBatch(parent,'Stone chips',this.pieces.length,true);
     this.batches=[this.shards,this.stone];
+    this.contacts=new ChipContacts(parent,ground);
+  }
+  setDetail(settings:Settings){
+    const enabled=settings.quality!=='low' && settings.fxDensity!=='essential' && settings.textureDetail!=='compact';
+    if(enabled && typeof Image!=='undefined'){
+      this.maps??=new FractureMaps(this.stone.mesh.material,this.shards.mesh.material);
+      return this.maps.ready;
+    }
+    this.maps?.dispose();this.maps=undefined;
   }
   burst(x:number,y:number,z:number,yaw:number,stone:boolean,tint:number,count:number,seed:number){
     for(let i=0;i<count;i++){
@@ -53,8 +60,10 @@ export class ImpactFragments {
       p.stone=stone;p.resting=false;
     }
   }
-  update(dt:number){
-    this.stone.count=this.shards.count=0;
+  update(dt:number,camera?:THREE.PerspectiveCamera,screenHeight=0,contactShadows=true){
+    const pixelScale=(camera?.projectionMatrix.elements[5]??0)*screenHeight;
+    for(const batch of this.batches)batch.mesh.count=batch.pixels=0;
+    this.contacts.reset();
     for(const p of this.pieces){
       if(p.age>=p.life)continue;
       p.age+=dt;if(p.age>=p.life)continue;
@@ -76,15 +85,36 @@ export class ImpactFragments {
       } else this.transform.rotation.set(p.angle+t*6,p.angle-t*3,p.angle+t*4);
       this.transform.position.set(p.x,p.y,p.z);
       this.transform.scale.set(size,size*p.stretch,size*.74);this.transform.updateMatrix();
-      const mesh=p.stone?this.stone:this.shards,index=mesh.count++;
+      const batch=p.stone?this.stone:this.shards;
+      if(camera && pixelScale){
+        const v=this.viewPos.copy(this.transform.position).applyMatrix4(camera.matrixWorldInverse);
+        const radius=size*Math.max(1,p.stretch),proj=camera.projectionMatrix.elements;
+        if(v.z<-camera.near && Math.abs(v.x)*proj[0]<-v.z+radius*3 && Math.abs(v.y)*proj[5]<-v.z+radius*3){
+          const px=radius*pixelScale/-v.z;
+          batch.pixels=Math.max(batch.pixels,px);
+          if(contactShadows && p.stone && px>4)this.contacts.add(p.x,p.y,p.z,size);
+        }
+      }
+      const mesh=batch.mesh,index=mesh.count++;
       mesh.setMatrixAt(index,this.transform.matrix);
       mesh.setColorAt(index,this.color.setHex(p.color));
     }
-    for(const mesh of this.batches){
+    this.contacts.end();
+    for(const {mesh,coarse,near,pixels} of this.batches){
+      mesh.geometry=fractureLOD(pixels,mesh.geometry===near,mesh.count)?near:coarse;
       mesh.castShadow=mesh.count>0;
       if(mesh.count){mesh.instanceMatrix.needsUpdate=true;mesh.instanceColor!.needsUpdate=true;}
     }
   }
-  reset(){for(const m of this.batches){m.count=0;m.castShadow=false;}for(const p of this.pieces)p.life=0;}
-  dispose(){for(const m of this.batches){m.removeFromParent();m.geometry.dispose();m.material.dispose();m.dispose();}}
+  reset(){
+    this.contacts.reset();
+    for(const {mesh,coarse} of this.batches){mesh.count=0;mesh.castShadow=false;mesh.geometry=coarse;}
+    for(const p of this.pieces)p.life=0;
+  }
+  dispose(){
+    this.maps?.dispose();this.contacts.dispose();
+    for(const {mesh,coarse,near} of this.batches){
+      mesh.removeFromParent();coarse.dispose();near.dispose();mesh.material.dispose();mesh.dispose();
+    }
+  }
 }

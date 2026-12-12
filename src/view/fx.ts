@@ -305,8 +305,8 @@ export class FxSystem {
     if(world)return this.prewarmLoadout(preview ? [] : world.party(true).flatMap(member=>Object.values(member.loadout)));
   }
 
-  prewarmLoadout(ids:readonly string[]) {
-    return this.referenceCasts.prepareLoadout(ids,this.d.renderer,this.d.native);
+  async prewarmLoadout(ids:readonly string[]) {
+    await Promise.all([this.fragments.setDetail(this.d.settings()),this.referenceCasts.prepareLoadout(ids,this.d.renderer,this.d.native)]);
   }
   prewarmPreview(ids:readonly string[]) { return this.referenceCasts.preparePreview(ids); }
   clearPreviewWarmup() { this.referenceCasts.clearPreviewWarmup(); }
@@ -1920,7 +1920,10 @@ export class FxSystem {
     this.axisEffects.update(simDt,world,this.playerId);
     this.referenceCasts.update(simDt, world, this.d.settings(), this.playerId);
     this.contacts.update(simDt);
-    this.fragments.update(simDt);
+    const settings=this.d.settings(), detail=settings.quality!=='low' && settings.fxDensity!=='essential';
+    this.fragments.setDetail(settings);
+    this.fragments.update(simDt,detail?this.d.camera.camera:undefined,(this.d.renderer??this.d.native?.renderer)?.domElement.height,
+      settings.dynamicShadows!=='off' && !this.clarity.hazards.length && this.clarity.attention.state!=='hush');
     this.nativeTimeline.update(simDt,world,this.d.actors,!!this.d.settings().reduceFlash,this.axisEffects.paintedFlights);
     this.signatures.update(simDt, this.focus, this.clarity, this.d.settings());
     this.alertBudget = Math.min(6, this.alertBudget + realDt * 8);
