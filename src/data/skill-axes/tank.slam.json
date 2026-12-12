@@ -204,5 +204,6 @@
       "name": "基础演出",
       "kind": "presentation"
     }
-  ]
+  ],
+  "primaryHitOnly": true
 }

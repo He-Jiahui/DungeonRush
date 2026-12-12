@@ -41,7 +41,8 @@
             "status": "st.rog.venom",
             "stacks": 2
           }
-        ]
+        ],
+        "feel": "medium"
       }
     }
   ],
@@ -53,11 +54,30 @@
       "trigger": "start",
       "anchor": "weapon",
       "at": 0.015,
-      "duration": 0.085,
+      "duration": 0.051667,
       "trim": 0,
       "speed": 1,
       "yaw": 0,
       "scale": 0.4681,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    },
+    {
+      "key": "approach",
+      "kind": "fx",
+      "asset": "slash",
+      "trigger": "start",
+      "anchor": "weapon",
+      "at": 0.066667,
+      "duration": 0.033333,
+      "trim": 0,
+      "speed": 0.69,
+      "yaw": 0,
+      "scale": 1.0304,
       "offset": [
         0,
         0,
@@ -72,9 +92,9 @@
       "trigger": "release",
       "anchor": "weapon",
       "at": 0,
-      "duration": 0.19,
-      "trim": 0,
-      "speed": 1,
+      "duration": 0.133333,
+      "trim": 0.0919998,
+      "speed": 0.31,
       "yaw": 0,
       "scale": 1.0304,
       "offset": [
@@ -134,5 +154,6 @@
       ],
       "window": 4
     }
-  ]
+  ],
+  "primaryHitOnly": true
 }

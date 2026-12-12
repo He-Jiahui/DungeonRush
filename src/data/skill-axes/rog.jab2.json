@@ -70,9 +70,9 @@
       "trigger": "release",
       "anchor": "weapon",
       "at": 0,
-      "duration": 0.1,
-      "trim": 0,
-      "speed": 1,
+      "duration": 0.066667,
+      "trim": 0.0426669,
+      "speed": 0.36,
       "yaw": 19,
       "scale": 0.7238,
       "offset": [
@@ -121,5 +121,6 @@
     ]
   },
   "targeting": "direction",
-  "range": 2.6
+  "range": 2.6,
+  "primaryHitOnly": true
 }

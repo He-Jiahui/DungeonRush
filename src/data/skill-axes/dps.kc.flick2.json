@@ -119,7 +119,7 @@
     "cooldown": 0,
     "cost": 0,
     "gain": 4,
-    "feel": "medium",
+    "feel": "small",
     "tags": [
       "basic",
       "ranged"
@@ -128,5 +128,6 @@
     "comboNext": "dps.kc.flick3"
   },
   "targeting": "direction",
-  "range": 16
+  "range": 16,
+  "primaryHitOnly": true
 }

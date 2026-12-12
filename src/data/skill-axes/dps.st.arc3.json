@@ -45,7 +45,8 @@
               "kind": "target"
             }
           }
-        ]
+        ],
+        "feel": "medium"
       }
     }
   ],
@@ -57,11 +58,30 @@
       "trigger": "start",
       "anchor": "weapon",
       "at": 0.0125,
-      "duration": 0.0708,
+      "duration": 0.0375,
       "trim": 0,
       "speed": 1,
       "yaw": 0,
       "scale": 0.4672,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    },
+    {
+      "key": "approach",
+      "kind": "fx",
+      "asset": "slash",
+      "trigger": "start",
+      "anchor": "weapon",
+      "at": 0.05,
+      "duration": 0.033333,
+      "trim": 0,
+      "speed": 0.69,
+      "yaw": 0,
+      "scale": 1.0842,
       "offset": [
         0,
         0,
@@ -76,9 +96,9 @@
       "trigger": "release",
       "anchor": "weapon",
       "at": 0,
-      "duration": 0.18,
-      "trim": 0,
-      "speed": 1,
+      "duration": 0.133333,
+      "trim": 0.0919998,
+      "speed": 0.31,
       "yaw": 0,
       "scale": 1.0842,
       "offset": [
@@ -139,5 +159,6 @@
       ],
       "window": 4
     }
-  ]
+  ],
+  "primaryHitOnly": true
 }

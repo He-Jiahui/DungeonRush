@@ -96,11 +96,30 @@
       "trigger": "start",
       "anchor": "weapon",
       "at": 0.0607,
-      "duration": 0.156,
+      "duration": 0.0893,
       "trim": 0,
       "speed": 1,
       "yaw": 0,
       "scale": 0.4376,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    },
+    {
+      "key": "approach",
+      "kind": "fx",
+      "asset": "slash",
+      "trigger": "start",
+      "anchor": "weapon",
+      "at": 0.15,
+      "duration": 0.066666,
+      "trim": 0,
+      "speed": 0.69,
+      "yaw": 0,
+      "scale": 1.2064,
       "offset": [
         0,
         0,
@@ -115,9 +134,9 @@
       "trigger": "release",
       "anchor": "weapon",
       "at": 0,
-      "duration": 0.17,
-      "trim": 0,
-      "speed": 1,
+      "duration": 0.133333,
+      "trim": 0.0919998,
+      "speed": 0.31,
       "yaw": 0,
       "scale": 1.2064,
       "offset": [
@@ -208,5 +227,6 @@
       "name": "基础演出",
       "kind": "presentation"
     }
-  ]
+  ],
+  "primaryHitOnly": true
 }

@@ -193,5 +193,6 @@
       ],
       "window": 8
     }
-  ]
+  ],
+  "primaryHitOnly": true
 }

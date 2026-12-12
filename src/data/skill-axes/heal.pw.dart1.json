@@ -156,7 +156,7 @@
     "cooldown": 0,
     "cost": 0,
     "gain": 3,
-    "feel": "medium",
+    "feel": "small",
     "tags": [
       "basic",
       "ranged"
@@ -178,5 +178,6 @@
       ],
       "window": 4
     }
-  ]
+  ],
+  "primaryHitOnly": true
 }

@@ -65,9 +65,9 @@
       "trigger": "release",
       "anchor": "weapon",
       "at": 0,
-      "duration": 0.13,
-      "trim": 0,
-      "speed": 1,
+      "duration": 0.1,
+      "trim": 0.066,
+      "speed": 0.34,
       "yaw": -14,
       "scale": 0.782,
       "offset": [
@@ -108,7 +108,7 @@
     "cooldown": 0,
     "cost": 0,
     "gain": 6,
-    "feel": "medium",
+    "feel": "small",
     "tags": [
       "basic",
       "melee"
@@ -129,5 +129,6 @@
       ],
       "window": 4
     }
-  ]
+  ],
+  "primaryHitOnly": true
 }

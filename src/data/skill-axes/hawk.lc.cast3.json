@@ -43,7 +43,8 @@
             "amount": {
               "power": 0.54
             },
-            "stagger": 15
+            "stagger": 15,
+            "feel": "medium"
           },
           {
             "type": "status",
@@ -166,5 +167,6 @@
       ],
       "window": 4
     }
-  ]
+  ],
+  "primaryHitOnly": true
 }

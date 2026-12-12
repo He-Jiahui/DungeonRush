@@ -4,8 +4,8 @@
   "windup": 0.18333333333333332,
   "recovery": 0.3,
   "motion": {
-    "clip": "toss",
-    "contact": 0.56,
+    "clip": "qiang_l2",
+    "contact": 0.1421383647798742,
     "windup": 11,
     "recover": 18,
     "link": 9,
@@ -13,7 +13,7 @@
     "buffer": 13
   },
   "visual": {
-    "release": "arrow_loose",
+    "release": "slash_arc",
     "impact": "spark",
     "color": 12416839
   },
@@ -76,9 +76,9 @@
       "trigger": "release",
       "anchor": "weapon",
       "at": 0,
-      "duration": 0.1,
-      "trim": 0,
-      "speed": 1,
+      "duration": 0.066667,
+      "trim": 0.0426669,
+      "speed": 0.36,
       "yaw": 19,
       "scale": 0.7636,
       "offset": [
@@ -129,5 +129,6 @@
     "comboNext": "hawk.ts.chop3"
   },
   "targeting": "enemy",
-  "range": 3
+  "range": 3,
+  "primaryHitOnly": true
 }

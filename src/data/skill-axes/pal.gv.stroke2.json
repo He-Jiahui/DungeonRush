@@ -66,9 +66,9 @@
       "trigger": "release",
       "anchor": "weapon",
       "at": 0,
-      "duration": 0.1,
-      "trim": 0,
-      "speed": 1,
+      "duration": 0.066667,
+      "trim": 0.0426669,
+      "speed": 0.36,
       "yaw": 19,
       "scale": 0.7636,
       "offset": [
@@ -107,7 +107,7 @@
     "cooldown": 0,
     "gain": 8,
     "school": "holy",
-    "feel": "medium",
+    "feel": "small",
     "icon": "⚒",
     "tags": [
       "basic",
@@ -117,5 +117,6 @@
     "comboWindow": 0.9
   },
   "targeting": "enemy",
-  "range": 3
+  "range": 3,
+  "primaryHitOnly": true
 }

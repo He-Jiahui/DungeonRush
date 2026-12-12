@@ -34,7 +34,8 @@
         },
         "amount": {
           "power": 0.42
-        }
+        },
+        "feel": "medium"
       }
     },
     {
@@ -78,13 +79,13 @@
       "kind": "fx",
       "asset": "charge",
       "trigger": "release",
-      "anchor": "caster",
+      "anchor": "weapon",
       "at": 0,
-      "duration": 0.19,
+      "duration": 0.116667,
       "trim": 0,
       "speed": 1,
       "yaw": 0,
-      "scale": 0.65,
+      "scale": 0.546,
       "offset": [
         0,
         0,
@@ -142,5 +143,6 @@
       ],
       "window": 4
     }
-  ]
+  ],
+  "primaryHitOnly": true
 }

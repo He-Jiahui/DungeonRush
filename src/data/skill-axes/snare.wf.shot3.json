@@ -48,7 +48,8 @@
                 "status": "st.snare.toxin",
                 "stacks": 1
               }
-            ]
+            ],
+            "feel": "medium"
           }
         ]
       }
@@ -144,5 +145,6 @@
       ],
       "window": 4
     }
-  ]
+  ],
+  "primaryHitOnly": true
 }

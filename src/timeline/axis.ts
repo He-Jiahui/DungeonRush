@@ -34,7 +34,12 @@ export function clipTrigger(event: SimEvent): AxisClip['trigger'] | undefined {
     case 'abilityRelease': return 'release';
     case 'abilityPulse': return 'pulse';
     case 'projectileSpawn': return 'projectile';
-    case 'damage': case 'heal': return event.amount > 0 ? 'hit' : undefined;
+    case 'damage': case 'heal': {
+      if (!(event.amount > 0)) return;
+      if (event.abilityId && axes.get(event.abilityId)?.primaryHitOnly &&
+          (event.type === 'heal' || event.dot || event.pulseIndex !== undefined || event.primary === false)) return;
+      return 'hit';
+    }
   }
 }
 /** A clip wholly inside the windup follows the real cast duration, including haste or an instant proc. */
@@ -112,6 +117,8 @@ export interface SkillAxis {
   clips: AxisClip[];
   tracks?: AxisTrack[];
   windows?: TimingWindow[];
+  /** Reserve hit clips for the first direct HP loss. Per-target effects still play on every recipient. */
+  primaryHitOnly?: boolean;
 }
 export const trackKindNames: Record<TrackKind, string> = { motion: '角色动作', fx: '特效', battle: '战斗事件', presentation:'基础演出',timing:'战斗时序' };
 /** Axes authored before lanes existed read as one default lane per kind. */

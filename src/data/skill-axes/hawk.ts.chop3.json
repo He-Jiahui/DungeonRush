@@ -4,8 +4,8 @@
   "windup": 0.18333333333333332,
   "recovery": 0.3333333333333333,
   "motion": {
-    "clip": "toss",
-    "contact": 0.56,
+    "clip": "qiang_l3",
+    "contact": 0.2881578947368421,
     "windup": 11,
     "recover": 20,
     "link": 10,
@@ -13,7 +13,7 @@
     "buffer": 16
   },
   "visual": {
-    "release": "arrow_loose",
+    "release": "slash_arc",
     "impact": "spark",
     "color": 12416839
   },
@@ -35,7 +35,8 @@
         "amount": {
           "power": 0.42
         },
-        "stagger": 15
+        "stagger": 15,
+        "feel": "medium"
       }
     },
     {
@@ -69,11 +70,30 @@
       "trigger": "start",
       "anchor": "weapon",
       "at": 0.0275,
-      "duration": 0.1558,
+      "duration": 0.089167,
       "trim": 0,
       "speed": 1,
       "yaw": 0,
       "scale": 0.4742,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    },
+    {
+      "key": "approach",
+      "kind": "fx",
+      "asset": "slash",
+      "trigger": "start",
+      "anchor": "weapon",
+      "at": 0.116667,
+      "duration": 0.066666,
+      "trim": 0,
+      "speed": 0.69,
+      "yaw": 0,
+      "scale": 1.2992,
       "offset": [
         0,
         0,
@@ -88,9 +108,9 @@
       "trigger": "release",
       "anchor": "weapon",
       "at": 0,
-      "duration": 0.19,
-      "trim": 0,
-      "speed": 1,
+      "duration": 0.133333,
+      "trim": 0.0919998,
+      "speed": 0.31,
       "yaw": 0,
       "scale": 1.2992,
       "offset": [
@@ -171,5 +191,6 @@
       ],
       "window": 4
     }
-  ]
+  ],
+  "primaryHitOnly": true
 }

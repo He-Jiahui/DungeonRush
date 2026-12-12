@@ -143,5 +143,6 @@
       ],
       "window": 6
     }
-  ]
+  ],
+  "primaryHitOnly": true
 }

@@ -4,8 +4,8 @@
   "windup": 0.11666666666666667,
   "recovery": 0.3333333333333333,
   "motion": {
-    "clip": "two_atk_xuli",
-    "contact": 0.20743775952585652,
+    "clip": "jian_l2",
+    "contact": 0.2760233918128655,
     "windup": 7,
     "recover": 20,
     "link": 8,
@@ -13,9 +13,9 @@
     "buffer": 16
   },
   "visual": {
-    "release": "slam",
+    "release": "slash_arc",
     "impact": "spark",
-    "anim": "slam",
+    "anim": "swing_l",
     "color": 12416839
   },
   "source": {
@@ -68,9 +68,9 @@
       "trigger": "release",
       "anchor": "weapon",
       "at": 0,
-      "duration": 0.1,
-      "trim": 0,
-      "speed": 1,
+      "duration": 0.066667,
+      "trim": 0.0426669,
+      "speed": 0.36,
       "yaw": 19,
       "scale": 0.8034,
       "offset": [
@@ -114,11 +114,12 @@
       "basic",
       "melee"
     ],
-    "feel": "medium",
+    "feel": "small",
     "icon": "⚒",
     "comboNext": "tank.wc.strike3",
     "comboWindow": 0.9
   },
   "targeting": "direction",
-  "range": 3.4
+  "range": 3.4,
+  "primaryHitOnly": true
 }

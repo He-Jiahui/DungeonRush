@@ -131,5 +131,6 @@
     ]
   },
   "targeting": "direction",
-  "range": 26
+  "range": 26,
+  "primaryHitOnly": true
 }

@@ -42,7 +42,8 @@
             },
             "amount": {
               "power": 0.46
-            }
+            },
+            "feel": "medium"
           },
           {
             "type": "selectParty",
@@ -183,5 +184,6 @@
       ],
       "window": 6
     }
-  ]
+  ],
+  "primaryHitOnly": true
 }

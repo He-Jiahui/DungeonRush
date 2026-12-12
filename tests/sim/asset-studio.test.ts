@@ -98,23 +98,29 @@ test('phase windows and presentation lanes survive a v1 round trip and respect m
     { kind: 'battle', id: 'battle', name: 'battle' },
     { kind: 'fx', id: 'fx', name: 'fx' },
     { kind: 'timing', id: 't', name: 'timing' },
-    { kind: 'presentation', id: 'p', name: 'presentation' },
+    { kind: 'presentation', id: 'presentation', name: 'presentation' },
   ];
   a.windows = [{ key: 'window', kind: 'timing', action: 'dodge', track: 't', at: 0, duration: 1 / 60 }];
   a.events.push({
     key: 'sound',
     phase: 'release',
     at: 0,
-    track: 'p',
+    track: 'presentation',
     presentation: true,
     effect: { type: 'soundCue', sound: 'hit.crit', duration: 0, gain: 0.5 },
   });
-  validateAxis(JSON.parse(JSON.stringify(a)));
-  assert.equal(applyAxis(getAbility(a.id), a).timingWindows?.length, 1);
+  const saved = JSON.parse(JSON.stringify(a));
+  validateAxis(saved);
+  assert.equal(saved.primaryHitOnly, true);
+  const live = applyAxis(getAbility(a.id), saved);
+  assert.equal(live.timingWindows?.length, 1);
+  assert.ok(live.effects.some(e => e.type === 'soundCue'));
+  assert.ok(live.timedEffects?.some(k => k.key === 'draw-weapon'));
   for (const t of a.tracks.slice(-2)) t.muted = true;
   const def = applyAxis(getAbility(a.id), a);
   assert.equal(def.timingWindows?.length, 0);
   assert.ok(!def.effects.some((e) => e.type === 'soundCue'));
+  assert.ok(!def.timedEffects?.some(k => k.key === 'draw-weapon'));
 });
 test('seed-independent emitter modules sample live parameters, typed overrides and interpolation', () => {
   const fx = makeFx('demo');

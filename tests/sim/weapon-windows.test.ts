@@ -4,6 +4,8 @@ import { installContent } from '../../src/content';
 import {axes} from '../../src/timeline/axis';
 import { KITS } from '../../src/data';
 import { getAbility } from '../../src/core/registry';
+import { effectPayloads } from '../../src/core/effectPayloads';
+import { specsFor } from '../../src/core/specs';
 import { SIM_DT } from '../../src/core/types';
 import { createSession } from '../../src/game/session';
 import { HitStop, frameTimes } from '../../src/game/feel';
@@ -13,6 +15,35 @@ import study from '../../src/art/study-motion.json';
 import native from '../../src/art/combat-motion.json';
 
 installContent();
+test('each basic chain saves the stronger contact for its final direct or projectile hit', () => {
+  for (const kit of KITS) for (const spec of specsFor(kit.def)) {
+    const opener = getAbility(spec.kit.basic);
+    const back = getAbility(opener.comboNext!);
+    const finish = getAbility(back.comboNext!);
+    for (const action of [opener, back, finish]) {
+      const axis = axes.get(action.id)!;
+      const hit = effectPayloads(action.effects).find(e => e.type === 'damage');
+      assert.ok(hit, action.id);
+      assert.equal(hit.feel ?? 'small', action === finish ? 'medium' : 'small', action.id);
+      assert.equal(axis.primaryHitOnly, true, action.id);
+      if (!action.tags?.includes('melee')) continue;
+      const swing = axis.clips.find(c => c.key === 'swing')!;
+      const edgeAtContact = swing.trim / swing.duration;
+      assert.equal(swing.trigger, 'release');
+      assert.ok(edgeAtContact > .5 && edgeAtContact < .8, action.id);
+      assert.ok(Math.abs(edgeAtContact + swing.speed - 1) < .0001, action.id);
+      assert.ok(swing.duration <= axis.recovery, action.id);
+      if (action === finish) {
+        const approach = axis.clips.find(c => c.key === 'approach')!;
+        assert.equal(approach.trigger, 'start');
+        const gap = axis.windup - approach.at - approach.duration;
+        assert.ok(gap >= -1e-12 && gap < .00001, action.id);
+        assert.ok(Math.abs(approach.speed - edgeAtContact) < .0001, action.id);
+      }
+    }
+  }
+});
+
 test('each playable action binds a real pose and ordered frame windows without changing its effects or cost',()=>{
   for(const kit of KITS)for(const authored of kit.abilities){
     const a=getAbility(authored.id), m=a.motion;

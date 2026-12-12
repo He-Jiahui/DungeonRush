@@ -43,7 +43,8 @@
             },
             "amount": {
               "power": 0.2
-            }
+            },
+            "feel": "medium"
           },
           {
             "type": "status",
@@ -146,5 +147,6 @@
       ],
       "window": 5
     }
-  ]
+  ],
+  "primaryHitOnly": true
 }

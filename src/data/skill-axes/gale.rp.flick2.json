@@ -63,13 +63,13 @@
       "kind": "fx",
       "asset": "charge",
       "trigger": "release",
-      "anchor": "caster",
+      "anchor": "weapon",
       "at": 0,
-      "duration": 0.1,
+      "duration": 0.066667,
       "trim": 0,
       "speed": 1,
       "yaw": 0,
-      "scale": 0.65,
+      "scale": 0.546,
       "offset": [
         0,
         0,
@@ -108,7 +108,7 @@
     "cooldown": 0,
     "cost": 0,
     "gain": 3,
-    "feel": "medium",
+    "feel": "small",
     "tags": [
       "basic",
       "ranged"
@@ -116,5 +116,6 @@
     "comboNext": "gale.rp.flick3"
   },
   "targeting": "enemy",
-  "range": 20
+  "range": 20,
+  "primaryHitOnly": true
 }

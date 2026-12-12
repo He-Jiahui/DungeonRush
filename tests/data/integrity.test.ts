@@ -316,11 +316,12 @@ test('founding classes: presentation keys come from the shared vocabularies', ()
   for (const s of [...PRIMER_STATUSES, ...CLASS_STATUSES]) if (s.vfx) assert.ok(AURA.includes(s.vfx), s.id + ' aura ' + s.vfx);
 });
 
-test('every number in every effect tree is finite and non-negative', () => {
-  // pierce −1 is the documented "infinite" value
+test('effect numbers are finite and non-negative except for signed facing thresholds and infinite pierce', () => {
   const check = (owner: string, v: unknown, key = ''): void => {
-    if (typeof v === 'number') assert.ok(Number.isFinite(v) && (v >= 0 || (key === 'pierce' && v === -1)), owner + '.' + key + ' = ' + v);
-    else if (Array.isArray(v)) v.forEach((x) => check(owner, x, key));
+    if (typeof v === 'number') {
+      const inRange = key === 'rearDot' ? Math.abs(v) <= 1 : v >= 0 || (key === 'pierce' && v === -1);
+      assert.ok(Number.isFinite(v) && inRange, owner + '.' + key + ' = ' + v);
+    } else if (Array.isArray(v)) v.forEach((x) => check(owner, x, key));
     else if (v && typeof v === 'object') for (const [k, x] of Object.entries(v)) check(owner, x, k);
   };
   for (const a of PLAYER_ABILITIES) check(a.id, { ...a, vfx: undefined });

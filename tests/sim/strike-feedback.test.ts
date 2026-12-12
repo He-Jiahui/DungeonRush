@@ -46,6 +46,42 @@ test('a full shield uses its own cue and the next body in a cleave still gets th
   assert.equal(stop.update(1/60),1);
 });
 
+test('one primary attack clip survives a double hit, cleave and allied heal in the same cast history', () => {
+  const {world,p} = setup(), history = castHistory(world);
+  const target = dummy(world,15,17), other = dummy(world,16,17);
+  const cast = {srcId:p.id,abilityId:'hawk.sl.dart3',castId:81};
+  const hit = {...cast,type:'damage',targetId:target.id,pos:target.pos,amount:15,absorbed:0,
+    school:'physical',killed:false,crit:false,primary:true,feel:'medium'} as const;
+  const heal = {...cast,type:'heal',targetId:p.id,pos:p.pos,amount:12,crit:false} as const;
+  world.emit(hit);
+  world.emit({...hit,primary:false});
+  world.emit({...hit,targetId:other.id,primary:false});
+  world.emit(heal);
+  const cues = history.at(world.time).filter(c => c.clipKey);
+  assert.deepEqual(cues.map(c => c.clipKey), ['contact','afterglow']);
+  assert.ok(cues.every(c => c.event.type === 'damage' && c.event.targetId === target.id));
+  assert.equal(clipTrigger({...hit,dot:true}), undefined);
+  assert.equal(clipTrigger({...hit,pulseIndex:1}), undefined);
+  assert.equal(clipTrigger({...heal,abilityId:'gale.rp.flick3'}), undefined);
+  assert.equal(clipTrigger({...heal,abilityId:'heal.mend'}), 'hit');
+  assert.equal(clipTrigger({...hit,abilityId:'test.multi',primary:false}), 'hit');
+});
+
+test('a hastened finisher passes from preparation to the edge and drops both on interrupt', () => {
+  const {world,p} = setup(), history = castHistory(world);
+  const abilityId = 'tank.br.arc3', axis = axes.get(abilityId)!, castTime = axis.windup / 2;
+  world.emit({type:'abilityStart',id:p.id,abilityId,castTime,castId:86,yaw:0,telegraph:null,interruptible:true});
+  const layers = (time:number) => history.at(time).filter(c => c.clipKey).map(c => c.clipKey);
+  assert.deepEqual(layers(0), ['prepare','approach']);
+  assert.deepEqual(layers(castTime * .8), ['approach']);
+  assert.deepEqual(layers(castTime), []);
+  world.emit({type:'abilityStart',id:p.id,abilityId,castTime,castId:87,yaw:0,telegraph:null,interruptible:true});
+  world.emit({type:'interrupted',id:p.id,abilityId,castId:86,byId:null});
+  assert.deepEqual(layers(0), ['prepare','approach']);
+  world.emit({type:'interrupted',id:p.id,abilityId,castId:87,byId:null});
+  assert.deepEqual(layers(0), []);
+});
+
 test('an empty swing reports once on release and an interrupted windup never reports a miss', () => {
   for (const interrupted of [false,true]) {
     const {world,events,p,swing}=setup();

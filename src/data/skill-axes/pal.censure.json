@@ -94,7 +94,7 @@
       "kind": "fx",
       "asset": "charge",
       "trigger": "start",
-      "anchor": "weapon",
+      "anchor": "handL",
       "at": 0.0607,
       "duration": 0.156,
       "trim": 0,
@@ -111,19 +111,19 @@
     {
       "key": "swing",
       "kind": "fx",
-      "asset": "slash",
+      "asset": "beam",
       "trigger": "release",
-      "anchor": "weapon",
+      "anchor": "handL",
       "at": 0,
-      "duration": 0.17,
+      "duration": 0.1,
       "trim": 0,
       "speed": 1,
       "yaw": 0,
-      "scale": 1.2314,
+      "scale": 0.58,
       "offset": [
         0,
         0,
-        0
+        0.08
       ],
       "blend": 0
     },
@@ -214,5 +214,6 @@
       "name": "基础演出",
       "kind": "presentation"
     }
-  ]
+  ],
+  "primaryHitOnly": true
 }

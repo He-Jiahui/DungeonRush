@@ -118,7 +118,7 @@
     "cooldown": 0,
     "cost": 0,
     "gain": 4,
-    "feel": "medium",
+    "feel": "small",
     "tags": [
       "basic",
       "ranged"
@@ -127,5 +127,6 @@
     "comboNext": "snare.fs.shot3"
   },
   "targeting": "enemy",
-  "range": 28
+  "range": 28,
+  "primaryHitOnly": true
 }
