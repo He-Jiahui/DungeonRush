@@ -3,6 +3,7 @@ import { assetReference } from '../timeline/assetReference';
 import { animationConditions, lifecycleConditions, checkMachine, conditions, stepMachine,
   type Machine, type Condition, type Cursor, type Signals } from './stateMachine';
 import type { UnitObject } from './catalog';
+import {stateMap} from './stateMap';
 
 export function statePage(u:UnitObject,kind:'animation'|'lifecycle',assets:[string,string][],save:()=>void){
   const animation=kind==='animation';
@@ -25,7 +26,7 @@ export function statePage(u:UnitObject,kind:'animation'|'lifecycle',assets:[stri
       linking=false;draw();
     }
     header.append(animation?'动作动画状态机':'敌人生命周期',command('＋ 状态',()=>{
-      selected=crypto.randomUUID();
+      selected=crypto.randomUUID?.()??'node-'+Date.now().toString(36);
       graph.states.push({id:selected,name:'状态 '+(states.length+1)});
       linking=false;draw();
     }),command(linking?'取消连线':'从当前状态连线',()=>{linking=!linking;draw();}));
@@ -38,25 +39,13 @@ export function statePage(u:UnitObject,kind:'animation'|'lifecycle',assets:[stri
       }catch(e){note.textContent=String(e);}
     }));
     if(u[kind])header.append(command('移除状态机',()=>{delete u[kind];save();d.close();}));
-    for(const s of graph.states){
-      const card=document.createElement('article');
-      const name=command((graph.initial===s.id?'▶ ':'')+s.name,()=>{
-        if(linking&&s.id!==selected)connect(s.id);
-        else{selected=s.id;linking=false;draw();}
-      });
-      name.ariaPressed=String(s.id===selected);
-      card.dataset.state=s.id;
-      card.classList.toggle('running',cursor?.id===s.id);
-      card.append(name,s.motion?.id||s.skill?.id?'  '+(assets.find(a=>a[0]===(s.motion??s.skill)?.id)?.[1]??'待映射'):'');
-      for(const e of graph.edges.filter(e=>e.from===s.id||e.from==='*')){
-        const link=command((e.from==='*'?'任意态 · ':'')+conditions[e.when]+
-          (['hit','casting','ready','dead'].includes(e.when)?'':' '+e.value)+' → '+states.find(a=>a[0]===e.to)?.[1],
-          ()=>{selected=s.id;draw();d.querySelector('[data-edge="'+graph.edges.indexOf(e)+'"]')?.scrollIntoView({block:'center'});});
-        link.className=cursor?.edge===e?'traversed':'';
-        card.append(link);
-      }
-      map.append(card);
-    }
+    stateMap(map,graph,selected,cursor,animation,new Map(assets),id=>{
+      if(linking&&id!==selected)connect(id);
+      else{selected=id;linking=false;draw();}
+    },(id,index)=>{
+      selected=id;draw();d.querySelector('[data-edge="'+index+'"]')?.scrollIntoView({block:'center'});
+    });
+    map.querySelector('[aria-pressed=true]')?.scrollIntoView({block:'nearest',inline:'nearest'});
     textControl(panel,'状态名称',selectedState.name,v=>{selectedState.name=v;draw();});
     const ref=(k:'motion'|'skill')=>{
       assetReference(panel,{kind:k,label:animation?'播放动作':'入场施放技能',compact:true,id:selectedState[k]?.id??'',choices:assets,

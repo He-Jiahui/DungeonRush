@@ -804,7 +804,15 @@ code {
 .machine-editor label {display:flex;gap:4px;align-items:center;justify-content:space-between;margin:5px 0}
 .machine-editor input[type=number] {width:80px}
 .machine-editor article {padding:9px;margin-bottom:9px;border-left:3px solid #497ab2;background:#23272b}
-.machine-editor article button:not(:first-child) {display:block;margin:5px 0 0 20px}
+.machine-map {background-image:radial-gradient(#3b4651 1px,transparent 1px)!important;background-size:16px 16px!important}
+.state-surface {position:relative}
+.state-surface svg {position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+.state-surface article {position:absolute;width:151px;height:64px;cursor:move;touch-action:none;user-select:none;box-sizing:border-box;z-index:1}
+.state-surface article :is(button,small) {display:block;width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.state-surface small {margin-top:4px;color:#bec6d1}
+.state-wire {position:absolute;transform:translate(-50%,-50%);font-size:11px;color:#c4d8ec;white-space:nowrap}
+.state-wire:hover {z-index:2}
+.state-wire.traversed {border-color:#6cba87}
 .machine-editor article.running {border-color:#9ee195;background:#203b30}
 .machine-editor .traversed {color:#acd879}
 .machine-editor output {display:block;margin-top:8px;color:#f4c78a}

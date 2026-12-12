@@ -6,7 +6,7 @@ export const conditions={
 };
 export type Condition=keyof typeof conditions;
 type Ref<K extends 'skill'|'motion'>=AssetRef & {kind:K};
-export type State={id:string;name:string;motion?:Ref<'motion'>;speed?:number;loop?:boolean;
+export type State={id:string;name:string;position?:{x:number;y:number};motion?:Ref<'motion'>;speed?:number;loop?:boolean;
   skill?:Ref<'skill'>;interval?:number;approach?:number};
 export type Edge={from:string;to:string;when:Condition;value:number;priority:number;blend:number};
 export type Machine={initial:string;states:State[];edges:Edge[]};
@@ -19,6 +19,7 @@ export function checkMachine(m:Machine,kind:'animation'|'lifecycle',abilities:st
   for(const s of m.states) {
     if(!s.id||s.id==='*'||ids.has(s.id)||!s.name.trim())throw Error('状态 ID 重复或名称为空');
     ids.add(s.id);
+    if(s.position&&![s.position.x,s.position.y].every(n=>Number.isFinite(n)&&n>=0))throw Error('状态节点位置无效');
     if(s.motion&&(kind!=='animation'||s.motion.kind!=='motion'||!s.motion.id))throw Error('状态动作引用无效');
     if(s.skill&&(kind!=='lifecycle'||s.skill.kind!=='skill'||!abilities.includes(s.skill.id)))throw Error('阶段技能需要加入单位技能列表');
     for(const n of [s.speed,s.interval,s.approach])if(n!==undefined&&(!Number.isFinite(n)||n<0))throw Error('状态参数应是非负数');
