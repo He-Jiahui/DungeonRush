@@ -208,3 +208,35 @@ test('fullscreen programs survive session uniforms, distinguish quality defines,
   cache.clear();
   assert.equal(disposed, true);
 });
+
+test('WebGL world pins share built-in links once and ignore expired custom shader IDs', () => {
+  const cache = new PostShaderCache();
+  const make = (cacheKey: string) => ({cacheKey, usedTimes: 1});
+  const wall = make('physical,highp,stone'), custom = make('41,57,highp');
+  const programs = new Map<string, typeof wall>();
+  let lost = true;
+  const renderer = {
+    getContext: () => ({isContextLost: () => lost}),
+    info: {programs: [wall, custom]},
+    properties: {get: (material: unknown) => {
+      assert.equal(material, cache.world.material);
+      return {programs};
+    }},
+  };
+  const remember = () => cache.rememberWorld(renderer as unknown as WebGLRenderer);
+  remember();
+  assert.equal(programs.size, 0);
+  lost = false;
+  remember();
+  remember();
+  assert.equal(wall.usedTimes, 2);
+  assert.equal(custom.usedTimes, 1);
+  renderer.info.programs.push(...Array.from({length:120}, (_,i) => make('depth,' + i)));
+  remember();
+  assert.equal(programs.size, 96);
+  cache.world.material.addEventListener('dispose', () => {
+    for (const program of programs.values()) program.usedTimes--;
+  });
+  cache.clear();
+  assert.equal(wall.usedTimes, 1);
+});

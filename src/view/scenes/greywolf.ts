@@ -64,7 +64,7 @@ export class GreyWolfScene {
   }
   private prepareGL(gfx:SourceGfx,generation:number) {
     const passes=gfx.shaderPasses(this.postShaders.keep);
-    passes[0].detached=this.effectSamples;
+    passes[0].detached=[...this.effectSamples, this.postShaders.world];
     return warmShaderPasses(gfx.renderer as THREE.WebGLRenderer,passes,()=>generation!==this.generation);
   }
   entryReady() { return this.ready; }
@@ -284,6 +284,8 @@ export class GreyWolfScene {
     }
   }
   dispose() {
+    if (!this.native && this.prepared)
+      this.postShaders.rememberWorld(this.gfx.renderer as THREE.WebGLRenderer);
     this.generation++;
     this.content.removeFromParent();
     this.content.position.set(0,0,0);

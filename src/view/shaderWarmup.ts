@@ -1,4 +1,4 @@
-import { Group, Scene, ShaderMaterial, type Camera, type Mesh, type Object3D, type WebGLRenderer, type WebGLRenderTarget } from 'three';
+import { Group, Mesh, MeshBasicMaterial, Scene, ShaderMaterial, type Camera, type Object3D, type WebGLRenderer, type WebGLRenderTarget } from 'three';
 
 interface PipelineBackend {
   isWebGPUBackend: boolean;
@@ -86,6 +86,24 @@ export class NativeShaderCache {
  * Pass uniforms and their textures remain owned by the active compositor. */
 export class PostShaderCache {
   private readonly pins = new Map<string, ShaderMaterial>();
+  // Compile this empty mesh with the world so Three registers the normal
+  // material disposal listener. It never enters a render list.
+  readonly world = new Mesh(undefined, new MeshBasicMaterial({fog: false}));
+
+  rememberWorld(renderer: WebGLRenderer) {
+    if (renderer.getContext().isContextLost()) return;
+    const {programs} = renderer.properties.get(this.world.material) as {programs?: Map<string, unknown>};
+    if (!programs) return;
+    // r180 releases every program in the material's table on dispose. Only
+    // pin built-in keys. Custom shader IDs expire with their source materials.
+    for (const program of renderer.info.programs ?? []) {
+      if (programs.size >= 96) break;
+      if (!/^(physical|lambert|basic|depth|phong),/.test(program.cacheKey) ||
+          !program.usedTimes || programs.has(program.cacheKey)) continue;
+      programs.set(program.cacheKey, program);
+      program.usedTimes++;
+    }
+  }
 
   readonly keep = (source: ShaderMaterial) => {
     const key = JSON.stringify([source.vertexShader, source.fragmentShader, source.defines, source.toneMapped, source.fog, source.blending]);
@@ -105,6 +123,8 @@ export class PostShaderCache {
   };
 
   clear() {
+    this.world.material.dispose();
+    this.world.geometry.dispose();
     for (const material of this.pins.values()) material.dispose();
     this.pins.clear();
   }
