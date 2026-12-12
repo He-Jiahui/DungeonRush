@@ -202,6 +202,7 @@ export class GreyWolfScene {
         model.root.rotation.y=Math.PI;
         model.root.scale.multiplyScalar(actor.tpl.height/model.height);
         actor.tilt.add(model.root);
+        actor.outline.setSource(model.root);
         actor.bindNativeSockets(model.joints,model.root.scale.x,sourceFocus(model,actor.weapon==='bow'||model.role==='archer'));
         this.model.set(actor,model);
       }

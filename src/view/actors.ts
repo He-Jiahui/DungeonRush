@@ -8,11 +8,12 @@ import {axes as importedAxes,liveClips as activeClips,clipTime as startTime,phas
 import { applyPaintedSurface } from '../art/paintedSurface';
 import { axisPose, BeastMotion, CharacterMotion } from './characterMotion';
 import { ClothMotion } from './cloth';
+import { ActorContour, contourBudget, contourPigment, type ContourMode } from './actorContour';
 import { artMap, type ArtMap } from './astraTexture';
 import { Disposer } from './util';
 import { patchSurface, surfaceUniforms, resolveOverlay, SKIN, OVERLAY, RIM } from './surfaces';
 import * as THREE from 'three';
-import { SIM_DT, type ReplicatedEntity, type WorldView, type Vec2 } from '../core/types';
+import { SIM_DT, type ReplicatedEntity, type WorldView, type Settings, type Vec2 } from '../core/types';
 import { TUNING } from '../core/tuning';
 import { CH, CH_COUNT, CLIPS, STANCES, animate, poseArray, type Clip, type PoseIn } from './anim';
 import { getClass, hasClass } from '../core/registry';
@@ -77,6 +78,7 @@ export class ActorView {
   readonly bones: THREE.Bone[];
   readonly skeleton: THREE.Skeleton;
   readonly body: THREE.SkinnedMesh;
+  readonly outline: ActorContour;
   readonly glow: THREE.SkinnedMesh | null;
   readonly mat: THREE.MeshStandardMaterial;
   readonly glowMat: THREE.MeshBasicMaterial | null;
@@ -127,6 +129,8 @@ export class ActorView {
   swingClip: Clip | null = null;
   swingT = 0;
   castLook: AbilityLook | null = null;
+  releaseMark: AbilityLook | null = null;
+  releaseAge = 0;
   /** alternates paired-blade strikes between the hands */
   alt = 0;
   /** stealth fade 0..1 (veilT is written by the effects layer each frame while a veiling status holds) */
@@ -179,6 +183,7 @@ export class ActorView {
     this.body.boundingSphere = sphere;
     this.group.add(this.body);
     this.body.bind(this.skeleton, IDENTITY);
+    this.outline = new ActorContour(this.body, this.tilt);
     if (tpl.glow) {
       this.glowMat = new THREE.MeshBasicMaterial({ vertexColors: true, alphaHash: true });
       // Authored vertex colours include HDR accents. Clamp after multiplying by the actual vertex
@@ -202,7 +207,7 @@ export class ActorView {
     const unit=unitObject(this.definitionId),model=unit&&importedModels.get(sourceModel(unit.model));
     if(model)void instantiateModel(model).then(instance=>{
       if(this.disposed){instance.dispose();return;}
-      this.imported=instance;this.tilt.add(instance.root);this.body.visible=false;if(this.glow)this.glow.visible=false;
+      this.imported=instance;this.tilt.add(instance.root);this.outline.setSource(instance.root);this.body.visible=false;if(this.glow)this.glow.visible=false;
     }).catch(error=>console.warn('无法载入角色模型',model.name,error));
     this.prevX = this.currX = this.x = e.pos.x;
     this.prevZ = this.currZ = this.z = e.pos.z;
@@ -258,6 +263,7 @@ export class ActorView {
   }
 
   onStart(): void {
+    this.releaseMark = null;
     this.motion?.onStart();
     this.swingClip = null;
   }
@@ -269,7 +275,7 @@ export class ActorView {
     this.prevX = this.currX = this.x = e.pos.x;
     this.prevZ = this.currZ = this.z = e.pos.z;
     this.prevYaw = this.currYaw = this.yaw = e.yaw;
-    this.swingClip = this.castLook = null;
+    this.swingClip = this.castLook = this.releaseMark = null;
     this.leap = undefined;
     this.charge = this.flinch = this.flash = this.dash = this.downed = this.deathT = 0;
     this.gait = this.speed = this.amp = this.alt = this.animT = 0;
@@ -282,6 +288,8 @@ export class ActorView {
   }
 
   onRelease(look: AbilityLook): void {
+    this.releaseMark = look;
+    this.releaseAge = 0;
     if (look.dash && look.release === 'none') return;
     this.swingClip = this.clipFor(look);
     this.motion?.onRelease(this.swingClip,this.weapon,look);
@@ -332,7 +340,7 @@ export class ActorView {
     this.nativeFocus=focus;
     if(this.nativeRig?.joints!==joints)this.nativeRig={joints,scale,hipY:joints.hips?.position.y??0};
   }
-  clearNativeMotion():void {this.nativeRig=null;this.nativeFocus=undefined;}
+  clearNativeMotion():void {this.nativeRig=null;this.nativeFocus=undefined;this.outline.setSource(this.imported?.root ?? this.body);}
   socket(which: 'handR' | 'handL' | 'head', out: THREE.Vector3): THREE.Vector3 {
     const name=unitObject(this.definitionId)?.socketBones?.[which];
     const bound=name&&this.imported?.bones.find(b=>b.name===name);
@@ -448,6 +456,9 @@ export class ActorView {
     const stepPhase = Math.floor(this.gait / Math.PI);
     this.stepped = stepPhase !== this.lastStepPhase && this.amp > 0.4;
     this.lastStepPhase = stepPhase;
+
+    // An instant action can release and end between two presented frames.
+    if (this.releaseMark && (this.releaseAge += simDt) >= .3) this.releaseMark = null;
 
     // action pose
     this.target.fill(0);
@@ -668,6 +679,7 @@ export class ActorView {
   };
 
   dispose(): void {
+    this.outline.dispose();
     this.disposed=true;this.imported?.dispose();
     this.group.removeFromParent();
     this.mat.dispose();
@@ -775,6 +787,42 @@ export class ActorManager {
     this.contour=mode==='off'?0:mode==='strong'?1:.55;
     for(const actor of this.views.values())actor.mat.userData.contour.value=this.contour;
   }
+  private readonly contourFrustum = new THREE.Frustum();
+  private readonly contourSphere = new THREE.Sphere();
+  private readonly outlined: ActorContour[] = [];
+  private readonly contourCandidates: { actor: ActorView; entity: ReplicatedEntity; priority: number; distance: number }[] = [];
+
+  updateContours(world: WorldView, player: ReplicatedEntity, camera: THREE.PerspectiveCamera, settings: Settings, scale: number) {
+    const mode: ContourMode = settings.actorContour ?? 'soft';
+    let budget = contourBudget(settings.quality, scale, mode);
+    for (const outline of this.outlined) outline.hide();
+    this.outlined.length = 0;
+    if (!budget) return;
+    const candidates = this.contourCandidates;
+    candidates.length = 0;
+    this.contourFrustum.setFromProjectionMatrix(_m.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse), camera.coordinateSystem);
+    for (const actor of this.views.values()) {
+      if (!actor.group.visible || actor.mat.opacity < .97 || actor.cameraFade < .97) continue;
+      const e = world.getEntity(actor.id);
+      if (!e?.alive || e.faded || e.downed || e.visual.surface?.skin?.startsWith('ghost')) continue;
+      const h = actor.topH(), bounds = this.contourSphere;
+      bounds.center.set(actor.x,actor.gy + h*.5,actor.z); bounds.radius = Math.max(h*.8,e.radius);
+      const distance = bounds.center.distanceToSquared(camera.position);
+      const self = actor.id === player.id, target = actor.id === player.targetId;
+      const boss = e.tier === 'boss' || e.tier === 'miniboss';
+      const range = boss ? 30 : target ? 25 : e.team === 'party' || e.tier === 'elite' ? 18 : 12;
+      if (distance > range*range || !this.contourFrustum.intersectsSphere(bounds)) continue;
+      const priority = self ? 0 : target ? 1 : boss ? 2 : e.tier === 'elite' ? 3 : e.team === 'party' ? 4 : 5;
+      candidates.push({actor,entity:e,priority,distance});
+    }
+    candidates.sort((a,b) => a.priority - b.priority || a.distance - b.distance || a.actor.id - b.actor.id);
+    for (const {actor,entity} of candidates) {
+      if (!budget) break;
+      const pigment = contourPigment(actor.id === player.id, entity.team, entity.tier);
+      budget -= actor.outline.show(mode,pigment,actor.topH(),budget);
+      this.outlined.push(actor.outline);
+    }
+  }
   get low():boolean {return this.lowQuality;}
   set low(value:boolean) {
     if(this.lowQuality===value)return;
@@ -803,6 +851,7 @@ export class ActorManager {
   reset(): void {
     for (const v of this.views.values()) v.dispose();
     this.views.clear();
+    this.outlined.length = this.contourCandidates.length = 0;
     this.ghosts.clear();
     this.started = false;
     this.lastTick = -1;

@@ -10,6 +10,7 @@ import {LootBeams} from './loot';
 import * as THREE from 'three';
 import type { AimState, ReplicatedEntity, ISessionView, IView, LookStatus, Settings, SimEvent, Vec2 } from '../core/types';
 import { ActorManager } from './actors';
+import { CombatMarks } from './combatMarks';
 import { Atmosphere, installAtmosphere } from './atmosphere';
 import { GlyphLayer, HealthBars } from './billboards';
 import { CameraRig } from './camera';
@@ -72,6 +73,7 @@ class View implements IView {
   private lib: RigLibrary | null = null;
   private looks = new LookCache();
   private actors: ActorManager | null = null;
+  private combatMarks?: CombatMarks;
   private decals: DecalPool | null = null;
   private add: ParticleSystem | null = null;
   private norm: ParticleSystem | null = null;
@@ -182,6 +184,7 @@ class View implements IView {
 
     this.lib = new RigLibrary();
     this.actors = new ActorManager(this.scene, this.lib, this.looks);
+    this.combatMarks = new CombatMarks(this.fxRoot);
     this.actors.low=settings.quality==='low';
     this.decals = new DecalPool(this.fxRoot, 180, this.time);
     this.add = new ParticleSystem(6144, true, this.time);
@@ -545,6 +548,8 @@ class View implements IView {
         target=Math.min(target,partySightOpacity(cam,heroChest,v.x,v.chestY(),v.z,.78*v.scale));
       v.cameraFade += (target - v.cameraFade) * Math.min(1, rdt * 14);
     }
+    this.actors.updateContours(world,session.player,rig.camera,this.settings!,this.resolutionScale);
+    this.combatMarks?.update(this.actors,world,session.player,rig.camera,this.settings!);
     if(world.layout.theme.style==='steppe'){
       const w=wardWeight(focus.x,focus.z),rig=this.lights.look!;
       this.keyDir.set(.612,.108,.783).lerp(lightAtMonument(focus.x,focus.z,_monumentSun),w).normalize();
@@ -745,6 +750,8 @@ class View implements IView {
     this.quarks?.dispose();
     this.quarks = null;
     this.actors?.dispose();
+    this.combatMarks?.dispose();
+    this.combatMarks = undefined;
     this.decals?.dispose();
     this.add?.dispose();
     this.norm?.dispose();
