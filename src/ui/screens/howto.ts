@@ -15,6 +15,7 @@ import { comboKinds, comboLabel, roleLabel, ROLE_ORDER } from '../format';
 /** non-ability controls, in reading order (labels come from the live bindings) */
 const ACTION_ROWS: readonly { action: InputAction; text: LabelKey }[] = [
   { action: 'move', text: 'howto.moveRelativeToTheCamera' },
+  { action: 'strafe', text: 'input.strafe' },
   { action: 'look', text: 'howto.lookAndAim' },
   { action: 'zoom', text: 'howto.zoomTheCamera' },
   { action: 'lockTarget', text: 'howto.lockOntoTheEnemyNearest' },
@@ -32,9 +33,9 @@ export function controlTable(ctx: UiCtx): HTMLElement {
   const { app } = ctx;
   return h('table', { class: 'dr-keys' },
     h('tbody', null,
-      ACTION_ROWS.slice(0, 3).map((r) => keyRow(app.input.actionLabel(r.action), tr(r.text))),
+      ACTION_ROWS.slice(0, 4).map((r) => keyRow(app.input.actionLabel(r.action), tr(r.text))),
       EQUIPPED_SLOTS.map((slot) => keyRow(app.input.label(slot), slotName(slot))),
-      ACTION_ROWS.slice(3).map((r) => keyRow(app.input.actionLabel(r.action), tr(r.text))),
+      ACTION_ROWS.slice(4).map((r) => keyRow(app.input.actionLabel(r.action), tr(r.text))),
     ));
 
  }

@@ -905,6 +905,8 @@ export interface Intent {
   jump?:boolean;
   /** world-space move direction, length 0..1 */
   move: Vec2;
+  /** Body heading for keyboard turns, independent of movement and skill aim. */
+  facingYaw?: number;
   /** where the entity is aiming (attack direction) */
   aimYaw: number;
   /** ground point being aimed at (ground-targeted abilities); null = derive from aimYaw at ability range */
@@ -2053,12 +2055,16 @@ export interface AimState {
 /** Position in browser viewport CSS pixels, independent of render resolution. */
 export interface CursorPosition { x: number; y: number }
 
-export type InputAction = 'move' | 'look' | 'zoom' | 'lockTarget' | 'pause' | 'jump' | 'interact' | 'tallyView' | 'tallyMode' | 'tallyPrevious' | 'tallySpan';
+export type InputAction = 'move' | 'strafe' | 'look' | 'zoom' | 'lockTarget' | 'pause' | 'jump' | 'interact' | 'tallyView' | 'tallyMode' | 'tallyPrevious' | 'tallySpan';
 
 /** raw per-frame control state gathered by the input module */
 export interface ControlState {
   cameraMode?: CameraMode;
   draggingCamera?: boolean;
+  /** Keyboard turn axis. Absent for camera-relative analog movement. */
+  turnX?: number;
+  /** Right drag or both buttons steer the body with the view. */
+  steerCharacter?: boolean;
   stickLook?: boolean;
   autoArea?: boolean;
   cursor?: CursorPosition;
@@ -2156,7 +2162,7 @@ export interface IView {
   handleEvents(events: SimEvent[]): void;
   /** apply mouse-look to the camera rig */
   look(dx: number, dy: number, zoom: number, stick?: boolean): void;
-  followYaw?(heading: number, dt: number): void;
+  followYaw?(heading: number, dt: number, turning?: boolean): void;
   /** current aim derived from the camera */
   getAim(cursor?: CursorPosition): AimState;
   /** render one frame. realDt = wall-clock seconds; simDt = scaled game seconds this frame (0 while hit-stopped / paused); alpha = interpolation 0..1 between sim ticks */

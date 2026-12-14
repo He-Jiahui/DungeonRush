@@ -30,10 +30,9 @@ export const TUNING = bindGameplay('rules','tuning',{
     pitch: 0.42,
     minPitch: -0.15,
     maxPitch: 1.25,
-    shoulder: 0.9,
+    shoulder: 0,
     followRate: 12,
     fov: 62,
-    bossDistanceMult: 1.22,
   },
   player: {
     jump:{airtime:.5,clearStart:.05,clearEnd:.45,cooldown:.35,buffer:.15,apex:1.1},

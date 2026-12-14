@@ -1693,7 +1693,9 @@ export class World implements IWorld {
     if (e.stunned) return;
     const moving = ml > 0.05;
     if (e.team === 'party') {
-      if (moving) e.yaw = turnToward(e.yaw, yawOf({ x: mx, z: mz }), TUNING.player.turnRate * dt);
+      const facing = e.intent.facingYaw;
+      if (facing !== undefined || moving)
+        e.yaw = turnToward(e.yaw, facing ?? yawOf({ x: mx, z: mz }), TUNING.player.turnRate * dt);
       return;
     }
     const goal = e.inCombat || !moving ? finiteOr(e.intent.aimYaw, e.yaw) : yawOf({ x: mx, z: mz });

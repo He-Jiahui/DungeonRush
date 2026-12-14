@@ -14,6 +14,7 @@ const SETTINGS: Settings = { masterVolume: 1, sfxVolume: 1, musicVolume: 1, shak
 function controls(cameraMode: CameraMode) {
   const session = createSession({dungeonId:'dg.moonwake',depth:1,role:'dps',classKey:'mage',partyMode:'party',seed:242},newProfile());
   const player = session.player, rig = new CameraRig(SETTINGS), control = new PlayerControl();
+  player.yaw = 0;
   rig.reset(0,player.pos);
   const target = session.world.spawnEnemy('mob.ember.thrall',{x:player.pos.x,z:player.pos.z+6});
   const view = {
@@ -25,7 +26,7 @@ function controls(cameraMode: CameraMode) {
   const run=(change:Partial<ControlState>,frames=1)=>{
     for(let i=0;i<frames;i++)control.readFrame(session,{...input,...change},view,1/60);
   };
-  return {rig,run,player,target};
+  return {rig,run,player,target,session};
 }
 
 test('mouse drag is measured in degrees per 100 CSS pixels and does not change stick speed',()=>{
@@ -39,46 +40,75 @@ test('mouse drag is measured in degrees per 100 CSS pixels and does not change s
   }
 });
 
-test('movement follow turns once, without feeding camera rotation back into held movement',()=>{
-  for(const mode of ['auto','movement'] as const) {
-    for(const [moveX,moveY] of [[1,0],[0,-1],[-1,1]]) {
-      const {rig,player,target,run} = controls(mode);
-      if(mode==='movement') player.targetId = target.id;
-      const {pitch,distance}=rig, expected=Math.atan2(-moveX,moveY);
-      run({moveX,moveY});
-      assert.ok(Math.abs(rig.yaw)<=Math.PI/60+.00001);
-      run({moveX,moveY},240);
-      assert.ok(Math.abs(angleDiff(expected,rig.yaw))<.001);
-      assert.ok(Math.abs(angleDiff(expected,yawOf(player.intent.move)))<.001);
-      assert.equal(rig.pitch,pitch);
-      assert.equal(rig.distance,distance);
-      const end=rig.yaw;
-      run({},90);
-      assert.equal(rig.yaw,end);
-    }
+test('analog movement follow turns once, without feeding camera rotation back into held movement',()=>{
+  for(const [moveX,moveY] of [[1,0],[0,-1],[-1,1]]) {
+    const {rig,player,target,run} = controls('movement');
+    player.targetId = target.id;
+    const {pitch,distance}=rig, expected=Math.atan2(-moveX,moveY);
+    run({moveX,moveY});
+    assert.ok(Math.abs(rig.yaw)<=Math.PI/60+.00001);
+    run({moveX,moveY},240);
+    assert.ok(Math.abs(angleDiff(expected,rig.yaw))<.001);
+    assert.ok(Math.abs(angleDiff(expected,yawOf(player.intent.move)))<.001);
+    assert.equal(rig.pitch,pitch);
+    assert.equal(rig.distance,distance);
+    const end=rig.yaw;
+    run({},90);
+    assert.equal(rig.yaw,end);
   }
 });
 
-test('auto blends movement and current target across the yaw seam, target mode ignores movement',()=>{
-  for(const mode of ['target','auto'] as const){
-    const {player,target,rig,run}=controls(mode);
-    player.targetId=target.id;
-    const {pitch}=rig;
-    run({moveX:-1},120);
-    if(mode==='auto')assert.ok(rig.yaw > 0 && rig.yaw < 25*DEG);
-    else assert.equal(rig.yaw,0);
-    rig.yaw = Math.PI-.05;
-    target.pos={x:player.pos.x-.3,z:player.pos.z-5};
-    run({});
-    assert.ok(angleDiff(Math.PI-.05,rig.yaw)>0);
-    run({},120);
-    assert.ok(Math.abs(angleDiff(rig.yaw,yawTo(player.pos,target.pos)))<.001);
-    assert.equal(rig.pitch,pitch);
-    target.alive=false;
-    const end=rig.yaw;
-    run({},15);
-    assert.equal(rig.yaw,end);
-  }
+test('target follow crosses the yaw seam along the short arc',()=>{
+  const {player,target,rig,run}=controls('target');
+  player.targetId=target.id;
+  const {pitch}=rig;
+  run({moveX:-1},120);
+  assert.equal(rig.yaw,0);
+  rig.yaw = Math.PI-.05;
+  target.pos={x:player.pos.x-.3,z:player.pos.z-5};
+  run({});
+  assert.ok(angleDiff(Math.PI-.05,rig.yaw)>0);
+  run({},120);
+  assert.ok(Math.abs(angleDiff(rig.yaw,yawTo(player.pos,target.pos)))<.001);
+  assert.equal(rig.pitch,pitch);
+  target.alive=false;
+  const end=rig.yaw;
+  run({},15);
+  assert.equal(rig.yaw,end);
+});
+
+test('free orbit preserves forward travel and waits for forward input to return behind the player',()=>{
+  const {player,target,rig,run}=controls('auto');
+  player.targetId=target.id;
+  target.pos={x:player.pos.x+1,z:player.pos.z-4};
+  run({turnX:0,moveY:1,draggingCamera:true,lookX:400});
+  assert.equal(player.intent.move.z,1);
+  const yaw=rig.yaw;
+  run({turnX:0,moveY:1},35);
+  assert.equal(rig.yaw,yaw);
+  run({turnX:0,moveX:1},90);
+  assert.equal(rig.yaw,yaw);
+  run({turnX:0,moveY:-1},120);
+  assert.equal(rig.yaw,yaw);
+  assert.equal(player.intent.move.z,-.65);
+  run({turnX:0},80);
+  assert.equal(rig.yaw,yaw);
+  run({turnX:0,moveY:1},180);
+  assert.ok(Math.abs(rig.yaw)<2*DEG);
+});
+
+test('keyboard turn and right steering change body heading, strafing and backing up keep it',()=>{
+  const {player,rig,run,session}=controls('auto');
+  run({turnX:1},30);
+  assert.ok(Math.abs(player.intent.facingYaw! + 65*DEG)<1e-6);
+  run({turnX:0,steerCharacter:true,lookX:40,moveX:1});
+  const yaw=rig.yaw;
+  assert.equal(player.intent.facingYaw,yaw);
+  assert.ok(Math.abs(angleDiff(yaw,yawOf(player.intent.move))+Math.PI/2)<1e-6);
+  run({turnX:0,moveY:-1},90);
+  for(let i=0;i<15;i++)session.step();
+  assert.ok(Math.abs(angleDiff(yaw,player.yaw))<.001);
+  assert.equal(rig.yaw,yaw);
 });
 
 test('manual rotation overrides all follow modes, including a stationary drag and skill preview',()=>{
@@ -94,7 +124,7 @@ test('manual rotation overrides all follow modes, including a stationary drag an
     target.pos={x:player.pos.x+7,z:player.pos.z};
     run({targeting:'a1',moveX:-1},90);
     assert.equal(rig.yaw,yaw);
-    run({moveX:-1},120);
+    run({turnX:0,moveY:1},120);
     if(mode==='manual')assert.equal(rig.yaw,yaw);
     else assert.notEqual(rig.yaw,yaw);
     assert.equal(rig.pitch,pitch);

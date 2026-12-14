@@ -104,19 +104,20 @@ test('default and legacy profiles auto-cast areas and manual mode survives a sav
   const {input, win} = rig();
   const profile = newProfile();
   assert.equal(profile.settings.areaTargeting,'auto');
+  assert.equal(profile.settings.bindMode,'numbers');
   delete profile.settings.areaTargeting;
   assert.equal(sanitizeProfile(JSON.parse(JSON.stringify(profile))).settings.areaTargeting,'auto');
   input.applySettings(profile.settings);
   input.capture();
-  key(win,'keydown','KeyQ');
-  key(win,'keyup','KeyQ');
+  key(win,'keydown','Digit1');
+  key(win,'keyup','Digit1');
   const auto = input.consume(mage);
   assert.equal(auto.autoArea,true);
   assert.deepEqual(auto.pressed,['a1']);
   assert.equal(auto.targeting,undefined);
   profile.settings.areaTargeting='manual';
   input.applySettings(sanitizeProfile(JSON.parse(JSON.stringify(profile))).settings);
-  key(win,'keydown','KeyQ');
+  key(win,'keydown','Digit1');
   assert.equal(input.consume(mage).targeting,'a1');
   input.applySettings({areaTargeting:'auto'});
   assert.equal(input.consume(mage).targeting,undefined);
@@ -209,13 +210,15 @@ test('nothing reaches the game before entering gameplay', () => {
   assert.equal(input.active, false);
 });
 
-test('movement: camera-relative axes, last pressed wins, diagonals normalised', () => {
-  const { input, win } = rig();
+test('turn keys strafe under RMB, last pressed wins, diagonals normalised', () => {
+  const { input, win, canvas } = rig();
   input.capture();
   assert.equal(input.active, true);
   key(win, 'keydown', 'KeyW');
   assert.equal(input.consume().moveY, 1);
   key(win, 'keydown', 'KeyA');
+  assert.equal(input.consume().turnX,-1);
+  canvas.fire('mousedown',{button:2,clientX:10,clientY:10});
   key(win, 'keydown', 'KeyD');
   let c = input.consume();
   assert.equal(c.moveX, 1 / Math.SQRT2);
@@ -227,6 +230,45 @@ test('movement: camera-relative axes, last pressed wins, diagonals normalised', 
   c = input.consume();
   assert.equal(c.moveX, 0);
   assert.equal(c.moveY, 0);
+  win.fire('mouseup',{button:2,clientX:10,clientY:10});
+  assert.deepEqual(input.consume().pressed,[]);
+});
+
+test('a running right click attacks once while holding it steers without attacking',()=>{
+  const {input,win,canvas,tick}=rig();
+  input.capture();
+  key(win,'keydown','KeyW');
+  const button={button:2,clientX:20,clientY:40};
+  canvas.fire('mousedown',button);
+  tick(80);
+  assert.equal(input.consume().steerCharacter,false);
+  win.fire('mouseup',button);
+  assert.deepEqual(input.consume().pressed,['heavy']);
+  canvas.fire('mousedown',button);
+  tick(200);
+  assert.equal(input.consume().steerCharacter,true);
+  win.fire('mouseup',button);
+  assert.deepEqual(input.consume().pressed,[]);
+});
+
+test('right drag steers through a rapid release, and both mouse orders run without attacks',()=>{
+  const {input,win,doc,canvas}=rig();
+  input.capture();
+  canvas.fire('mousedown',{button:2,clientX:20,clientY:10});
+  doc.fire('mousemove',{buttons:2,clientX:60,clientY:24});
+  win.fire('mouseup',{button:2,clientX:60,clientY:24});
+  const drag=input.consume();
+  assert.deepEqual([drag.lookX,drag.lookY,drag.steerCharacter,drag.pressed],[40,14,true,[]]);
+  for(const first of [0,2]) {
+    for(const button of [first,2-first])canvas.fire('mousedown',{button,clientX:60,clientY:24});
+    const running=input.consume();
+    assert.equal(running.moveY,1);
+    assert.equal(running.steerCharacter,true);
+    win.fire('mouseup',{button:first,clientX:60,clientY:24});
+    assert.equal(input.consume().moveY,0);
+    win.fire('mouseup',{button:2-first,clientX:60,clientY:24});
+    assert.deepEqual(input.consume().slotEdges,[]);
+  }
 });
 
 test('dragging rotates without attacking or confirming, even when returning to the initial pixel', () => {
@@ -270,6 +312,8 @@ test('right click or Esc cancels, with no attack or pause leaking through', () =
   win.fire('mouseup',{button:0,clientX:10,clientY:10});
   assert.deepEqual(input.consume().pressed,['basic']);
   canvas.fire('mousedown',{button:2,clientX:10,clientY:10});
+  assert.deepEqual(input.consume().pressed,[]);
+  win.fire('mouseup',{button:2,clientX:10,clientY:10});
   assert.deepEqual(input.consume().pressed,['heavy']);
 });
 
@@ -387,7 +431,8 @@ test('all layouts keep the full action set and labels track the live layout',()=
  const {input,win,canvas}=rig(); input.capture();
  for(const [mode,skill4,dodge] of [['classic','X','Shift'],['numbers','4','Shift'],['hybrid','Q','E']] as const){
   input.applySettings({bindMode:mode}); assert.equal(input.label('a4'),skill4);assert.equal(input.label('dodge'),dodge);
-  assert.equal(new Set(Object.values(bindingsFor({bindMode:mode}))).size,20);
+  assert.equal(new Set(Object.values(bindingsFor({bindMode:mode}))).size,22);
+  assert.equal(input.actionLabel('strafe'),mode==='numbers'?'Q E':'Z C');
   key(win,'keydown','Space');assert.equal(input.consume().jump,true);assert.ok(!input.consume().jump);key(win,'keyup','Space');
  }
  canvas.fire('wheel',{deltaX:100,deltaY:0,deltaMode:0});assert.equal(input.consume().zoom,1);

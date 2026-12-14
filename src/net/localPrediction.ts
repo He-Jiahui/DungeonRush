@@ -10,7 +10,7 @@ interface Motion {
   seq: number;
   at: number;
   move: Vec2;
-  yaw: number;
+  facingYaw?: number;
 }
 interface Pose extends Vec2 {
   yaw: number;
@@ -37,7 +37,7 @@ export class LocalPrediction {
     this.ack = -1;
   }
   input(seq: number, intent: Intent, e: ReplicatedEntity, now: number) {
-    this.commands.push({ seq, at: now, move: { ...intent.move }, yaw: intent.aimYaw });
+    this.commands.push({ seq, at: now, move: { ...intent.move }, facingYaw: intent.facingYaw });
     while (this.commands.length > 128 || this.commands[0].at < now - SNAPSHOT_WINDOW_MS) this.commands.shift();
     if (!e.alive || e.stunned || e.downed || this.pending) return;
     for (const requested of intent.use) {
@@ -120,8 +120,8 @@ export class LocalPrediction {
     if (decay > 0.001 && (this.correction.x || this.correction.z))
       this.grid.moveCircle(position, this.correction.x * decay, this.correction.z * decay, e.radius);
     const moving = move && Math.hypot(move.move.x, move.move.z) > 0.05;
-    const yaw =
-      this.pending?.action.yaw ?? (moving && !e.action ? Math.atan2(move!.move.x, move!.move.z) : e.yaw);
+    const yaw = this.pending?.action.yaw ?? e.action?.yaw ?? move?.facingYaw ??
+      (moving ? Math.atan2(move!.move.x, move!.move.z) : e.yaw);
     return { ...position, yaw };
   }
   reconcile(

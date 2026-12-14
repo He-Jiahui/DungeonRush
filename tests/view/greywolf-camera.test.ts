@@ -7,7 +7,7 @@ import {CameraRig} from '../../src/view/camera';
 import {TUNING} from '../../src/core/tuning';
 import type {DungeonLayout,Settings} from '../../src/core/types';
 
-test('outpost camera reproduces source projection, spring and obstacle sweeps in dungeon coordinates',()=>{
+test('outpost camera keeps the shared orbit and a level horizon through source obstacle sweeps',()=>{
   assert.equal(REVISION,'180');
   const lib=createLibrary('classic');
   const makeGfx=()=>({camera:new PerspectiveCamera(60,16/9,.08,600),post:{}} as SourceGfx);
@@ -18,30 +18,31 @@ test('outpost camera reproduces source projection, spring and obstacle sweeps in
   });
   const origin=new Vector3(-10,0,-10);
   const player={pos:new Vector3(),speed:0,grounded:true,stepPhase:0};
-  const expected=lib.createCameraRig({cfg:lib.CFG,phys:physics,gfx:original,player});
+  const cfg={...lib.CFG,camera:{...lib.CFG.camera,dist:TUNING.camera.distance,side:0,height:TUNING.camera.height}};
+  const expected=lib.createCameraRig({cfg,phys:physics,gfx:original,player,settings:{fov:TUNING.camera.fov}});
   const migrated=new GreyWolfCamera(lib,game,physics,origin);
   const settings={fov:TUNING.camera.fov,mouseSensitivity:1,invertY:false} as Settings;
   const rig=new CameraRig(settings);
   rig.yaw=Math.PI;
+  expected.pitch=-rig.pitch;
   expected.snap();
 
   for(let i=0;i<30;i++){
     const dt=i?1/60:0;
     player.pos.x=i/6;
-    player.speed=i?1:0;
-    player.stepPhase=i/10;
     expected.update(dt);
     const position={x:player.pos.x-origin.x,z:-origin.z};
-    migrated.update(dt,position,0,player.speed,player.stepPhase,rig,settings);
+    migrated.update(dt,position,0,rig,settings);
     assert.ok(game.camera.position.distanceTo(original.camera.position)<1e-9);
-    assert.ok(game.camera.quaternion.angleTo(original.camera.quaternion)<1e-7);
+    assert.equal(game.camera.rotation.z,0);
+    assert.equal(game.camera.rotation.x,-rig.pitch);
     assert.deepEqual(game.camera.projectionMatrix.elements,original.camera.projectionMatrix.elements);
     assert.ok(rig.camera.position.clone().add(origin).distanceTo(original.camera.position)<1e-9);
     if(i===0)assert.ok(game.camera.position.z<1,'the original wall stops the boom');
   }
-  migrated.look(100,0,0,settings,rig);
+  rig.look(100,0,0);
   assert.ok(Math.abs(rig.yaw - (Math.PI - 20*Math.PI/180)) < 1e-6);
-  assert.ok(Math.abs(Math.sin(migrated.aim({x:15,z:10}).yaw-rig.yaw))<.001);
+  assert.ok(Math.abs(Math.sin(migrated.aim({x:15,z:10},rig).yaw-rig.yaw))<.001);
 });
 
 test('changing a legacy dungeon gate updates source camera collision on the same session',()=>{
@@ -64,8 +65,8 @@ test('a close source camera frames a tall boss and returns to the chosen zoom af
   const camera=new GreyWolfCamera(lib,gfx,physics,new Vector3());
   const settings={fov:TUNING.camera.fov,mouseSensitivity:1,invertY:false} as Settings;
   const rig=new CameraRig(settings),at={x:0,z:0},boss={x:0,z:4,topY:()=>6.5};
-  rig.setSize(832,468);camera.setPose(0,.28,6.6);
-  const step=(active:boolean)=>camera.update(1/60,at,0,0,0,rig,settings,active?boss:undefined);
+  rig.setSize(832,468);rig.setPose(0,.28,6.6);
+  const step=(active:boolean)=>camera.update(1/60,at,0,rig,settings,active?boss:undefined);
   step(false);const original=rig.finalPos.clone();
   for(let i=0;i<80;i++)step(true);
   assert.ok(rig.project(boss,boss.topY())!.y>36);

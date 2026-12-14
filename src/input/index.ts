@@ -27,18 +27,20 @@ interface PadLike {
 /** the browser surface the input layer touches; injectable for tests */
 export interface InputEnv {
   window: Target;
-  document: Target & { readonly hidden?: boolean };
+  document: Target & { readonly hidden?: boolean; readonly pointerLockElement?: Element | null; exitPointerLock?(): void };
   now(): number;
   getGamepads(): readonly (PadLike | null)[];
   /** keyboard layout labels (KeyboardEvent.code → printed key), when the browser offers them */
   layoutMap?(): Promise<{ get(code: string): string | undefined }>;
 }
 
-const DRAG_THRESHOLD = 5; // CSS pixels of travel before a left click becomes camera movement
+const DRAG_THRESHOLD = 5;
+const STEER_HOLD_MS = 180;
 const SLOTS = EQUIPPED_SLOTS;
 const PRESS_CUE_MS = 100;
 const isSlot = (a: Action): a is SlotKey => (SLOTS as readonly string[]).includes(a);
-const isMove = (a: Action): a is MoveAction => a === 'forward' || a === 'back' || a === 'left' || a === 'right';
+const isMove = (a: Action): a is MoveAction =>
+  a === 'forward' || a === 'back' || a === 'left' || a === 'right' || a === 'strafeLeft' || a === 'strafeRight';
 
 function browserEnv(): InputEnv {
   const nav = navigator as Navigator & { keyboard?: { getLayoutMap?: () => Promise<{ get(code: string): string | undefined }> } };
@@ -67,7 +69,8 @@ export class Input implements IInput {
     const auto = settings.areaTargeting !== 'manual';
     if (auto !== this.autoArea) {
       this.autoArea = auto;
-      this.left = this.targeting = undefined;
+      this.cancelDrag();
+      this.targeting = undefined;
     }
     const before = this.bindings, next = bindingsFor(settings);
     this.bindings = next; // Keep the preferred label even if only the order of aliases changed.
@@ -98,14 +101,16 @@ export class Input implements IInput {
     } catch { /* unsupported effect or device lost between poll and draw */ }
   }
   private env: InputEnv | null = null;
-  private target: Target | null = null;
+  private target: HTMLElement | null = null;
   private enabled = false;
   private cursor?: CursorPosition;
   private targeting?: SlotKey;
   private player?: ReplicatedEntity;
-  private left?: { start: CursorPosition; dragging: boolean };
+  private drag?: { start: CursorPosition; buttons: number; dragging: boolean; since: number };
+  private steered = false;
+  private locked = false;
   /** move key → press order (larger = more recent); 0 = up */
-  private readonly moveOrder: Record<MoveAction, number> = { forward: 0, back: 0, left: 0, right: 0 };
+  private readonly moveOrder: Record<MoveAction, number> = { forward: 0, back: 0, left: 0, right: 0, strafeLeft: 0, strafeRight: 0 };
   private order = 0;
   private readonly keySlots = new Map<SlotKey, number>();
   private readonly mouseSlots = new Set<SlotKey>();
@@ -154,6 +159,15 @@ export class Input implements IInput {
     this.on(this.target, 'mousedown', (e) => this.onMouse(e as MouseEvent, true));
     this.on(w, 'mouseup', (e) => this.onMouse(e as MouseEvent, false));
     this.on(d, 'mousemove', (e) => this.onMove(e as MouseEvent));
+    this.on(d, 'pointerlockchange', () => {
+      if (d.pointerLockElement === this.target) {
+        this.locked = true;
+        if (!this.drag?.dragging) this.cancelDrag();
+      } else if (this.locked) {
+        this.locked = false;
+        this.drag = undefined;
+      }
+    });
     this.on(this.target, 'wheel', (e) => this.onWheel(e as WheelEvent), { passive: false });
     this.on(this.target, 'contextmenu', (e) => e.preventDefault());
     this.on(w, 'contextmenu', (e) => {
@@ -201,7 +215,7 @@ export class Input implements IInput {
   }
 
   private onKey(e: KeyboardEvent, down: boolean): void {
-    if(e.altKey||e.ctrlKey||e.metaKey)return;
+    if(down && (e.altKey||e.ctrlKey||e.metaKey))return;
     const action = this.bindings[e.code];
     if (!action) return;
     const live = this.active;
@@ -209,7 +223,8 @@ export class Input implements IInput {
       if (!down || e.repeat) return;
       if (this.targeting) {
         e.preventDefault();
-        this.targeting = this.left = undefined;
+        this.targeting = undefined;
+        this.cancelDrag();
         return;
       }
       this.pause = true;
@@ -231,7 +246,7 @@ export class Input implements IInput {
       if (this.needsClick(action)) {
         // Selection survives key-up. A later key replaces it without casting.
         this.targeting = action;
-        this.left = undefined;
+        if (!this.drag?.dragging) this.cancelDrag();
         return;
       }
       this.targeting = undefined;
@@ -262,20 +277,54 @@ export class Input implements IInput {
     return {x: e.clientX, y: e.clientY};
   }
 
+  private cancelDrag() {
+    this.drag = undefined;
+    this.locked = false;
+    const doc = this.env?.document;
+    if (doc && this.target && doc.pointerLockElement === this.target) doc.exitPointerLock?.();
+  }
+
+  private beginDrag() {
+    if (!this.drag || this.drag.dragging) return;
+    this.drag.dragging = true;
+    // Relative motion allows a continuous turn past the window edge. Embedded
+    // browsers can reject pointer lock, in which case client deltas still work.
+    const target = this.target;
+    if (!target?.requestPointerLock) return;
+    try {
+      target.requestPointerLock()?.then(() => {
+        if (this.target !== target && target.ownerDocument.pointerLockElement === target)
+          target.ownerDocument.exitPointerLock();
+      }).catch(() => {});
+    } catch { /* use free cursor deltas */ }
+  }
+
   private onMouse(e: MouseEvent, down: boolean): void {
     if (!this.active) return;
     this.lastDevice = 'kbm';
     this.cursor = this.position(e);
     const slot = this.bindings['Mouse' + e.button];
-    if (e.button === 0) {
+    if (e.button === 0 || e.button === 2) {
+      const bit = e.button === 0 ? 1 : 2;
       if (down) {
         e.preventDefault();
-        this.left = {start: this.cursor, dragging: false};
+        if (bit === 2 && this.targeting) {
+          this.targeting = undefined;
+          this.cancelDrag();
+          return;
+        }
+        this.drag ??= {start: this.cursor, buttons: 0, dragging: false, since: this.env!.now()};
+        this.drag.buttons |= bit;
+        if (this.drag.buttons === 3) this.beginDrag();
         return;
       }
-      const left = this.left;
-      this.left = undefined;
-      if (!left || left.dragging || Math.hypot(this.cursor.x - left.start.x, this.cursor.y - left.start.y) >= DRAG_THRESHOLD) return;
+      const drag = this.drag;
+      if (!drag || !(drag.buttons & bit)) return;
+      drag.buttons &= ~bit;
+      if (drag.buttons) return;
+      this.cancelDrag();
+      if (drag.dragging || Math.hypot(this.cursor.x - drag.start.x, this.cursor.y - drag.start.y) >= DRAG_THRESHOLD) return;
+      if (bit === 2 && this.targeting) return;
       const cast = this.targeting;
       this.targeting = undefined;
       if (cast) this.press(cast, this.cursor);
@@ -283,11 +332,6 @@ export class Input implements IInput {
         if (this.needsClick(slot)) this.targeting = slot;
         else this.press(slot, this.cursor);
       }
-      return;
-    }
-    if (e.button === 2 && down && this.targeting) {
-      e.preventDefault();
-      this.targeting = this.left = undefined;
       return;
     }
     if (!slot) return;
@@ -313,17 +357,17 @@ export class Input implements IInput {
     this.cursor = this.position(e);
     if (!this.active) return;
     this.lastDevice = 'kbm';
-    const left = this.left;
-    if (!left || !previous) return;
-    if (!(e.buttons & 1)) {
-      this.left = undefined;
-      return;
-    }
-    const from = left.dragging ? previous : left.start;
-    const dx = this.cursor.x - from.x, dy = this.cursor.y - from.y;
-    if (!left.dragging && Math.hypot(dx, dy) < DRAG_THRESHOLD) return;
-    left.dragging = true;
+    const drag = this.drag;
+    if (!drag || !previous) return;
+    drag.buttons &= e.buttons;
+    if (!drag.buttons) return this.cancelDrag();
+    const from = drag.dragging ? previous : drag.start;
+    const dx = this.locked ? e.movementX : this.cursor.x - from.x;
+    const dy = this.locked ? e.movementY : this.cursor.y - from.y;
+    if (!drag.dragging && Math.hypot(dx, dy) < DRAG_THRESHOLD) return;
     if (!(Math.abs(dx) <= MAX_MOUSE_DELTA && Math.abs(dy) <= MAX_MOUSE_DELTA)) return;
+    this.beginDrag();
+    if (drag.buttons & 2) this.steered = true;
     this.lookX += dx;
     this.lookY += dy;
   }
@@ -350,9 +394,10 @@ export class Input implements IInput {
   private resetHeld(): void {
     this.stopRumble();
     this.pressUntil.clear();
-    this.left = this.targeting = undefined;
-    this.lookX = this.lookY = 0;
-    this.slotEdges.length = this.pressed.length = 0;
+    this.cancelDrag();
+    this.targeting = undefined;
+    this.clearEdges();
+    this.moveOrder.strafeLeft = this.moveOrder.strafeRight = 0;
     this.moveOrder.forward = this.moveOrder.back = this.moveOrder.left = this.moveOrder.right = 0;
     this.keySlots.clear();
     this.mouseSlots.clear();
@@ -360,6 +405,7 @@ export class Input implements IInput {
   }
 
   private clearEdges(): void {
+    this.steered = false;
     this.slotEdges.length = 0;
     this.pressed.length = 0;
     this.lookX = this.lookY = this.zoom = 0;
@@ -424,7 +470,8 @@ export class Input implements IInput {
     if (L.x !== 0 || L.y !== 0 || Rs.x !== 0 || Rs.y !== 0) any = true;
     if (any) {
       this.lastDevice = 'pad';
-      this.targeting = this.left = undefined;
+      this.targeting = undefined;
+      this.cancelDrag();
       if (!this.padEngaged && !this.pause) this.padEngaged = true;
     }
     if (!this.padEngaged) return { x: 0, y: 0 };
@@ -438,11 +485,19 @@ export class Input implements IInput {
 
   consume(player?: ReplicatedEntity): ControlState {
     if (player) this.player = player;
-    if (player && (!player.alive || player.downed)) this.targeting = this.left = undefined;
+    if (player && (!player.alive || player.downed)) {
+      this.targeting = undefined;
+      this.cancelDrag();
+    }
     const pad = this.pollPad();
     const o = this.moveOrder;
-    let mx = o.right > o.left ? 1 : o.left > o.right ? -1 : 0;
-    let my = o.forward > o.back ? 1 : o.back > o.forward ? -1 : 0;
+    const buttons = this.drag?.buttons ?? 0;
+    const right = !!(buttons & 2);
+    const turn = Math.sign(o.right - o.left);
+    let mx = Math.sign(o.strafeRight - o.strafeLeft) + (right ? turn : 0);
+    let my = buttons === 3 ? 1 : Math.sign(o.forward - o.back);
+    if (right && this.drag && (turn || this.sampleMs - this.drag.since >= STEER_HOLD_MS)) this.beginDrag();
+    mx = Math.sign(mx);
     if (!this.active) mx = my = 0;
     mx += pad.x;
     my += pad.y;
@@ -459,10 +514,12 @@ export class Input implements IInput {
     }
     const state: ControlState = {
       cameraMode: this.cameraMode,
-      draggingCamera: !!this.left?.dragging,
+      draggingCamera: !!this.drag,
+      steerCharacter: this.steered || (right && !!this.drag?.dragging),
+      turnX: this.usingMouse ? (right ? 0 : turn) : undefined,
       stickLook: this.lastDevice === 'pad',
       autoArea: this.autoArea,
-      cursor: this.usingMouse ? this.cursor : undefined,
+      cursor: this.usingMouse && !this.drag?.dragging && !this.steered ? this.cursor : undefined,
       targeting: this.targeting,
       tallyAction: this.tallyAction,
       moveX: mx,
@@ -493,7 +550,10 @@ export class Input implements IInput {
     switch (action) {
       case 'move':
         if (pad) return 'L Stick';
-        return ['forward', 'left', 'back', 'right'].map((a) => this.keyLabel(codeForSlot(a as Action,this.bindings) ?? '')).join(' ');
+        return (['forward', 'left', 'back', 'right'] as const).map(a => this.actionKey(a)).join(' ');
+      case 'strafe':
+        if (pad) return 'L Stick';
+        return [this.actionKey('strafeLeft'), this.actionKey('strafeRight')].join(' ');
       case 'look':
         return pad ? 'R Stick' : tr('input.mouse');
       case 'zoom':
@@ -508,6 +568,10 @@ export class Input implements IInput {
       case 'tallyMode': if (pad) return 'D-pad →'; break;
       case 'tallyPrevious': case 'tallySpan': break;
     }
+    return this.keyLabel(codeForSlot(action, this.bindings) ?? '');
+  }
+
+  private actionKey(action: Action): string {
     return this.keyLabel(codeForSlot(action, this.bindings) ?? '');
   }
 

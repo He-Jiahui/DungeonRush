@@ -20,6 +20,8 @@ test('v2 tagged controls preserve input edges, cursor, confirmed ground points, 
     move: { x: 0.6, z: 0.8 },
     aimPoint: { x: 3.2, z: -1 },
     aimYaw: -1.4,
+    facingYaw: 2.3,
+    held: 255,
     cursorPoint: { x: 1, z: 2 },
     targetId: 7,
     use: ['tank.slam'],
@@ -32,6 +34,8 @@ test('v2 tagged controls preserve input edges, cursor, confirmed ground points, 
   assert.deepEqual(decoded.intent.use, intent.use);
   assert.deepEqual(decoded.intent.placements, intent.placements);
   assert.equal(decoded.intent.jump, true);
+  assert.equal(decoded.intent.held,255);
+  assert.ok(Math.abs(decoded.intent.facingYaw! - 2.3) < 1 / 8192);
   assert.ok(Math.abs(decoded.intent.move.x - 0.6) < 1 / 1024);
   assert.ok(bytes.length < 65);
   assert.equal(encodeControl({ type: 'seenSnapshot', tick: 50 }).length, 3);

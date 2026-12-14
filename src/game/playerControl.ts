@@ -21,6 +21,7 @@ function placementPoint(session: ISessionView, def: AbilityDef, aim: AimState) {
 
 export class PlayerControl {
   private readonly camera = new CameraFollow();
+  private followTime = 0;
   private interact=false;
   private jump=false;
   private pending: string[] = [];
@@ -37,6 +38,7 @@ export class PlayerControl {
   /** call on frames where the player is not in control: drops queued presses (the target lock is kept) */
   idle(): void {
     this.camera.reset();
+    this.followTime = 0;
     this.padAim = null;
     this.preview = null;
     this.points.clear();
@@ -54,22 +56,31 @@ export class PlayerControl {
       return view.getAim(edge.click);
     });
     view.look(ctl.lookX-dx,ctl.lookY-dy,ctl.zoom,ctl.stickLook);
-    this.frame(session,ctl,view.getAim(ctl.cursor),snapshots);
+    const aim = view.getAim(ctl.cursor);
+    this.frame(session,ctl,aim,snapshots,dt);
     view.setGroundPreview?.(this.preview);
     const p = session.player, id = p.intent.targetId ?? p.targetId;
     const target = id === null ? undefined : session.world.getEntity(id);
-    const heading = this.camera.heading(ctl, p, target, dt);
-    if (heading !== undefined && !this.preview && dt > 0) view.followYaw?.(heading, dt);
+    const heading = this.camera.heading(ctl, p, target, dt, aim.yaw);
+    if (heading === undefined || this.preview || dt <= 0) {
+      this.followTime = 0;
+      return;
+    }
+    // Ease in after free look, while deliberate keyboard turns respond immediately.
+    const turning = !!ctl.turnX && ctl.cameraMode !== 'target';
+    this.followTime = turning ? .25 : Math.min(.25, this.followTime + Math.min(.06, dt));
+    const t = this.followTime / .25;
+    view.followYaw?.(heading, dt * t * t * (3 - 2 * t), turning);
   }
 
-  frame(session: ISessionView, ctl: ControlState, aim: AimState, snapshots?:AimState[]): void {
+  frame(session: ISessionView, ctl: ControlState, aim: AimState, snapshots?:AimState[], dt = 0): void {
     this.interact ||= ctl.interact;
     this.jump ||= !!ctl.jump;
     const p = session.player;
     const it = p.intent;
-    it.move = this.camera.movement(ctl, aim.yaw);
+    it.move = this.camera.movement(ctl, aim.yaw, p, dt);
     const point = aim.cursorPoint ?? aim.point;
-    it.aimYaw = aim.cursorPoint && vdist(p.pos, point) > .05 ? yawTo(p.pos, point) : aim.yaw;
+    it.aimYaw = aim.cursorPoint && vdist(p.pos, point) > .05 ? yawTo(p.pos, point) : it.facingYaw ?? aim.yaw;
     it.aimPoint = it.cursorPoint = point;
     const held = EQUIPPED_SLOTS.reduce((mask, slot, i) => ctl.held[slot] ? mask | (1 << i) : mask, 0);
     if (held) it.held = held;

@@ -31,7 +31,8 @@ const only = (v: Record<string, unknown>, ...keys: string[]) =>
 function intent(v: unknown): v is Intent {
   return (
     object(v) &&
-    only(v, 'move', 'aimPoint', 'aimYaw', 'cursorPoint', 'targetId', 'use','jump','interact','placements','held') && (v.interact===undefined||typeof v.interact==='boolean') && (v.jump===undefined||typeof v.jump==='boolean') &&
+    only(v, 'move', 'aimPoint', 'aimYaw', 'facingYaw', 'cursorPoint', 'targetId', 'use','jump','interact','placements','held') && (v.interact===undefined||typeof v.interact==='boolean') && (v.jump===undefined||typeof v.jump==='boolean') &&
+    (v.facingYaw === undefined || finite(v.facingYaw)) &&
     (v.held === undefined || integer(v.held, 0, 255)) &&
     (v.cursorPoint===undefined || vec(v.cursorPoint)) && vec(v.move) &&
     finite(v.aimYaw) &&
@@ -56,6 +57,7 @@ export function validatedIntent(v: unknown, p: Entity, world: IWorld): Intent | 
     move: { x: v.move.x / n, z: v.move.z / n },
     ...(v.cursorPoint&&Math.hypot(v.cursorPoint.x-p.pos.x,v.cursorPoint.z-p.pos.z)<=120?{cursorPoint:v.cursorPoint}:{}),
     aimYaw: Math.atan2(Math.sin(v.aimYaw), Math.cos(v.aimYaw)),
+    ...(v.facingYaw !== undefined ? {facingYaw:Math.atan2(Math.sin(v.facingYaw), Math.cos(v.facingYaw))} : {}),
     aimPoint: pt && Math.hypot(pt.x - p.pos.x, pt.z - p.pos.z) <= 40 ? pt : null,
     targetId: v.targetId !== null && world.getEntity(v.targetId) ? v.targetId : null,
     use: v.use.slice(),

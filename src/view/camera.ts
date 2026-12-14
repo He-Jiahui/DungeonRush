@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { dragRadiansPerPixel } from '../core/cameraControl';
+import { dragRadiansPerPixel, verticalDragScale, zoomFactor } from '../core/cameraControl';
 import { angleDiff, clamp, wrapAngle } from '../core/math';
 import type { AimState, DungeonLayout, FeelTier, Settings, Vec2 } from '../core/types';
 import { TUNING } from '../core/tuning';
@@ -81,7 +81,16 @@ export function boomLength(
   let free = 0;
   for (let t = s; ; t += s) {
     const tt = Math.min(t, maxDist);
-    if (probeBlocked(blocked, px + dirX * tt, pz + dirZ * tt, probe, py === undefined ? undefined : py + dirY * tt)) return free;
+    if (probeBlocked(blocked, px + dirX * tt, pz + dirZ * tt, probe, py === undefined ? undefined : py + dirY * tt)) {
+      // Refine the last clear interval so sliding along a wall does not ratchet the lens in 25 cm steps.
+      let blockedAt = tt;
+      for (let i = 0; i < 5; i++) {
+        const mid = (free + blockedAt) / 2;
+        if (probeBlocked(blocked, px + dirX * mid, pz + dirZ * mid, probe, py === undefined ? undefined : py + dirY * mid)) blockedAt = mid;
+        else free = mid;
+      }
+      return free;
+    }
     free = tt;
     if (tt >= maxDist) return free;
   }
@@ -89,8 +98,7 @@ export function boomLength(
 
 const MIN_BOOM = 0.6;
 const STICK_RAD_PER_UNIT = 0.0022;
-const SHAKE_OFFSET = 0.42;
-const SHAKE_ROLL = 0.035;
+const SHAKE_OFFSET = 0.16;
 
 /** third-person orbit rig: smoothed follow, grid collision, trauma shake (real time), aim ray */
 export class CameraRig {
@@ -100,7 +108,7 @@ export class CameraRig {
   distance = TUNING.camera.distance;
   trauma = 0;
   private boom = TUNING.camera.distance;
-  private bossBlend = 0;
+  private zoomDistance = TUNING.camera.distance;
   private headroom = 0;
   private pendingTrauma = 0;
   private pendingKick = 0;
@@ -148,7 +156,8 @@ export class CameraRig {
     this.pitch = TUNING.camera.pitch;
     this.distance = TUNING.camera.distance;
     this.boom = this.distance;
-    this.bossBlend = this.headroom = 0;
+    this.zoomDistance = this.distance;
+    this.headroom = 0;
     this.trauma = 0;
     this.pendingTrauma = 0;
     this.kick = this.pendingKick = this.sourceLoad = 0;
@@ -165,6 +174,7 @@ export class CameraRig {
     this.yaw = finiteOr(yaw, this.yaw);
     this.pitch = Math.min(c.maxPitch, Math.max(c.minPitch, finiteOr(pitch, this.pitch)));
     this.distance = Math.min(this.maxDistance(), Math.max(c.minDistance, finiteOr(distance, this.distance)));
+    this.zoomDistance = this.distance;
     this.boom = this.distance;
   }
 
@@ -184,9 +194,14 @@ export class CameraRig {
     this.yaw -= finiteOr(dx, 0) * k;
     this.yaw = Math.atan2(Math.sin(this.yaw), Math.cos(this.yaw));
     const c = TUNING.camera;
-    this.pitch = Math.min(c.maxPitch, Math.max(c.minPitch, this.pitch + finiteOr(dy, 0) * k * inv));
+    this.pitch = clamp(this.pitch + finiteOr(dy, 0) * k * inv * (stick ? 1 : verticalDragScale), c.minPitch, c.maxPitch);
     const z = finiteOr(zoom, 0);
-    if (z !== 0) this.distance = Math.min(this.maxDistance(), Math.max(c.minDistance, this.distance * (1 + z * 0.12)));
+    if (z !== 0) this.distance = clamp(this.distance * zoomFactor(z), c.minDistance, this.maxDistance());
+  }
+
+  smoothDistance(dt: number): number {
+    this.zoomDistance += (this.distance - this.zoomDistance) * damp(10, clamp(dt, 0, .1));
+    return this.zoomDistance;
   }
 
   /** Ease along the shortest horizontal arc, preserving pitch and zoom. */
@@ -225,7 +240,7 @@ export class CameraRig {
   private impactGain(): number {
     if (this.settings.reduceMotion) return 0;
     const quality = this.settings.quality === 'low' ? .6 : 1;
-    return quality * Math.max(0, Math.min(2, finiteOr(this.settings.shake, 1)));
+    return .38 * quality * clamp(finiteOr(this.settings.shake, 1), 0, 1);
   }
 
   /** A source-owned camera consumes the same aggregated combat impacts as the legacy orbit. */
@@ -253,7 +268,7 @@ export class CameraRig {
   frameOpponent(dt: number, distance: number, pivot: Vec2, pivotY: number, pitch: number, fov: number,
     opponent?: Vec2 & {topY(): number}): number {
     let extra = 0;
-    if (opponent && distance >= 1.5) {
+    if (opponent && distance >= 1.5 && !this.settings.reduceMotion && this.settings.cameraMode !== 'manual') {
       const dx = opponent.x - pivot.x, dz = opponent.z - pivot.z;
       const sy = Math.sin(this.yaw), cy = Math.cos(this.yaw);
       const cp = Math.cos(pitch), sp = Math.sin(pitch);
@@ -302,8 +317,7 @@ export class CameraRig {
     this.pivot.set(this.focus.x + rightX * shoulder, baseY + c.height, this.focus.z + rightZ * shoulder);
     if (probeBlocked(blocked, this.pivot.x, this.pivot.z, 0.25, this.pivot.y)) this.pivot.set(tx, baseY + c.height, tz);
 
-    this.bossBlend += ((bossActive ? 1 : 0) - this.bossBlend) * damp(2, dt);
-    let want = this.distance * (1 + (c.bossDistanceMult - 1) * this.bossBlend);
+    let want = this.smoothDistance(dt);
     const cp = Math.cos(this.pitch);
     const sp = Math.sin(this.pitch);
     want = this.frameOpponent(dt, want, this.pivot, this.pivot.y, this.pitch, this.settings.fov || c.fov, bossActive ? opponent : undefined);
@@ -329,7 +343,6 @@ export class CameraRig {
     const t = this.shakeTime * 26;
     const ox = SHAKE_OFFSET * shake * (Math.sin(t * 1.13) * 0.6 + Math.sin(t * 2.71) * 0.4);
     const oy = SHAKE_OFFSET * 0.7 * shake * (Math.sin(t * 1.57 + 1.3) * 0.6 + Math.sin(t * 3.19) * 0.4);
-    const roll = SHAKE_ROLL * shake * Math.sin(t * 0.93 + 0.7);
     this.finalPos.set(this.basePos.x + rightX * ox, this.basePos.y + oy, this.basePos.z + rightZ * ox);
     if (this.impactYaw !== undefined) {
       const recoil = SHAKE_OFFSET * Math.min(1,this.kick * gain);
@@ -346,7 +359,6 @@ export class CameraRig {
     this.camera.position.copy(this.finalPos);
     this.camera.up.set(0, 1, 0);
     this.camera.lookAt(this.lookTarget);
-    if (roll !== 0) this.camera.rotateZ(roll);
 
     this.fovPunch *= Math.exp(-7 * dt);
     let fov = finiteOr(this.settings.fov, c.fov) + Math.min(2.5, this.fovPunch * gain);

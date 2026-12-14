@@ -2,10 +2,11 @@ import type { Settings, SlotKey } from './types';
 
 /** gameplay actions that are not ability slots */
 export type UiAction = 'pause' | 'lockTarget' | 'interact' | 'jump' | 'tallyView' | 'tallyMode' | 'tallyPrevious' | 'tallySpan';
-export type MoveAction = 'forward' | 'back' | 'left' | 'right';
+export type MoveAction = 'forward' | 'back' | 'left' | 'right' | 'strafeLeft' | 'strafeRight';
 export type Action = SlotKey | UiAction | MoveAction;
 
 const TALLY_DEFAULTS = { KeyM: 'tallyView', KeyN: 'tallyMode', KeyB: 'tallySpan', KeyV: 'tallyPrevious' } as const;
+const STRAFE_DEFAULTS = { KeyZ: 'strafeLeft', KeyC: 'strafeRight' } as const;
 
 /** KeyboardEvent.code → action (physical keys, so WASD stays WASD on AZERTY etc.) */
 export const KEY_BINDINGS: Readonly<Record<string, Action>> = {
@@ -17,6 +18,7 @@ export const KEY_BINDINGS: Readonly<Record<string, Action>> = {
   ArrowDown: 'back',
   ArrowLeft: 'left',
   ArrowRight: 'right',
+  ...STRAFE_DEFAULTS,
   KeyQ: 'a1',
   KeyE: 'a2',
   KeyR: 'a3',
@@ -46,9 +48,12 @@ export function readBindSettings(raw:{bindMode?:unknown;customBinds?:unknown}):B
   const seen=new Set<string>(), binds:CustomBinds={};
   // Accept the two earlier layouts: before Tally, or before Previous got its own key.
   const added = Object.entries(TALLY_DEFAULTS);
-  const missing = added.filter(([, action]) => !Object.hasOwn(data, action));
+  const missing: [string, Action][] = added.filter(([, action]) => !Object.hasOwn(data, action));
   if (missing.length !== added.length && missing.length && !(missing.length === 1 && missing[0][1] === 'tallyPrevious'))
     return {bindMode:'classic'};
+  for (const entry of Object.entries(STRAFE_DEFAULTS)) {
+    if (!Object.hasOwn(data, entry[1])) missing.push(entry);
+  }
   for(const act of ACTIONS){
     if (missing.some(([, action]) => action === act)) continue;
     const codes=Reflect.get(data,act);if(!Array.isArray(codes)||!codes.length||codes.length>3)return {bindMode:'classic'};
@@ -74,6 +79,11 @@ export function bindingsFor(settings:BindSettings):BindMap {
   if(customBinds)return Object.fromEntries(Object.entries(customBinds).flatMap(([action,codes])=>codes.map(code=>[code,action as Action])));
   if(bindMode==='classic')return KEY_BINDINGS;
   const map={...KEY_BINDINGS};for(const code of ['KeyQ','KeyE','KeyR','KeyX','KeyF','ShiftLeft'])delete map[code];
+  if (bindMode === 'numbers') {
+    delete map.KeyZ;
+    delete map.KeyC;
+    Object.assign(map,{KeyQ:'strafeLeft', KeyE:'strafeRight'});
+  }
   Object.assign(map,{Digit1:'a1',Digit2:'a2',Digit3:'a3'},bindMode==='numbers'?{Digit4:'a4',Digit5:'ult',ShiftLeft:'dodge',ShiftRight:'dodge'}:{KeyQ:'a4',KeyF:'ult',KeyE:'dodge'});return map;
 }
 /** Replace one key, swapping its previous owner back onto the displaced code. Escape remains permanent. */

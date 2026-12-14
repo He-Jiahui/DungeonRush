@@ -68,11 +68,11 @@ const WEB_RESOLUTION = .75;
 export function defaultSettings(): Settings {
   return {
     companionLead:'auto',enemySigns:'all',folioEntries:'found',
-    bindMode: 'classic', areaTargeting: 'auto', cameraMode: 'auto',
+    bindMode: 'numbers', areaTargeting: 'auto', cameraMode: 'auto',
     masterVolume: 0.8,
     sfxVolume: 0.9,
     musicVolume: 0.6,
-    shake: 1,
+    shake: .25,
     reduceFlash: false,
     controllerRumble: false,
     mouseSensitivity: 1,

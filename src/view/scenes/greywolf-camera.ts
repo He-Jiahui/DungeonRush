@@ -1,7 +1,6 @@
-import {MathUtils, Vector3, type PerspectiveCamera} from 'three';
+import {Vector3, type PerspectiveCamera} from 'three';
 import type {AimState, DungeonLayout, Settings, Vec2} from '../../core/types';
 import {TUNING} from '../../core/tuning';
-import {dragRadiansPerPixel} from '../../core/cameraControl';
 import type {SourceCamera, SourceGfx, SourceLibrary, SourcePhysics} from '../../../assets/greywolf/library';
 import type {CameraRig} from '../camera';
 import {groundOf} from '../ground';
@@ -44,11 +43,9 @@ export function dungeonCameraPhysics(lib:SourceLibrary,layout:DungeonLayout){
 export class GreyWolfCamera {
   private readonly source:SourceCamera;
   private readonly cfg:SourceLibrary['CFG'];
-  private readonly input={lookX:0,lookY:0};
-  private readonly player={pos:new Vector3(),speed:0,stepPhase:0,alive:true,grounded:true};
+  private readonly player={pos:new Vector3(),alive:true,grounded:true};
   private readonly settings={fov:0};
   private first=true;
-  private preferredDistance:number;
   private editorPose = false;
   useEditorPose(camera: PerspectiveCamera) {
     this.editorPose = true;
@@ -59,41 +56,26 @@ export class GreyWolfCamera {
 
   constructor(lib:SourceLibrary, private readonly gfx:SourceGfx, private readonly phys:SourcePhysics,
     private readonly origin:Vector3) {
-    this.cfg={...lib.CFG,camera:{...lib.CFG.camera}};
-    this.preferredDistance=this.cfg.camera.dist;
-    this.source=lib.createCameraRig({cfg:this.cfg,gfx,phys,input:this.input,player:this.player,settings:this.settings});
+    this.cfg={...lib.CFG,camera:{...lib.CFG.camera,side:TUNING.camera.shoulder,height:TUNING.camera.height}};
+    this.source=lib.createCameraRig({cfg:this.cfg,gfx,phys,player:this.player,settings:this.settings});
   }
 
-  look(dx:number,dy:number,wheel:number,settings:Settings,rig:CameraRig,stick=false) {
-    this.source.yaw = rig.yaw + Math.PI;
-    const scale=stick ? this.cfg.camera.sensitivity : dragRadiansPerPixel(settings.mouseSensitivity);
-    this.input.lookX=dx*scale;
-    this.input.lookY=dy*scale*(settings.invertY?1:-1);
-    this.source.look(0);
-    this.input.lookX=this.input.lookY=0;
-    if(wheel)this.preferredDistance=MathUtils.clamp(this.preferredDistance*(1+wheel*.12),.6,TUNING.camera.maxDistance);
-    rig.yaw=Math.atan2(-Math.sin(this.source.yaw),-Math.cos(this.source.yaw));
-  }
-
-  setPose(yaw:number,pitch:number,distance:number) {
-    this.source.yaw=yaw+Math.PI;
-    this.source.pitch=MathUtils.clamp(-pitch,this.cfg.camera.pitchMin,this.cfg.camera.pitchMax);
-    this.preferredDistance=distance;
-  }
-
-  update(dt:number,position:Vec2,y:number,speed:number,stepPhase:number,rig:CameraRig,settings:Settings,opponent?:Vec2 & {topY():number}) {
+  update(dt:number,position:Vec2,y:number,rig:CameraRig,settings:Settings,opponent?:Vec2 & {topY():number}) {
     this.player.pos.set(position.x,y,position.z).add(this.origin);
-    this.player.speed=speed;
-    this.player.stepPhase=stepPhase;
-    this.settings.fov=settings.fov===TUNING.camera.fov?0:settings.fov;
+    this.settings.fov=settings.fov || TUNING.camera.fov;
     this.source.yaw=rig.yaw+Math.PI;
+    this.source.pitch=-rig.pitch;
     const cameraConfig=this.cfg.camera;
-    cameraConfig.dist=rig.frameOpponent(dt,this.preferredDistance,position,y+cameraConfig.height,
-      -this.source.pitch,this.settings.fov||cameraConfig.fov,opponent);
+    cameraConfig.dist=rig.frameOpponent(dt,rig.smoothDistance(dt),position,y+cameraConfig.height,
+      rig.pitch,this.settings.fov,opponent);
     if(this.first){this.source.snap();this.first=false;}
     rig.applySourceImpact(this.source,dt);
     this.source.update(dt);
     const camera=this.gfx.camera;
+    // Keep the source collision sweeps and spring, with a level horizon and no breathing drift.
+    camera.rotation.set(-rig.pitch, this.source.yaw, 0, 'YXZ');
+    camera.updateMatrixWorld();
+    this.source.refreshAim();
     rig.camera.copy(camera,false);
     rig.camera.position.sub(this.origin);
     rig.camera.updateMatrixWorld();
@@ -101,9 +83,11 @@ export class GreyWolfCamera {
     rig.basePos.copy(rig.finalPos);
   }
 
-  aim(player:Vec2):AimState {
+  aim(player:Vec2,rig:CameraRig):AimState {
     const {aimOrigin,aimDir}=this.source;
-    const yaw=Math.atan2(aimDir.x,aimDir.z);
+    const yaw=rig.yaw;
+    const cp=Math.cos(rig.pitch);
+    aimDir.set(Math.sin(yaw)*cp,-Math.sin(rig.pitch),Math.cos(yaw)*cp);
     const hit=this.phys.raycast(aimOrigin,aimDir,45);
     if(!hit)return {yaw,point:{x:player.x+20*Math.sin(yaw),z:player.z+20*Math.cos(yaw)}};
     const dx=hit.point.x-this.origin.x-player.x,dz=hit.point.z-this.origin.z-player.z;

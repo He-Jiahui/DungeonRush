@@ -553,15 +553,15 @@ class View implements IView {
     }
   }
 
-  followYaw(heading: number, dt: number): void {
-    this.rig?.autoAlign(heading, Math.min(dt, .1), 5, Math.PI);
+  followYaw(heading: number, dt: number, turning = false): void {
+    const maxSpeed = this.settings?.reduceMotion ? .65 : 1.25;
+    this.rig?.autoAlign(heading, Math.min(dt, .06), turning ? 19 : 2.9, turning ? 2.45 : maxSpeed);
   }
 
   look(dx: number, dy: number, zoom: number, stick = false): void {
     if (!dx && !dy && !zoom) return;
     if (Math.abs(finiteOr(dx, 0)) + Math.abs(finiteOr(dy, 0)) > 0.5) this.manualLook = 2.5;
-    if(this.referenceScene?.camera && this.settings && this.rig)this.referenceScene.camera.look(dx,dy,zoom,this.settings,this.rig,stick);
-    else this.rig?.look(dx, dy, zoom, stick);
+    this.rig?.look(dx, dy, zoom, stick);
   }
 
   private preview: import('../core/types').ResolvedShape | null = null;
@@ -581,7 +581,7 @@ class View implements IView {
   getAim(cursor?: CursorPosition): AimState {
     const p = this.session?.player.pos ?? { x: 0, z: 0 };
     if (!this.rig) return { yaw: 0, point: { ...p } };
-    const aim=this.referenceScene?.camera?.aim(p)??this.rig.getAim(p);
+    const aim=this.referenceScene?.camera?.aim(p,this.rig)??this.rig.getAim(p);
     const ground = this.dungeon?.ground;
     if (!cursor || !this.canvas || !ground) return aim;
     const rect = this.canvas.getBoundingClientRect();
@@ -673,7 +673,7 @@ class View implements IView {
       if (this.manualLook <= 0 && p.alive) {
         const speed = Math.hypot(p.vel.x, p.vel.z);
         const heading = speed > 1.5 && !p.action ? Math.atan2(p.vel.x, p.vel.z) : p.yaw;
-        rig.autoAlign(heading, rdt, p.action ? 1.2 : 2.0);
+        rig.autoAlign(heading, rdt, p.action ? 1.2 : 2.0, 1.25);
       }
     }
     if (this.previewEye) {
@@ -685,8 +685,8 @@ class View implements IView {
       this.referenceScene?.camera.useEditorPose(rig.camera);
       if (pv) pv.group.visible = true;
     } else if(this.referenceScene?.camera) {
-      const height=pv ? pv.gy+pv.tilt.position.y*pv.scale : this.dungeon!.ground(focus.x,focus.z);
-      this.referenceScene.camera.update(rdt,focus,height,pv?.speed??0,(pv?.gait??0)/Math.PI,rig,this.settings!,opponent);
+      const height=pv ? pv.gy : this.dungeon!.ground(focus.x,focus.z);
+      this.referenceScene.camera.update(rdt,focus,height,rig,this.settings!,opponent);
       if(pv)pv.group.visible=!this.referenceScene.camera.bodyHidden;
     } else rig.update(rdt, focus, world.layout, boss, opponent);
     const cam = rig.finalPos;
@@ -908,7 +908,6 @@ class View implements IView {
   /** dev harness: hard-set the camera orbit (yaw, pitch in radians; distance in metres) */
   debugPose(yaw: number, pitch: number, distance: number): void {
     this.rig?.setPose(yaw, pitch, distance);
-    this.referenceScene?.camera?.setPose(yaw,pitch,distance);
     this.manualLook = 1e9;
   }
 

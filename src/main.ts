@@ -368,6 +368,7 @@ class App implements IApp {
       } else {
         this.control.idle(); this.view.setGroundPreview?.(null);
         replica.player.intent.move = { x: 0, z: 0 };
+        delete replica.player.intent.facingYaw;
       }
       const now = performance.now();
       if (!lan.ended && lan.due(now)) {
@@ -401,6 +402,7 @@ class App implements IApp {
         } else if (!session.options.autoplay) {
           // Outside gameplay, forget queued presses so nothing fires on resume.
           session.player.intent.move = { x: 0, z: 0 };
+          delete session.player.intent.facingYaw;
           this.control.idle(); this.view.setGroundPreview?.(null);
         } else {
           this.view.look(ctl.lookX, ctl.lookY, ctl.zoom, ctl.stickLook);
